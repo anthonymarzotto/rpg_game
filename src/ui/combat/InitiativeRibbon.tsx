@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { CombatState } from '../../core/combat/types';
+import { isUnitConcealedFromPlayer } from '../../core/combat/conditions';
 import { predictTurnOrder } from '../../core/combat/turnClock';
 import { resolveTokenAssetPath } from './tokenAssets';
 import './InitiativeRibbon.css';
@@ -42,15 +43,18 @@ export function InitiativeRibbon({
           const unit = cu?.unit;
           const tokenSrc = unit ? resolveTokenAssetPath(unit) : null;
           const isPlayer = turn.faction === 'PLAYER';
-          const isHighlighted = highlightedUnitId != null && turn.unitId === highlightedUnitId;
-          const isPinned = pinnedUnitId != null && turn.unitId === pinnedUnitId;
+          const isConcealed = isUnitConcealedFromPlayer(cu);
+          const isHighlighted = !isConcealed && highlightedUnitId != null && turn.unitId === highlightedUnitId;
+          const isPinned = !isConcealed && pinnedUnitId != null && turn.unitId === pinnedUnitId;
           const level = unit?.progression?.currentLevel ?? 0;
           const classId = unit?.loadout?.activeClassId ?? 'novice';
           const className = classId.charAt(0).toUpperCase() + classId.slice(1);
           const maxHp = unit?.effectiveVitals.maxHp ?? cu?.currentHp ?? 0;
-          const tooltip = cu
-            ? `${turn.name} • Level ${level} ${className} • HP: ${cu.currentHp}/${maxHp}`
-            : turn.name;
+          const tooltip = isConcealed
+            ? `${turn.name} • Concealed`
+            : cu
+              ? `${turn.name} • Level ${level} ${className} • HP: ${cu.currentHp}/${maxHp}`
+              : turn.name;
 
           const isFirstOccurrence =
             projectedTurns.findIndex((t) => t.unitId === turn.unitId) === index;
@@ -71,10 +75,16 @@ export function InitiativeRibbon({
                 turn.isCurrentActive ? 'chip-active' : ''
               } ${isPlayer ? 'chip-player' : 'chip-enemy'} ${
                 isHighlighted ? 'chip-highlighted' : ''
-              } ${isPinned ? 'chip-pinned' : ''}`}
-              onMouseEnter={() => onHoverUnit?.(turn.unitId)}
+              } ${isPinned ? 'chip-pinned' : ''} ${
+                isConcealed ? 'chip-stealthed' : ''
+              }`}
+              onMouseEnter={() => {
+                if (!isConcealed) onHoverUnit?.(turn.unitId);
+              }}
               onMouseLeave={() => onHoverUnit?.(null)}
-              onClick={() => onPinUnit?.(turn.unitId)}
+              onClick={() => {
+                if (!isConcealed) onPinUnit?.(turn.unitId);
+              }}
               data-testid={`initiative-chip-${turn.unitId}-${index}`}
               title={tooltip}
             >

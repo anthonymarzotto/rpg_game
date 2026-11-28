@@ -915,6 +915,91 @@ describe('HexGridSvg 2.5D Elevation & Tactical Rendering', () => {
     expect(html).toContain('unit-deployment-selected-ring');
     expect(html).toContain('data-testid="unit-deployment-selected-ring-p1"');
   });
+
+  it('hides hostile ENEMY STEALTH units on HexGridSvg while keeping PLAYER STEALTH units visible (B.4)', () => {
+    const { state } = setupTestState();
+    state.units.get('p1')!.activeConditions.push({ type: 'STEALTH', durationTurns: 2, sourceUnitId: 'p1' });
+    state.units.get('e1')!.activeConditions.push({ type: 'STEALTH', durationTurns: 2, sourceUnitId: 'e1' });
+
+    const html = renderToStaticMarkup(
+      <HexGridSvg
+        state={state}
+        reachableCoords={[]}
+        abilityRangeCoords={[]}
+        candidateTargetCoords={[]}
+        hoveredCoord={null}
+        floatingTexts={[]}
+        targetPreview={null}
+        onTileClick={vi.fn()}
+        onTileHover={vi.fn()}
+      />
+    );
+
+    expect(html).toContain('data-testid="unit-group-p1"');
+    expect(html).not.toContain('data-testid="unit-group-e1"');
+    expect(html).not.toContain('Bandit');
+  });
+
+  it('renders a single non-filtered active-actor-halo-layer that moves cleanly across turns and hides for stealthed enemies (B.3, B.4)', () => {
+    const { state } = setupTestState();
+
+    // Turn 1: p1 active
+    const html1 = renderToStaticMarkup(
+      <HexGridSvg
+        state={state}
+        reachableCoords={[]}
+        abilityRangeCoords={[]}
+        candidateTargetCoords={[]}
+        hoveredCoord={null}
+        floatingTexts={[]}
+        targetPreview={null}
+        onTileClick={vi.fn()}
+        onTileHover={vi.fn()}
+      />
+    );
+    expect(html1).toContain('data-testid="active-actor-halo-layer"');
+    expect(html1).toContain('data-testid="unit-active-halo-p1"');
+    expect(html1).not.toContain('data-testid="unit-active-halo-e1"');
+    // Active halo must NOT attach SVG filter="url(#tile-glow-amber)" (prevents Blink filter ghosting)
+    const haloLayerMatch = html1.match(/data-testid="active-actor-halo-layer"[\s\S]*?<\/g>/);
+    expect(haloLayerMatch?.[0]).not.toContain('filter="url(#tile-glow-amber)"');
+
+    // Turn 2: e1 active and visible -> only e1 has active halo
+    state.activeUnitId = 'e1';
+    const html2 = renderToStaticMarkup(
+      <HexGridSvg
+        state={state}
+        reachableCoords={[]}
+        abilityRangeCoords={[]}
+        candidateTargetCoords={[]}
+        hoveredCoord={null}
+        floatingTexts={[]}
+        targetPreview={null}
+        onTileClick={vi.fn()}
+        onTileHover={vi.fn()}
+      />
+    );
+    expect(html2).toContain('data-testid="unit-active-halo-e1"');
+    expect(html2).not.toContain('data-testid="unit-active-halo-p1"');
+
+    // If e1 enters STEALTH while active -> active halo suppressed on battlefield
+    state.units.get('e1')!.activeConditions.push({ type: 'STEALTH', durationTurns: 2, sourceUnitId: 'e1' });
+    const html3 = renderToStaticMarkup(
+      <HexGridSvg
+        state={state}
+        reachableCoords={[]}
+        abilityRangeCoords={[]}
+        candidateTargetCoords={[]}
+        hoveredCoord={null}
+        floatingTexts={[]}
+        targetPreview={null}
+        onTileClick={vi.fn()}
+        onTileHover={vi.fn()}
+      />
+    );
+    expect(html3).not.toContain('data-testid="active-actor-halo-layer"');
+    expect(html3).not.toContain('unit-active-halo');
+  });
 });
 
 

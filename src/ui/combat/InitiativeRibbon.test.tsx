@@ -142,5 +142,27 @@ describe('InitiativeRibbon Component', () => {
     expect(html).toContain('class="chip-gauge-fill enemy"');
     expect(html).toContain('stroke-dashoffset="56.55"');
   });
+
+  it('renders veiled chip-stealthed styling and suppresses highlight/HP leak for concealed hostile STEALTH enemies (B.4)', () => {
+    const { state, bandit } = setupTestState();
+    state.units.get(bandit.id)!.activeConditions.push({
+      type: 'STEALTH',
+      durationTurns: 2,
+      sourceUnitId: bandit.id
+    });
+
+    const html = renderToStaticMarkup(
+      <InitiativeRibbon
+        state={state}
+        highlightedUnitId={bandit.id}
+        pinnedUnitId={bandit.id}
+      />
+    );
+
+    expect(html).toContain('chip-stealthed');
+    expect(html).toContain('Bandit A • Concealed');
+    expect(html).not.toContain('chip-highlighted');
+    expect(html).not.toContain('chip-pinned');
+  });
 });
 

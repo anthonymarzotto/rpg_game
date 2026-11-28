@@ -34,6 +34,8 @@ export interface MovementOptions {
   readonly roughTerrainHexKeys?: ReadonlySet<string>;
   /** Additional movement points required to enter a rough terrain hex (defaults to 2) */
   readonly roughTerrainExtraCost?: number;
+  /** Unit IDs whose occupancy is concealed from the mover (e.g. opposing STEALTH units) so their hexes remain selectable/pathable */
+  readonly passableOccupiedUnitIds?: ReadonlySet<string>;
 }
 
 export type CollisionType = 'VOID' | 'WALL' | 'CLIFF' | 'UNIT';
@@ -239,8 +241,12 @@ export class Arena {
           continue;
         }
 
-        // 2. Strict single occupancy: cannot move through or land on occupied tiles
-        if (neighborTile.occupiedByUnitId) {
+        // 2. Strict single occupancy: cannot move through or land on visibly occupied tiles
+        // (Concealed opposing STEALTH units remain selectable/pathable and resolve bump/reveal in executeMove)
+        if (
+          neighborTile.occupiedByUnitId &&
+          !options?.passableOccupiedUnitIds?.has(neighborTile.occupiedByUnitId)
+        ) {
           continue;
         }
 

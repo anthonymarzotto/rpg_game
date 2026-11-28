@@ -3,6 +3,7 @@ import { AbilityEffect } from '../../types/ability';
 import { getDirectionBetween, getHexNeighbor } from '../../grid/hex';
 import { resolveDamage } from '../damageEngine';
 import { CombatEvent } from '../types';
+import { hasFriendlyAoEExclusion, isFriendlyUnit } from '../effectiveVitals';
 
 export const linePierceHandler: EffectHandler = {
   apply(_effect: AbilityEffect, ctx: EffectContext): EffectExecutionResult {
@@ -30,8 +31,8 @@ export const linePierceHandler: EffectHandler = {
       return { events: [] };
     }
 
-    // Avoid friendly fire
-    if (actorCu.faction && secondaryTarget.faction && actorCu.faction === secondaryTarget.faction) {
+    // Respect explicit friendly AoE exclusion (e.g. Exclusion Matrix); otherwise follow standard friendly-fire rules
+    if (hasFriendlyAoEExclusion(actorCu) && isFriendlyUnit(actorCu, secondaryTarget)) {
       return { events: [] };
     }
 

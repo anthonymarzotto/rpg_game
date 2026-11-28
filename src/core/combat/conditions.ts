@@ -512,3 +512,73 @@ export function evaluateFrontArcDetection(
 
   return detectedUnitIds;
 }
+
+/**
+ * Returns true if the combatant is a living hostile (ENEMY) unit currently concealed in STEALTH
+ * and therefore hidden from player battlefield visibility.
+ */
+export function isUnitConcealedFromPlayer(cu: CombatUnit | undefined): boolean {
+  if (!cu || cu.isDefeated) return false;
+  const faction = cu.faction ?? cu.unit.faction;
+  return faction === 'ENEMY' && (cu.activeConditions ?? []).some((c) => c.type === 'STEALTH');
+}
+
+/**
+ * Collects the unit IDs of all living opposing combatants currently holding STEALTH
+ * so movement reachability and pathfinding do not leave giveaway unwalkable holes.
+ */
+export function getConcealedOpposingUnitIds(
+  state: CombatState,
+  actorUnitId: string
+): ReadonlySet<string> {
+  const actorCu = state.units.get(actorUnitId);
+  const concealed = new Set<string>();
+  if (!actorCu) return concealed;
+  const actorFaction = actorCu.faction ?? actorCu.unit.faction;
+  if (!actorFaction) return concealed;
+
+  for (const [unitId, cu] of state.units) {
+    if (unitId === actorUnitId || cu.isDefeated) continue;
+    const faction = cu.faction ?? cu.unit.faction;
+    if (!faction || faction === actorFaction) continue;
+    if ((cu.activeConditions ?? []).some((c) => c.type === 'STEALTH')) {
+      concealed.add(unitId);
+    }
+  }
+  return concealed;
+}
+
+/**
+ * Breaks STEALTH on a concealed opposing unit bumped during movement (including when adjacent
+ * or while the mover is BLINDED), preserving the revealed unit's facing and emitting a DETECTION log.
+ */
+export function revealStealthedUnitByBump(
+  state: CombatState,
+  detectorUnitId: string,
+  hiddenUnitId: string
+): boolean {
+  const detectorCu = state.units.get(detectorUnitId);
+  const targetCu = state.units.get(hiddenUnitId);
+  if (!detectorCu || !targetCu || detectorCu.isDefeated || targetCu.isDefeated) {
+    return false;
+  }
+  if (!targetCu.activeConditions.some((c) => c.type === 'STEALTH')) {
+    return false;
+  }
+
+  targetCu.activeConditions = targetCu.activeConditions.filter((c) => c.type !== 'STEALTH');
+  state.combatLog.push({
+    turnNumber: state.turnNumber,
+    actorUnitId: detectorUnitId,
+    actionId: 'stealth_spotted',
+    message: `⚠️ Spotted! ${detectorCu.unit.name} bumped into ${targetCu.unit.name} in the shadows! Stealth broken!`,
+    metadata: {
+      type: 'DETECTION',
+      actor: detectorCu.unit.name,
+      target: targetCu.unit.name,
+      targetUnitId: hiddenUnitId,
+      isTurnStart: false
+    }
+  });
+  return true;
+}

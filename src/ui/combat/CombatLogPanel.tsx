@@ -5,6 +5,7 @@ import { Faction } from '../../core/types/unit';
 import { AttackRollTooltip } from './AttackRollTooltip';
 import { DamageRollTooltip, formatDamageBreakdown } from './DamageRollTooltip';
 import { EffectBadgeTooltip, EffectTooltipRow } from './EffectBadgeTooltip';
+import { formatHitOutcome } from './hitOutcomeFormat';
 
 export interface CombatLogPanelProps {
   readonly logEntries: readonly CombatLogEntry[];
@@ -50,6 +51,7 @@ export type ParsedLogEntry =
     affectedUnitIds?: readonly string[];
     coord: { q: number; r: number };
     remainingAp: number;
+    concealed?: boolean;
     rawMessage: string;
   }
   | {
@@ -224,6 +226,7 @@ export interface EffectOutcomePresentation {
   readonly tone: EffectPillTone;
   readonly tooltipTitle: string;
   readonly tooltipBadge?: string;
+  readonly tooltipBadgeClassName?: string;
   readonly tooltipRows: readonly EffectTooltipRow[];
   readonly tooltipSummary?: string;
 }
@@ -560,12 +563,16 @@ export function presentEffectOutcome(outcome: EffectOutcome): EffectOutcomePrese
           });
         }
       }
+      const formattedCollateralOutcome = outcome.hitOutcome
+        ? formatHitOutcome(outcome.hitOutcome)
+        : undefined;
       return {
         icon,
         pillText: `${outcome.sourceLabel}: ${outcome.targetName} ${resultText}`,
         tone: isMiss ? 'neutral' : 'damage',
         tooltipTitle: `${outcome.sourceLabel} → ${outcome.targetName}`,
-        tooltipBadge: outcome.hitOutcome,
+        tooltipBadge: formattedCollateralOutcome?.label,
+        tooltipBadgeClassName: formattedCollateralOutcome?.badgeClass,
         tooltipRows: rows
       };
     }
@@ -609,6 +616,7 @@ function renderEffectPills(effects?: readonly EffectOutcome[]) {
               <EffectBadgeTooltip
                 title={pres.tooltipTitle}
                 badge={pres.tooltipBadge}
+                badgeClassName={pres.tooltipBadgeClassName}
                 rows={pres.tooltipRows}
                 summary={pres.tooltipSummary}
               />
@@ -698,6 +706,7 @@ export function parseCombatLogMessage(entry: CombatLogEntry): ParsedLogEntry {
       affectedUnitIds,
       coord: meta.coord,
       remainingAp: meta.remainingAp,
+      concealed: meta.concealed,
       rawMessage: msg
     };
   }
@@ -1275,23 +1284,13 @@ export function CombatLogPanel({ logEntries, turnNumber, combatants, initialUnit
 
             const card = (() => {
               if (entry.type === 'ATTACK') {
-                const hitOutcome = entry.hitOutcome || 'HIT';
-                const isCrit = hitOutcome.includes('CRIT');
-                const isGraze = hitOutcome.includes('GRAZE');
-                const isMiss = hitOutcome.includes('MISS');
-
-                let outcomeBadgeClass = 'outcome-hit';
-                let outcomeLabel = 'HIT';
-                if (isCrit) {
-                  outcomeBadgeClass = 'outcome-crit';
-                  outcomeLabel = 'CRIT!';
-                } else if (isGraze) {
-                  outcomeBadgeClass = 'outcome-graze';
-                  outcomeLabel = 'GRAZE';
-                } else if (isMiss) {
-                  outcomeBadgeClass = 'outcome-miss';
-                  outcomeLabel = 'MISS';
-                }
+                const hitOutcome = entry.hitOutcome || 'SOLID_HIT';
+                const formattedOutcome = formatHitOutcome(hitOutcome);
+                const isCrit = formattedOutcome.badgeClass === 'outcome-crit';
+                const isMiss = formattedOutcome.badgeClass === 'outcome-miss';
+                const hasAttackTooltip = Boolean(
+                  entry.attackRollBreakdown && entry.attackRollBreakdown.length > 0
+                );
 
                 return (
                   <div
@@ -1299,14 +1298,13 @@ export function CombatLogPanel({ logEntries, turnNumber, combatants, initialUnit
                     className={`log-card log-attack-card ${factionCardClass} ${isNewest ? 'entry-fresh' : ''
                       }`}
                   >
-                    {/* Card Header Row */}
+                    {/* Card Header Row (full width for Actor + Ability; outcome folded into roll chip) */}
                     <div className="log-card-header">
                       <span className="log-turn-pill">T{entry.turn}</span>
                       <span className={`log-actor-name ${factionActorClass}`}>
                         {entry.actor}
                       </span>
                       <span className="log-ability-name">⚔️ {entry.ability}</span>
-                      <span className={`log-outcome-badge ${outcomeBadgeClass}`}>{outcomeLabel}</span>
                     </div>
 
                     {/* Target & Damage Row */}
@@ -1322,33 +1320,44 @@ export function CombatLogPanel({ logEntries, turnNumber, combatants, initialUnit
                       </div>
 
                       <div className="log-impact-line">
-                        {entry.d20 && (
+                        {entry.d20 ? (
                           <span
-                            className="log-roll-chip"
+                            className={`log-roll-chip ${formattedOutcome.chipClass}`}
                             title={
-                              entry.attackRollBreakdown && entry.attackRollBreakdown.length > 0
+                              hasAttackTooltip
                                 ? undefined
-                                : entry.isAreaTarget
-                                  ? 'Area Attack Roll'
-                                  : 'Attack Roll vs Defense DC'
+                                : `${formattedOutcome.label} — ${entry.isAreaTarget ? 'Area Attack Roll' : 'Attack Roll vs Defense DC'}`
                             }
                           >
-                            🎲{' '}
+                            <span className="roll-outcome-icon" aria-hidden="true">
+                              {formattedOutcome.icon}
+                            </span>{' '}
                             {entry.totalScore !== undefined
                               ? entry.totalScore
                               : formatD20Roll(entry.d20)}
                             {entry.defenseTarget !== undefined
                               ? ` vs DC ${entry.defenseTarget}`
                               : ''}
-                            {entry.attackRollBreakdown && entry.attackRollBreakdown.length > 0 && (
+                            {hasAttackTooltip && (
                               <AttackRollTooltip
                                 breakdown={entry.attackRollBreakdown}
                                 d20={entry.d20.split(' ')[0]}
                                 totalScore={entry.totalScore}
                                 targetDefense={entry.defenseTarget}
+                                hitOutcome={hitOutcome}
                                 placement="left"
                               />
                             )}
+                          </span>
+                        ) : (
+                          <span
+                            className={`log-roll-chip ${formattedOutcome.chipClass}`}
+                            title={formattedOutcome.label}
+                          >
+                            <span className="roll-outcome-icon" aria-hidden="true">
+                              {formattedOutcome.icon}
+                            </span>{' '}
+                            {formattedOutcome.label}
                           </span>
                         )}
 
@@ -1440,7 +1449,13 @@ export function CombatLogPanel({ logEntries, turnNumber, combatants, initialUnit
                       {entry.actor}
                     </span>
                     <span className="move-text">
-                      moved to <strong>({entry.coord.q}, {entry.coord.r})</strong>
+                      {entry.concealed ? (
+                        <em>shifted unseen</em>
+                      ) : (
+                        <>
+                          moved to <strong>({entry.coord.q}, {entry.coord.r})</strong>
+                        </>
+                      )}
                     </span>
                     <span className="move-ap-pill">{entry.remainingAp} AP left</span>
                   </div>

@@ -2,6 +2,15 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.27.1] - 2026-11-27
+
+### Stealth Concealment, Battlefield Clarity & Combat Log Polish
+- **True Enemy Stealth Concealment**: Hostile contenders who slip into **Stealth** (such as with *Smoke Veil*) now genuinely vanish from the hex arena—hiding their token, health bar, nameplate, status icons, active turn ring, and movement coordinates until spotted or struck. Their turn slot stays veiled in the Initiative Ribbon without leaking their position, hidden tiles remain selectable for movement, and stepping into a concealed opponent automatically spots and halts you right in front of them. Your own stealthed Wayfarers remain softly visible so you can still plan around them.
+- **Crisp Active Turn Ring**: The active contender's golden floor halo now cleanly follows only the currently acting unit across every turn without leaving lingering glow trails behind on previous actors.
+- **Elevated Status Tooltips**: Hovering active status pills on Character Cards or status bubbles above battlefield contenders now renders tooltips cleanly above the Initiative Ribbon and top bar so they are never tucked behind HUD overlays.
+- **Dragoon Friendly-Fire Consistency**: *Dragon Dive*'s landing shockwave, *Wyrmflame Breath*'s fire cone, and *Piercing Thrust*'s rear-hex strike now follow standard friendly-fire rules and warn you in Target Preview when an ally is in the line of fire (while still respecting protective effects like *Exclusion Matrix*).
+- **Cleaner Combat Log Cards & Tooltips**: Attack cards in the **Astral Chronicle** now fold the hit outcome directly into a color-coded, icon-marked roll chip—freeing up header space for full ability names—and consistently show clear labels (**Critical Hit**, **Solid Hit**, **Graze**, **Miss**) inside roll and splash hover tooltips. Buff and condition descriptions also wrap cleanly inside their tooltip frames.
+
 ## [0.27.0] - 2026-11-26
 
 ### The Nexus Hearth & Cosmic Sprite

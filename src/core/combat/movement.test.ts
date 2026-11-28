@@ -120,4 +120,83 @@ describe('Combat Movement & AP Deduction', () => {
     expect(arena.getUnitPosition('hollow')).toEqual({ q: 0, r: -3 });
     expect(state.combatLog.some((l) => l.actionId === 'move_interrupted')).toBe(true);
   });
+
+  it('keeps hexes occupied by opposing STEALTH units selectable and halts with bump-reveal without overlap while spending 1 AP (B.4)', async () => {
+    const { canMove } = await import('./validator');
+    const arena = createRadialArena(4);
+    const hero = createRecruit('hero', 'Alden', { faction: 'PLAYER' });
+    const rogue = createRecruit('rogue', 'Ash Rogue', { faction: 'ENEMY' });
+
+    // Place hero adjacent to stealthed rogue, facing AWAY (West) so turn-start front-arc didn't spot them
+    arena.setUnitPosition('hero', { q: 0, r: 0 });
+    arena.setUnitPosition('rogue', { q: 1, r: 0 });
+
+    const state = createCombatState(arena, [hero, rogue], 'hero');
+    const heroCu = state.units.get('hero')!;
+    const rogueCu = state.units.get('rogue')!;
+    heroCu.facing = 3; // West
+    heroCu.currentAp = 3;
+    rogueCu.activeConditions.push({ type: 'STEALTH', durationTurns: 2, sourceUnitId: 'rogue' });
+
+    // 1. Hidden enemy hex is still legal/selectable for movement (no unwalkable hole)
+    const check = canMove(state, 'hero', { q: 1, r: 0 });
+    expect(check.valid).toBe(true);
+
+    // 2. Moving directly onto the hidden enemy's hex pivots to face them, breaks STEALTH, halts at (0, 0) without overlap, and spends 1 AP
+    executeMove(state, 'hero', { q: 1, r: 0 });
+    expect(arena.getUnitPosition('hero')).toEqual({ q: 0, r: 0 });
+    expect(arena.getUnitPosition('rogue')).toEqual({ q: 1, r: 0 });
+    expect(heroCu.facing).toBe(0); // Pivoted East toward (1, 0)
+    expect(heroCu.currentAp).toBe(2); // Spent 1 AP
+    expect(rogueCu.activeConditions.some((c) => c.type === 'STEALTH')).toBe(false);
+    expect(state.combatLog.some((l) => l.metadata.type === 'DETECTION' && l.metadata.targetUnitId === 'rogue')).toBe(true);
+  });
+
+  it('reveals a concealed stealthed enemy on bump even when the mover is BLINDED (B.4)', () => {
+    const arena = createRadialArena(4);
+    const hero = createRecruit('hero', 'Alden', { faction: 'PLAYER' });
+    const rogue = createRecruit('rogue', 'Ash Rogue', { faction: 'ENEMY' });
+
+    arena.setUnitPosition('hero', { q: 0, r: 0 });
+    arena.setUnitPosition('rogue', { q: 2, r: 0 });
+
+    const state = createCombatState(arena, [hero, rogue], 'hero');
+    const heroCu = state.units.get('hero')!;
+    const rogueCu = state.units.get('rogue')!;
+    heroCu.currentAp = 3;
+    heroCu.activeConditions.push({ type: 'BLINDED', durationTurns: 2, sourceUnitId: 'rogue' });
+    rogueCu.activeConditions.push({ type: 'STEALTH', durationTurns: 2, sourceUnitId: 'rogue' });
+
+    executeMove(state, 'hero', { q: 2, r: 0 });
+
+    // Hero walked to (1, 0), couldn't spot via front-arc because BLINDED, then bumped at (2, 0) and halted at (1, 0)
+    expect(arena.getUnitPosition('hero')).toEqual({ q: 1, r: 0 });
+    expect(arena.getUnitPosition('rogue')).toEqual({ q: 2, r: 0 });
+    expect(heroCu.currentAp).toBe(2);
+    expect(rogueCu.activeConditions.some((c) => c.type === 'STEALTH')).toBe(false);
+  });
+
+  it('marks concealed hostile STEALTH moves in CombatLog without leaking coordinates (B.4)', () => {
+    const arena = createRadialArena(4);
+    const hero = createRecruit('hero', 'Alden', { faction: 'PLAYER' });
+    const rogue = createRecruit('rogue', 'Ash Rogue', { faction: 'ENEMY' });
+
+    arena.setUnitPosition('hero', { q: -2, r: 0 });
+    arena.setUnitPosition('rogue', { q: 2, r: 0 });
+
+    const state = createCombatState(arena, [hero, rogue], 'rogue');
+    const rogueCu = state.units.get('rogue')!;
+    rogueCu.currentAp = 2;
+    rogueCu.activeConditions.push({ type: 'STEALTH', durationTurns: 2, sourceUnitId: 'rogue' });
+
+    executeMove(state, 'rogue', { q: 1, r: 1 });
+
+    const moveLog = state.combatLog.find((l) => l.metadata.type === 'MOVE');
+    expect(moveLog).toBeDefined();
+    expect(moveLog!.message).toContain('shifted unseen');
+    expect(moveLog!.message).not.toContain('(1, 1)');
+    if (moveLog!.metadata.type === 'MOVE') {
+      expect(moveLog!.metadata.concealed).toBe(true);
+    }
+  });
 });

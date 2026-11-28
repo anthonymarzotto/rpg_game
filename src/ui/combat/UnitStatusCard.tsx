@@ -20,6 +20,7 @@ import {
   FormattedModifierBadge,
   ConditionTooltipInfo
 } from './conditionBadges';
+import { PortalConditionTooltip } from './PortalConditionTooltip';
 
 export { formatConditionBadge, formatModifierBadge };
 
@@ -227,7 +228,7 @@ export function ConditionBadgeItem({
       data-testid={testId}
     >
       <span className="mod-badge-text">{badge.text}</span>
-      <ConditionTooltipContent tooltip={badge.tooltip} />
+      <PortalConditionTooltip tooltips={[badge.tooltip]} align="left" />
     </span>
   );
 }

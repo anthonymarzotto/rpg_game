@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { HexCoord, HexDirection, hexEquals, toHexKey, getFacingAngleDegrees, hexDistance } from '../../core/grid/hex';
 import { CombatState, CombatUnit } from '../../core/combat/types';
+import { isUnitConcealedFromPlayer } from '../../core/combat/conditions';
 import { TargetPreview } from '../../core/combat/targetPreview';
 import { FloatingText, FloatingTextTier, getDefaultFloaterTier } from './useFloatingCombatText';
 import { resolveTokenAssetPath } from './tokenAssets';
@@ -14,6 +15,7 @@ import {
 import { MovePathPreview } from './useCombatSimulation';
 import { getUnitStatusBadges } from './conditionBadges';
 import { ConditionTooltipContent } from './UnitStatusCard';
+import { PortalConditionTooltip } from './PortalConditionTooltip';
 import { computeArenaCamera, PanOffset } from './cameraGeometry';
 
 export const FLOATER_TIER_STYLES: Record<
@@ -67,14 +69,19 @@ function StandeeStatusBubble({
   yOffset,
   state
 }: StandeeStatusBubbleProps) {
+  const bubbleRef = useRef<SVGGElement>(null);
+  const isBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
   const badges = useMemo(() => {
     return getUnitStatusBadges(cu, (id) => state.units.get(id)?.unit.name ?? id).map(
       (entry) => entry.badge
     );
   }, [cu, cu.activeConditions, cu.activeModifiers, cu.virtualElevation, cu.zeroedInStacks, state.units]);
 
+  const tooltips = useMemo(() => badges.map((b) => b.tooltip), [badges]);
+
   return (
     <g
+      ref={bubbleRef}
       transform={`translate(0, ${yOffset})`}
       className="standee-status-bubble"
       data-testid={`standee-status-bubble-${unitId}`}
@@ -102,23 +109,28 @@ function StandeeStatusBubble({
         {statusIcons.join('')}
       </text>
 
-      {/* Same In-Engine Condition Tooltip Component as Pinned Card */}
-      <foreignObject
-        x="-125"
-        y="-230"
-        width="250"
-        height="220"
-        className="standee-tooltip-popup"
-        pointerEvents="none"
-      >
-        <div className="standee-tooltip-fo-container">
-          <div className="standee-tooltip-wrapper">
-            {badges.map((b, idx) => (
-              <ConditionTooltipContent key={idx} tooltip={b.tooltip} />
-            ))}
+      {/* Browser: portal tooltip to document.body above SVG & Initiative Ribbon (B.16) */}
+      {isBrowser ? (
+        <PortalConditionTooltip tooltips={tooltips} targetRef={bubbleRef} align="center" />
+      ) : (
+        /* Non-browser SSR/Vitest static fallback */
+        <foreignObject
+          x="-125"
+          y="-230"
+          width="250"
+          height="220"
+          className="standee-tooltip-popup"
+          pointerEvents="none"
+        >
+          <div className="standee-tooltip-fo-container">
+            <div className="standee-tooltip-wrapper">
+              {badges.map((b, idx) => (
+                <ConditionTooltipContent key={idx} tooltip={b.tooltip} />
+              ))}
+            </div>
           </div>
-        </div>
-      </foreignObject>
+        </foreignObject>
+      )}
     </g>
   );
 }
@@ -750,10 +762,10 @@ export function HexGridSvg({
         })}
       </g>
 
-      {/* 2. Unit Tokens Layer */}
-      <g className="units-layer pointer-events-none">
-        {Array.from(state.units.entries())
-          .filter(([_, cu]) => !cu.isDefeated)
+      {/* 2. Unit Tokens Layer (Hostile STEALTH units concealed; single dedicated non-filtered active halo) */}
+      {(() => {
+        const visibleUnits = Array.from(state.units.entries())
+          .filter(([_, cu]) => !cu.isDefeated && !isUnitConcealedFromPlayer(cu))
           .map(([unitId, cu]) => {
             const pos = state.arena.getUnitPosition(unitId);
             const basePixel = pos ? hexToPixel(pos) : { x: 0, y: 0 };
@@ -781,8 +793,69 @@ export function HexGridSvg({
             return { unitId, cu, pos, basePixel, pixel, isBehindCliff };
           })
           .filter((item): item is typeof item & { pos: HexCoord } => item.pos != null)
-          .sort((a, b) => a.basePixel.y - b.basePixel.y)
-          .map(({ unitId, cu, pos, pixel: { x, y }, isBehindCliff }) => {
+          .sort((a, b) => a.basePixel.y - b.basePixel.y);
+
+        const activeUnitEntry = visibleUnits.find((item) => item.unitId === state.activeUnitId);
+        const activeTokenAssetSrc = activeUnitEntry
+          ? resolveTokenAssetPath(activeUnitEntry.cu.unit, activeUnitEntry.cu.facing)
+          : null;
+
+        return (
+          <g className="units-layer pointer-events-none">
+            {/* Single dedicated non-filtered Active Unit Golden Halo (prevents SVG filter ghosting across turns) */}
+            {activeUnitEntry && (
+              <g
+                className="active-actor-halo-layer pointer-events-none"
+                transform={`translate(${activeUnitEntry.pixel.x}, ${activeUnitEntry.pixel.y})`}
+                data-testid="active-actor-halo-layer"
+              >
+                {activeTokenAssetSrc ? (
+                  <>
+                    <ellipse
+                      cx="0"
+                      cy="2"
+                      rx="24.5"
+                      ry="9.8"
+                      fill="none"
+                      stroke="rgba(251, 191, 36, 0.32)"
+                      strokeWidth="5"
+                      className="unit-active-halo-glow"
+                    />
+                    <ellipse
+                      cx="0"
+                      cy="2"
+                      rx="22"
+                      ry="8.5"
+                      fill="none"
+                      stroke="#fbbf24"
+                      strokeWidth="2.5"
+                      className="unit-active-halo"
+                      data-testid={`unit-active-halo-${activeUnitEntry.unitId}`}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <circle
+                      r="23.5"
+                      fill="none"
+                      stroke="rgba(251, 191, 36, 0.32)"
+                      strokeWidth="5"
+                      className="unit-active-halo-glow"
+                    />
+                    <circle
+                      r="21"
+                      fill="none"
+                      stroke="#fbbf24"
+                      strokeWidth="2.5"
+                      className="unit-active-halo"
+                      data-testid={`unit-active-halo-${activeUnitEntry.unitId}`}
+                    />
+                  </>
+                )}
+              </g>
+            )}
+
+            {visibleUnits.map(({ unitId, cu, pos, pixel: { x, y }, isBehindCliff }) => {
             const faction = cu.faction;
             const isPlayer = faction === 'PLAYER';
             const isEnemy = faction === 'ENEMY';
@@ -860,22 +933,6 @@ export function HexGridSvg({
                         filter={isPlayer ? 'url(#tile-glow-cyan)' : 'url(#tile-glow-amber)'}
                         className="unit-hover-halo"
                         data-testid={`unit-hover-halo-${unitId}`}
-                      />
-                    )}
-
-                    {/* Active Unit Golden Halo */}
-                    {isActiveActor && (
-                      <ellipse
-                        cx="0"
-                        cy="2"
-                        rx="22"
-                        ry="8.5"
-                        fill="none"
-                        stroke="#fbbf24"
-                        strokeWidth="2.5"
-                        filter="url(#tile-glow-amber)"
-                        className="unit-active-halo"
-                        data-testid={`unit-active-halo-${unitId}`}
                       />
                     )}
 
@@ -1068,19 +1125,6 @@ export function HexGridSvg({
                       />
                     )}
 
-                    {/* Active Unit Halo in Vector Fallback */}
-                    {isActiveActor && (
-                      <circle
-                        r="21"
-                        fill="none"
-                        stroke="#fbbf24"
-                        strokeWidth="2.5"
-                        filter="url(#tile-glow-amber)"
-                        className="unit-active-halo"
-                        data-testid={`unit-active-halo-${unitId}`}
-                      />
-                    )}
-
                     {/* Deployment Selected Unit Halo in Vector Fallback */}
                     {unitId === selectedDeploymentUnitId && (
                       <circle
@@ -1205,7 +1249,9 @@ export function HexGridSvg({
               </g>
             );
           })}
-      </g>
+          </g>
+        );
+      })()}
  
       {/* 2b. Facing Compass Overlay Layer (rendered above all unit standees to prevent occlusion) */}
       {(() => {

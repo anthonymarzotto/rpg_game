@@ -14,6 +14,7 @@ import { preloadObstacleTokens } from './obstacleAssets';
 import { AISpeedMode } from './asyncTurnSequencer';
 import { EncounterDefinition } from '../../core/combat/encounter';
 import { CombatState, InBattleXp } from '../../core/combat/types';
+import { isUnitConcealedFromPlayer } from '../../core/combat/conditions';
 import { SquadMemberVictorySummary } from './useCombatSimulation';
 import { TrialExportModal } from './TrialExportModal';
 import { TrialErrorBoundary } from './TrialErrorBoundary';
@@ -268,22 +269,29 @@ export function CombatArena({
   const hoveredUnitCu = useMemo(() => {
     if (!hoveredCoord) return undefined;
     const unitId = state.arena.getUnitAt(hoveredCoord);
-    return unitId ? state.units.get(unitId) : undefined;
+    const cu = unitId ? state.units.get(unitId) : undefined;
+    return cu && !isUnitConcealedFromPlayer(cu) ? cu : undefined;
   }, [hoveredCoord, state.arena, state.units]);
 
-  // Two-way highlight: active if either the hex field unit or timeline ribbon chip is hovered
-  const highlightedUnitId = ribbonHoveredUnitId ?? hoveredUnitCu?.unit.id ?? null;
+  // Two-way highlight: active if either a visible hex field unit or visible timeline ribbon chip is hovered
+  const visibleRibbonHoverId =
+    ribbonHoveredUnitId && !isUnitConcealedFromPlayer(state.units.get(ribbonHoveredUnitId))
+      ? ribbonHoveredUnitId
+      : null;
+  const highlightedUnitId = visibleRibbonHoverId ?? hoveredUnitCu?.unit.id ?? null;
 
-  // Effective hovered unit for UnitStatusCard: priority to ribbon hover if active, else field hover
+  // Effective hovered unit for UnitStatusCard: priority to visible ribbon hover if active, else field hover
   const effectiveHoveredUnitCu = useMemo(() => {
-    if (ribbonHoveredUnitId) {
-      return state.units.get(ribbonHoveredUnitId);
+    if (visibleRibbonHoverId) {
+      return state.units.get(visibleRibbonHoverId);
     }
     return hoveredUnitCu;
-  }, [ribbonHoveredUnitId, hoveredUnitCu, state.units]);
+  }, [visibleRibbonHoverId, hoveredUnitCu, state.units]);
 
   const pinnedUnitCu = useMemo(() => {
-    return pinnedUnitId ? state.units.get(pinnedUnitId) : undefined;
+    if (!pinnedUnitId) return undefined;
+    const cu = state.units.get(pinnedUnitId);
+    return cu && !isUnitConcealedFromPlayer(cu) ? cu : undefined;
   }, [pinnedUnitId, state.units]);
 
   // Squad members for defeat modal display
@@ -482,8 +490,17 @@ export function CombatArena({
               state={state}
               highlightedUnitId={highlightedUnitId}
               pinnedUnitId={pinnedUnitId}
-              onHoverUnit={setRibbonHoveredUnitId}
+              onHoverUnit={(id) => {
+                if (id && isUnitConcealedFromPlayer(state.units.get(id))) {
+                  setRibbonHoveredUnitId(null);
+                  return;
+                }
+                setRibbonHoveredUnitId(id);
+              }}
               onPinUnit={(id) => {
+                if (isUnitConcealedFromPlayer(state.units.get(id))) {
+                  return;
+                }
                 setPinnedUnitId((prev) => (prev === id ? null : id));
                 const unitCoord = state.arena.getUnitPosition(id);
                 if (unitCoord) {

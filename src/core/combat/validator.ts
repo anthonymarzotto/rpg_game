@@ -3,7 +3,7 @@ import { Ability } from '../types/ability';
 import { CombatState, CombatUnit, ValidationResult } from './types';
 import { getEffectiveMove, createLoSScreeningPredicate } from './effectiveVitals';
 import { getEffectiveAbility } from './modifiers';
-import { getConditionDefinition, hasTelemetryMark } from './conditions';
+import { getConditionDefinition, hasTelemetryMark, getConcealedOpposingUnitIds } from './conditions';
 import { getBastionZocHexKeys } from './bastionStance';
 import { getRoughTerrainHexKeys } from './battlefieldZones';
 import { resolveAerialVaultLandingHex } from './aerialVault';
@@ -238,9 +238,11 @@ export function canMove(
   const effectiveMove = getEffectiveMove(cu);
   const zocKeys = getBastionZocHexKeys(state, actorUnitId);
   const roughKeys = getRoughTerrainHexKeys(state);
+  const concealedIds = getConcealedOpposingUnitIds(state, actorUnitId);
   const reachable = state.arena.getReachableHexes(currentCoord, effectiveMove, {
     terminalHexKeys: zocKeys,
-    roughTerrainHexKeys: roughKeys
+    roughTerrainHexKeys: roughKeys,
+    passableOccupiedUnitIds: concealedIds
   });
 
   if (!reachable.some((h) => h.q === destination.q && h.r === destination.r)) {

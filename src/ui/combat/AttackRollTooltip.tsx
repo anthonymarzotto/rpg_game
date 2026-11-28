@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AttackModifierComponent } from '../../core/combat/types';
+import { formatHitOutcome } from './hitOutcomeFormat';
 
 export interface AttackRollTooltipProps {
   readonly breakdown?: readonly AttackModifierComponent[];
@@ -9,6 +10,7 @@ export interface AttackRollTooltipProps {
   readonly totalScore?: number;
   readonly targetDefense?: number;
   readonly defenseType?: string;
+  readonly hitOutcome?: string;
   readonly placement?: 'left' | 'top';
   readonly className?: string;
 }
@@ -20,6 +22,7 @@ export const AttackRollTooltip: React.FC<AttackRollTooltipProps> = ({
   totalScore,
   targetDefense,
   defenseType,
+  hitOutcome,
   placement = 'left',
   className = ''
 }) => {
@@ -95,6 +98,7 @@ export const AttackRollTooltip: React.FC<AttackRollTooltipProps> = ({
       : breakdown.reduce((sum, item) => sum + item.value, 0);
 
   const netFormatted = calculatedNet >= 0 ? `+${calculatedNet}` : `${calculatedNet}`;
+  const formattedOutcome = hitOutcome ? formatHitOutcome(hitOutcome) : null;
 
   const tooltipContent = (
     <span
@@ -118,7 +122,13 @@ export const AttackRollTooltip: React.FC<AttackRollTooltipProps> = ({
     >
       <span className="rich-tooltip-header">
         <span className="rich-tooltip-title">🎲 Attack Roll Formula</span>
-        <span className="rich-tooltip-net">Net: {netFormatted}</span>
+        {formattedOutcome ? (
+          <span className={`rich-tooltip-outcome ${formattedOutcome.badgeClass}`}>
+            {formattedOutcome.label}
+          </span>
+        ) : (
+          <span className="rich-tooltip-net">Net: {netFormatted}</span>
+        )}
       </span>
 
       <span className="attack-roll-components">

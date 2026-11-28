@@ -1,6 +1,7 @@
 import { CombatState, CombatUnit, AbilityResolution } from '../combat/types';
 import { HexCoord, hexDistance, hexEquals, getCombatArc, getForwardConeHexes, getDirectionBetween, getHexesInRange, getHexNeighbors, toHexKey } from '../grid/hex';
 import { getEffectiveMove, hasFriendlyAoEExclusion, isFriendlyUnit, createLoSScreeningPredicate } from '../combat/effectiveVitals';
+import { getConcealedOpposingUnitIds } from '../combat/conditions';
 import { getBastionZocHexKeys } from '../combat/bastionStance';
 import { getRoughTerrainHexKeys, getPendingBombardmentHexKeys } from '../combat/battlefieldZones';
 import { hasZeroedInPassive } from '../combat/zeroedIn';
@@ -185,7 +186,7 @@ export function decideNextActionWithTrace(
         const threat = scoreTargetThreat(targetCu, weights.threatWeight ?? 1.0);
         const defiance = scoreChallengeDefiancePenalty(cu, targetCu, kill.score > 0);
 
-        // Distributive Proof tactical bonus (Isolated Exposed setup vs Clustered adjacent splash)
+        // Collateral / splash tactical value & friendly fire penalty (Distributive Proof, Dragon Dive, Piercing Thrust)
         let distributiveBonus = 0;
         let distributiveReason = '';
         if (effectiveAbility.effects?.some((e) => e.type === 'DISTRIBUTIVE_PROOF')) {
@@ -212,6 +213,13 @@ export function decideNextActionWithTrace(
             if (hostileSplash.length > 0) {
               distributiveReason = `Clustered distribute (${hostileSplash.length} adj. foe${hostileSplash.length === 1 ? '' : 's'})`;
             }
+          }
+        } else if (metrics.splashUnits && metrics.splashUnits.length > 0) {
+          const alliedSplash = metrics.splashUnits.filter((s) => s.isAlly);
+          const allyPen = hasFriendlyAoEExclusion(cu) ? 0 : alliedSplash.length * 25.0;
+          distributiveBonus -= allyPen;
+          if (allyPen > 0) {
+            distributiveReason = `Friendly fire penalty (-${allyPen})`;
           }
         }
 
@@ -506,10 +514,12 @@ export function decideNextActionWithTrace(
 
           const zocKeys = getBastionZocHexKeys(state, actorUnitId);
           const roughKeys = getRoughTerrainHexKeys(state);
+          const concealedIds = getConcealedOpposingUnitIds(state, actorUnitId);
           const isReachableByWalk = state.arena
             .getReachableHexes(currentCoord, getEffectiveMove(cu), {
               terminalHexKeys: zocKeys,
-              roughTerrainHexKeys: roughKeys
+              roughTerrainHexKeys: roughKeys,
+              passableOccupiedUnitIds: concealedIds
             })
             .some((h) => hexEquals(h, candHex));
 
@@ -734,9 +744,11 @@ export function decideNextActionWithTrace(
       const hPos = state.arena.getUnitPosition(h.unit.id);
       return hPos ? hexDistance(currentCoord, hPos) === 1 : false;
     });
+    const concealedIds = getConcealedOpposingUnitIds(state, actorUnitId);
     const reachable = state.arena.getReachableHexes(currentCoord, getEffectiveMove(cu), {
       terminalHexKeys: zocKeys,
-      roughTerrainHexKeys: roughKeys
+      roughTerrainHexKeys: roughKeys,
+      passableOccupiedUnitIds: concealedIds
     });
 
     for (const candCoord of reachable) {
@@ -804,9 +816,11 @@ export function decideNextActionWithTrace(
             const effectiveStandoff = hasPrimaryValue ? standoff : 0;
             const effectiveThreat = hasPrimaryValue ? threat.score : 0;
             const isolationPenalty = computeIsolationPenalty(state, cu, candCoord, kill.score > 0);
+            const alliedSplashCount = (metrics.splashUnits ?? []).filter((s) => s.isAlly).length;
+            const singleTargetFriendlyPenalty = hasFriendlyAoEExclusion(cu) ? 0 : alliedSplashCount * 25.0;
 
             const moveNetScore = hasPrimaryValue
-              ? Math.max(0, effectiveDamage + effectiveFlank + effectiveFocus + effectiveStandoff + utility.score + effectiveThreat - defiance.penalty - 2) - isolationPenalty
+              ? Math.max(0, effectiveDamage + effectiveFlank + effectiveFocus + effectiveStandoff + utility.score + effectiveThreat - defiance.penalty - singleTargetFriendlyPenalty - 2) - isolationPenalty
               : 0;
 
             if (moveNetScore > 0 && (!bestAttackFromCand || moveNetScore > bestAttackFromCand.score)) {

@@ -215,7 +215,10 @@ describe('parseCombatLogMessage', () => {
     expect(html).toContain('hex (2, 0)');
     expect(html).toContain('4');
     expect(html).toContain('(Total)');
-    expect(html).toContain('🎲 16');
+    expect(html).toContain('roll-outcome-hit');
+    expect(html).toContain('✓</span> 16');
+    expect(html).not.toContain('SOLID_HIT');
+    expect(html).toContain('Solid Hit');
     expect(html).not.toContain('Spellcast Roll &amp; Score');
     expect(html).toContain('Blast: Bandit Brute -4');
     expect(html).toContain('effect-badge-tooltip');
@@ -1140,7 +1143,11 @@ describe('parseCombatLogMessage', () => {
         })
       );
 
-      expect(html).toContain('🎲 21 vs DC 11');
+      expect(html).toContain('roll-outcome-hit');
+      expect(html).toContain('✓</span> 21 vs DC 11');
+      expect(html).not.toContain('log-outcome-badge');
+      expect(html).toContain('Solid Hit');
+      expect(html).not.toContain('SOLID_HIT');
       expect(html).not.toContain('17 + 4 vs DC 11');
       expect(html).toContain('💥 <strong>9</strong> dmg');
       expect(html.indexOf('log-roll-chip')).toBeLessThan(html.indexOf('impact-damage'));
@@ -1190,9 +1197,12 @@ describe('parseCombatLogMessage', () => {
         })
       );
 
-      expect(html).toContain('🎲 15');
+      expect(html).toContain('roll-outcome-hit');
+      expect(html).toContain('✓</span> 15');
       expect(html).not.toContain('Score 15');
       expect(html).not.toContain('Spellcast Roll');
+      expect(html).not.toContain('SOLID_HIT');
+      expect(html).toContain('Solid Hit');
       expect(html).toContain('attack-roll-tooltip');
       expect(html).toContain('Focus');
       expect(html).toContain('Breath: Goblin -6 (Burn)');
@@ -1826,6 +1836,109 @@ describe('parseCombatLogMessage', () => {
       expect(html).toContain('Charmed 1t');
       expect(html).toContain('Blinded 1t');
       expect(html).toContain('Pull (1, 0)');
+    });
+
+    it('renders concealed MOVE entries as shifted unseen without leaking hex coordinates (B.4)', () => {
+      const entry: CombatLogEntry = {
+        turnNumber: 3,
+        actorUnitId: 'enemy-rogue',
+        faction: 'ENEMY',
+        actionId: 'move',
+        message: 'Ash Rogue shifted unseen. [Remaining AP: 1]',
+        metadata: {
+          type: 'MOVE',
+          actor: 'Ash Rogue',
+          coord: { q: 2, r: -1 },
+          remainingAp: 1,
+          concealed: true
+        }
+      };
+
+      const html = renderToStaticMarkup(
+        React.createElement(CombatLogPanel, {
+          logEntries: [entry],
+          turnNumber: 3
+        })
+      );
+
+      expect(html).toContain('shifted unseen');
+      expect(html).not.toContain('(2, -1)');
+    });
+
+    it('renders Stealth buff tooltip cleanly and formats Critical Hit / Solid Hit / Graze / Miss without raw enum strings (B.21, B.22)', () => {
+      const stealthBuff: CombatLogEntry = {
+        turnNumber: 2,
+        actorUnitId: 'player-thief',
+        faction: 'PLAYER',
+        actionId: 'smoke_veil',
+        message: 'Silas activated Smoke Veil',
+        metadata: {
+          type: 'BUFF',
+          actor: 'Silas',
+          ability: 'Smoke Veil',
+          effects: [
+            {
+              kind: 'CONDITION',
+              condition: 'STEALTH',
+              durationTurns: 2,
+              targetName: 'Silas',
+              sourceName: 'Silas'
+            }
+          ]
+        }
+      };
+
+      const critAttack: CombatLogEntry = {
+        turnNumber: 3,
+        actorUnitId: 'player-dragoon',
+        faction: 'PLAYER',
+        actionId: 'dragon_dive',
+        message: 'Kael used Dragon Dive',
+        metadata: {
+          type: 'ATTACK',
+          actor: 'Kael',
+          ability: 'Dragon Dive',
+          target: 'Bandit',
+          d20: '20 + 4',
+          totalScore: 24,
+          defenseTarget: 12,
+          hitOutcome: 'CRITICAL_HIT',
+          damageTotal: '14',
+          attackRollBreakdown: [{ label: 'Force', value: 4, source: 'ATTRIBUTE' }],
+          effects: [
+            {
+              kind: 'COLLATERAL_HIT',
+              sourceLabel: 'Shockwave',
+              targetName: 'Bandit B',
+              damage: 3,
+              damageType: 'PHYSICAL',
+              hitOutcome: 'SOLID_HIT',
+              defenseTarget: 10
+            }
+          ]
+        }
+      };
+
+      const html = renderToStaticMarkup(
+        React.createElement(CombatLogPanel, {
+          logEntries: [stealthBuff, critAttack],
+          turnNumber: 3
+        })
+      );
+
+      // Stealth buff pill & wrapping summary tooltip
+      expect(html).toContain('Stealth 2t');
+      expect(html).toContain('Conceals the unit from enemy targeting until broken or detected.');
+      expect(html).toContain('attack-roll-formula-summary');
+
+      // Compact roll chip folded outcome + unified human-readable labels (no raw enum strings, no header badge)
+      expect(html).not.toContain('log-outcome-badge');
+      expect(html).toContain('roll-outcome-crit');
+      expect(html).toContain('★</span> 24 vs DC 12');
+      expect(html).toContain('Critical Hit');
+      expect(html).toContain('Solid Hit');
+      expect(html).not.toContain('SOLID_HIT');
+      expect(html).not.toContain('CRITICAL_HIT');
     });
   });
 });

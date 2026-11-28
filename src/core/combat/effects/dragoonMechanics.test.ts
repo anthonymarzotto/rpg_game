@@ -172,7 +172,7 @@ describe('Tier 4 Dragoon Core Mechanics', () => {
       }
     });
 
-    it('emits 1d4 physical shockwave damage around landing hex to hostiles, ignoring target and allies', () => {
+    it('emits 1d4 physical shockwave damage around landing hex to both hostiles and allies (standard AoE friendly fire)', () => {
       const arena = createRadialArena(3);
       const dragoon = createRecruit('dragoon', 'Dragoon', { faction: 'PLAYER' });
       const target = createRecruit('target', 'Target', { faction: 'ENEMY' });
@@ -190,7 +190,7 @@ describe('Tier 4 Dragoon Core Mechanics', () => {
       const dragoonCu = state.units.get('dragoon')!;
       dragoonCu.currentAp = 2;
 
-      const dice = new MockDiceRoller({ d20Rolls: [18], damageRolls: [6, 3] });
+      const dice = new MockDiceRoller({ d20Rolls: [18], damageRolls: [6, 3, 2] });
       const res = executeAbility(state, 'dragoon', DRAGON_DIVE, { targetUnitId: 'target' }, dice);
 
       expect(res.type).toBe('ATTACK');
@@ -202,11 +202,13 @@ describe('Tier 4 Dragoon Core Mechanics', () => {
         expect(shockwaveDamage).toBeDefined();
         expect(shockwaveDamage?.label).toBe('SHOCKWAVE');
 
-        // Friendly ally must NOT be damaged
+        // Friendly ally adjacent to landing hex also takes shockwave friendly fire
         const allyDamage = res.details.events.find(
-          (e) => e.type === 'DAMAGE' && (e as any).targetUnitId === 'ally'
+          (e): e is Extract<typeof e, { type: 'DAMAGE' }> =>
+            e.type === 'DAMAGE' && e.targetUnitId === 'ally'
         );
-        expect(allyDamage).toBeUndefined();
+        expect(allyDamage).toBeDefined();
+        expect(allyDamage?.label).toBe('SHOCKWAVE');
       }
     });
   });
@@ -267,6 +269,35 @@ describe('Tier 4 Dragoon Core Mechanics', () => {
       expect(check.valid).toBe(false);
       if (!check.valid) {
         expect(check.reason).toContain('must follow a straight hex ray');
+      }
+    });
+
+    it('pierces through to an aligned friendly unit standing behind the primary target', () => {
+      const arena = createRadialArena(3);
+      const dragoon = createRecruit('dragoon', 'Dragoon', { faction: 'PLAYER' });
+      (dragoon.baseAttributes as any).force = 3;
+      const frontEnemy = createRecruit('front', 'Front Enemy', { faction: 'ENEMY' });
+      const rearAlly = createRecruit('rear-ally', 'Rear Ally', { faction: 'PLAYER' });
+
+      arena.setUnitPosition('dragoon', { q: 0, r: 0 });
+      arena.setUnitPosition('front', { q: 1, r: 0 });
+      arena.setUnitPosition('rear-ally', { q: 2, r: 0 });
+
+      const state = createCombatState(arena, [dragoon, frontEnemy, rearAlly], 'dragoon');
+      state.units.get('dragoon')!.currentAp = 1;
+
+      const dice = new MockDiceRoller({ d20Rolls: [15], damageRolls: [5, 3] });
+      const res = executeAbility(state, 'dragoon', PIERCING_THRUST, { targetUnitId: 'front' }, dice);
+
+      expect(res.type).toBe('ATTACK');
+      if (res.type === 'ATTACK') {
+        const allyCollateral = res.details.events.find(
+          (e): e is Extract<typeof e, { type: 'DAMAGE' }> =>
+            e.type === 'DAMAGE' && e.targetUnitId === 'rear-ally'
+        );
+        expect(allyCollateral).toBeDefined();
+        expect(allyCollateral?.reason).toBe('COLLATERAL');
+        expect(allyCollateral?.label).toBe('PIERCING_THRUST');
       }
     });
   });
@@ -337,6 +368,28 @@ describe('Tier 4 Dragoon Core Mechanics', () => {
           ])
         );
       }
+    });
+
+    it('hits and ignites friendly units caught inside Wyrmflame Breath cone (standard AoE friendly fire)', () => {
+      const arena = createRadialArena(3);
+      const dragoon = createRecruit('dragoon', 'Dragoon', { faction: 'PLAYER' });
+      (dragoon.baseAttributes as any).focus = 2;
+      const enemyA = createRecruit('enemyA', 'Enemy A', { faction: 'ENEMY' });
+      const allyInCone = createRecruit('allyB', 'Ally in Cone', { faction: 'PLAYER' });
+
+      arena.setUnitPosition('dragoon', { q: 0, r: 0 });
+      arena.setUnitPosition('enemyA', { q: 1, r: 0 });
+      arena.setUnitPosition('allyB', { q: 2, r: 0 });
+
+      const state = createCombatState(arena, [dragoon, enemyA, allyInCone], 'dragoon');
+      state.units.get('dragoon')!.currentAp = 1;
+
+      const dice = new MockDiceRoller({ d20Rolls: [18], damageRolls: [3, 3] });
+      executeAbility(state, 'dragoon', WYRMFLAME_BREATH, { coord: { q: 1, r: 0 } }, dice);
+
+      const allyCu = state.units.get('allyB')!;
+      expect(allyCu.currentHp).toBeLessThan(allyInCone.effectiveVitals.maxHp);
+      expect(allyCu.activeConditions.some((c) => c.type === 'BURN')).toBe(true);
     });
 
     it('with Shadow Shard + Venom Shard cloaks only the Dragoon and poisons every hit enemy in the cone without stealthing enemies', async () => {

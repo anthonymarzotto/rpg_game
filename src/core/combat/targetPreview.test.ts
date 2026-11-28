@@ -459,4 +459,67 @@ describe('Target Preview Calculation', () => {
     // 1d6 + 2 force + 2 Apex Strike - 1 armor = 4 .. 9
     expect(preview!.damageRange).toBe('4 – 9 (Soak: 1)');
   });
+
+  it('includes allies with isAlly: true in Target Preview for Dragon Dive, Wyrmflame Breath, and Piercing Thrust (B.20)', async () => {
+    const { DRAGON_DIVE, WYRMFLAME_BREATH, PIERCING_THRUST } = await import('../../data/packages/dragoon');
+    const arena = createRadialArena(3);
+    const dragoon = createRecruit('dragoon', 'Dragoon', { faction: 'PLAYER' });
+    const enemy = createRecruit('enemy', 'Enemy', { faction: 'ENEMY' });
+    const ally = createRecruit('ally', 'Ally', { faction: 'PLAYER' });
+
+    arena.setUnitPosition('dragoon', { q: 0, r: 0 });
+    arena.setUnitPosition('enemy', { q: 1, r: 0 });
+    arena.setUnitPosition('ally', { q: 2, r: 0 });
+
+    const state = createCombatState(arena, [dragoon, enemy, ally], 'dragoon');
+
+    // Piercing Thrust: ally stands directly behind enemy at (2, 0)
+    const piercePreview = computeTargetPreview(state, 'dragoon', PIERCING_THRUST, { q: 1, r: 0 });
+    expect(piercePreview?.splashUnits).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ targetUnitId: 'ally', isAlly: true })
+      ])
+    );
+
+    // Wyrmflame Breath: ally stands in forward cone at (2, 0)
+    const breathPreview = computeTargetPreview(state, 'dragoon', WYRMFLAME_BREATH, { q: 1, r: 0 });
+    expect(breathPreview?.splashUnits).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ targetUnitId: 'ally', isAlly: true })
+      ])
+    );
+
+    // Dragon Dive: move ally first to (3, -1), then enemy to (2, 0) so far landing hex is (3, 0)
+    arena.setUnitPosition('ally', { q: 3, r: -1 });
+    arena.setUnitPosition('enemy', { q: 2, r: 0 });
+    const divePreview = computeTargetPreview(state, 'dragoon', DRAGON_DIVE, { q: 2, r: 0 });
+    expect(divePreview?.splashUnits).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ targetUnitId: 'ally', isAlly: true })
+      ])
+    );
+  });
+
+  it('conceals hostile STEALTH enemies from player AoE Target Preview lists (B.4)', async () => {
+    const { WYRMFLAME_BREATH } = await import('../../data/packages/dragoon');
+    const arena = createRadialArena(3);
+    const dragoon = createRecruit('dragoon', 'Dragoon', { faction: 'PLAYER' });
+    const visibleEnemy = createRecruit('visible', 'Visible Foe', { faction: 'ENEMY' });
+    const hiddenEnemy = createRecruit('hidden', 'Hidden Rogue', { faction: 'ENEMY' });
+
+    arena.setUnitPosition('dragoon', { q: 0, r: 0 });
+    arena.setUnitPosition('visible', { q: 1, r: 0 });
+    arena.setUnitPosition('hidden', { q: 2, r: 0 });
+
+    const state = createCombatState(arena, [dragoon, visibleEnemy, hiddenEnemy], 'dragoon');
+    state.units.get('hidden')!.activeConditions.push({
+      type: 'STEALTH',
+      durationTurns: 2,
+      sourceUnitId: 'hidden'
+    });
+
+    const preview = computeTargetPreview(state, 'dragoon', WYRMFLAME_BREATH, { q: 1, r: 0 });
+    expect(preview).not.toBeNull();
+    expect(preview!.splashUnits?.some((s) => s.targetUnitId === 'hidden')).toBeFalsy();
+  });
 });

@@ -11,6 +11,7 @@ import { getEffectiveSpeed, getEffectiveMove } from '../../core/combat/effective
 import { getBastionZocHexKeys } from '../../core/combat/bastionStance';
 import { getRoughTerrainHexKeys } from '../../core/combat/battlefieldZones';
 import { hasZeroedInPassive, MAX_ZEROED_IN_STACKS } from '../../core/combat/zeroedIn';
+import { getConcealedOpposingUnitIds, isUnitConcealedFromPlayer } from '../../core/combat/conditions';
 import {
   EncounterDefinition,
   PlacedUnit,
@@ -518,7 +519,7 @@ export function useCombatSimulation({
 
     const cu = state.units.get(state.activeUnitId);
     const coord = state.arena.getUnitPosition(state.activeUnitId);
-    if (cu && coord) {
+    if (cu && coord && !isUnitConcealedFromPlayer(cu)) {
       const isPlayer = (cu.faction ?? cu.unit.faction ?? 'PLAYER') === 'PLAYER';
       const text = isPlayer ? 'My Turn!' : cu.unit.name;
       addFloatingText(text, 'buff', coord);
@@ -550,6 +551,15 @@ export function useCombatSimulation({
     return computeWalkableDeploymentCoords(encounter);
   }, [isDeploymentPhase, encounter]);
 
+  // Auto-unpin if the currently pinned unit becomes a concealed hostile unit (B.4)
+  useEffect(() => {
+    if (!pinnedUnitId) return;
+    const pinnedCu = state.units.get(pinnedUnitId);
+    if (isUnitConcealedFromPlayer(pinnedCu)) {
+      setPinnedUnitId(null);
+    }
+  }, [pinnedUnitId, state]);
+
   // Computes reachable tiles when in MOVE mode for currently active player unit
   const reachableCoords = useMemo<HexCoord[]>(() => {
     if (phase !== 'PLAYER_ACTION' || actionMode !== 'MOVE' || !activeCoord || !activeCu || activeCu.currentAp < 1) {
@@ -557,7 +567,8 @@ export function useCombatSimulation({
     }
     return state.arena.getReachableHexes(activeCoord, getEffectiveMove(activeCu), {
       terminalHexKeys: getBastionZocHexKeys(state, activeCu.unit.id),
-      roughTerrainHexKeys: getRoughTerrainHexKeys(state)
+      roughTerrainHexKeys: getRoughTerrainHexKeys(state),
+      passableOccupiedUnitIds: getConcealedOpposingUnitIds(state, activeCu.unit.id)
     });
   }, [phase, actionMode, activeCoord, activeCu, state]);
 
@@ -611,7 +622,8 @@ export function useCombatSimulation({
     }
     const info = state.arena.findPath(activeCoord, hoveredCoord, getEffectiveMove(activeCu), {
       terminalHexKeys: getBastionZocHexKeys(state, activeCu.unit.id),
-      roughTerrainHexKeys: getRoughTerrainHexKeys(state)
+      roughTerrainHexKeys: getRoughTerrainHexKeys(state),
+      passableOccupiedUnitIds: getConcealedOpposingUnitIds(state, activeCu.unit.id)
     });
     if (!info) {
       return null;
@@ -688,7 +700,10 @@ export function useCombatSimulation({
       },
       onActionResolved: (actor, _action, result) => {
         if (result.type === 'MOVE') {
-          addFloatingText('Move', 'buff', result.destination);
+          if (!isUnitConcealedFromPlayer(actor)) {
+            const actualCoord = state.arena.getUnitPosition(actor.unit.id) ?? result.destination;
+            addFloatingText('Move', 'buff', actualCoord);
+          }
           setState({
             ...state,
             combatLog: [...state.combatLog],
@@ -841,19 +856,21 @@ export function useCombatSimulation({
         });
       },
       onTurnCompleted: (actor, unspentAp) => {
-        const actorCoord = state.arena.getUnitPosition(actor.unit.id);
-        if (unspentAp > 0) {
-          addFloatingText(
-            `+${unspentAp * 20} Initiative`,
-            'buff',
-            actorCoord ?? { q: 0, r: 0 }
-          );
-        } else {
-          addFloatingText(
-            'Turn End',
-            'buff',
-            actorCoord ?? { q: 0, r: 0 }
-          );
+        if (!isUnitConcealedFromPlayer(actor)) {
+          const actorCoord = state.arena.getUnitPosition(actor.unit.id);
+          if (unspentAp > 0) {
+            addFloatingText(
+              `+${unspentAp * 20} Initiative`,
+              'buff',
+              actorCoord ?? { q: 0, r: 0 }
+            );
+          } else {
+            addFloatingText(
+              'Turn End',
+              'buff',
+              actorCoord ?? { q: 0, r: 0 }
+            );
+          }
         }
         setHostileActionStatus(null);
         setState({
@@ -1031,9 +1048,10 @@ export function useCombatSimulation({
         const validation = canMove(state, state.activeUnitId, coord);
         if (validation.valid) {
           executeMove(state, state.activeUnitId, coord);
-          addFloatingText('Move', 'buff', coord);
+          const finalCoord = state.arena.getUnitPosition(state.activeUnitId) ?? coord;
+          addFloatingText('Move', 'buff', finalCoord);
           setActionMode('IDLE');
-          setFacingCompassCoord(coord);
+          setFacingCompassCoord(finalCoord);
           setState({ ...state, combatLog: [...state.combatLog] });
           checkEncounterProgression(state);
         } else {
@@ -1045,7 +1063,8 @@ export function useCombatSimulation({
           setFacingCompassCoord(null);
         }
         const clickedUnitId = state.arena.getUnitAt(coord);
-        if (clickedUnitId) {
+        const clickedCu = clickedUnitId ? state.units.get(clickedUnitId) : undefined;
+        if (clickedUnitId && clickedCu && !isUnitConcealedFromPlayer(clickedCu)) {
           setPinnedUnitId((prev) => (prev === clickedUnitId ? null : clickedUnitId));
         } else {
           setPinnedUnitId(null);

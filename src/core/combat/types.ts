@@ -362,6 +362,7 @@ export type CombatLogMetadata =
       readonly actor: string;
       readonly coord: { readonly q: number; readonly r: number };
       readonly remainingAp: number;
+      readonly concealed?: boolean;
     }
   | {
       readonly type: 'BUFF';

@@ -1,5 +1,5 @@
 import { Ability } from '../types/ability';
-import { HexCoord, hexDistance, CombatArc, getCombatArc, getHexesInRange, getHexNeighbors, hexEquals, getForwardConeHexes, getDirectionBetween } from '../grid/hex';
+import { HexCoord, hexDistance, CombatArc, getCombatArc, getHexesInRange, getHexNeighbors, getHexNeighbor, hexEquals, getForwardConeHexes, getDirectionBetween } from '../grid/hex';
 import { CombatState } from './types';
 import { TriadAttributes } from '../types/stats';
 import {
@@ -15,7 +15,7 @@ import { getEffectiveAbility } from './modifiers';
 import { evaluateAttackRollContext } from './attackRoll';
 import { hasBastionRangedCover } from './bastionStance';
 import { resolveAerialVaultLandingHex } from './aerialVault';
-import { hasTelemetryMark } from './conditions';
+import { hasTelemetryMark, isUnitConcealedFromPlayer } from './conditions';
 import { RollAdvantage } from './dice';
 
 /**
@@ -114,6 +114,9 @@ export function computeAbilityMetrics(
   const rawTargetCu = targetUnitId ? state.units.get(targetUnitId) : undefined;
   if (targetUnitId && (!rawTargetCu || rawTargetCu.isDefeated)) return null;
 
+  const concealHostileStealth = actorCu.faction === 'PLAYER';
+  const isConcealedCenterTarget =
+    concealHostileStealth && isUnitConcealedFromPlayer(rawTargetCu);
   const excludeAllies =
     hasFriendlyAoEExclusion(actorCu) ||
     Boolean(effectiveAbility.effects?.some((e) => e.type === 'ALLY_REFRACTION'));
@@ -123,7 +126,7 @@ export function computeAbilityMetrics(
     Boolean(rawTargetCu) &&
     excludeAllies &&
     isFriendlyUnit(actorCu, rawTargetCu);
-  const targetCu = isSparedCenterAlly ? undefined : rawTargetCu;
+  const targetCu = isSparedCenterAlly || isConcealedCenterTarget ? undefined : rawTargetCu;
 
   const actorElevation = state.arena.getElevation(effectiveOrigin);
   const targetElevation = state.arena.getElevation(targetCoord);
@@ -197,8 +200,9 @@ export function computeAbilityMetrics(
       if (!secUnitId || secUnitId === actorUnitId) continue;
       const secCu = state.units.get(secUnitId);
       if (!secCu || secCu.isDefeated || secCu.currentHp <= 0) continue;
+      if (concealHostileStealth && isUnitConcealedFromPlayer(secCu)) continue;
       const isAlly = isFriendlyUnit(actorCu, secCu);
-      if ((isAerialVault || isCone || excludeAllies) && isAlly) continue;
+      if (excludeAllies && isAlly) continue;
 
       const secElevDelta = state.arena.getElevation(strikeOrigin) - state.arena.getElevation(hex);
       const splashRollContext = evaluateAttackRollContext(actorCu, secCu, effectiveAbility, {
@@ -234,6 +238,47 @@ export function computeAbilityMetrics(
         mitigation: splashMitigation,
         isAlly
       });
+    }
+  }
+
+  // Evaluate LINE_PIERCE secondary rear-hex target (e.g. Piercing Thrust)
+  const isLinePierce = effectiveAbility.effects?.some((e) => e.type === 'LINE_PIERCE');
+  if (isLinePierce && targetCu) {
+    const dir = getDirectionBetween(effectiveOrigin, targetCoord);
+    const rearHex = getHexNeighbor(targetCoord, dir);
+    const rearUnitId = state.arena.getUnitAt(rearHex);
+    if (rearUnitId && rearUnitId !== actorUnitId && rearUnitId !== targetCu.unit.id) {
+      const rearCu = state.units.get(rearUnitId);
+      if (rearCu && !rearCu.isDefeated && rearCu.currentHp > 0 && !(concealHostileStealth && isUnitConcealedFromPlayer(rearCu))) {
+        const isAlly = isFriendlyUnit(actorCu, rearCu);
+        if (!(excludeAllies && isAlly)) {
+          const rearMitigation = getEffectiveArmor(rearCu);
+          const pierceAttrMod = actorCu.unit.baseAttributes.force;
+          const pMin = Math.max(1, 1 + pierceAttrMod - rearMitigation);
+          const pMax = Math.max(1, 4 + pierceAttrMod - rearMitigation);
+          const avgHit = Math.max(1, 2.5 + pierceAttrMod - rearMitigation);
+          const primaryRollCtx = evaluateAttackRollContext(actorCu, targetCu, effectiveAbility, {
+            state,
+            originCoord: strikeOrigin,
+            targetCoord,
+            elevationDelta: state.arena.getElevation(strikeOrigin) - targetElevation
+          });
+          const pierceChance = Math.round(primaryRollCtx.hitProbability * 100);
+          const expDmg = Math.round((pierceChance / 100) * avgHit * 10) / 10;
+          splashUnits.push({
+            targetUnitId: rearCu.unit.id,
+            targetName: rearCu.unit.name,
+            toHitChance: pierceChance,
+            targetDefense: getEffectiveArmor(rearCu),
+            defenseType: 'Evasion',
+            minDamage: pMin,
+            maxDamage: pMax,
+            expectedDamage: expDmg,
+            mitigation: rearMitigation,
+            isAlly
+          });
+        }
+      }
     }
   }
 
@@ -328,6 +373,7 @@ export function computeAbilityMetrics(
         if (!occId || occId === actorUnitId || occId === targetCu.unit.id) continue;
         const adjCu = state.units.get(occId);
         if (!adjCu || adjCu.isDefeated || adjCu.currentHp <= 0) continue;
+        if (concealHostileStealth && isUnitConcealedFromPlayer(adjCu)) continue;
         const isAlly = isFriendlyUnit(actorCu, adjCu);
         if (excludeAllies && isAlly) continue;
         const adjElevDelta = state.arena.getElevation(strikeOrigin) - state.arena.getElevation(neighbor);

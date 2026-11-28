@@ -176,6 +176,7 @@ export interface LogMoveParams {
   readonly remainingAp: number;
   readonly actionId?: string;
   readonly message?: string;
+  readonly concealed?: boolean;
 }
 
 export interface LogBuffParams {
@@ -364,11 +365,13 @@ export const combatLogger = {
   },
 
   logMove(state: CombatState, params: LogMoveParams): CombatLogEntry {
-    const { cu, destination, remainingAp } = params;
+    const { cu, destination, remainingAp, concealed } = params;
     const faction = cu.unit.faction ?? 'PLAYER';
     const message =
       params.message ??
-      `${cu.unit.name} moved to (${destination.q}, ${destination.r}). [Remaining AP: ${remainingAp}]`;
+      (concealed
+        ? `${cu.unit.name} shifted unseen. [Remaining AP: ${remainingAp}]`
+        : `${cu.unit.name} moved to (${destination.q}, ${destination.r}). [Remaining AP: ${remainingAp}]`);
 
     const entry: CombatLogEntry = {
       turnNumber: state.turnNumber,
@@ -381,7 +384,8 @@ export const combatLogger = {
         type: 'MOVE',
         actor: cu.unit.name,
         coord: { q: destination.q, r: destination.r },
-        remainingAp
+        remainingAp,
+        ...(concealed ? { concealed: true } : {})
       }
     };
 

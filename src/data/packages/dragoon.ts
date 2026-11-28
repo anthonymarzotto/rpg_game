@@ -41,7 +41,7 @@ export const DRAGON_DIVE: Ability = {
 export const PIERCING_THRUST: Ability = {
   id: 'piercing_thrust',
   name: 'Piercing Thrust',
-  description: 'Thrust a long spear forward along a straight line, impaling any foe aligned behind the primary target.',
+  description: 'Thrust a long spear forward along a straight line, impaling any unit aligned behind the primary target.',
   archetypeTag: 'FIGHTER',
   apCost: 1,
   range: 2,
@@ -70,7 +70,7 @@ export const PIERCING_THRUST: Ability = {
 export const WYRMFLAME_BREATH: Ability = {
   id: 'wyrmflame_breath',
   name: 'Wyrmflame Breath',
-  description: 'Exhale a sweeping cone of draconic flames that scorches and ignites caught enemies.',
+  description: 'Exhale a sweeping cone of draconic flames that scorches and ignites all caught units.',
   archetypeTag: 'MAGE',
   apCost: 1,
   range: 2,

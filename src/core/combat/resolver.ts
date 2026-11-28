@@ -64,7 +64,14 @@ import { resolveUnitLoadout, LoadoutLookupProviders } from '../units/loadout';
 import { getClassPackage, getAbilityById, getPassiveById } from '../../data/packages';
 import { PassiveTriggerHook } from '../types/passive';
 import { evaluateTargetAuras } from './auras';
-import { getConditionDefinition, evaluateFrontArcDetection, purgeConditionsFromDefeatedSource } from './conditions';
+import {
+  getConditionDefinition,
+  evaluateFrontArcDetection,
+  purgeConditionsFromDefeatedSource,
+  getConcealedOpposingUnitIds,
+  revealStealthedUnitByBump,
+  isUnitConcealedFromPlayer
+} from './conditions';
 import { getBastionZocHexKeys, evaluateZoneOfControl, hasBastionRangedCover } from './bastionStance';
 import { resolveAerialVaultLandingHex } from './aerialVault';
 import { applyConditionToUnit } from './effects/conditionHandler';
@@ -440,10 +447,12 @@ export function executeMove(
   const effectiveMove = getEffectiveMove(cu);
   const zocKeys = getBastionZocHexKeys(state, actorUnitId);
   const roughKeys = getRoughTerrainHexKeys(state);
+  const concealedIds = getConcealedOpposingUnitIds(state, actorUnitId);
   const pathInfo = prevPos
     ? state.arena.findPath(prevPos, destination, effectiveMove, {
         terminalHexKeys: zocKeys,
-        roughTerrainHexKeys: roughKeys
+        roughTerrainHexKeys: roughKeys,
+        passableOccupiedUnitIds: concealedIds
       })
     : undefined;
 
@@ -459,6 +468,17 @@ export function executeMove(
   for (let i = 1; i < fullPath.length; i++) {
     const prevStep = fullPath[i - 1];
     const nextStep = fullPath[i];
+
+    // Pre-step occupancy guard: bumping directly into a secretly occupied STEALTH hex
+    // pivots to face them, breaks their STEALTH ("Spotted!"), and halts without overlapping.
+    const nextOccupantId = state.arena.getUnitAt(nextStep);
+    if (nextOccupantId && nextOccupantId !== actorUnitId) {
+      cu.facing = getDirectionBetween(prevStep, nextStep);
+      revealStealthedUnitByBump(state, actorUnitId, nextOccupantId);
+      interrupted = true;
+      break;
+    }
+
     cu.facing = getDirectionBetween(prevStep, nextStep);
     const dh = state.arena.getElevation(nextStep) - state.arena.getElevation(prevStep);
     accumulatedFallDamage += calculateRawFallDamage(dh);
@@ -528,19 +548,24 @@ export function executeMove(
     applyCombatEvents(state, moveEvents);
   }
 
+  const isConcealedMove = isUnitConcealedFromPlayer(cu);
   if (interrupted) {
     combatLogger.logMove(state, {
       cu,
       destination: currentCoord,
       remainingAp: cu.currentAp,
       actionId: 'move_interrupted',
-      message: `${cu.unit.name} moved to (${currentCoord.q}, ${currentCoord.r}) and was interrupted by spotting a hidden enemy! [Remaining AP: ${cu.currentAp}]`
+      concealed: isConcealedMove,
+      message: isConcealedMove
+        ? `${cu.unit.name} shifted unseen and halted. [Remaining AP: ${cu.currentAp}]`
+        : `${cu.unit.name} moved to (${currentCoord.q}, ${currentCoord.r}) and was interrupted by spotting a hidden enemy! [Remaining AP: ${cu.currentAp}]`
     });
   } else {
     combatLogger.logMove(state, {
       cu,
-      destination,
-      remainingAp: cu.currentAp
+      destination: currentCoord,
+      remainingAp: cu.currentAp,
+      concealed: isConcealedMove
     });
   }
 }
@@ -1358,7 +1383,7 @@ export function executeAbility(
       if (secondaryUnitId && secondaryUnitId !== actorCu.unit.id) {
         const splashCu = state.units.get(secondaryUnitId);
         if (splashCu && !splashCu.isDefeated && splashCu.currentHp > 0) {
-          if ((vaultEffect || isCone || excludeFriendlyAoE) && isFriendlyUnit(actorCu, splashCu)) {
+          if (excludeFriendlyAoE && isFriendlyUnit(actorCu, splashCu)) {
             continue;
           }
           // Secondary unit contests the spellcast attack roll against their defense

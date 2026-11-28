@@ -639,6 +639,22 @@
   display: flex;
 }
 
+.condition-tooltip-portal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: max-content;
+  max-width: min(270px, calc(100vw - 24px));
+  animation: tooltipFadeIn 0.12s ease-out;
+}
+
+.condition-tooltip-portal .condition-rich-tooltip {
+  display: flex;
+  position: static;
+  width: 100%;
+  max-width: 100%;
+}
+
 .rich-tooltip-header {
   display: flex;
   justify-content: space-between;
@@ -1495,10 +1511,10 @@
 }
 
 .outcome-crit {
-  background: rgba(245, 158, 11, 0.25);
-  color: #fbbf24;
-  border: 1px solid #f59e0b;
-  box-shadow: 0 0 8px rgba(245, 158, 11, 0.4);
+  background: var(--outcome-crit-bg);
+  color: var(--outcome-crit-text);
+  border: 1px solid var(--outcome-crit-border);
+  box-shadow: 0 0 8px var(--outcome-crit-glow);
   animation: critShimmer 1.5s infinite alternate;
 }
 
@@ -1508,21 +1524,21 @@
 }
 
 .outcome-hit {
-  background: rgba(16, 185, 129, 0.2);
-  color: #34d399;
-  border: 1px solid rgba(16, 185, 129, 0.4);
+  background: var(--outcome-hit-bg);
+  color: var(--outcome-hit-text);
+  border: 1px solid var(--outcome-hit-border);
 }
 
 .outcome-graze {
-  background: rgba(245, 158, 11, 0.15);
-  color: #fcd34d;
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: var(--outcome-graze-bg);
+  color: var(--outcome-graze-text);
+  border: 1px solid var(--outcome-graze-border);
 }
 
 .outcome-miss {
-  background: rgba(100, 116, 139, 0.2);
-  color: #94a3b8;
-  border: 1px solid rgba(100, 116, 139, 0.35);
+  background: var(--outcome-miss-bg);
+  color: var(--outcome-miss-text);
+  border: 1px solid var(--outcome-miss-border);
 }
 
 /* Body */
@@ -1649,18 +1665,50 @@
   font-size: 0.66rem;
   color: #94a3b8;
   background: rgba(0, 0, 0, 0.3);
-  padding: 0.1rem 0.35rem;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  padding: 0.1rem 0.38rem;
   border-radius: 4px;
   font-family: var(--font-mono);
   position: relative;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  gap: 0.25rem;
+}
+
+.log-roll-chip .roll-outcome-icon {
+  font-family: var(--font-ui);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.log-roll-chip.roll-outcome-crit {
+  color: var(--outcome-crit-text);
+  background: var(--outcome-crit-bg);
+  border-color: var(--outcome-crit-border);
+  box-shadow: 0 0 6px var(--outcome-crit-glow);
+}
+
+.log-roll-chip.roll-outcome-hit {
+  color: var(--outcome-hit-text);
+  background: var(--outcome-hit-bg);
+  border-color: var(--outcome-hit-border);
+}
+
+.log-roll-chip.roll-outcome-graze {
+  color: var(--outcome-graze-text);
+  background: var(--outcome-graze-bg);
+  border-color: var(--outcome-graze-border);
+}
+
+.log-roll-chip.roll-outcome-miss {
+  color: var(--outcome-miss-text);
+  background: var(--outcome-miss-bg);
+  border-color: var(--outcome-miss-border);
 }
 
 .log-roll-chip:hover {
-  background: rgba(56, 189, 248, 0.15);
-  color: #e2e8f0;
+  filter: brightness(1.18);
 }
 
 .log-roll-chip .attack-roll-tooltip {
@@ -1680,7 +1728,7 @@
 /* Glassmorphic in-engine attack roll breakdown tooltip */
 .attack-roll-tooltip {
   min-width: 220px;
-  max-width: 280px;
+  max-width: min(280px, calc(100vw - 24px));
   background: rgba(15, 23, 42, 0.96);
   backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -1696,7 +1744,7 @@
   flex-direction: column;
   gap: 0.35rem;
   box-sizing: border-box;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .attack-roll-tooltip.portal-floating {
@@ -1721,6 +1769,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
   font-weight: 700;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   padding-bottom: 0.25rem;
@@ -1729,12 +1778,25 @@
 
 .attack-roll-tooltip .rich-tooltip-title {
   color: #f8fafc;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .attack-roll-tooltip .rich-tooltip-net {
   color: #38bdf8;
   font-family: var(--font-mono, monospace);
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.attack-roll-tooltip .rich-tooltip-outcome {
+  font-size: 0.64rem;
+  font-weight: 800;
+  padding: 0.08rem 0.38rem;
+  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .attack-roll-components {
@@ -1747,16 +1809,20 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
   font-size: 0.72rem;
 }
 
 .attack-roll-component-row .comp-label {
   color: #cbd5e1;
+  flex-shrink: 0;
 }
 
 .attack-roll-component-row .comp-val {
   font-family: var(--font-mono, monospace);
   font-weight: 600;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .attack-roll-component-row .comp-val.pos {
@@ -1774,6 +1840,11 @@
   font-size: 0.68rem;
   color: #94a3b8;
   text-align: center;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .log-card-secondary {
@@ -1836,6 +1907,8 @@
 }
 
 .effect-badge-tooltip {
+  width: max-content;
+  max-width: min(280px, calc(100vw - 24px));
   white-space: normal;
 }
 
@@ -1849,15 +1922,20 @@
 }
 
 .effect-badge-tooltip .comp-val {
+  min-width: 0;
   white-space: normal;
   text-align: right;
   overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .effect-badge-tooltip .attack-roll-formula-summary {
+  min-width: 0;
+  max-width: 100%;
   white-space: normal;
   text-align: left;
   overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .effect-badge-tooltip.portal-floating {

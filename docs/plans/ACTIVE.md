@@ -5,7 +5,12 @@
 ---
 
 ## 🔨 In Progress
-Nothing to see here.
+- [x] **B.3**: Active turn halo is generally not clearing well. Hard to pinpoint exactly what's going on, but I'm on turn 7 and 4 units have a halo.
+- [x] **B.4**: When an enemy uses Smoke Veil I can still see them.
+- [x] **B.16**: In Trial: Status pill hover effect goes under the Initiative track.
+- [x] **B.20**: The Dragoon's Dragon Dive, Wyrmflame Breath, and Piercing Thrust currently exclude friendly units. They should follow standard AoE/collateral friendly-fire rules and hit friendly units if they are present.
+- [x] **B.21**: Combat Log: Description text in Buff Status pill overflows (e.g. Stealth pill, "Conceals the unit...")
+- [x] **B.22**: Combat Log: Some of the pills show "SOLID_HIT" rather than nicely formatted text; fold Attack outcome into the roll chip + formatted tooltips.
 
 ---
 
@@ -41,12 +46,6 @@ Nothing to see here.
 ---
 
 ## 🐛 Bugs
-- [ ] **B.3**: Active turn halo is generally not clearing well. Hard to pinpoint exactly what's going on, but I'm on turn 7 and 4 units have a halo.
-- [ ] **B.4**: When an enemy uses Smoke Veil I can still see them.
-- [ ] **B.16**: In Trial: Status pill hover effect goes under the Initiative track.
-- [ ] **B.20**: The Dragoon's Dragon Dive and Wyrmflame Breath currently exclude friendly units. They should follow standard AoE rules and hit friendly units if they are present.
-- [ ] **B.21**: Combat Log: Description text in Buff Status pill overflows (e.g. Stealth pill, "Conceals the unit...")
-- [ ] **B.22**: Combat Log: Some of the pills show "SOLID_HIT" rather than nicely formatted text.
 - [ ] **B.23**:
 
 ---

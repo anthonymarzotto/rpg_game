@@ -48,6 +48,21 @@
   transform: translateY(-4px) scale(1.08);
 }
 
+.initiative-chip.chip-stealthed {
+  opacity: 0.58;
+  cursor: default;
+}
+
+.initiative-chip.chip-stealthed:hover {
+  transform: none;
+}
+
+.initiative-chip.chip-stealthed .chip-avatar-wrap {
+  border-color: rgba(192, 132, 252, 0.55);
+  border-style: dashed;
+  filter: grayscale(0.45);
+}
+
 .initiative-chip.chip-highlighted.chip-player .chip-avatar-wrap {
   border-color: #7dd3fc;
   box-shadow: 0 0 14px rgba(56, 189, 248, 0.85), 0 0 4px #ffffff;

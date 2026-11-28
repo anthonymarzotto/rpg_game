@@ -2028,6 +2028,39 @@ describe('Headless AI Decision Engine', () => {
         }
       });
     });
+
+    describe('Dragoon Friendly Fire Avoidance (B.20)', () => {
+      it('penalizes Piercing Thrust and Dragon Dive when an ally would be struck by friendly fire', async () => {
+        const { DRAGON_DIVE, PIERCING_THRUST } = await import('../../data/packages/dragoon');
+        const arena = createRadialArena(3);
+        const dragoon = createMockUnit('dragoon', 'Enemy Dragoon', 'ENEMY', {
+          activeClassId: 'dragoon',
+          baseAttributes: { force: 5, finesse: 5, focus: 1 }
+        });
+        const heroA = createMockUnit('hero-a', 'Player A (Ally Behind)', 'PLAYER', { maxHp: 30 });
+        const heroB = createMockUnit('hero-b', 'Player B (Clean Line)', 'PLAYER', { maxHp: 30 });
+        const allyBehindA = createMockUnit('ally-1', 'Enemy Ally', 'ENEMY', { maxHp: 25 });
+
+        arena.setUnitPosition(dragoon.id, { q: 0, r: 0 });
+        arena.setUnitPosition(heroA.id, { q: 1, r: 0 });
+        arena.setUnitPosition(allyBehindA.id, { q: 2, r: 0 }); // Directly behind heroA
+        arena.setUnitPosition(heroB.id, { q: -1, r: 0 }); // Clean line
+
+        const state = createCombatState(arena, [dragoon, heroA, heroB, allyBehindA], dragoon.id);
+        state.units.get(heroA.id)!.currentHp = 8;
+        state.units.get(heroB.id)!.currentHp = 12;
+        const dragoonCu = state.units.get(dragoon.id)!;
+        dragoonCu.currentAp = 1; // Stationary attack decision between heroA (ally behind) vs heroB (clean line)
+        (dragoonCu as { abilities: readonly any[] }).abilities = [PIERCING_THRUST, DRAGON_DIVE];
+
+        const action = decideNextAction(state, dragoon.id);
+        expect(action.type).toBe('ABILITY');
+        if (action.type === 'ABILITY') {
+          // Should target heroB to avoid piercing allyBehindA
+          expect(action.target?.targetUnitId).toBe(heroB.id);
+        }
+      });
+    });
   });
 });
 

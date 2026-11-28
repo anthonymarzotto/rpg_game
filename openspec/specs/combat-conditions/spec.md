@@ -63,6 +63,7 @@ For the `STEALTH` condition:
 - The system SHALL grant Advantage on outgoing attack rolls and remove `STEALTH` via `onAfterAction` when the stealthed unit executes an attack.
 - The system SHALL remove `STEALTH` via `onTakeDamage` when the stealthed unit suffers direct attack damage, AoE splash damage, or fire damage (`damageType: 'MAGICAL'` from `BURN`). Turn-start damage from `POISON` DoT SHALL NOT remove `STEALTH`.
 - When an active unit that is NOT afflicted with `BLINDED` begins their combat turn (or moves), if an opposing stealthed unit is within range 1 and positioned within the active unit's `FRONT` combat arc, the system SHALL remove `STEALTH` from that stealthed unit ("Spotted!"). The detected unit SHALL preserve its existing facing. If the stealthed unit is positioned within the active unit's `REAR` or `FLANK` combat arc, or if the detector unit is afflicted with `BLINDED`, `STEALTH` SHALL NOT be removed by proximity.
+- Movement reachability and pathfinding for a moving unit SHALL treat hexes occupied by opposing `STEALTH` units as selectable and pathable so concealed units do not leave giveaway unwalkable holes in the movement overlay. During step-by-step movement execution (`executeMove`), if the mover's next step is actually occupied by a concealed opposing `STEALTH` unit (such as starting adjacent and moving directly into them, or moving while `BLINDED`), the mover SHALL pivot to face that occupied hex, immediately break the occupant's `STEALTH` with a `DETECTION` ("Spotted!") log entry, halt on the preceding hex without overlapping, and still consume 1 AP.
 
 For the `CHALLENGED` condition:
 - The system SHALL impose Disadvantage on outgoing attack rolls when attacking any target other than the challenger (`sourceUnitId`).
@@ -82,7 +83,7 @@ For the `CHARMED` condition:
 For the `BLINDED` condition:
 - The system SHALL impose Disadvantage on all outgoing attack rolls made by a unit afflicted with `BLINDED`.
 - The system SHALL clamp the effective maximum targeting range of all abilities used by a `BLINDED` unit to at most `1` hex (`Math.min(effectiveRange, 1)`), preventing targeting of units or hexes at distance 2 or greater.
-- A unit afflicted with `BLINDED` SHALL NOT detect or reveal adjacent `STEALTH` units in their `FRONT` combat arc at turn start or during movement.
+- A unit afflicted with `BLINDED` SHALL NOT detect or reveal adjacent `STEALTH` units in their `FRONT` combat arc at turn start or during movement (though directly attempting to step into their occupied hex still bumps and reveals them).
 
 For the `HENOSIS` and `MORTAL_EBB` conditions:
 - `HENOSIS` SHALL declare `tickTiming: 'TURN_END'`, `maxActivePerSource: 1`, `blockedByTargetConditions: ['MORTAL_EBB']`, `statModifiers: { attackRoll: 2, armor: 2, ward: 2, move: 1, speed: 1 }`, and `onExpireApplyCondition: { type: 'MORTAL_EBB', durationTurns: 1 }`.
@@ -126,6 +127,14 @@ For the `HENOSIS` and `MORTAL_EBB` conditions:
 #### Scenario: Blinded unit cannot detect stealthed unit in front arc
 - **WHEN** a stealthed unit is positioned at range 1 in the `FRONT` combat arc of an enemy afflicted with `BLINDED` when that enemy begins their turn or moves
 - **THEN** the `BLINDED` enemy fails to spot the stealthed unit and `STEALTH` remains active
+
+#### Scenario: Hex occupied by opposing stealthed unit remains selectable and reveals on approach or bump
+- **WHEN** a player unit enters `MOVE` mode while an opposing `STEALTH` unit occupies a walkable hex within movement budget
+- **THEN** that hex is included in reachable movement hexes without creating an unwalkable hole
+- **WHEN** the player clicks that hex (or a hex beyond it) from 2 or more hexes away
+- **THEN** front-arc detection spots the stealthed unit upon entering the adjacent hex, breaks `STEALTH`, halts movement prior to occupancy, and spends 1 AP
+- **WHEN** the player starts adjacent (or is `BLINDED`) and clicks directly onto the hidden stealthed unit's hex
+- **THEN** the mover pivots to face that hex, breaks the unit's `STEALTH` with a `DETECTION` ("Spotted!") log entry, remains on their prior hex without overlapping, and spends 1 AP
 
 #### Scenario: Challenged condition imposes Disadvantage
 - **WHEN** a unit with an active `CHALLENGED` condition attacks a target that is NOT the challenger (`sourceUnitId`)

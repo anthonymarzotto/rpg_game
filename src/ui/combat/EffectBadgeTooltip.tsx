@@ -10,6 +10,7 @@ export interface EffectTooltipRow {
 export interface EffectBadgeTooltipProps {
   readonly title: string;
   readonly badge?: string;
+  readonly badgeClassName?: string;
   readonly rows: readonly EffectTooltipRow[];
   readonly summary?: string;
   readonly placement?: 'left' | 'top';
@@ -19,6 +20,7 @@ export interface EffectBadgeTooltipProps {
 export const EffectBadgeTooltip: React.FC<EffectBadgeTooltipProps> = ({
   title,
   badge,
+  badgeClassName,
   rows,
   summary,
   placement = 'left',
@@ -44,18 +46,18 @@ export const EffectBadgeTooltip: React.FC<EffectBadgeTooltipProps> = ({
     const updatePosition = () => {
       const rect = parent.getBoundingClientRect();
       if (placement === 'left') {
-        if (rect.left > 260) {
+        if (rect.left > 296) {
           const right = window.innerWidth - rect.left + 12;
-          const top = Math.max(12, Math.min(window.innerHeight - 240, rect.top + rect.height / 2 - 48));
+          const top = Math.max(12, Math.min(window.innerHeight - 220, rect.top + rect.height / 2 - 48));
           setPos({ top, right });
         } else {
-          const left = Math.max(12, Math.min(window.innerWidth - 260, rect.left));
-          const top = Math.min(window.innerHeight - 220, rect.bottom + 8);
+          const left = Math.max(12, Math.min(window.innerWidth - 292, rect.left));
+          const top = Math.max(12, Math.min(window.innerHeight - 220, rect.bottom + 8));
           setPos({ top, left });
         }
       } else {
-        const left = Math.max(140, Math.min(window.innerWidth - 140, rect.left + rect.width / 2));
-        const bottom = window.innerHeight - rect.top + 10;
+        const left = Math.max(150, Math.min(window.innerWidth - 150, rect.left + rect.width / 2));
+        const bottom = Math.max(12, window.innerHeight - rect.top + 10);
         setPos({ bottom, left });
       }
     };
@@ -109,7 +111,11 @@ export const EffectBadgeTooltip: React.FC<EffectBadgeTooltipProps> = ({
     >
       <span className="rich-tooltip-header">
         <span className="rich-tooltip-title">{title}</span>
-        {badge && <span className="rich-tooltip-net">{badge}</span>}
+        {badge && (
+          <span className={badgeClassName ? `rich-tooltip-outcome ${badgeClassName}` : 'rich-tooltip-net'}>
+            {badge}
+          </span>
+        )}
       </span>
 
       {rows.length > 0 && (
