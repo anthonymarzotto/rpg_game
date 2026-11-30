@@ -462,62 +462,14 @@ describe('Astral Augment Shards (Shield-bearer Inspired)', () => {
 
     executeAbility(state, 'hero-1', strikeAbility, { targetUnitId: 'enemy-1' }, hitRoller);
 
-    expect(getEffectiveMove(enemyCu)).toBe(baseMove - 1);
+    expect(getEffectiveMove(enemyCu)).toBe(baseMove);
     expect(getEffectiveSpeed(enemyCu)).toBe(baseSpeed - 2);
   });
 
-  it('Anchorite Shard grants +1 Armor, +1 Resolve, and displacement immunity', async () => {
-    const { ASTRAL_AUGMENT_SHARDS } = await import('../../progression/harmonization');
-    const { isDisplacementImmune } = await import('../displacementImmunity');
-    const { getEffectiveArmor } = await import('../effectiveVitals');
-    const buffAbility: any = {
-      id: 'test_buff',
-      name: 'Test Buff',
-      range: 0,
-      targetType: 'SELF',
-      defenseTarget: 'NONE',
-      damageType: 'NONE',
-      apCost: 1,
-      effects: []
-    };
-
-    const heroCu = state.units.get('hero-1')!;
-    heroCu.abilityModifiers.push(ASTRAL_AUGMENT_SHARDS.anchorite_shard.modifier);
-
-    const baseArmor = getEffectiveArmor(heroCu);
-    expect(isDisplacementImmune(heroCu)).toBe(false);
-
-    executeAbility(state, 'hero-1', buffAbility, { targetUnitId: 'hero-1' });
-
-    expect(getEffectiveArmor(heroCu)).toBe(baseArmor + 1);
-    expect(isDisplacementImmune(heroCu)).toBe(true);
-  });
-
-  it('Bastion Shard activates Bastion Stance (+2 Armor, Move locked to 0)', async () => {
-    const { ASTRAL_AUGMENT_SHARDS } = await import('../../progression/harmonization');
-    const { isBastionStanceActive } = await import('../bastionStance');
-    const { getEffectiveArmor, getEffectiveMove } = await import('../effectiveVitals');
-    const buffAbility: any = {
-      id: 'test_buff',
-      name: 'Test Buff',
-      range: 0,
-      targetType: 'SELF',
-      defenseTarget: 'NONE',
-      damageType: 'NONE',
-      apCost: 1,
-      effects: []
-    };
-
-    const heroCu = state.units.get('hero-1')!;
-    heroCu.abilityModifiers.push(ASTRAL_AUGMENT_SHARDS.bastion_shard.modifier);
-
-    const baseArmor = getEffectiveArmor(heroCu);
-
-    executeAbility(state, 'hero-1', buffAbility, { targetUnitId: 'hero-1' });
-
-    expect(isBastionStanceActive(heroCu)).toBe(true);
-    expect(getEffectiveArmor(heroCu)).toBe(baseArmor + 2);
-    expect(getEffectiveMove(heroCu)).toBe(0);
+  it('excludes signature/passive shards (Bastion & Anchorite) from ASTRAL_AUGMENT_SHARDS', async () => {
+    const { getShardById } = await import('../../progression/harmonization');
+    expect(getShardById('bastion_shard')).toBeUndefined();
+    expect(getShardById('anchorite_shard')).toBeUndefined();
   });
 });
 

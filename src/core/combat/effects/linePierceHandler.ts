@@ -6,7 +6,7 @@ import { CombatEvent } from '../types';
 import { hasFriendlyAoEExclusion, isFriendlyUnit } from '../effectiveVitals';
 
 export const linePierceHandler: EffectHandler = {
-  apply(_effect: AbilityEffect, ctx: EffectContext): EffectExecutionResult {
+  apply(effect: AbilityEffect, ctx: EffectContext): EffectExecutionResult {
     const { state, actorCu, targetCu, ability, diceRoller, hitOutcome } = ctx;
     if (hitOutcome === 'MISS') {
       return { events: [] };
@@ -36,13 +36,18 @@ export const linePierceHandler: EffectHandler = {
       return { events: [] };
     }
 
+    const rawProfile = effect.damageProfile ?? {
+      count: 1,
+      sides: 4,
+      modifierAttribute: 'force' as const
+    };
+    const pierceProfile = effect.unscaled
+      ? { count: rawProfile.count, sides: rawProfile.sides }
+      : rawProfile;
+
     const pierceDamageEffect: AbilityEffect = {
       type: 'DAMAGE',
-      damageProfile: {
-        count: 1,
-        sides: 4,
-        modifierAttribute: 'force'
-      }
+      damageProfile: pierceProfile
     };
 
     const damageResult = resolveDamage(
@@ -55,15 +60,19 @@ export const linePierceHandler: EffectHandler = {
       pierceDamageEffect
     );
 
+    const damageType: 'PHYSICAL' | 'MAGICAL' =
+      ability.damageType === 'MAGICAL' ? 'MAGICAL' : 'PHYSICAL';
+    const sourceLabel = effect.sourceName ?? 'Piercing Thrust';
+
     const events: CombatEvent[] = [];
     if (damageResult.damageDealt > 0) {
       events.push({
         type: 'DAMAGE',
         targetUnitId: secondaryTarget.unit.id,
         amount: damageResult.damageDealt,
-        damageType: 'PHYSICAL',
+        damageType,
         reason: 'COLLATERAL',
-        label: 'PIERCING_THRUST',
+        label: effect.sourceName ? 'SKEWER' : 'PIERCING_THRUST',
         sourceUnitId: actorCu.unit.id,
         isCrit: false
       });
@@ -74,10 +83,10 @@ export const linePierceHandler: EffectHandler = {
       effects: [
         {
           kind: 'COLLATERAL_HIT',
-          sourceLabel: 'Piercing Thrust',
+          sourceLabel,
           targetName: secondaryTarget.unit.name,
           damage: damageResult.damageDealt,
-          damageType: 'PHYSICAL',
+          damageType,
           targetHp: Math.max(0, secondaryTarget.currentHp - damageResult.damageDealt),
           targetMaxHp: secondaryTarget.unit.effectiveVitals.maxHp
         }

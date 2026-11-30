@@ -227,17 +227,28 @@ export function formatAbilityEffectClause(
 
     case 'CLEAVE': {
       const mag = effect.magnitude ?? 1;
+      const dmgPhrase = effect.unscaled ? 'unscaled collateral damage' : 'collateral damage';
       return buildClause(
-        `Sweeps ${mag} adjacent frontal ${mag === 1 ? 'foe' : 'foes'} for collateral damage`,
+        `Sweeps ${mag} adjacent frontal ${mag === 1 ? 'foe' : 'foes'} for ${dmgPhrase}`,
         triggerLabel
       );
     }
 
-    case 'LINE_PIERCE':
+    case 'LINE_PIERCE': {
+      const rawProfile = effect.damageProfile ?? {
+        count: 1,
+        sides: 4,
+        modifierAttribute: 'force' as const
+      };
+      const diceStr = effect.unscaled
+        ? `${rawProfile.count}d${rawProfile.sides} unscaled`
+        : formatDiceProfile(rawProfile);
+      const dmgTypeWord = ability.damageType === 'MAGICAL' ? 'magical' : 'physical';
       return buildClause(
-        'Impales aligned enemy directly behind target for 1d4 + FRC physical damage',
+        `Impales aligned enemy directly behind target for ${diceStr} ${dmgTypeWord} damage`,
         triggerLabel
       );
+    }
 
     case 'CTB_DELAY': {
       const mag = effect.magnitude ?? 15;
@@ -338,8 +349,11 @@ export function formatAbilityEffectClause(
         triggerLabel
       );
 
-    case 'CRIT_BOOST':
-      return buildClause('Scores critical hits on natural 19–20', undefined);
+    case 'CRIT_BOOST': {
+      const steps = effect.magnitude ?? 1;
+      const threshold = Math.max(2, 20 - steps);
+      return buildClause(`Scores critical hits on natural ${threshold}–20`, undefined);
+    }
 
     case 'SPELL_SCULPT': {
       const mag = effect.magnitude ?? 1;
@@ -389,6 +403,14 @@ export function formatAbilityEffectClause(
     }
 
     case 'DISTRIBUTIVE_PROOF': {
+      if (effect.isolatedFlatDamage !== undefined || effect.clusteredFlatDamage !== undefined) {
+        const isoBonus = effect.isolatedFlatDamage ?? 2;
+        const clusterDmg = effect.clusteredFlatDamage ?? 1;
+        return buildClause(
+          `Isolated (0 adj. allies): +${isoBonus} bonus damage. Clustered (1+ adj. allies): splashes ${clusterDmg} damage to adjacent foes`,
+          undefined
+        );
+      }
       const splashStr = effect.damageProfile ? formatDiceProfile(effect.damageProfile) : '1d4';
       const dur = formatTurns(effect.durationTurns ?? 1);
       const isoClause = effect.bonusDamage
@@ -430,8 +452,12 @@ function formatCompactEffectTag(effect: AbilityEffect): string | null {
       return 'Swap';
     case 'CLEAVE':
       return `Cleave ${effect.magnitude ?? 1}`;
-    case 'LINE_PIERCE':
-      return 'Pierce 1d4+FRC';
+    case 'LINE_PIERCE': {
+      const rawProfile = effect.damageProfile ?? { count: 1, sides: 4, modifierAttribute: 'force' as const };
+      return effect.unscaled
+        ? `Pierce ${rawProfile.count}d${rawProfile.sides}`
+        : `Pierce ${formatDiceProfile(rawProfile)}`;
+    }
     case 'CTB_DELAY':
       return `-${effect.magnitude ?? 15} Init`;
     case 'INITIATIVE_BOOST':
@@ -475,8 +501,11 @@ function formatCompactEffectTag(effect: AbilityEffect): string | null {
     }
     case 'BASTION_STANCE':
       return 'Phalanx ZOC';
-    case 'CRIT_BOOST':
-      return 'Crit 19–20';
+    case 'CRIT_BOOST': {
+      const steps = effect.magnitude ?? 1;
+      const threshold = Math.max(2, 20 - steps);
+      return `Crit ${threshold}–20`;
+    }
     case 'SPELL_SCULPT':
       return '+1 Range/+1 Blast';
     case 'BLOOD_FRENZY':
@@ -517,6 +546,7 @@ export function formatAbilityDescription(
   const rangeTier = resolvePropertyTier(attributions, 'range');
   const aoeTier = resolvePropertyTier(attributions, 'aoeRadius');
   const targetTier = resolvePropertyTier(attributions, 'targetType');
+  const coneTier = resolvePropertyTier(attributions, 'coneTemplate');
 
   const rangeText =
     ability.minRange !== undefined && ability.minRange > 0
@@ -536,7 +566,7 @@ export function formatAbilityDescription(
     reachLabel = `Range ${rangeText}`;
   }
 
-  const reachPillTier = maxProvenanceTier(rangeTier, targetTier);
+  const reachPillTier = maxProvenanceTier(maxProvenanceTier(rangeTier, targetTier), coneTier);
   statPills.push({ id: 'reach', label: reachLabel, tier: reachPillTier });
   compactSegments.push({ text: reachLabel, tier: reachPillTier });
 
@@ -622,7 +652,33 @@ export function formatAbilityDescription(
 
   // 6. Effect Clauses & Compact Effect Tags
   const effectClauses: FormattedEffectClause[] = [];
+  const critEffects = effectsList.filter((e) => e.type === 'CRIT_BOOST');
+  let critEmitted = false;
   for (const eff of effectsList) {
+    if (eff.type === 'CRIT_BOOST') {
+      if (critEmitted) continue;
+      critEmitted = true;
+      const totalCritSteps = critEffects.reduce((sum, e) => sum + (e.magnitude ?? 1), 0);
+      const threshold = Math.max(2, 20 - totalCritSteps);
+      let critTier: ModifierProvenanceTier = 'NORMAL';
+      let critSourceName: string | undefined;
+      for (const ce of critEffects) {
+        if (ce.sourceTier) {
+          critTier = maxProvenanceTier(critTier, ce.sourceTier);
+        }
+        if (ce.sourceName) {
+          critSourceName = ce.sourceName;
+        }
+      }
+      effectClauses.push({
+        text: `Scores critical hits on natural ${threshold}–20`,
+        tier: critTier,
+        ...(critSourceName ? { sourceName: critSourceName } : {})
+      });
+      compactSegments.push({ text: `Crit ${threshold}–20`, tier: critTier });
+      continue;
+    }
+
     const clause = formatAbilityEffectClause(eff, ability, attributions);
     if (clause) {
       effectClauses.push(clause);
@@ -632,6 +688,17 @@ export function formatAbilityDescription(
       const effTier: ModifierProvenanceTier = eff.sourceTier ?? 'NORMAL';
       compactSegments.push({ text: compactTag, tier: effTier });
     }
+  }
+
+  if ((ability.lowGroundMitigation ?? 0) >= 1 && !ability.ignoresElevationPenalty) {
+    const elevTier = resolvePropertyTier(attributions, 'lowGroundMitigation');
+    const elevSource = attributions.find((a) => a.property === 'lowGroundMitigation')?.sourceName;
+    effectClauses.push({
+      text: 'Softens low-ground attack penalties by 1 tier (-2 -> 0, Disadvantage -> -2)',
+      tier: elevTier,
+      ...(elevSource ? { sourceName: elevSource } : {})
+    });
+    compactSegments.push({ text: 'Soften Low Ground', tier: elevTier });
   }
 
   // 7. Compute Highest Tier across all attributions

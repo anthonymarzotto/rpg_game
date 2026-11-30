@@ -21,10 +21,10 @@ The system SHALL persist campaign states into IndexedDB across 3 fixed save slot
 - **THEN** the slot is cleared from IndexedDB and subsequent queries report the slot as empty
 
 ### Requirement: Save Invalidation on Incompatible Version
-The system SHALL enforce a strict save version check, marking any save envelope with a mismatched or incompatible version as invalid and offering slot deletion rather than attempting data migration.
+The system SHALL enforce a strict save version check (`SAVE_VERSION = 4`), marking any save envelope with a mismatched or incompatible version (including pre-v0.28.0 version `3` saves that may reference removed Astral Augment Shard identifiers) as invalid and offering slot deletion rather than attempting data migration.
 
 #### Scenario: Detecting an incompatible save version
-- **WHEN** a save slot contains an envelope whose version does not match the current supported save version
+- **WHEN** a save slot contains an envelope whose version does not match the current supported save version (`4`)
 - **THEN** the system rejects loading the campaign and flags the slot as invalid and clearable
 
 ### Requirement: Slot Summary Metadata Extraction

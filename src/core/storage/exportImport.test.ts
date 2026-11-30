@@ -53,19 +53,21 @@ describe('exportImport', () => {
     }
   });
 
-  it('rejects save files with incompatible version', () => {
+  it('rejects save files with incompatible version (including legacy v3 saves)', () => {
     const campaign = createCampaign();
-    const futureEnvelope = {
-      version: 999,
-      slotId: 'slot-1',
-      savedAt: Date.now(),
-      campaign
-    };
+    for (const badVersion of [3, 999]) {
+      const legacyEnvelope = {
+        version: badVersion,
+        slotId: 'slot-1',
+        savedAt: Date.now(),
+        campaign
+      };
 
-    const result = importCampaignJson(JSON.stringify(futureEnvelope));
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error).toContain('Incompatible save version');
+      const result = importCampaignJson(JSON.stringify(legacyEnvelope));
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error).toContain('Incompatible save version');
+      }
     }
   });
 

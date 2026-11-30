@@ -120,50 +120,90 @@ export function applyWayfarerAttunement(
 }
 
 export type AstralShardId =
-  | 'starlight_lens'
-  | 'astral_reach'
-  | 'supernova_flare'
-  | 'impact_shard'
-  | 'venom_shard'
-  | 'static_shard'
-  | 'pyre_shard'
-  | 'vanguard_shard'
-  | 'shadow_shard'
-  | 'keen_shard'
-  | 'force_shard'
-  | 'aether_shard'
-  | 'recoil_shard'
-  | 'mire_shard'
-  | 'confrontation_shard'
+  | 'adaptive_shard'
   | 'aegis_shard'
-  | 'warding_shard'
-  | 'trample_shard'
-  | 'flourish_shard'
-  | 'momentum_shard'
+  | 'aether_shard'
+  | 'arcing_shard'
+  | 'astral_reach'
+  | 'beckoning_shard'
+  | 'breath_shard'
   | 'cleave_shard'
-  | 'bloodbound_shard'
-  | 'fury_shard'
-  | 'carapace_shard'
-  | 'repelling_shard'
-  | 'hex_shard'
-  | 'toll_shard'
-  | 'buckshot_shard'
-  | 'holdup_shard'
-  | 'bastion_shard'
-  | 'interchange_shard'
   | 'concussion_shard'
-  | 'anchorite_shard';
+  | 'confrontation_shard'
+  | 'disorient_shard'
+  | 'flourish_shard'
+  | 'force_shard'
+  | 'fractal_shard'
+  | 'fury_shard'
+  | 'glare_shard'
+  | 'hex_shard'
+  | 'impact_shard'
+  | 'interchange_shard'
+  | 'keen_shard'
+  | 'marking_shard'
+  | 'mire_shard'
+  | 'momentum_shard'
+  | 'purifying_shard'
+  | 'pyre_shard'
+  | 'recoil_shard'
+  | 'shadow_shard'
+  | 'skewer_shard'
+  | 'starlight_lens'
+  | 'static_shard'
+  | 'supernova_flare'
+  | 'tempo_shard'
+  | 'toll_shard'
+  | 'trample_shard'
+  | 'vanguard_shard'
+  | 'venom_shard'
+  | 'warding_shard';
+
+export type AstralShardCategory = 'POWER' | 'GEOMETRY' | 'AFFLICTION' | 'SUPPORT';
+
+export const ASTRAL_SHARD_CATEGORIES: readonly AstralShardCategory[] = [
+  'POWER',
+  'GEOMETRY',
+  'AFFLICTION',
+  'SUPPORT'
+];
+
+export const ASTRAL_SHARD_CATEGORY_LABELS: Record<AstralShardCategory, string> = {
+  POWER: 'Power',
+  GEOMETRY: 'Geometry',
+  AFFLICTION: 'Affliction',
+  SUPPORT: 'Support'
+};
 
 export type ShardCompatibilityPreset =
   | 'ANY'
   | 'DAMAGING_ATTACK'
+  | 'CONTESTED_ATTACK'
+  | 'RANGED_CONTESTED_ATTACK'
   | 'PHYSICAL_ATTACK'
   | 'RANGED_OR_MELEE_NON_CONE'
   | 'HOSTILE_AOE'
   | 'HOSTILE_TARGETING'
+  | 'HOSTILE_RANGED'
   | 'MELEE_SINGLE_TARGET'
   | 'SINGLE_TARGET_ATTACK'
-  | 'SINGLE_UNIT';
+  | 'SINGLE_UNIT'
+  | 'FRIENDLY_OR_SELF';
+
+export const SHARD_COMPATIBILITY_LABELS: Record<ShardCompatibilityPreset, string> = {
+  ANY: 'Any Ability',
+  DAMAGING_ATTACK: 'Damaging Attack',
+  CONTESTED_ATTACK: 'Contested Attack',
+  RANGED_CONTESTED_ATTACK: 'Ranged Attack (2+)',
+  PHYSICAL_ATTACK: 'Physical Attack',
+  RANGED_OR_MELEE_NON_CONE: 'Range 1+ (Non-Cone)',
+  HOSTILE_AOE: 'Hostile AoE',
+  HOSTILE_TARGETING: 'Hostile Target',
+  HOSTILE_RANGED: 'Hostile Ranged (2+)',
+  MELEE_SINGLE_TARGET: 'Melee Single-Target',
+  SINGLE_TARGET_ATTACK: 'Single-Target Attack',
+  SINGLE_UNIT: 'Single Unit',
+  FRIENDLY_OR_SELF: 'Ally or Self'
+};
 
 export interface ShardCompatibilityResult {
   readonly compatible: boolean;
@@ -173,7 +213,7 @@ export interface ShardCompatibilityResult {
 export interface AstralAugmentShard {
   readonly id: AstralShardId;
   readonly name: string;
-  readonly category: 'POWER' | 'GEOMETRY' | 'INFUSION';
+  readonly category: AstralShardCategory;
   readonly compatibility: ShardCompatibilityPreset;
   readonly description: string;
   readonly icon: string;
@@ -181,322 +221,27 @@ export interface AstralAugmentShard {
 }
 
 export const ASTRAL_AUGMENT_SHARDS: Record<AstralShardId, AstralAugmentShard> = {
-  starlight_lens: {
-    id: 'starlight_lens',
-    name: 'Starlight Lens',
+  // === POWER (9) ===
+  adaptive_shard: {
+    id: 'adaptive_shard',
+    name: 'Adaptive Shard',
     category: 'POWER',
-    compatibility: 'DAMAGING_ATTACK',
-    description: 'Upgrades damage die tier by 1 step (e.g. 1d6 -> 1d8, 1d8 -> 1d10)',
-    icon: '💥',
+    compatibility: 'CONTESTED_ATTACK',
+    description: 'Calibrates targeting against weakness (tests the lower of Evasion or Resolve)',
+    icon: '⚖️',
     modifier: {
-      id: 'shard_starlight_lens',
-      name: 'Starlight Lens',
+      id: 'shard_adaptive_shard',
+      name: 'Adaptive Shard',
       isPermanent: true,
-      effectPatches: {
-        diceStep: 1
+      overrides: {
+        defenseTarget: 'LOWER_DEFENSE'
       }
-    }
-  },
-  force_shard: {
-    id: 'force_shard',
-    name: 'Force Shard',
-    category: 'POWER',
-    compatibility: 'DAMAGING_ATTACK',
-    description: 'Infuses raw physical force (+2 flat bonus damage to damage effects)',
-    icon: '💪',
-    modifier: {
-      id: 'shard_force_shard',
-      name: 'Force Shard',
-      isPermanent: true,
-      effectPatches: {
-        flatDamage: 2
-      }
-    }
-  },
-  keen_shard: {
-    id: 'keen_shard',
-    name: 'Keen Shard',
-    category: 'POWER',
-    compatibility: 'DAMAGING_ATTACK',
-    description: 'Sharpens critical edge (scores critical hits on natural 19-20)',
-    icon: '✨',
-    modifier: {
-      id: 'shard_keen_shard',
-      name: 'Keen Shard',
-      isPermanent: true,
-      appendEffects: [
-        {
-          type: 'CRIT_BOOST'
-        }
-      ]
-    }
-  },
-  astral_reach: {
-    id: 'astral_reach',
-    name: 'Astral Reach',
-    category: 'GEOMETRY',
-    compatibility: 'RANGED_OR_MELEE_NON_CONE',
-    description: 'Extends target range by +1 hex',
-    icon: '🎯',
-    modifier: {
-      id: 'shard_astral_reach',
-      name: 'Astral Reach',
-      isPermanent: true,
-      deltas: {
-        range: 1
-      }
-    }
-  },
-  supernova_flare: {
-    id: 'supernova_flare',
-    name: 'Supernova Flare',
-    category: 'GEOMETRY',
-    compatibility: 'HOSTILE_AOE',
-    description: 'Expands area-of-effect radius by +1 hex',
-    icon: '🌀',
-    modifier: {
-      id: 'shard_supernova_flare',
-      name: 'Supernova Flare',
-      isPermanent: true,
-      deltas: {
-        aoeRadius: 1
-      }
-    }
-  },
-  recoil_shard: {
-    id: 'recoil_shard',
-    name: 'Recoil Shard',
-    category: 'GEOMETRY',
-    compatibility: 'SINGLE_TARGET_ATTACK',
-    description: 'Grants evasive recoil (user steps back 1 hex freely on hit/crit)',
-    icon: '👟',
-    modifier: {
-      id: 'shard_recoil_shard',
-      name: 'Recoil Shard',
-      isPermanent: true,
-      appendEffects: [
-        {
-          type: 'RETREAT_STEP',
-          applyOn: 'HIT_OR_CRIT'
-        }
-      ]
-    }
-  },
-  impact_shard: {
-    id: 'impact_shard',
-    name: 'Impact Shard',
-    category: 'INFUSION',
-    compatibility: 'HOSTILE_TARGETING',
-    description: 'Infuses kinetic knockback (pushes target 1 hex on hit/crit)',
-    icon: '🔨',
-    modifier: {
-      id: 'shard_impact_shard',
-      name: 'Impact Shard',
-      isPermanent: true,
-      appendEffects: [
-        {
-          type: 'KNOCKBACK',
-          magnitude: 1,
-          applyOn: 'HIT_OR_CRIT'
-        }
-      ]
-    }
-  },
-  venom_shard: {
-    id: 'venom_shard',
-    name: 'Venom Shard',
-    category: 'INFUSION',
-    compatibility: 'HOSTILE_TARGETING',
-    description: 'Infuses deadly venom (inflicts Poison condition for 2 turns on hit/crit)',
-    icon: '🧪',
-    modifier: {
-      id: 'shard_venom_shard',
-      name: 'Venom Shard',
-      isPermanent: true,
-      appendEffects: [
-        {
-          type: 'CONDITION',
-          conditionType: 'POISON',
-          durationTurns: 2,
-          applyOn: 'HIT_OR_CRIT'
-        }
-      ]
-    }
-  },
-  pyre_shard: {
-    id: 'pyre_shard',
-    name: 'Pyre Shard',
-    category: 'INFUSION',
-    compatibility: 'HOSTILE_TARGETING',
-    description: 'Infuses searing flames (inflicts Burn condition for 2 turns on hit/crit)',
-    icon: '🔥',
-    modifier: {
-      id: 'shard_pyre_shard',
-      name: 'Pyre Shard',
-      isPermanent: true,
-      appendEffects: [
-        {
-          type: 'CONDITION',
-          conditionType: 'BURN',
-          magnitude: 2,
-          durationTurns: 2,
-          applyOn: 'HIT_OR_CRIT'
-        }
-      ]
-    }
-  },
-  static_shard: {
-    id: 'static_shard',
-    name: 'Static Shard',
-    category: 'INFUSION',
-    compatibility: 'HOSTILE_TARGETING',
-    description: 'Infuses temporal static (delays target Initiative by 15 on hit/crit)',
-    icon: '⏳',
-    modifier: {
-      id: 'shard_static_shard',
-      name: 'Static Shard',
-      isPermanent: true,
-      appendEffects: [
-        {
-          type: 'CTB_DELAY',
-          magnitude: 15,
-          applyOn: 'HIT_OR_CRIT'
-        }
-      ]
-    }
-  },
-  mire_shard: {
-    id: 'mire_shard',
-    name: 'Mire Shard',
-    category: 'INFUSION',
-    compatibility: 'HOSTILE_TARGETING',
-    description: 'Infuses chilling frost (slows target movement by 1 hex for 1 turn on hit/crit)',
-    icon: '❄️',
-    modifier: {
-      id: 'shard_mire_shard',
-      name: 'Mire Shard',
-      isPermanent: true,
-      appendEffects: [
-        {
-          type: 'SLOW',
-          magnitude: 1,
-          durationTurns: 1,
-          applyOn: 'HIT_OR_CRIT'
-        }
-      ]
-    }
-  },
-  vanguard_shard: {
-    id: 'vanguard_shard',
-    name: 'Vanguard Shard',
-    category: 'INFUSION',
-    compatibility: 'HOSTILE_TARGETING',
-    description: 'Infuses taunting challenge (inflicts Challenged condition for 1 turn on hit/crit)',
-    icon: '⚔️',
-    modifier: {
-      id: 'shard_vanguard_shard',
-      name: 'Vanguard Shard',
-      isPermanent: true,
-      appendEffects: [
-        {
-          type: 'CONDITION',
-          conditionType: 'CHALLENGED',
-          durationTurns: 1,
-          applyOn: 'HIT_OR_CRIT'
-        }
-      ]
-    }
-  },
-  shadow_shard: {
-    id: 'shadow_shard',
-    name: 'Shadow Shard',
-    category: 'INFUSION',
-    compatibility: 'ANY',
-    description: 'Infuses elusive cloaking (grants Stealth to self for 1 turn after executing ability)',
-    icon: '🌫️',
-    modifier: {
-      id: 'shard_shadow_shard',
-      name: 'Shadow Shard',
-      isPermanent: true,
-      appendEffects: [
-        {
-          type: 'CONDITION',
-          conditionType: 'STEALTH',
-          durationTurns: 1,
-          targetScope: 'SELF',
-          applyOn: 'ALWAYS',
-          timing: 'POST_ACTION'
-        }
-      ]
-    }
-  },
-  confrontation_shard: {
-    id: 'confrontation_shard',
-    name: 'Confrontation Shard',
-    category: 'INFUSION',
-    compatibility: 'HOSTILE_TARGETING',
-    description: 'Forces target to face actor on hit/crit (denying flank/rear advantage)',
-    icon: '🔄',
-    modifier: {
-      id: 'shard_confrontation_shard',
-      name: 'Confrontation Shard',
-      isPermanent: true,
-      appendEffects: [
-        {
-          type: 'FORCE_FACING',
-          applyOn: 'HIT_OR_CRIT'
-        }
-      ]
-    }
-  },
-  aegis_shard: {
-    id: 'aegis_shard',
-    name: 'Aegis Shard',
-    category: 'INFUSION',
-    compatibility: 'DAMAGING_ATTACK',
-    description: 'Reinforces personal defenses (+1 Armor to self for 1 turn on hit/crit)',
-    icon: '🛡️',
-    modifier: {
-      id: 'shard_aegis_shard',
-      name: 'Aegis Shard',
-      isPermanent: true,
-      appendEffects: [
-        {
-          type: 'ARMOR_BUFF',
-          magnitude: 1,
-          durationTurns: 1,
-          targetScope: 'SELF',
-          applyOn: 'HIT_OR_CRIT'
-        }
-      ]
-    }
-  },
-  warding_shard: {
-    id: 'warding_shard',
-    name: 'Warding Shard',
-    category: 'INFUSION',
-    compatibility: 'DAMAGING_ATTACK',
-    description: 'Conjures arcane shielding (+1 Ward to self for 1 turn on hit/crit)',
-    icon: '💠',
-    modifier: {
-      id: 'shard_warding_shard',
-      name: 'Warding Shard',
-      isPermanent: true,
-      appendEffects: [
-        {
-          type: 'WARD_BUFF',
-          magnitude: 1,
-          durationTurns: 1,
-          targetScope: 'SELF',
-          applyOn: 'HIT_OR_CRIT'
-        }
-      ]
     }
   },
   aether_shard: {
     id: 'aether_shard',
     name: 'Aether Shard',
-    category: 'INFUSION',
+    category: 'POWER',
     compatibility: 'PHYSICAL_ATTACK',
     description: 'Infuses arcane essence (converts damage type to Magical, targeting Resolve)',
     icon: '🔮',
@@ -510,107 +255,57 @@ export const ASTRAL_AUGMENT_SHARDS: Record<AstralShardId, AstralAugmentShard> = 
       }
     }
   },
-  trample_shard: {
-    id: 'trample_shard',
-    name: 'Trample Shard',
-    category: 'GEOMETRY',
-    compatibility: 'MELEE_SINGLE_TARGET',
-    description: 'Grants penetrating charge (advances through target to the rear hex on hit/crit)',
-    icon: '🏇',
-    modifier: {
-      id: 'shard_trample_shard',
-      name: 'Trample Shard',
-      isPermanent: true,
-      appendEffects: [
-        {
-          type: 'PENETRATE_STEP',
-          applyOn: 'HIT_OR_CRIT'
-        }
-      ]
-    }
-  },
-  flourish_shard: {
-    id: 'flourish_shard',
-    name: 'Flourish Shard',
-    category: 'INFUSION',
-    compatibility: 'DAMAGING_ATTACK',
-    description: 'Grants evasive flair (+2 Evasion to self for 1 turn on hit/crit)',
-    icon: '🪶',
-    modifier: {
-      id: 'shard_flourish_shard',
-      name: 'Flourish Shard',
-      isPermanent: true,
-      appendEffects: [
-        {
-          type: 'STAT_MODIFIER',
-          magnitude: 2,
-          durationTurns: 1,
-          targetScope: 'SELF',
-          statModifiers: {
-            evasion: 2
-          },
-          applyOn: 'HIT_OR_CRIT'
-        }
-      ]
-    }
-  },
-  momentum_shard: {
-    id: 'momentum_shard',
-    name: 'Momentum Shard',
+  arcing_shard: {
+    id: 'arcing_shard',
+    name: 'Arcing Shard',
     category: 'POWER',
-    compatibility: 'DAMAGING_ATTACK',
-    description: 'Builds aggressive momentum (+2 Attack Roll and +1 flat damage to damage effects)',
-    icon: '⚡',
+    compatibility: 'RANGED_CONTESTED_ATTACK',
+    description: 'Softens low-ground penalties by 1 tier (-2 becomes 0 at -1 height; Disadvantage becomes -2 at -2+)',
+    icon: '🏹',
     modifier: {
-      id: 'shard_momentum_shard',
-      name: 'Momentum Shard',
+      id: 'shard_arcing_shard',
+      name: 'Arcing Shard',
       isPermanent: true,
-      deltas: {
-        attackRoll: 2
-      },
-      effectPatches: {
-        flatDamage: 1
+      overrides: {
+        lowGroundMitigation: 1
       }
     }
   },
-  cleave_shard: {
-    id: 'cleave_shard',
-    name: 'Cleave Shard',
-    category: 'GEOMETRY',
-    compatibility: 'MELEE_SINGLE_TARGET',
-    description: 'Infuses sweeping fury (deals 1 splash damage to adjacent frontal foes on hit/crit)',
-    icon: '🪓',
-    modifier: {
-      id: 'shard_cleave_shard',
-      name: 'Cleave Shard',
-      isPermanent: true,
-      appendEffects: [
-        {
-          type: 'CLEAVE',
-          magnitude: 1,
-          applyOn: 'HIT_OR_CRIT'
-        }
-      ]
-    }
-  },
-  bloodbound_shard: {
-    id: 'bloodbound_shard',
-    name: 'Bloodbound Shard',
+  force_shard: {
+    id: 'force_shard',
+    name: 'Force Shard',
     category: 'POWER',
     compatibility: 'DAMAGING_ATTACK',
-    description: 'Sacrifices vitality for brutality (+2 HP cost for +1 damage die tier and +2 flat damage)',
-    icon: '🩸',
+    description: 'Infuses raw kinetic force (+2 flat bonus damage to damage effects)',
+    icon: '💪',
     modifier: {
-      id: 'shard_bloodbound_shard',
-      name: 'Bloodbound Shard',
+      id: 'shard_force_shard',
+      name: 'Force Shard',
       isPermanent: true,
-      deltas: {
-        hpCost: 2
-      },
       effectPatches: {
-        diceStep: 1,
         flatDamage: 2
       }
+    }
+  },
+  fractal_shard: {
+    id: 'fractal_shard',
+    name: 'Fractal Shard',
+    category: 'POWER',
+    compatibility: 'SINGLE_TARGET_ATTACK',
+    description: 'Branches on formation (Isolated: +2 bonus damage; Clustered: 1 flat splash damage to adjacent foes)',
+    icon: '🔷',
+    modifier: {
+      id: 'shard_fractal_shard',
+      name: 'Fractal Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'DISTRIBUTIVE_PROOF',
+          isolatedFlatDamage: 2,
+          clusteredFlatDamage: 1,
+          applyOn: 'HIT_OR_CRIT'
+        }
+      ]
     }
   },
   fury_shard: {
@@ -641,180 +336,159 @@ export const ASTRAL_AUGMENT_SHARDS: Record<AstralShardId, AstralAugmentShard> = 
       ]
     }
   },
-  carapace_shard: {
-    id: 'carapace_shard',
-    name: 'Carapace Shard',
-    category: 'INFUSION',
+  keen_shard: {
+    id: 'keen_shard',
+    name: 'Keen Shard',
+    category: 'POWER',
     compatibility: 'DAMAGING_ATTACK',
-    description: 'Absorbs residual soul energy (+1 Armor and +1 Ward to self for 1 turn on hit/crit)',
-    icon: '🛡️',
+    description: 'Sharpens critical edge (expands critical hit range by +1, e.g. 20 -> 19-20 or 19-20 -> 18-20)',
+    icon: '✨',
     modifier: {
-      id: 'shard_carapace_shard',
-      name: 'Carapace Shard',
+      id: 'shard_keen_shard',
+      name: 'Keen Shard',
       isPermanent: true,
       appendEffects: [
         {
-          type: 'STAT_MODIFIER',
-          magnitude: 1,
-          durationTurns: 1,
-          targetScope: 'SELF',
-          statModifiers: {
-            armor: 1,
-            ward: 1
-          },
-          applyOn: 'HIT_OR_CRIT'
+          type: 'CRIT_BOOST',
+          magnitude: 1
         }
       ]
     }
   },
-  repelling_shard: {
-    id: 'repelling_shard',
-    name: 'Repelling Shard',
-    category: 'INFUSION',
-    compatibility: 'HOSTILE_TARGETING',
-    description: 'Infuses repelling force (pushes target 1 hex and delays Initiative by 15 on hit/crit)',
-    icon: '🌀',
+  momentum_shard: {
+    id: 'momentum_shard',
+    name: 'Momentum Shard',
+    category: 'POWER',
+    compatibility: 'DAMAGING_ATTACK',
+    description: 'Builds aggressive momentum (+2 Attack Roll and +1 flat damage to damage effects)',
+    icon: '⚡',
     modifier: {
-      id: 'shard_repelling_shard',
-      name: 'Repelling Shard',
+      id: 'shard_momentum_shard',
+      name: 'Momentum Shard',
       isPermanent: true,
-      appendEffects: [
-        {
-          type: 'KNOCKBACK',
-          magnitude: 1,
-          applyOn: 'HIT_OR_CRIT'
-        },
-        {
-          type: 'CTB_DELAY',
-          magnitude: 15,
-          applyOn: 'HIT_OR_CRIT'
-        }
-      ]
+      deltas: {
+        attackRoll: 2
+      },
+      effectPatches: {
+        flatDamage: 1
+      }
     }
   },
-  hex_shard: {
-    id: 'hex_shard',
-    name: 'Hex Shard',
-    category: 'INFUSION',
-    compatibility: 'HOSTILE_TARGETING',
-    description: 'Afflicts target defenses (-2 Ward and -1 Resolve for 2 turns on hit/crit)',
-    icon: '👁️',
-    modifier: {
-      id: 'shard_hex_shard',
-      name: 'Hex Shard',
-      isPermanent: true,
-      appendEffects: [
-        {
-          type: 'STAT_MODIFIER',
-          magnitude: 2,
-          durationTurns: 2,
-          statModifiers: {
-            ward: -2,
-            resolve: -1
-          },
-          applyOn: 'HIT_OR_CRIT'
-        }
-      ]
-    }
-  },
-  toll_shard: {
-    id: 'toll_shard',
-    name: 'Toll Shard',
-    category: 'INFUSION',
-    compatibility: 'HOSTILE_TARGETING',
-    description: 'Extorts target protection (-2 Armor for 2 turns on hit/crit)',
-    icon: '🪙',
-    modifier: {
-      id: 'shard_toll_shard',
-      name: 'Toll Shard',
-      isPermanent: true,
-      appendEffects: [
-        {
-          type: 'STAT_MODIFIER',
-          magnitude: 2,
-          durationTurns: 2,
-          statModifiers: {
-            armor: -2
-          },
-          applyOn: 'HIT_OR_CRIT'
-        }
-      ]
-    }
-  },
-  buckshot_shard: {
-    id: 'buckshot_shard',
-    name: 'Buckshot Shard',
-    category: 'GEOMETRY',
-    compatibility: 'SINGLE_TARGET_ATTACK',
-    description: 'Point-blank blast recoil (pushes target 1 hex and user steps back 1 hex on hit/crit)',
+  starlight_lens: {
+    id: 'starlight_lens',
+    name: 'Starlight Lens',
+    category: 'POWER',
+    compatibility: 'DAMAGING_ATTACK',
+    description: 'Upgrades damage die tier by 1 step (e.g. 1d6 -> 1d8, 1d8 -> 1d10)',
     icon: '💥',
     modifier: {
-      id: 'shard_buckshot_shard',
-      name: 'Buckshot Shard',
+      id: 'shard_starlight_lens',
+      name: 'Starlight Lens',
+      isPermanent: true,
+      effectPatches: {
+        diceStep: 1
+      }
+    }
+  },
+
+  // === GEOMETRY (10) ===
+  astral_reach: {
+    id: 'astral_reach',
+    name: 'Astral Reach',
+    category: 'GEOMETRY',
+    compatibility: 'RANGED_OR_MELEE_NON_CONE',
+    description: 'Extends target range by +1 hex',
+    icon: '🎯',
+    modifier: {
+      id: 'shard_astral_reach',
+      name: 'Astral Reach',
+      isPermanent: true,
+      deltas: {
+        range: 1
+      }
+    }
+  },
+  beckoning_shard: {
+    id: 'beckoning_shard',
+    name: 'Beckoning Shard',
+    category: 'GEOMETRY',
+    compatibility: 'HOSTILE_RANGED',
+    description: 'Draws distant foes closer (pulls target 1 hex toward caster on hit/crit)',
+    icon: '🪝',
+    modifier: {
+      id: 'shard_beckoning_shard',
+      name: 'Beckoning Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'PULL',
+          magnitude: 1,
+          applyOn: 'HIT_OR_CRIT'
+        }
+      ]
+    }
+  },
+  breath_shard: {
+    id: 'breath_shard',
+    name: 'Breath Shard',
+    category: 'GEOMETRY',
+    compatibility: 'SINGLE_TARGET_ATTACK',
+    description: 'Reshapes attack into a 4-hex forward cone (+1 AP cost, range 2, unscaled dice damage)',
+    icon: '🐉',
+    modifier: {
+      id: 'shard_breath_shard',
+      name: 'Breath Shard',
+      isPermanent: true,
+      deltas: {
+        apCost: 1
+      },
+      overrides: {
+        coneTemplate: true,
+        targetType: 'HEX',
+        range: 2
+      },
+      effectPatches: {
+        stripDamageModifierAttribute: true
+      }
+    }
+  },
+  cleave_shard: {
+    id: 'cleave_shard',
+    name: 'Cleave Shard',
+    category: 'GEOMETRY',
+    compatibility: 'MELEE_SINGLE_TARGET',
+    description: 'Infuses sweeping arc (hits 1 adjacent frontal foe for unscaled collateral dice damage on hit/crit)',
+    icon: '🪓',
+    modifier: {
+      id: 'shard_cleave_shard',
+      name: 'Cleave Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'CLEAVE',
+          magnitude: 1,
+          unscaled: true,
+          applyOn: 'HIT_OR_CRIT'
+        }
+      ]
+    }
+  },
+  impact_shard: {
+    id: 'impact_shard',
+    name: 'Impact Shard',
+    category: 'GEOMETRY',
+    compatibility: 'HOSTILE_TARGETING',
+    description: 'Infuses kinetic knockback (pushes target 1 hex on hit/crit)',
+    icon: '🔨',
+    modifier: {
+      id: 'shard_impact_shard',
+      name: 'Impact Shard',
       isPermanent: true,
       appendEffects: [
         {
           type: 'KNOCKBACK',
           magnitude: 1,
           applyOn: 'HIT_OR_CRIT'
-        },
-        {
-          type: 'RETREAT_STEP',
-          applyOn: 'HIT_OR_CRIT'
-        }
-      ]
-    }
-  },
-  holdup_shard: {
-    id: 'holdup_shard',
-    name: 'Hold-Up Shard',
-    category: 'INFUSION',
-    compatibility: 'HOSTILE_TARGETING',
-    description: 'Hijacks tempo (delays target Initiative by 15 and boosts user Initiative by 10 on hit/crit)',
-    icon: '🎭',
-    modifier: {
-      id: 'shard_holdup_shard',
-      name: 'Hold-Up Shard',
-      isPermanent: true,
-      appendEffects: [
-        {
-          type: 'CTB_DELAY',
-          magnitude: 15,
-          applyOn: 'HIT_OR_CRIT'
-        },
-        {
-          type: 'INITIATIVE_BOOST',
-          magnitude: 10,
-          targetScope: 'SELF',
-          applyOn: 'HIT_OR_CRIT'
-        }
-      ]
-    }
-  },
-  bastion_shard: {
-    id: 'bastion_shard',
-    name: 'Bastion Shard',
-    category: 'INFUSION',
-    compatibility: 'ANY',
-    description: 'Plants an immovable phalanx perimeter (+2 Armor to self, locks Move to 0, and establishes Zone of Control for 1 turn upon executing ability)',
-    icon: '🏰',
-    modifier: {
-      id: 'shard_bastion_shard',
-      name: 'Bastion Shard',
-      isPermanent: true,
-      appendEffects: [
-        {
-          type: 'ARMOR_BUFF',
-          magnitude: 2,
-          durationTurns: 1,
-          targetScope: 'SELF',
-          applyOn: 'ALWAYS'
-        },
-        {
-          type: 'BASTION_STANCE',
-          durationTurns: 1,
-          targetScope: 'SELF',
-          applyOn: 'ALWAYS'
         }
       ]
     }
@@ -839,12 +513,92 @@ export const ASTRAL_AUGMENT_SHARDS: Record<AstralShardId, AstralAugmentShard> = 
       ]
     }
   },
+  recoil_shard: {
+    id: 'recoil_shard',
+    name: 'Recoil Shard',
+    category: 'GEOMETRY',
+    compatibility: 'SINGLE_TARGET_ATTACK',
+    description: 'Grants evasive recoil (user steps back 1 hex freely on hit/crit)',
+    icon: '👟',
+    modifier: {
+      id: 'shard_recoil_shard',
+      name: 'Recoil Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'RETREAT_STEP',
+          applyOn: 'HIT_OR_CRIT'
+        }
+      ]
+    }
+  },
+  skewer_shard: {
+    id: 'skewer_shard',
+    name: 'Skewer Shard',
+    category: 'GEOMETRY',
+    compatibility: 'SINGLE_TARGET_ATTACK',
+    description: 'Pierces straight through target (deals 1d4 unscaled collateral damage to the unit directly behind on hit/crit)',
+    icon: '🔱',
+    modifier: {
+      id: 'shard_skewer_shard',
+      name: 'Skewer Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'LINE_PIERCE',
+          damageProfile: {
+            count: 1,
+            sides: 4
+          },
+          unscaled: true,
+          applyOn: 'HIT_OR_CRIT'
+        }
+      ]
+    }
+  },
+  supernova_flare: {
+    id: 'supernova_flare',
+    name: 'Supernova Flare',
+    category: 'GEOMETRY',
+    compatibility: 'HOSTILE_AOE',
+    description: 'Expands area-of-effect radius by +1 hex',
+    icon: '🌀',
+    modifier: {
+      id: 'shard_supernova_flare',
+      name: 'Supernova Flare',
+      isPermanent: true,
+      deltas: {
+        aoeRadius: 1
+      }
+    }
+  },
+  trample_shard: {
+    id: 'trample_shard',
+    name: 'Trample Shard',
+    category: 'GEOMETRY',
+    compatibility: 'MELEE_SINGLE_TARGET',
+    description: 'Grants penetrating charge (advances through target to the rear hex on hit/crit)',
+    icon: '🏇',
+    modifier: {
+      id: 'shard_trample_shard',
+      name: 'Trample Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'PENETRATE_STEP',
+          applyOn: 'HIT_OR_CRIT'
+        }
+      ]
+    }
+  },
+
+  // === AFFLICTION (12) ===
   concussion_shard: {
     id: 'concussion_shard',
     name: 'Concussion Shard',
-    category: 'INFUSION',
+    category: 'AFFLICTION',
     compatibility: 'HOSTILE_TARGETING',
-    description: 'Jarring bludgeon daze (reduces target Move by -1 and Speed by -2 for 2 turns on hit/crit)',
+    description: 'Jarring daze (reduces target Speed by -2 for 1 turn on hit/crit)',
     icon: '💫',
     modifier: {
       id: 'shard_concussion_shard',
@@ -854,9 +608,8 @@ export const ASTRAL_AUGMENT_SHARDS: Record<AstralShardId, AstralAugmentShard> = 
         {
           type: 'STAT_MODIFIER',
           magnitude: 2,
-          durationTurns: 2,
+          durationTurns: 1,
           statModifiers: {
-            move: -1,
             speed: -2
           },
           applyOn: 'HIT_OR_CRIT'
@@ -864,35 +617,384 @@ export const ASTRAL_AUGMENT_SHARDS: Record<AstralShardId, AstralAugmentShard> = 
       ]
     }
   },
-  anchorite_shard: {
-    id: 'anchorite_shard',
-    name: 'Anchorite Shard',
-    category: 'POWER',
-    compatibility: 'ANY',
-    description: 'Unshakable grounding (grants immunity to displacement, +1 Armor, and +1 Resolve for 1 turn upon executing ability)',
-    icon: '⚓',
+  confrontation_shard: {
+    id: 'confrontation_shard',
+    name: 'Confrontation Shard',
+    category: 'AFFLICTION',
+    compatibility: 'HOSTILE_TARGETING',
+    description: 'Forces target to face caster on hit/crit (denying flank/rear advantage)',
+    icon: '🔄',
     modifier: {
-      id: 'shard_anchorite_shard',
-      name: 'Anchorite Shard',
+      id: 'shard_confrontation_shard',
+      name: 'Confrontation Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'FORCE_FACING',
+          applyOn: 'HIT_OR_CRIT'
+        }
+      ]
+    }
+  },
+  disorient_shard: {
+    id: 'disorient_shard',
+    name: 'Disorient Shard',
+    category: 'AFFLICTION',
+    compatibility: 'HOSTILE_TARGETING',
+    description: 'Spins target 180° away on hit/crit (exposing their rear arc)',
+    icon: '🌪️',
+    modifier: {
+      id: 'shard_disorient_shard',
+      name: 'Disorient Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'FORCE_FACING_AWAY',
+          applyOn: 'HIT_OR_CRIT'
+        }
+      ]
+    }
+  },
+  glare_shard: {
+    id: 'glare_shard',
+    name: 'Glare Shard',
+    category: 'AFFLICTION',
+    compatibility: 'HOSTILE_TARGETING',
+    description: 'Dazzles target aim (inflicts -2 Attack Roll for 1 turn on hit/crit)',
+    icon: '🔆',
+    modifier: {
+      id: 'shard_glare_shard',
+      name: 'Glare Shard',
       isPermanent: true,
       appendEffects: [
         {
           type: 'STAT_MODIFIER',
+          magnitude: 2,
+          durationTurns: 1,
+          statModifiers: {
+            attackRoll: -2
+          },
+          applyOn: 'HIT_OR_CRIT'
+        }
+      ]
+    }
+  },
+  hex_shard: {
+    id: 'hex_shard',
+    name: 'Hex Shard',
+    category: 'AFFLICTION',
+    compatibility: 'HOSTILE_TARGETING',
+    description: 'Afflicts magical defenses (-2 Ward and -1 Resolve for 1 turn on hit/crit)',
+    icon: '👁️',
+    modifier: {
+      id: 'shard_hex_shard',
+      name: 'Hex Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'STAT_MODIFIER',
+          magnitude: 2,
+          durationTurns: 1,
+          statModifiers: {
+            ward: -2,
+            resolve: -1
+          },
+          applyOn: 'HIT_OR_CRIT'
+        }
+      ]
+    }
+  },
+  marking_shard: {
+    id: 'marking_shard',
+    name: 'Marking Shard',
+    category: 'AFFLICTION',
+    compatibility: 'HOSTILE_TARGETING',
+    description: 'Paints target openings (inflicts -2 Evasion for 1 turn on hit/crit)',
+    icon: '🔎',
+    modifier: {
+      id: 'shard_marking_shard',
+      name: 'Marking Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'STAT_MODIFIER',
+          magnitude: 2,
+          durationTurns: 1,
+          statModifiers: {
+            evasion: -2
+          },
+          applyOn: 'HIT_OR_CRIT'
+        }
+      ]
+    }
+  },
+  mire_shard: {
+    id: 'mire_shard',
+    name: 'Mire Shard',
+    category: 'AFFLICTION',
+    compatibility: 'HOSTILE_TARGETING',
+    description: 'Infuses chilling frost (slows target movement by 1 hex for 1 turn on hit/crit)',
+    icon: '❄️',
+    modifier: {
+      id: 'shard_mire_shard',
+      name: 'Mire Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'SLOW',
+          magnitude: 1,
+          durationTurns: 1,
+          applyOn: 'HIT_OR_CRIT'
+        }
+      ]
+    }
+  },
+  pyre_shard: {
+    id: 'pyre_shard',
+    name: 'Pyre Shard',
+    category: 'AFFLICTION',
+    compatibility: 'HOSTILE_TARGETING',
+    description: 'Infuses searing flames (inflicts Burn condition for 1 turn on hit/crit)',
+    icon: '🔥',
+    modifier: {
+      id: 'shard_pyre_shard',
+      name: 'Pyre Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'CONDITION',
+          conditionType: 'BURN',
+          magnitude: 2,
+          durationTurns: 1,
+          applyOn: 'HIT_OR_CRIT'
+        }
+      ]
+    }
+  },
+  static_shard: {
+    id: 'static_shard',
+    name: 'Static Shard',
+    category: 'AFFLICTION',
+    compatibility: 'HOSTILE_TARGETING',
+    description: 'Infuses temporal static (delays target Initiative by 15 on hit/crit)',
+    icon: '⏳',
+    modifier: {
+      id: 'shard_static_shard',
+      name: 'Static Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'CTB_DELAY',
+          magnitude: 15,
+          applyOn: 'HIT_OR_CRIT'
+        }
+      ]
+    }
+  },
+  toll_shard: {
+    id: 'toll_shard',
+    name: 'Toll Shard',
+    category: 'AFFLICTION',
+    compatibility: 'HOSTILE_TARGETING',
+    description: 'Extorts target protection (-2 Armor for 1 turn on hit/crit)',
+    icon: '🪙',
+    modifier: {
+      id: 'shard_toll_shard',
+      name: 'Toll Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'STAT_MODIFIER',
+          magnitude: 2,
+          durationTurns: 1,
+          statModifiers: {
+            armor: -2
+          },
+          applyOn: 'HIT_OR_CRIT'
+        }
+      ]
+    }
+  },
+  vanguard_shard: {
+    id: 'vanguard_shard',
+    name: 'Vanguard Shard',
+    category: 'AFFLICTION',
+    compatibility: 'HOSTILE_TARGETING',
+    description: 'Infuses taunting challenge (inflicts Challenged condition for 1 turn on hit/crit)',
+    icon: '⚔️',
+    modifier: {
+      id: 'shard_vanguard_shard',
+      name: 'Vanguard Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'CONDITION',
+          conditionType: 'CHALLENGED',
+          durationTurns: 1,
+          applyOn: 'HIT_OR_CRIT'
+        }
+      ]
+    }
+  },
+  venom_shard: {
+    id: 'venom_shard',
+    name: 'Venom Shard',
+    category: 'AFFLICTION',
+    compatibility: 'HOSTILE_TARGETING',
+    description: 'Infuses deadly venom (inflicts Poison condition for 1 turn on hit/crit)',
+    icon: '🧪',
+    modifier: {
+      id: 'shard_venom_shard',
+      name: 'Venom Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'CONDITION',
+          conditionType: 'POISON',
+          durationTurns: 1,
+          applyOn: 'HIT_OR_CRIT'
+        }
+      ]
+    }
+  },
+
+  // === SUPPORT (6) ===
+  aegis_shard: {
+    id: 'aegis_shard',
+    name: 'Aegis Shard',
+    category: 'SUPPORT',
+    compatibility: 'DAMAGING_ATTACK',
+    description: 'Reinforces personal defenses (+1 Armor to self for 1 turn on hit/crit)',
+    icon: '🛡️',
+    modifier: {
+      id: 'shard_aegis_shard',
+      name: 'Aegis Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'ARMOR_BUFF',
+          magnitude: 1,
+          durationTurns: 1,
+          targetScope: 'SELF',
+          applyOn: 'HIT_OR_CRIT'
+        }
+      ]
+    }
+  },
+  flourish_shard: {
+    id: 'flourish_shard',
+    name: 'Flourish Shard',
+    category: 'SUPPORT',
+    compatibility: 'DAMAGING_ATTACK',
+    description: 'Grants evasive flair (+2 Evasion to self for 1 turn on hit/crit)',
+    icon: '🪶',
+    modifier: {
+      id: 'shard_flourish_shard',
+      name: 'Flourish Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'STAT_MODIFIER',
+          magnitude: 2,
           durationTurns: 1,
           targetScope: 'SELF',
           statModifiers: {
-            armor: 1,
-            resolve: 1,
-            displacementImmunity: 1
+            evasion: 2
           },
+          applyOn: 'HIT_OR_CRIT'
+        }
+      ]
+    }
+  },
+  purifying_shard: {
+    id: 'purifying_shard',
+    name: 'Purifying Shard',
+    category: 'SUPPORT',
+    compatibility: 'FRIENDLY_OR_SELF',
+    description: 'Weaves cleansing starlight (purges negative status conditions from target ally or self)',
+    icon: '🕊️',
+    modifier: {
+      id: 'shard_purifying_shard',
+      name: 'Purifying Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'CLEANSE',
           applyOn: 'ALWAYS'
+        }
+      ]
+    }
+  },
+  shadow_shard: {
+    id: 'shadow_shard',
+    name: 'Shadow Shard',
+    category: 'SUPPORT',
+    compatibility: 'ANY',
+    description: 'Infuses elusive cloaking (grants Stealth to self for 1 turn after executing ability)',
+    icon: '🌫️',
+    modifier: {
+      id: 'shard_shadow_shard',
+      name: 'Shadow Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'CONDITION',
+          conditionType: 'STEALTH',
+          durationTurns: 1,
+          targetScope: 'SELF',
+          applyOn: 'ALWAYS',
+          timing: 'POST_ACTION'
+        }
+      ]
+    }
+  },
+  tempo_shard: {
+    id: 'tempo_shard',
+    name: 'Tempo Shard',
+    category: 'SUPPORT',
+    compatibility: 'FRIENDLY_OR_SELF',
+    description: 'Quickens action cadence (+15 Initiative to target ally or self)',
+    icon: '⏱️',
+    modifier: {
+      id: 'shard_tempo_shard',
+      name: 'Tempo Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'INITIATIVE_BOOST',
+          magnitude: 15,
+          applyOn: 'ALWAYS'
+        }
+      ]
+    }
+  },
+  warding_shard: {
+    id: 'warding_shard',
+    name: 'Warding Shard',
+    category: 'SUPPORT',
+    compatibility: 'DAMAGING_ATTACK',
+    description: 'Conjures arcane shielding (+1 Ward to self for 1 turn on hit/crit)',
+    icon: '💠',
+    modifier: {
+      id: 'shard_warding_shard',
+      name: 'Warding Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'WARD_BUFF',
+          magnitude: 1,
+          durationTurns: 1,
+          targetScope: 'SELF',
+          applyOn: 'HIT_OR_CRIT'
         }
       ]
     }
   }
 };
 
-export const ALL_ASTRAL_SHARDS: readonly AstralAugmentShard[] = Object.values(ASTRAL_AUGMENT_SHARDS);
+export const ALL_ASTRAL_SHARDS: readonly AstralAugmentShard[] = Object.values(ASTRAL_AUGMENT_SHARDS).sort((a, b) =>
+  a.name.localeCompare(b.name)
+);
 
 export function getShardById(id: string): AstralAugmentShard | undefined {
   return (ASTRAL_AUGMENT_SHARDS as Record<string, AstralAugmentShard>)[id];
@@ -907,6 +1009,7 @@ export function evaluateShardCompatibility(
   ability: Ability
 ): ShardCompatibilityResult {
   const isDamaging = ability.damageType !== 'NONE';
+  const isContested = ability.defenseTarget !== 'NONE';
   const isCone = Boolean(ability.coneTemplate);
   const hasAoe = (ability.aoeRadius ?? 0) >= 1;
   const isHostile = resolveAbilityIntent(ability) === 'HOSTILE';
@@ -922,6 +1025,19 @@ export function evaluateShardCompatibility(
       return isDamaging
         ? { compatible: true }
         : { compatible: false, reason: 'Requires damaging attack' };
+
+    case 'CONTESTED_ATTACK':
+      return isContested
+        ? { compatible: true }
+        : { compatible: false, reason: 'Requires contested attack' };
+
+    case 'RANGED_CONTESTED_ATTACK':
+      if (isCone) {
+        return { compatible: false, reason: 'Cannot augment cone abilities' };
+      }
+      return isContested && ability.range >= 2
+        ? { compatible: true }
+        : { compatible: false, reason: 'Requires ranged contested attack (range 2+)' };
 
     case 'PHYSICAL_ATTACK':
       return ability.damageType === 'PHYSICAL'
@@ -949,6 +1065,11 @@ export function evaluateShardCompatibility(
         ? { compatible: true }
         : { compatible: false, reason: 'Requires hostile target ability' };
 
+    case 'HOSTILE_RANGED':
+      return isHostile && deliversTargetEffects && ability.range >= 2
+        ? { compatible: true }
+        : { compatible: false, reason: 'Requires ranged hostile target (range 2+)' };
+
     case 'MELEE_SINGLE_TARGET':
       return isDamaging && ability.targetType === 'SINGLE_TARGET' && ability.range === 1 && !hasAoe && !isCone
         ? { compatible: true }
@@ -963,6 +1084,11 @@ export function evaluateShardCompatibility(
       return (ability.targetType === 'SINGLE_TARGET' || ability.targetType === 'ALLY') && !hasAoe && !isCone
         ? { compatible: true }
         : { compatible: false, reason: 'Requires single-unit ability' };
+
+    case 'FRIENDLY_OR_SELF':
+      return ability.targetType === 'ALLY' || ability.targetType === 'SELF'
+        ? { compatible: true }
+        : { compatible: false, reason: 'Requires ally or self ability' };
   }
 }
 

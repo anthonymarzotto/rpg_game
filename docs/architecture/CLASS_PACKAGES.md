@@ -6,6 +6,8 @@ For core gameplay rules and ability execution architecture, see [`docs/architect
 
 > [!IMPORTANT]
 > **Signature Ability Exclusivity**: Signature abilities are strictly exclusive to their active class package. Only domain abilities and unlocked off-node abilities can be equipped into wildcard/resonant slots in a hero's loadout. Signature abilities can never be equipped by cross-class wildcards.
+>
+> **Astral Augment Shard Governance**: Astral Augment Shards are derived exclusively from generic tactical mechanics or non-signature Domain abilities — **never from Signature abilities or innate Class Passives**. Timed shard effects are capped at `1 turn`, and shards should not duplicate or strictly dominate another shard's effect.
 
 ---
 

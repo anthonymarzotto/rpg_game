@@ -2,6 +2,18 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.28.0] - 2026-11-29
+
+### Tier 4 Astral Augment Shards & Redesigned Shard Selection
+- **Eleven New Astral Augment Shards**: Expanded the Wayfarer Milestone shard forge with tactical augments inspired by Tier 4 classes and missing utility roles:
+  - **Power**: *Adaptive Shard* (tests the lower of Evasion or Resolve), *Arcing Shard* (softens low-ground attack penalties by 1 tier on ranged attacks), and *Fractal Shard* (bonus damage against isolated foes or splash damage against clustered formations).
+  - **Geometry**: *Beckoning Shard* (pulls distant enemies 1 hex closer), *Breath Shard* (+1 AP cost to reshape a single-target attack into a 4-hex forward cone with unscaled dice damage), and *Skewer Shard* (impales the unit directly behind your target for unscaled collateral damage).
+  - **Affliction**: *Disorient Shard* (spins foes 180° away to expose their rear arc), *Glare Shard* (-2 Attack Roll for 1 turn), and *Marking Shard* (-2 Evasion for 1 turn).
+  - **Support**: *Purifying Shard* (cleanses negative status conditions on ally or self abilities) and *Tempo Shard* (+15 Initiative on ally or self abilities).
+- **Shard Balance & Class Identity Pass**: Removed seven legacy shards that overlapped Signature abilities, innate Class Passives, or strictly dominated simpler shards (*Bastion*, *Bloodbound*, *Carapace*, *Anchorite*, *Repelling*, *Buckshot*, and *Hold-Up*) so active classes keep their distinct identities. Standardized all timed shard effects to **1 turn**, narrowed *Concussion Shard* to Speed reduction so *Mire Shard* owns Movement slows, and aligned *Cleave Shard* with unscaled collateral dice damage.
+- **Categorized Shard Forge & Custom Socketing Picker**: Reorganized all 37 shards into four balanced tabs (**Power**, **Geometry**, **Affliction**, and **Support**, alongside **All**) sorted alphabetically with compatibility labels, `+1 AP` cost indicators, and disabled **Owned** markers so you never forge unusable duplicates. In the Hero Progression Drawer, socketing shards onto ability slots now opens a rich popover displaying compatible shards first with full descriptions and disabled reasons for incompatible ones.
+- **Save Format Update**: Due to the removed legacy shards, older campaign saves are invalidated on launch and can be cleared cleanly from the Archives drawer.
+
 ## [0.27.1] - 2026-11-27
 
 ### Stealth Concealment, Battlefield Clarity & Combat Log Polish

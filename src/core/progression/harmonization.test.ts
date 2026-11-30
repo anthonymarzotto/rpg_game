@@ -132,251 +132,169 @@ describe('harmonization domain engine', () => {
   });
 
   describe('ASTRAL_AUGMENT_SHARDS', () => {
-    it('registers all 33 canonical shards with expected categories and modifiers', () => {
+    it('registers all 37 canonical shards sorted A-Z across 4 balanced categories with 1-turn duration cap', () => {
       const shardIds: AstralShardId[] = [
-        'starlight_lens',
+        // POWER (9)
+        'adaptive_shard',
+        'aether_shard',
+        'arcing_shard',
         'force_shard',
+        'fractal_shard',
+        'fury_shard',
         'keen_shard',
+        'momentum_shard',
+        'starlight_lens',
+        // GEOMETRY (10)
         'astral_reach',
-        'supernova_flare',
-        'recoil_shard',
+        'beckoning_shard',
+        'breath_shard',
+        'cleave_shard',
         'impact_shard',
-        'venom_shard',
+        'interchange_shard',
+        'recoil_shard',
+        'skewer_shard',
+        'supernova_flare',
+        'trample_shard',
+        // AFFLICTION (12)
+        'concussion_shard',
+        'confrontation_shard',
+        'disorient_shard',
+        'glare_shard',
+        'hex_shard',
+        'marking_shard',
+        'mire_shard',
         'pyre_shard',
         'static_shard',
-        'mire_shard',
-        'vanguard_shard',
-        'shadow_shard',
-        'confrontation_shard',
-        'aegis_shard',
-        'warding_shard',
-        'aether_shard',
-        // Cavalier shards
-        'trample_shard',
-        'flourish_shard',
-        'momentum_shard',
-        // Berserker shards
-        'cleave_shard',
-        'bloodbound_shard',
-        'fury_shard',
-        // Warlock shards
-        'carapace_shard',
-        'repelling_shard',
-        'hex_shard',
-        // Highwayman shards
         'toll_shard',
-        'buckshot_shard',
-        'holdup_shard',
-        // Shield-bearer shards
-        'bastion_shard',
-        'interchange_shard',
-        'concussion_shard',
-        'anchorite_shard'
+        'vanguard_shard',
+        'venom_shard',
+        // SUPPORT (6)
+        'aegis_shard',
+        'flourish_shard',
+        'purifying_shard',
+        'shadow_shard',
+        'tempo_shard',
+        'warding_shard'
       ];
-      expect(shardIds).toHaveLength(33);
+      expect(shardIds).toHaveLength(37);
+      expect(ALL_ASTRAL_SHARDS).toHaveLength(37);
+
+      // Verify alphabetical ordering in ALL_ASTRAL_SHARDS
+      const names = ALL_ASTRAL_SHARDS.map((s) => s.name);
+      expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+
+      // Verify category balance: 9 / 10 / 12 / 6
+      expect(ALL_ASTRAL_SHARDS.filter((s) => s.category === 'POWER')).toHaveLength(9);
+      expect(ALL_ASTRAL_SHARDS.filter((s) => s.category === 'GEOMETRY')).toHaveLength(10);
+      expect(ALL_ASTRAL_SHARDS.filter((s) => s.category === 'AFFLICTION')).toHaveLength(12);
+      expect(ALL_ASTRAL_SHARDS.filter((s) => s.category === 'SUPPORT')).toHaveLength(6);
+
+      // Verify permanent flag and strict 1-turn duration cap on all timed effects
       for (const id of shardIds) {
         const shard = getShardById(id);
         expect(shard).toBeDefined();
         expect(shard?.modifier.isPermanent).toBe(true);
+        for (const eff of shard?.modifier.appendEffects ?? []) {
+          if (eff.durationTurns !== undefined) {
+            expect(eff.durationTurns).toBe(1);
+          }
+        }
+      }
+
+      // Verify removed signature/passive/strict-dominance shards are excluded
+      for (const removedId of [
+        'bastion_shard',
+        'bloodbound_shard',
+        'carapace_shard',
+        'anchorite_shard',
+        'repelling_shard',
+        'buckshot_shard',
+        'holdup_shard'
+      ]) {
+        expect(getShardById(removedId)).toBeUndefined();
       }
     });
 
-    it('verifies Starlight Lens has diceStep patch', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.starlight_lens;
-      expect(shard.modifier.effectPatches?.diceStep).toBe(1);
+    it('verifies Starlight Lens, Force Shard, Keen Shard, and Momentum Shard power modifiers', () => {
+      expect(ASTRAL_AUGMENT_SHARDS.starlight_lens.modifier.effectPatches?.diceStep).toBe(1);
+      expect(ASTRAL_AUGMENT_SHARDS.force_shard.modifier.effectPatches?.flatDamage).toBe(2);
+      expect(ASTRAL_AUGMENT_SHARDS.keen_shard.modifier.appendEffects?.[0].type).toBe('CRIT_BOOST');
+      expect(ASTRAL_AUGMENT_SHARDS.momentum_shard.modifier.deltas?.attackRoll).toBe(2);
+      expect(ASTRAL_AUGMENT_SHARDS.momentum_shard.modifier.effectPatches?.flatDamage).toBe(1);
     });
 
-    it('verifies Force Shard has flatDamage patch', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.force_shard;
-      expect(shard.modifier.effectPatches?.flatDamage).toBe(2);
+    it('verifies Tier 4 power shards: Adaptive, Arcing, and Fractal', () => {
+      expect(ASTRAL_AUGMENT_SHARDS.adaptive_shard.modifier.overrides?.defenseTarget).toBe('LOWER_DEFENSE');
+      expect(ASTRAL_AUGMENT_SHARDS.arcing_shard.modifier.overrides?.lowGroundMitigation).toBe(1);
+      const fractalEff = ASTRAL_AUGMENT_SHARDS.fractal_shard.modifier.appendEffects?.[0];
+      expect(fractalEff?.type).toBe('DISTRIBUTIVE_PROOF');
+      expect(fractalEff?.isolatedFlatDamage).toBe(2);
+      expect(fractalEff?.clusteredFlatDamage).toBe(1);
+      expect(fractalEff?.conditionType).toBeUndefined();
     });
 
-    it('verifies Keen Shard has CRIT_BOOST effect', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.keen_shard;
-      expect(shard.modifier.appendEffects?.[0].type).toBe('CRIT_BOOST');
+    it('verifies Geometry shards including Breath (+1 AP cone), unscaled Cleave/Skewer, Beckoning, and Impact', () => {
+      expect(ASTRAL_AUGMENT_SHARDS.astral_reach.modifier.deltas?.range).toBe(1);
+      expect(ASTRAL_AUGMENT_SHARDS.impact_shard.category).toBe('GEOMETRY');
+      expect(ASTRAL_AUGMENT_SHARDS.impact_shard.modifier.appendEffects?.[0].type).toBe('KNOCKBACK');
+      expect(ASTRAL_AUGMENT_SHARDS.beckoning_shard.modifier.appendEffects?.[0].type).toBe('PULL');
+
+      const breath = ASTRAL_AUGMENT_SHARDS.breath_shard;
+      expect(breath.category).toBe('GEOMETRY');
+      expect(breath.modifier.deltas?.apCost).toBe(1);
+      expect(breath.modifier.overrides?.coneTemplate).toBe(true);
+      expect(breath.modifier.overrides?.targetType).toBe('HEX');
+      expect(breath.modifier.overrides?.range).toBe(2);
+      expect(breath.modifier.effectPatches?.stripDamageModifierAttribute).toBe(true);
+
+      expect(ASTRAL_AUGMENT_SHARDS.cleave_shard.modifier.appendEffects?.[0].unscaled).toBe(true);
+      const skewerEff = ASTRAL_AUGMENT_SHARDS.skewer_shard.modifier.appendEffects?.[0];
+      expect(skewerEff?.type).toBe('LINE_PIERCE');
+      expect(skewerEff?.unscaled).toBe(true);
+      expect(skewerEff?.damageProfile).toEqual({ count: 1, sides: 4 });
     });
 
-    it('verifies Astral Reach has +1 range delta', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.astral_reach;
-      expect(shard.modifier.deltas?.range).toBe(1);
+    it('verifies Affliction shards use 1-turn durations and include Disorient, Glare, Marking, and Speed-only Concussion', () => {
+      expect(ASTRAL_AUGMENT_SHARDS.pyre_shard.modifier.appendEffects?.[0].durationTurns).toBe(1);
+      expect(ASTRAL_AUGMENT_SHARDS.venom_shard.modifier.appendEffects?.[0].durationTurns).toBe(1);
+      expect(ASTRAL_AUGMENT_SHARDS.hex_shard.modifier.appendEffects?.[0].durationTurns).toBe(1);
+      expect(ASTRAL_AUGMENT_SHARDS.toll_shard.modifier.appendEffects?.[0].durationTurns).toBe(1);
+      expect(ASTRAL_AUGMENT_SHARDS.concussion_shard.modifier.appendEffects?.[0].durationTurns).toBe(1);
+      expect(ASTRAL_AUGMENT_SHARDS.concussion_shard.modifier.appendEffects?.[0].statModifiers).toEqual({ speed: -2 });
+      expect(ASTRAL_AUGMENT_SHARDS.disorient_shard.modifier.appendEffects?.[0].type).toBe('FORCE_FACING_AWAY');
+      expect(ASTRAL_AUGMENT_SHARDS.glare_shard.modifier.appendEffects?.[0].statModifiers).toEqual({ attackRoll: -2 });
+      expect(ASTRAL_AUGMENT_SHARDS.marking_shard.modifier.appendEffects?.[0].statModifiers).toEqual({ evasion: -2 });
     });
 
-    it('verifies Impact Shard has knockback appended effect', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.impact_shard;
-      expect(shard.modifier.appendEffects?.[0].type).toBe('KNOCKBACK');
+    it('verifies Support shards: Purifying (CLEANSE), Tempo (+15 Init), and Shadow (POST_ACTION Stealth)', () => {
+      expect(ASTRAL_AUGMENT_SHARDS.purifying_shard.category).toBe('SUPPORT');
+      expect(ASTRAL_AUGMENT_SHARDS.purifying_shard.modifier.appendEffects?.[0].type).toBe('CLEANSE');
+      expect(ASTRAL_AUGMENT_SHARDS.tempo_shard.category).toBe('SUPPORT');
+      expect(ASTRAL_AUGMENT_SHARDS.tempo_shard.modifier.appendEffects?.[0].type).toBe('INITIATIVE_BOOST');
+      expect(ASTRAL_AUGMENT_SHARDS.tempo_shard.modifier.appendEffects?.[0].magnitude).toBe(15);
+
+      const shadow = ASTRAL_AUGMENT_SHARDS.shadow_shard;
+      expect(shadow.category).toBe('SUPPORT');
+      expect(shadow.compatibility).toBe('ANY');
+      expect(shadow.modifier.appendEffects?.[0].conditionType).toBe('STEALTH');
+      expect(shadow.modifier.appendEffects?.[0].targetScope).toBe('SELF');
+      expect(shadow.modifier.appendEffects?.[0].timing).toBe('POST_ACTION');
     });
 
-    it('verifies Pyre Shard has BURN condition', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.pyre_shard;
-      expect(shard.modifier.appendEffects?.[0].conditionType).toBe('BURN');
-      expect(shard.modifier.appendEffects?.[0].durationTurns).toBe(2);
-    });
-
-    it('verifies Aether Shard overrides damageType to MAGICAL and defenseTarget to RESOLVE', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.aether_shard;
-      expect(shard.modifier.overrides?.damageType).toBe('MAGICAL');
-      expect(shard.modifier.overrides?.defenseTarget).toBe('RESOLVE');
-    });
-
-    it('verifies Trample Shard (Cavalier) has PENETRATE_STEP effect', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.trample_shard;
-      expect(shard.category).toBe('GEOMETRY');
-      expect(shard.modifier.appendEffects?.[0].type).toBe('PENETRATE_STEP');
-      expect(shard.modifier.appendEffects?.[0].applyOn).toBe('HIT_OR_CRIT');
-    });
-
-    it('verifies Flourish Shard (Cavalier) has self Evasion buff', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.flourish_shard;
-      expect(shard.category).toBe('INFUSION');
-      expect(shard.modifier.appendEffects?.[0].type).toBe('STAT_MODIFIER');
-      expect(shard.modifier.appendEffects?.[0].targetScope).toBe('SELF');
-      expect(shard.modifier.appendEffects?.[0].statModifiers?.evasion).toBe(2);
-      expect(shard.modifier.appendEffects?.[0].durationTurns).toBe(1);
-    });
-
-    it('verifies Momentum Shard (Cavalier) has attackRoll delta and flatDamage patch', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.momentum_shard;
-      expect(shard.category).toBe('POWER');
-      expect(shard.modifier.deltas?.attackRoll).toBe(2);
-      expect(shard.modifier.effectPatches?.flatDamage).toBe(1);
-    });
-
-    it('verifies Cleave Shard (Berserker) has CLEAVE effect', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.cleave_shard;
-      expect(shard.category).toBe('GEOMETRY');
-      expect(shard.modifier.appendEffects?.[0].type).toBe('CLEAVE');
-      expect(shard.modifier.appendEffects?.[0].magnitude).toBe(1);
-    });
-
-    it('verifies Bloodbound Shard (Berserker) has hpCost delta, diceStep, and flatDamage patches', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.bloodbound_shard;
-      expect(shard.category).toBe('POWER');
-      expect(shard.modifier.deltas?.hpCost).toBe(2);
-      expect(shard.modifier.effectPatches?.diceStep).toBe(1);
-      expect(shard.modifier.effectPatches?.flatDamage).toBe(2);
-    });
-
-    it('verifies Fury Shard (Berserker) has diceCount patch and self Evasion penalty', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.fury_shard;
-      expect(shard.category).toBe('POWER');
-      expect(shard.modifier.effectPatches?.diceCount).toBe(1);
-      expect(shard.modifier.appendEffects?.[0].type).toBe('STAT_MODIFIER');
-      expect(shard.modifier.appendEffects?.[0].targetScope).toBe('SELF');
-      expect(shard.modifier.appendEffects?.[0].statModifiers?.evasion).toBe(-2);
-    });
-
-    it('verifies Carapace Shard (Warlock) has self Armor and Ward buffs', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.carapace_shard;
-      expect(shard.category).toBe('INFUSION');
-      expect(shard.modifier.appendEffects?.[0].type).toBe('STAT_MODIFIER');
-      expect(shard.modifier.appendEffects?.[0].targetScope).toBe('SELF');
-      expect(shard.modifier.appendEffects?.[0].statModifiers?.armor).toBe(1);
-      expect(shard.modifier.appendEffects?.[0].statModifiers?.ward).toBe(1);
-    });
-
-    it('verifies Repelling Shard (Warlock) has KNOCKBACK and CTB_DELAY effects', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.repelling_shard;
-      expect(shard.category).toBe('INFUSION');
-      expect(shard.modifier.appendEffects?.[0].type).toBe('KNOCKBACK');
-      expect(shard.modifier.appendEffects?.[1].type).toBe('CTB_DELAY');
-      expect(shard.modifier.appendEffects?.[1].magnitude).toBe(15);
-    });
-
-    it('verifies Hex Shard (Warlock) has target Ward and Resolve debuff', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.hex_shard;
-      expect(shard.category).toBe('INFUSION');
-      expect(shard.modifier.appendEffects?.[0].type).toBe('STAT_MODIFIER');
-      expect(shard.modifier.appendEffects?.[0].statModifiers?.ward).toBe(-2);
-      expect(shard.modifier.appendEffects?.[0].statModifiers?.resolve).toBe(-1);
-      expect(shard.modifier.appendEffects?.[0].durationTurns).toBe(2);
-    });
-
-    it('verifies socketing Bloodbound Shard and Momentum Shard modifies ability vitals correctly', () => {
+    it('verifies socketing Starlight Lens and Momentum Shard modifies ability vitals correctly', () => {
       const effective = getEffectiveAbility(STRIKE, [
-        ASTRAL_AUGMENT_SHARDS.bloodbound_shard.modifier,
+        ASTRAL_AUGMENT_SHARDS.starlight_lens.modifier,
         ASTRAL_AUGMENT_SHARDS.momentum_shard.modifier
       ]);
-      expect(effective.hpCost).toBe(2);
       expect(effective.attackRollBonus).toBe(2);
       const dmgEffect = effective.effects.find((e) => e.type === 'DAMAGE');
       expect(dmgEffect).toBeDefined();
       expect(dmgEffect?.damageProfile?.sides).toBe(8);
-      expect(dmgEffect?.flatDamage).toBe(3);
+      expect(dmgEffect?.flatDamage).toBe(1);
     });
 
-    it('verifies Toll Shard (Highwayman) has target Armor debuff', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.toll_shard;
-      expect(shard.category).toBe('INFUSION');
-      expect(shard.modifier.appendEffects?.[0].type).toBe('STAT_MODIFIER');
-      expect(shard.modifier.appendEffects?.[0].statModifiers?.armor).toBe(-2);
-      expect(shard.modifier.appendEffects?.[0].durationTurns).toBe(2);
-    });
-
-    it('verifies Buckshot Shard (Highwayman) has KNOCKBACK and RETREAT_STEP recoil effects', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.buckshot_shard;
-      expect(shard.category).toBe('GEOMETRY');
-      expect(shard.modifier.appendEffects?.[0].type).toBe('KNOCKBACK');
-      expect(shard.modifier.appendEffects?.[0].magnitude).toBe(1);
-      expect(shard.modifier.appendEffects?.[1].type).toBe('RETREAT_STEP');
-    });
-
-    it('verifies Hold-Up Shard (Highwayman) has target CTB_DELAY and self INITIATIVE_BOOST tempo theft effects', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.holdup_shard;
-      expect(shard.category).toBe('INFUSION');
-      expect(shard.modifier.appendEffects?.[0].type).toBe('CTB_DELAY');
-      expect(shard.modifier.appendEffects?.[0].magnitude).toBe(15);
-      expect(shard.modifier.appendEffects?.[1].type).toBe('INITIATIVE_BOOST');
-      expect(shard.modifier.appendEffects?.[1].magnitude).toBe(10);
-      expect(shard.modifier.appendEffects?.[1].targetScope).toBe('SELF');
-    });
-
-    it('verifies Bastion Shard (Shield-bearer) has ARMOR_BUFF and BASTION_STANCE effects', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.bastion_shard;
-      expect(shard.category).toBe('INFUSION');
-      expect(shard.modifier.appendEffects?.[0].type).toBe('ARMOR_BUFF');
-      expect(shard.modifier.appendEffects?.[0].magnitude).toBe(2);
-      expect(shard.modifier.appendEffects?.[0].targetScope).toBe('SELF');
-      expect(shard.modifier.appendEffects?.[1].type).toBe('BASTION_STANCE');
-      expect(shard.modifier.appendEffects?.[1].targetScope).toBe('SELF');
-    });
-
-    it('verifies Interchange Shard (Shield-bearer) has POSITION_SWAP geometry effect', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.interchange_shard;
-      expect(shard.category).toBe('GEOMETRY');
-      expect(shard.modifier.appendEffects?.[0].type).toBe('POSITION_SWAP');
-      expect(shard.modifier.appendEffects?.[0].applyOn).toBe('HIT_OR_CRIT');
-    });
-
-    it('verifies Concussion Shard (Shield-bearer) inflicts Move -1 and Speed -2 statModifiers', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.concussion_shard;
-      expect(shard.category).toBe('INFUSION');
-      expect(shard.modifier.appendEffects?.[0].type).toBe('STAT_MODIFIER');
-      expect(shard.modifier.appendEffects?.[0].durationTurns).toBe(2);
-      expect(shard.modifier.appendEffects?.[0].statModifiers?.move).toBe(-1);
-      expect(shard.modifier.appendEffects?.[0].statModifiers?.speed).toBe(-2);
-    });
-
-    it('verifies Anchorite Shard (Shield-bearer) has displacementImmunity, armor, and resolve statModifiers', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.anchorite_shard;
-      expect(shard.category).toBe('POWER');
-      expect(shard.modifier.appendEffects?.[0].type).toBe('STAT_MODIFIER');
-      expect(shard.modifier.appendEffects?.[0].statModifiers?.displacementImmunity).toBe(1);
-      expect(shard.modifier.appendEffects?.[0].statModifiers?.armor).toBe(1);
-      expect(shard.modifier.appendEffects?.[0].statModifiers?.resolve).toBe(1);
-      expect(shard.modifier.appendEffects?.[0].targetScope).toBe('SELF');
-    });
-
-    it('verifies Shadow Shard uses POST_ACTION timing on its self Stealth effect', () => {
-      const shard = ASTRAL_AUGMENT_SHARDS.shadow_shard;
-      expect(shard.compatibility).toBe('ANY');
-      expect(shard.modifier.appendEffects?.[0].conditionType).toBe('STEALTH');
-      expect(shard.modifier.appendEffects?.[0].targetScope).toBe('SELF');
-      expect(shard.modifier.appendEffects?.[0].timing).toBe('POST_ACTION');
-    });
-
-    it('evaluates compatibility accurately across all 33 shards and representative ability families', () => {
-      // Every registered shard has an explicit compatibility preset
-      expect(ALL_ASTRAL_SHARDS).toHaveLength(33);
+    it('evaluates compatibility accurately across all 37 shards and representative ability families', () => {
+      expect(ALL_ASTRAL_SHARDS).toHaveLength(37);
       for (const shard of ALL_ASTRAL_SHARDS) {
         expect(shard.compatibility).toBeDefined();
       }
@@ -387,12 +305,10 @@ describe('harmonization domain engine', () => {
         'force_shard',
         'keen_shard',
         'momentum_shard',
-        'bloodbound_shard',
         'fury_shard',
         'aegis_shard',
         'warding_shard',
-        'flourish_shard',
-        'carapace_shard'
+        'flourish_shard'
       ] as const) {
         const shard = ASTRAL_AUGMENT_SHARDS[id];
         expect(evaluateShardCompatibility(shard, SNEAK_ATTACK).compatible).toBe(true);
@@ -406,20 +322,29 @@ describe('harmonization domain engine', () => {
         expect(evaluateShardCompatibility(shard, SHRAPNEL_CANISTER).compatible).toBe(false);
       }
 
-      // 2. Aether Shard requires physical damaging attack
+      // 2. Contested attack (Adaptive) & Ranged contested attack (Arcing)
+      expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.adaptive_shard, SNEAK_ATTACK).compatible).toBe(true);
+      expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.adaptive_shard, SIGHTING_BOLT).compatible).toBe(true);
+      expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.adaptive_shard, MINOR_WARD).compatible).toBe(false);
+      expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.arcing_shard, SIGHTING_BOLT).compatible).toBe(true);
+      expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.arcing_shard, ARCANE_BLAST).compatible).toBe(true);
+      expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.arcing_shard, SNEAK_ATTACK).compatible).toBe(false);
+      expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.arcing_shard, WYRMFLAME_BREATH).compatible).toBe(false);
+
+      // 3. Aether Shard requires physical damaging attack
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.aether_shard, SNEAK_ATTACK).compatible).toBe(true);
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.aether_shard, SIEGE_BARRAGE).compatible).toBe(true);
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.aether_shard, ARCANE_BLAST).compatible).toBe(false);
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.aether_shard, MINOR_WARD).compatible).toBe(false);
 
-      // 3. Astral Reach requires range >= 1 and non-cone
+      // 4. Astral Reach requires range >= 1 and non-cone
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.astral_reach, SNEAK_ATTACK).compatible).toBe(true);
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.astral_reach, SHADOW_STEP).compatible).toBe(true);
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.astral_reach, MINOR_WARD).compatible).toBe(true);
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.astral_reach, SMOKE_VEIL).compatible).toBe(false);
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.astral_reach, WYRMFLAME_BREATH).compatible).toBe(false);
 
-      // 4. Supernova Flare requires hostile AoE (damaging AoE attacks + hostile utility AoEs, excluding cones & friendly auras)
+      // 5. Supernova Flare requires hostile AoE
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.supernova_flare, ARCANE_BLAST).compatible).toBe(true);
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.supernova_flare, SIEGE_BARRAGE).compatible).toBe(true);
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.supernova_flare, FLASH_POWDER).compatible).toBe(true);
@@ -429,7 +354,7 @@ describe('harmonization domain engine', () => {
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.supernova_flare, WYRMFLAME_BREATH).compatible).toBe(false);
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.supernova_flare, LEAD_THE_CHARGE).compatible).toBe(false);
 
-      // 5. Hostile infusions require hostile target ability (blocking SELF, ALLY, TELEPORT, SHRAPNEL_RUBBLE)
+      // 6. Hostile infusions require hostile target ability
       for (const id of [
         'impact_shard',
         'venom_shard',
@@ -438,11 +363,12 @@ describe('harmonization domain engine', () => {
         'mire_shard',
         'vanguard_shard',
         'confrontation_shard',
+        'disorient_shard',
+        'glare_shard',
+        'marking_shard',
         'hex_shard',
         'toll_shard',
-        'repelling_shard',
-        'concussion_shard',
-        'holdup_shard'
+        'concussion_shard'
       ] as const) {
         const shard = ASTRAL_AUGMENT_SHARDS[id];
         expect(evaluateShardCompatibility(shard, SNEAK_ATTACK).compatible).toBe(true);
@@ -457,7 +383,13 @@ describe('harmonization domain engine', () => {
         expect(evaluateShardCompatibility(shard, SHRAPNEL_CANISTER).compatible).toBe(false);
       }
 
-      // 6. Melee geometry (Cleave, Trample) strictly melee single-target damaging attacks
+      // 7. Beckoning Shard requires hostile ranged target (range 2+)
+      expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.beckoning_shard, SIGHTING_BOLT).compatible).toBe(true);
+      expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.beckoning_shard, EXPOSE_WEAKNESS).compatible).toBe(true);
+      expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.beckoning_shard, SNEAK_ATTACK).compatible).toBe(false);
+      expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.beckoning_shard, MINOR_WARD).compatible).toBe(false);
+
+      // 8. Melee geometry (Cleave, Trample) strictly melee single-target damaging attacks
       for (const id of ['cleave_shard', 'trample_shard'] as const) {
         const shard = ASTRAL_AUGMENT_SHARDS[id];
         expect(evaluateShardCompatibility(shard, SNEAK_ATTACK).compatible).toBe(true);
@@ -466,8 +398,8 @@ describe('harmonization domain engine', () => {
         expect(evaluateShardCompatibility(shard, EXPOSE_WEAKNESS).compatible).toBe(false);
       }
 
-      // 7. Recoil & Buckshot allow both melee and ranged single-target damaging attacks
-      for (const id of ['recoil_shard', 'buckshot_shard'] as const) {
+      // 9. Single-target damaging attacks (Recoil, Skewer, Breath, Fractal)
+      for (const id of ['recoil_shard', 'skewer_shard', 'breath_shard', 'fractal_shard'] as const) {
         const shard = ASTRAL_AUGMENT_SHARDS[id];
         expect(evaluateShardCompatibility(shard, SNEAK_ATTACK).compatible).toBe(true);
         expect(evaluateShardCompatibility(shard, SIGHTING_BOLT).compatible).toBe(true);
@@ -475,7 +407,7 @@ describe('harmonization domain engine', () => {
         expect(evaluateShardCompatibility(shard, MINOR_WARD).compatible).toBe(false);
       }
 
-      // 8. Interchange requires single-unit ability (SINGLE_TARGET or ALLY, non-AoE, non-Cone)
+      // 10. Interchange requires single-unit ability
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.interchange_shard, SNEAK_ATTACK).compatible).toBe(true);
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.interchange_shard, MINOR_WARD).compatible).toBe(true);
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.interchange_shard, EXPOSE_WEAKNESS).compatible).toBe(true);
@@ -483,12 +415,19 @@ describe('harmonization domain engine', () => {
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.interchange_shard, ARCANE_BLAST).compatible).toBe(false);
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.interchange_shard, SHADOW_STEP).compatible).toBe(false);
 
-      // 9. Universal self-buffs work on every ability family
-      for (const id of ['shadow_shard', 'bastion_shard', 'anchorite_shard'] as const) {
+      // 11. Friendly or Self support shards (Purifying, Tempo)
+      for (const id of ['purifying_shard', 'tempo_shard'] as const) {
         const shard = ASTRAL_AUGMENT_SHARDS[id];
-        for (const ab of [SNEAK_ATTACK, SMOKE_VEIL, MINOR_WARD, SHADOW_STEP, ARCANE_BLAST, SIEGE_BARRAGE, SHRAPNEL_CANISTER]) {
-          expect(evaluateShardCompatibility(shard, ab).compatible).toBe(true);
-        }
+        expect(evaluateShardCompatibility(shard, MINOR_WARD).compatible).toBe(true);
+        expect(evaluateShardCompatibility(shard, SMOKE_VEIL).compatible).toBe(true);
+        expect(evaluateShardCompatibility(shard, LEAD_THE_CHARGE).compatible).toBe(true);
+        expect(evaluateShardCompatibility(shard, SNEAK_ATTACK).compatible).toBe(false);
+        expect(evaluateShardCompatibility(shard, ARCANE_BLAST).compatible).toBe(false);
+      }
+
+      // 12. Universal self-buff (Shadow) works on every ability family
+      for (const ab of [SNEAK_ATTACK, SMOKE_VEIL, MINOR_WARD, SHADOW_STEP, ARCANE_BLAST, SIEGE_BARRAGE, SHRAPNEL_CANISTER]) {
+        expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.shadow_shard, ab).compatible).toBe(true);
       }
     });
 

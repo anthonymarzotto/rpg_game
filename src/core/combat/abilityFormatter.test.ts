@@ -69,11 +69,10 @@ describe('abilityFormatter', () => {
 
   it('reflects Normal -> Shard -> In-Trial precedence across pills, clauses, and compact segments', () => {
     const baseStrike = WARRIOR_PACKAGE.signatureAbility;
-    const bloodboundShard: AbilityModifier = {
-      id: 'shard_bloodbound_shard',
-      name: 'Bloodbound Shard',
+    const starlightShard: AbilityModifier = {
+      id: 'shard_starlight_lens',
+      name: 'Starlight Lens',
       isPermanent: true,
-      deltas: { hpCost: 2 },
       effectPatches: { diceStep: 1, flatDamage: 2 }
     };
     const venomShard: AbilityModifier = {
@@ -81,7 +80,7 @@ describe('abilityFormatter', () => {
       name: 'Venom Shard',
       isPermanent: true,
       appendEffects: [
-        { type: 'CONDITION', conditionType: 'POISON', durationTurns: 2, applyOn: 'HIT_OR_CRIT' }
+        { type: 'CONDITION', conditionType: 'POISON', durationTurns: 1, applyOn: 'HIT_OR_CRIT' }
       ]
     };
     const bloodFrenzy: AbilityModifier = {
@@ -91,11 +90,10 @@ describe('abilityFormatter', () => {
       effectPatches: { diceStep: 1 }
     };
 
-    const withShards = getEffectiveAbility(baseStrike, [bloodboundShard, venomShard]);
+    const withShards = getEffectiveAbility(baseStrike, [starlightShard, venomShard]);
     const shardFmt = formatAbilityDescription(withShards);
     expect(shardFmt.statPills.find((p) => p.id === 'damage')?.tier).toBe('SHARD');
     expect(shardFmt.statPills.find((p) => p.id === 'damage')?.label).toBe('2d8 + FRC + 2 Physical');
-    expect(shardFmt.statPills.find((p) => p.id === 'cost')?.tier).toBe('SHARD');
     expect(shardFmt.statPills.find((p) => p.id === 'reach')?.tier).toBe('NORMAL');
     expect(shardFmt.effectClauses[0].tier).toBe('SHARD');
     expect(shardFmt.effectClauses[0].text).toContain('Poison');
@@ -108,12 +106,67 @@ describe('abilityFormatter', () => {
     expect(trialFmt.statPills.find((p) => p.id === 'damage')?.label).toBe('2d10 + FRC + 2 Physical');
     expect(trialFmt.statPills.find((p) => p.id === 'contest')?.tier).toBe('TRIAL');
     expect(trialFmt.statPills.find((p) => p.id === 'contest')?.label).toBe('+FIN + 2 vs EVA');
-    // HP Cost and Venom Poison remain SHARD
-    expect(trialFmt.statPills.find((p) => p.id === 'cost')?.tier).toBe('SHARD');
+    // Venom Poison remains SHARD
     expect(trialFmt.effectClauses[0].tier).toBe('SHARD');
     // Reach remains NORMAL
     expect(trialFmt.statPills.find((p) => p.id === 'reach')?.tier).toBe('NORMAL');
     expect(trialFmt.highestTier).toBe('TRIAL');
+  });
+
+  it('formats Breath Shard cone conversion, Arcing Shard mitigation, unscaled Skewer/Cleave, and Fractal Shard clauses', () => {
+    const baseStrike = WARRIOR_PACKAGE.signatureAbility;
+    const breathMod: AbilityModifier = {
+      id: 'shard_breath_shard',
+      name: 'Breath Shard',
+      isPermanent: true,
+      deltas: { apCost: 1 },
+      overrides: { coneTemplate: true, targetType: 'HEX', range: 2 },
+      effectPatches: { stripDamageModifierAttribute: true }
+    };
+    const breathFmt = formatAbilityDescription(getEffectiveAbility(baseStrike, [breathMod]));
+    expect(breathFmt.statPills.find((p) => p.id === 'reach')).toEqual({
+      id: 'reach',
+      label: 'Cone 2',
+      tier: 'SHARD'
+    });
+    expect(breathFmt.statPills.find((p) => p.id === 'damage')).toEqual({
+      id: 'damage',
+      label: '2d6 Physical',
+      tier: 'SHARD'
+    });
+
+    const arcingMod: AbilityModifier = {
+      id: 'shard_arcing_shard',
+      name: 'Arcing Shard',
+      isPermanent: true,
+      overrides: { lowGroundMitigation: 1 }
+    };
+    const arcingFmt = formatAbilityDescription(getEffectiveAbility(baseStrike, [arcingMod]));
+    expect(arcingFmt.effectClauses.some((c) => c.text.includes('Softens low-ground') && c.tier === 'SHARD')).toBe(true);
+
+    const skewerMod: AbilityModifier = {
+      id: 'shard_skewer_shard',
+      name: 'Skewer Shard',
+      isPermanent: true,
+      appendEffects: [
+        { type: 'LINE_PIERCE', damageProfile: { count: 1, sides: 4 }, unscaled: true, applyOn: 'HIT_OR_CRIT' }
+      ]
+    };
+    const skewerFmt = formatAbilityDescription(getEffectiveAbility(baseStrike, [skewerMod]));
+    expect(skewerFmt.effectClauses[0].text).toContain('1d4 unscaled physical damage');
+
+    const fractalMod: AbilityModifier = {
+      id: 'shard_fractal_shard',
+      name: 'Fractal Shard',
+      isPermanent: true,
+      appendEffects: [
+        { type: 'DISTRIBUTIVE_PROOF', isolatedFlatDamage: 2, clusteredFlatDamage: 1, applyOn: 'HIT_OR_CRIT' }
+      ]
+    };
+    const fractalFmt = formatAbilityDescription(getEffectiveAbility(baseStrike, [fractalMod]));
+    expect(fractalFmt.effectClauses[0].text).toBe(
+      'Isolated (0 adj. allies): +2 bonus damage. Clustered (1+ adj. allies): splashes 1 damage to adjacent foes'
+    );
   });
 
   it('handles every AbilityEffectType cleanly without raw enum strings', () => {
@@ -200,5 +253,23 @@ describe('abilityFormatter', () => {
     expect(stealthClause).toBeDefined();
     expect(stealthClause?.triggerLabel).toBe('After Action');
     expect(stealthClause?.tier).toBe('SHARD');
+  });
+
+  it('consolidates stacked CRIT_BOOST effects (e.g. Keen Shard on Quick Thrust -> natural 18–20)', async () => {
+    const { ASTRAL_AUGMENT_SHARDS } = await import('../progression/harmonization');
+    const { QUICK_THRUST } = await import('../../data/packages/novice');
+
+    const baseFmt = formatAbilityDescription(QUICK_THRUST);
+    expect(baseFmt.effectClauses).toHaveLength(1);
+    expect(baseFmt.effectClauses[0].text).toBe('Scores critical hits on natural 19–20');
+    expect(baseFmt.effectClauses[0].tier).toBe('NORMAL');
+
+    const keenQuickThrust = getEffectiveAbility(QUICK_THRUST, [ASTRAL_AUGMENT_SHARDS.keen_shard.modifier]);
+    const keenFmt = formatAbilityDescription(keenQuickThrust);
+    const critClauses = keenFmt.effectClauses.filter((c) => c.text.includes('critical hits'));
+    expect(critClauses).toHaveLength(1);
+    expect(critClauses[0].text).toBe('Scores critical hits on natural 18–20');
+    expect(critClauses[0].tier).toBe('SHARD');
+    expect(keenFmt.compactSummary).toContain('Crit 18–20');
   });
 });

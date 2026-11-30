@@ -23,7 +23,8 @@ import {
   getAvailableAttunements,
   WAYFARER_ATTUNEMENTS,
   WayfarerAttunementId,
-  AstralAugmentShard
+  AstralAugmentShard,
+  ASTRAL_SHARD_CATEGORY_LABELS
 } from '../../core/progression/harmonization';
 import {
   resolveUnitLoadout,
@@ -54,6 +55,47 @@ export interface HeroProgressionDrawerProps {
   readonly initialHoveredWaypointKey?: string | null;
   readonly initialSelectedWaypointKey?: string | null;
   readonly initialLoadoutError?: string | null;
+  readonly initialOpenShardPickerSlot?: number | null;
+}
+
+export interface SlotShardPickerOption {
+  readonly shard: AstralAugmentShard;
+  readonly compatible: boolean;
+  readonly reason?: string;
+}
+
+/**
+ * Evaluates unassigned earned shards against a slot's base ability and orders them
+ * compatible-first (A-Z), followed by incompatible shards (A-Z) with reasons.
+ */
+export function buildSlotShardPickerOptions(
+  availableShardIds: readonly string[],
+  slotAbility: Ability | undefined
+): readonly SlotShardPickerOption[] {
+  const compatible: SlotShardPickerOption[] = [];
+  const incompatible: SlotShardPickerOption[] = [];
+
+  for (const sid of availableShardIds) {
+    const shard = getShardById(sid);
+    if (!shard) continue;
+    const compat = slotAbility
+      ? evaluateShardCompatibility(shard, slotAbility)
+      : { compatible: false, reason: 'Equip an ability first' };
+    const entry: SlotShardPickerOption = {
+      shard,
+      compatible: compat.compatible,
+      ...(compat.reason ? { reason: compat.reason } : {})
+    };
+    if (compat.compatible) {
+      compatible.push(entry);
+    } else {
+      incompatible.push(entry);
+    }
+  }
+
+  compatible.sort((a, b) => a.shard.name.localeCompare(b.shard.name));
+  incompatible.sort((a, b) => a.shard.name.localeCompare(b.shard.name));
+  return [...compatible, ...incompatible];
 }
 
 function getNeededArchetype(
@@ -121,13 +163,17 @@ export function HeroProgressionDrawer({
   initialHoveredClassId,
   initialHoveredWaypointKey,
   initialSelectedWaypointKey,
-  initialLoadoutError
+  initialLoadoutError,
+  initialOpenShardPickerSlot
 }: HeroProgressionDrawerProps) {
   const [hoveredClassId, setHoveredClassId] = useState<string | null>(initialHoveredClassId ?? null);
   const [hoveredWaypointKey, setHoveredWaypointKey] = useState<string | null>(initialHoveredWaypointKey ?? null);
   const [selectedWaypointKey, setSelectedWaypointKey] = useState<string | null>(initialSelectedWaypointKey ?? null);
   const [selectedClassId, setSelectedClassId] = useState<string | null>(initialSelectedWaypointKey ? null : hero.loadout.activeClassId);
   const [loadoutError, setLoadoutError] = useState<string | null>(initialLoadoutError ?? null);
+  const [openShardPickerSlot, setOpenShardPickerSlot] = useState<number | null>(
+    initialOpenShardPickerSlot ?? null
+  );
   const [pendingOffNode, setPendingOffNode] = useState<{
     readonly archetype: Archetype;
     readonly targetPoints: ArchetypePoints;
@@ -143,10 +189,34 @@ export function HeroProgressionDrawer({
       setIsRenaming(false);
       setDraftName(hero.name);
       setLoadoutError(null);
+      setOpenShardPickerSlot(null);
     } else if (!isRenaming) {
       setDraftName(hero.name);
     }
   }, [hero.id, hero.name, isRenaming]);
+
+  useEffect(() => {
+    if (openShardPickerSlot === null) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenShardPickerSlot(null);
+      }
+    };
+    const handleMouseDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target || !target.closest(`[data-shard-picker-slot="${openShardPickerSlot}"]`)) {
+        setOpenShardPickerSlot(null);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleMouseDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleMouseDown);
+    };
+  }, [openShardPickerSlot]);
 
   const tokenSrc = resolveTokenAssetPath(hero);
   const levelStatus = checkHeroLevelReady(hero);
@@ -559,32 +629,72 @@ export function HeroProgressionDrawer({
             </span>
           );
         })}
-        {slotShards.length < 2 && availableToSocket.length > 0 && (
-          <select
-            className="socket-select font-mono"
-            value=""
-            onChange={(e) => {
-              if (e.target.value) handleSocketShard(slotIdx, e.target.value);
-            }}
-            data-testid={`select-socket-shard-${slotIdx}`}
-          >
-            <option value="">◇ Socket Shard ({availableToSocket.length} avail)</option>
-            {availableToSocket.map((sid) => {
-              const s = getShardById(sid);
-              const compat =
-                s && slotAbility
-                  ? evaluateShardCompatibility(s, slotAbility)
-                  : { compatible: false, reason: 'Equip an ability first' };
-              return (
-                <option key={sid} value={sid} disabled={!compat.compatible}>
-                  {compat.compatible
-                    ? `${s?.icon} ${s?.name}`
-                    : `🔒 ${s?.icon} ${s?.name} (${compat.reason})`}
-                </option>
-              );
-            })}
-          </select>
-        )}
+        {slotShards.length < 2 && availableToSocket.length > 0 && (() => {
+          const isOpen = openShardPickerSlot === slotIdx;
+          const pickerOptions = buildSlotShardPickerOptions(availableToSocket, slotAbility);
+          return (
+            <div
+              className="shard-picker-anchor"
+              data-shard-picker-slot={slotIdx}
+            >
+              <button
+                type="button"
+                className={`btn-socket-trigger font-mono ${isOpen ? 'open' : ''}`}
+                aria-expanded={isOpen}
+                aria-haspopup="listbox"
+                onClick={() => setOpenShardPickerSlot(isOpen ? null : slotIdx)}
+                data-testid={`open-shard-picker-${slotIdx}`}
+              >
+                ◇ Socket Shard ({availableToSocket.length} avail) {isOpen ? '▴' : '▾'}
+              </button>
+              {isOpen && (
+                <div
+                  className={`shard-picker-popover ${slotIdx >= 3 ? 'align-up' : ''}`}
+                  role="listbox"
+                  aria-label="Available Astral Augment Shards"
+                  data-testid={`shard-picker-popover-${slotIdx}`}
+                >
+                  {pickerOptions.map(({ shard, compatible, reason }) => {
+                    const apDelta = shard.modifier.deltas?.apCost ?? 0;
+                    return (
+                      <button
+                        key={shard.id}
+                        type="button"
+                        role="option"
+                        aria-selected={false}
+                        disabled={!compatible}
+                        className={`shard-picker-option ${compatible ? 'compatible' : 'incompatible'}`}
+                        onClick={() => {
+                          if (!compatible) return;
+                          handleSocketShard(slotIdx, shard.id);
+                          setOpenShardPickerSlot(null);
+                        }}
+                        data-testid={`shard-picker-option-${slotIdx}-${shard.id}`}
+                      >
+                        <div className="shard-picker-option-head">
+                          <span className="shard-picker-option-icon">{shard.icon}</span>
+                          <span className="shard-picker-option-name font-display">{shard.name}</span>
+                          <span className="shard-picker-option-badges font-mono">
+                            {apDelta > 0 && (
+                              <span className="shard-picker-ap-badge">+{apDelta} AP</span>
+                            )}
+                            <span className={`shard-picker-cat-badge ${shard.category.toLowerCase()}`}>
+                              {ASTRAL_SHARD_CATEGORY_LABELS[shard.category]}
+                            </span>
+                          </span>
+                        </div>
+                        <p className="shard-picker-option-desc font-ui">{shard.description}</p>
+                        {!compatible && reason && (
+                          <span className="shard-picker-option-reason font-mono">🔒 {reason}</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })()}
         {slotShards.length === 0 && availableToSocket.length === 0 && (
           <>
             <span className="socket-pip empty font-mono" title="No unassigned astral shards in inventory">

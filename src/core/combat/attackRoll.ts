@@ -66,6 +66,7 @@ export function calculateElevationAttackModifier(
   const ignoresPenalty =
     ability.ignoresElevationPenalty ||
     actorCu.passives?.some((p) => p.ignoresElevationPenalty);
+  const lowGroundMitigation = ability.lowGroundMitigation ?? 0;
 
   if (elevationDelta === 1) {
     return { ...base, rollBonus: 2, description: 'High Ground (+2)' };
@@ -74,14 +75,22 @@ export function calculateElevationAttackModifier(
     return { ...base, grantsAdvantage: true, description: 'High Ground (Advantage)' };
   }
   if (elevationDelta === -1) {
-    return ignoresPenalty
-      ? { ...base, description: 'Low Ground Penalty Negated' }
-      : { ...base, rollPenalty: 2, description: 'Low Ground (-2)' };
+    if (ignoresPenalty) {
+      return { ...base, description: 'Low Ground Penalty Negated' };
+    }
+    if (lowGroundMitigation >= 1) {
+      return { ...base, description: 'Low Ground Mitigated' };
+    }
+    return { ...base, rollPenalty: 2, description: 'Low Ground (-2)' };
   }
   if (elevationDelta <= -2) {
-    return ignoresPenalty
-      ? { ...base, description: 'Low Ground Disadvantage Negated' }
-      : { ...base, grantsDisadvantage: true, description: 'Low Ground (Disadvantage)' };
+    if (ignoresPenalty) {
+      return { ...base, description: 'Low Ground Disadvantage Negated' };
+    }
+    if (lowGroundMitigation >= 1) {
+      return { ...base, rollPenalty: 2, description: 'Low Ground Mitigated (-2)' };
+    }
+    return { ...base, grantsDisadvantage: true, description: 'Low Ground (Disadvantage)' };
   }
 
   return base;
@@ -471,8 +480,10 @@ function rollD20ForAbility(
     rawD20Rolls = [d20];
   }
 
-  const isCritBoosted = ability.effects?.some((e) => e.type === 'CRIT_BOOST');
-  let naturalCritThreshold = isCritBoosted ? 19 : 20;
+  const critBoostSteps = (ability.effects ?? [])
+    .filter((e) => e.type === 'CRIT_BOOST')
+    .reduce((sum, e) => sum + (e.magnitude ?? 1), 0);
+  let naturalCritThreshold = Math.max(2, 20 - critBoostSteps);
 
   const maxHp = actorCu.unit.effectiveVitals.maxHp;
   if (actorCu.passives && maxHp > 0) {

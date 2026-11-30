@@ -1585,18 +1585,19 @@ describe('Attack & Ability Resolution Outcomes', () => {
       cuA.initiativeGauge = 50;
       cuB.initiativeGauge = 50;
 
-      const holdupBlast = getEffectiveAbility(ARCANE_BLAST, [
-        ASTRAL_AUGMENT_SHARDS.holdup_shard.modifier
+      const staticAegisBlast = getEffectiveAbility(ARCANE_BLAST, [
+        ASTRAL_AUGMENT_SHARDS.static_shard.modifier,
+        ASTRAL_AUGMENT_SHARDS.aegis_shard.modifier
       ]);
 
       const dice = new MockDiceRoller({ d20Rolls: [15], damageRolls: [3, 3] });
-      executeAbility(state, 'mage', holdupBlast, { coord: { q: 0, r: 0 } }, dice);
+      executeAbility(state, 'mage', staticAegisBlast, { coord: { q: 0, r: 0 } }, dice);
 
       // Both enemies delayed by 15 ticks
       expect(cuA.initiativeGauge).toBe(35);
       expect(cuB.initiativeGauge).toBe(35);
-      // Caster boosted by +10 exactly once (not +20)
-      expect(mageCu.initiativeGauge).toBe(30);
+      // Caster receives +1 Armor self-buff exactly once (not twice)
+      expect(mageCu.activeModifiers.filter((m) => m.stat === 'armor' && m.value === 1)).toHaveLength(1);
     });
 
     it('applies Shadow Shard POST_ACTION Stealth on Shrapnel Canister launch', async () => {
@@ -1650,16 +1651,31 @@ describe('Attack & Ability Resolution Outcomes', () => {
       executeAbility(state, 'hero', abilityWithPreAction, { targetUnitId: 'enemy' }, dice);
       expect(enemyCu.activeConditions.some((c) => c.type === 'POISON')).toBe(false);
 
-      // 2) Zone launch with Shadow (POST_ACTION) socketed BEFORE Bastion (ON_RESOLVE) still runs Bastion before Shadow
+      // 2) Zone launch with Shadow (POST_ACTION) socketed BEFORE an ON_RESOLVE self-buff still runs ON_RESOLVE before POST_ACTION
       const arena2 = createRadialArena(4);
       const ball = createRecruit('ball', 'Ballistician', { faction: 'PLAYER' });
       arena2.setUnitPosition('ball', { q: -2, r: 0 });
       const state2 = createCombatState(arena2, [ball], 'ball');
       const ballCu = state2.units.get('ball')!;
 
+      const onResolveSelfArmorMod = {
+        id: 'test_on_resolve_self_armor',
+        name: 'Test Self Armor',
+        isPermanent: true,
+        appendEffects: [
+          {
+            type: 'ARMOR_BUFF' as const,
+            magnitude: 2,
+            durationTurns: 1,
+            targetScope: 'SELF' as const,
+            applyOn: 'ALWAYS' as const
+          }
+        ]
+      };
+
       const dualCanister = getEffectiveAbility(SHRAPNEL_CANISTER, [
         ASTRAL_AUGMENT_SHARDS.shadow_shard.modifier,
-        ASTRAL_AUGMENT_SHARDS.bastion_shard.modifier
+        onResolveSelfArmorMod
       ]);
       const launchRes = executeAbility(state2, 'ball', dualCanister, { coord: { q: 1, r: 0 } });
       expect(ballCu.activeConditions.some((c) => c.type === 'STEALTH')).toBe(true);
@@ -1711,6 +1727,159 @@ describe('Attack & Ability Resolution Outcomes', () => {
       // Front enemy cleanly knocked into the vacated (1, 0) hex without colliding with the dead backEnemy!
       expect(arena.getUnitPosition('front')).toEqual({ q: 1, r: 0 });
       expect(frontCu.currentHp).toBe(26);
+    });
+
+    it('Cleave Shard and Skewer Shard roll unscaled collateral dice without adding actor attributes', async () => {
+      const { ASTRAL_AUGMENT_SHARDS } = await import('../progression/harmonization');
+      const { getEffectiveAbility } = await import('./modifiers');
+      const { POWER_STRIKE } = await import('../../data/packages/warrior');
+      const { SPARK } = await import('../../data/packages/novice');
+
+      // 1) Cleave Shard on Power Strike (2d6 + FRC): primary gets +4 FRC, collateral gets unscaled 2d6
+      const arena1 = createRadialArena(3);
+      const warrior = createRecruit('w', 'Warrior', { faction: 'PLAYER' });
+      (warrior as any).baseAttributes = { force: 4, finesse: 2, focus: 0 };
+      const enemyPrimary = createRecruit('e1', 'Orc 1', { faction: 'ENEMY' });
+      const enemyFlank = createRecruit('e2', 'Orc 2', { faction: 'ENEMY' });
+      (enemyPrimary as any).effectiveVitals = { ...enemyPrimary.effectiveVitals, maxHp: 30, armor: 0 };
+      (enemyFlank as any).effectiveVitals = { ...enemyFlank.effectiveVitals, maxHp: 30, armor: 0 };
+
+      arena1.setUnitPosition('w', { q: 0, r: 0 });
+      arena1.setUnitPosition('e1', { q: 1, r: 0 });
+      arena1.setUnitPosition('e2', { q: 0, r: 1 });
+
+      const state1 = createCombatState(arena1, [warrior, enemyPrimary, enemyFlank], 'w');
+      const cleaveStrike = getEffectiveAbility(POWER_STRIKE, [ASTRAL_AUGMENT_SHARDS.cleave_shard.modifier]);
+      // Primary 2d6 rolls 6 + 4 FRC = 10; Cleave collateral 2d6 rolls 4 (unscaled!)
+      const dice1 = new MockDiceRoller({ d20Rolls: [15], damageRolls: [6, 4] });
+      executeAbility(state1, 'w', cleaveStrike, { targetUnitId: 'e1' }, dice1);
+      expect(state1.units.get('e1')!.currentHp).toBe(20);
+      expect(state1.units.get('e2')!.currentHp).toBe(26);
+
+      // 2) Skewer Shard on Spark (1d6 + FOC): rear enemy takes unscaled 1d4 magical collateral damage
+      const arena2 = createRadialArena(3);
+      const mage = createRecruit('m', 'Mage', { faction: 'PLAYER' });
+      (mage as any).baseAttributes = { force: 4, finesse: 0, focus: 5 };
+      const frontFoe = createRecruit('f1', 'Front', { faction: 'ENEMY' });
+      const rearFoe = createRecruit('f2', 'Rear', { faction: 'ENEMY' });
+      (frontFoe as any).effectiveVitals = { ...frontFoe.effectiveVitals, maxHp: 30, ward: 0 };
+      (rearFoe as any).effectiveVitals = { ...rearFoe.effectiveVitals, maxHp: 30, ward: 0 };
+
+      arena2.setUnitPosition('m', { q: 0, r: 0 });
+      arena2.setUnitPosition('f1', { q: 1, r: 0 });
+      arena2.setUnitPosition('f2', { q: 2, r: 0 });
+
+      const state2 = createCombatState(arena2, [mage, frontFoe, rearFoe], 'm');
+      const skewerSpark = getEffectiveAbility(SPARK, [ASTRAL_AUGMENT_SHARDS.skewer_shard.modifier]);
+      // Primary 1d6 rolls [3] + 5 FOC = 8; Skewer 1d4 rolls [2] (unscaled, no +FRC/+FOC)
+      const dice2 = new MockDiceRoller({ d20Rolls: [15], damageRolls: [3, 2] });
+      executeAbility(state2, 'm', skewerSpark, { targetUnitId: 'f1' }, dice2);
+      expect(state2.units.get('f1')!.currentHp).toBe(22);
+      expect(state2.units.get('f2')!.currentHp).toBe(28);
+    });
+
+    it('Breath Shard converts a single-target attack into a +1 AP unscaled 4-hex cone', async () => {
+      const { ASTRAL_AUGMENT_SHARDS } = await import('../progression/harmonization');
+      const { getEffectiveAbility } = await import('./modifiers');
+      const { SPARK } = await import('../../data/packages/novice');
+
+      const arena = createRadialArena(3);
+      const mage = createRecruit('m', 'Mage', { faction: 'PLAYER' });
+      (mage as any).baseAttributes = { force: 0, finesse: 0, focus: 5 };
+      const foeA = createRecruit('a', 'Foe A', { faction: 'ENEMY' });
+      const foeB = createRecruit('b', 'Foe B', { faction: 'ENEMY' });
+      (foeA as any).effectiveVitals = { ...foeA.effectiveVitals, maxHp: 30, ward: 0, resolve: 10 };
+      (foeB as any).effectiveVitals = { ...foeB.effectiveVitals, maxHp: 30, ward: 0, resolve: 10 };
+
+      arena.setUnitPosition('m', { q: 0, r: 0 });
+      arena.setUnitPosition('a', { q: 1, r: 0 });
+      arena.setUnitPosition('b', { q: 2, r: 0 });
+
+      const state = createCombatState(arena, [mage, foeA, foeB], 'm');
+      const mageCu = state.units.get('m')!;
+      mageCu.facing = 0;
+      mageCu.currentAp = 3;
+
+      const breathSpark = getEffectiveAbility(SPARK, [ASTRAL_AUGMENT_SHARDS.breath_shard.modifier]);
+      expect(breathSpark.apCost).toBe(2);
+      expect(breathSpark.coneTemplate).toBe(true);
+
+      const dice = new MockDiceRoller({ d20Rolls: [14], damageRolls: [4, 3] });
+      executeAbility(state, 'm', breathSpark, { coord: { q: 1, r: 0 } }, dice);
+
+      expect(mageCu.currentAp).toBe(1);
+      expect(state.units.get('a')!.currentHp).toBe(26);
+      expect(state.units.get('b')!.currentHp).toBe(27);
+    });
+
+    it('Fractal Shard grants +2 flat damage vs isolated target and 1 flat splash vs clustered target', async () => {
+      const { ASTRAL_AUGMENT_SHARDS } = await import('../progression/harmonization');
+      const { getEffectiveAbility } = await import('./modifiers');
+      const { SPARK } = await import('../../data/packages/novice');
+
+      const arena1 = createRadialArena(3);
+      const mage1 = createRecruit('m1', 'Mage', { faction: 'PLAYER' });
+      (mage1 as any).baseAttributes = { force: 0, finesse: 0, focus: 2 };
+      const solo = createRecruit('solo', 'Solo', { faction: 'ENEMY' });
+      (solo as any).effectiveVitals = { ...solo.effectiveVitals, maxHp: 30, ward: 0, resolve: 10 };
+      arena1.setUnitPosition('m1', { q: 0, r: 0 });
+      arena1.setUnitPosition('solo', { q: 2, r: 0 });
+
+      const state1 = createCombatState(arena1, [mage1, solo], 'm1');
+      const fractalSpark = getEffectiveAbility(SPARK, [ASTRAL_AUGMENT_SHARDS.fractal_shard.modifier]);
+      const dice1 = new MockDiceRoller({ d20Rolls: [15], damageRolls: [3] });
+      executeAbility(state1, 'm1', fractalSpark, { targetUnitId: 'solo' }, dice1);
+      expect(state1.units.get('solo')!.currentHp).toBe(23);
+      expect(state1.units.get('solo')!.activeConditions.some((c) => c.type === 'EXPOSED')).toBe(false);
+
+      const arena2 = createRadialArena(3);
+      const mage2 = createRecruit('m2', 'Mage', { faction: 'PLAYER' });
+      (mage2 as any).baseAttributes = { force: 0, finesse: 0, focus: 2 };
+      const primary = createRecruit('p', 'Primary', { faction: 'ENEMY' });
+      const buddy = createRecruit('b', 'Buddy', { faction: 'ENEMY' });
+      (primary as any).effectiveVitals = { ...primary.effectiveVitals, maxHp: 30, ward: 0, resolve: 10 };
+      (buddy as any).effectiveVitals = { ...buddy.effectiveVitals, maxHp: 30, ward: 0, resolve: 10 };
+      arena2.setUnitPosition('m2', { q: 0, r: 0 });
+      arena2.setUnitPosition('p', { q: 2, r: 0 });
+      arena2.setUnitPosition('b', { q: 2, r: 1 });
+
+      const state2 = createCombatState(arena2, [mage2, primary, buddy], 'm2');
+      const dice2 = new MockDiceRoller({ d20Rolls: [15], damageRolls: [3] });
+      executeAbility(state2, 'm2', fractalSpark, { targetUnitId: 'p' }, dice2);
+      expect(state2.units.get('p')!.currentHp).toBe(25);
+      expect(state2.units.get('b')!.currentHp).toBe(29);
+    });
+
+    it('Keen Shard stacks additively with Quick Thrust CRIT_BOOST to score crits on natural 18–20', async () => {
+      const { ASTRAL_AUGMENT_SHARDS } = await import('../progression/harmonization');
+      const { getEffectiveAbility } = await import('./modifiers');
+      const { QUICK_THRUST } = await import('../../data/packages/novice');
+
+      const arena = createRadialArena(2);
+      const rogue = createRecruit('r', 'Rogue', { faction: 'PLAYER' });
+      const foe = createRecruit('f', 'Foe', { faction: 'ENEMY' });
+      arena.setUnitPosition('r', { q: 0, r: 0 });
+      arena.setUnitPosition('f', { q: 1, r: 0 });
+
+      const state = createCombatState(arena, [rogue, foe], 'r');
+      const keenQuickThrust = getEffectiveAbility(QUICK_THRUST, [ASTRAL_AUGMENT_SHARDS.keen_shard.modifier]);
+
+      // Natural 18 must be CRITICAL_HIT with Keen Shard on Quick Thrust
+      const dice18 = new MockDiceRoller({ d20Rolls: [18], damageRolls: [2] });
+      const res18 = executeAbility(state, 'r', keenQuickThrust, { targetUnitId: 'f' }, dice18);
+      expect(res18.type).toBe('ATTACK');
+      if (res18.type === 'ATTACK') {
+        expect(res18.details.hitOutcome).toBe('CRITICAL_HIT');
+      }
+
+      // Natural 17 must NOT be CRITICAL_HIT
+      const state2 = createCombatState(arena, [rogue, foe], 'r');
+      const dice17 = new MockDiceRoller({ d20Rolls: [17], damageRolls: [2] });
+      const res17 = executeAbility(state2, 'r', keenQuickThrust, { targetUnitId: 'f' }, dice17);
+      expect(res17.type).toBe('ATTACK');
+      if (res17.type === 'ATTACK') {
+        expect(res17.details.hitOutcome).toBe('SOLID_HIT');
+      }
     });
   });
 });

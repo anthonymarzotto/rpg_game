@@ -152,6 +152,45 @@ describe('Phase 6.2 Elevation Combat Modifiers & Plunging Knockback Integration'
         expect(result.details.d20Roll).toBe(7);
       }
     });
+
+    it('mitigates low-ground penalties by 1 tier when lowGroundMitigation is set (Arcing Shard)', () => {
+      const arena = createRadialArena(3);
+      const hero = createRecruit('hero', 'Hero');
+      const foe1 = createRecruit('foe1', 'Foe 1', { faction: 'ENEMY' });
+      const foe2 = createRecruit('foe2', 'Foe 2', { faction: 'ENEMY' });
+
+      arena.setTile({ coord: { q: 0, r: 0 }, elevation: 0, isWalkable: true });
+      arena.setTile({ coord: { q: 2, r: 0 }, elevation: 1, isWalkable: true });
+      arena.setTile({ coord: { q: 0, r: 2 }, elevation: 2, isWalkable: true });
+      arena.setUnitPosition('hero', { q: 0, r: 0 });
+      arena.setUnitPosition('foe1', { q: 2, r: 0 });
+      arena.setUnitPosition('foe2', { q: 0, r: 2 });
+
+      const arcingVolley: Ability = {
+        ...RANGED_VOLLEY,
+        lowGroundMitigation: 1
+      };
+
+      const state = createCombatState(arena, [hero, foe1, foe2], 'hero');
+      // dh = -1: -2 penalty negated to 0 (d20 = 10 -> total 10 vs Evasion 10 = SOLID_HIT)
+      const dice1 = new MockDiceRoller({ d20Rolls: [10], damageRolls: [4] });
+      const res1 = executeAbility(state, 'hero', arcingVolley, { targetUnitId: 'foe1' }, dice1);
+      expect(res1.type).toBe('ATTACK');
+      if (res1.type === 'ATTACK') {
+        expect(res1.details.modifier).toBe(0);
+        expect(res1.details.hitOutcome).toBe('SOLID_HIT');
+      }
+
+      // dh = -2: Disadvantage downgraded to -2 penalty (only 1 d20 roll consumed, total = 12 - 2 = 10)
+      const dice2 = new MockDiceRoller({ d20Rolls: [12, 2], damageRolls: [4] });
+      const res2 = executeAbility(state, 'hero', arcingVolley, { targetUnitId: 'foe2' }, dice2);
+      expect(res2.type).toBe('ATTACK');
+      if (res2.type === 'ATTACK') {
+        expect(res2.details.d20Roll).toBe(12);
+        expect(res2.details.modifier).toBe(-2);
+        expect(res2.details.hitOutcome).toBe('SOLID_HIT');
+      }
+    });
   });
 
   describe('Melee Elevation Reach Constraints', () => {

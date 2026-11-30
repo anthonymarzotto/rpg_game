@@ -1330,6 +1330,16 @@ export function executeAbility(
 
   if (targetCu) {
     const hasRangedCover = hasBastionRangedCover(state, targetCu, attackOriginCoord, effectiveAbility);
+    let primaryDamageOverride: AbilityEffect | undefined;
+    if (distributiveMode === 'ISOLATED' && distributiveEffect?.isolatedFlatDamage) {
+      const baseDmgEff = effectiveAbility.effects?.find((e) => e.type === 'DAMAGE');
+      if (baseDmgEff) {
+        primaryDamageOverride = {
+          ...baseDmgEff,
+          flatDamage: (baseDmgEff.flatDamage ?? 0) + distributiveEffect.isolatedFlatDamage
+        };
+      }
+    }
     damageResult = resolveDamage(
       rollResult.hitOutcome,
       effectiveAbility,
@@ -1337,7 +1347,7 @@ export function executeAbility(
       targetCu,
       diceRoller,
       bonusDamageProfile,
-      undefined,
+      primaryDamageOverride,
       { hasRangedCover, elevationDelta }
     );
 
@@ -1589,13 +1599,14 @@ export function executeAbility(
     }
   }
 
-  // Distributive Proof Resolution (Isolated -> EXPOSED on Hit/Crit; Clustered -> 1d4 adjacent splash)
+  // Distributive Proof Resolution (Isolated -> EXPOSED or flat bonus; Clustered -> 1d4 or flat adjacent splash)
   if (distributiveEffect && targetCu && targetCoord) {
     if (
       distributiveMode === 'ISOLATED' &&
+      distributiveEffect.conditionType &&
       (rollResult.hitOutcome === 'SOLID_HIT' || rollResult.hitOutcome === 'CRITICAL_HIT')
     ) {
-      const condType = distributiveEffect.conditionType ?? 'EXPOSED';
+      const condType = distributiveEffect.conditionType;
       const dur = distributiveEffect.durationTurns ?? 1;
       const condRes = applyConditionToUnit(targetCu, condType, dur, actorCu.unit.id);
       events.push(condRes.event);
@@ -1605,76 +1616,113 @@ export function executeAbility(
         durationTurns: condRes.condition.durationTurns
       });
     } else if (distributiveMode === 'CLUSTERED') {
-      const distProfile = distributiveEffect.damageProfile ?? { count: 1, sides: 4 };
-      const distDamageEffect: AbilityEffect = {
-        type: 'DAMAGE',
-        damageProfile: distProfile
-      };
-      for (const neighbor of getHexNeighbors(targetCoord)) {
-        const adjId = state.arena.getUnitAt(neighbor);
-        if (!adjId || adjId === actorCu.unit.id || adjId === targetCu.unit.id) continue;
-        const adjCu = state.units.get(adjId);
-        if (!adjCu || adjCu.isDefeated || adjCu.currentHp <= 0) continue;
-        if (excludeFriendlyAoE && isFriendlyUnit(actorCu, adjCu)) continue;
-
-        const adjDefense = resolveTargetDefense(adjCu, effectiveAbility.defenseTarget).value;
-        let adjOutcome: HitOutcome = 'MISS';
-        if (rollResult.totalScore >= adjDefense) {
-          adjOutcome = 'SOLID_HIT';
-        } else if (rollResult.totalScore >= adjDefense - COMBAT_RESOLUTION_CONFIG.grazeMargin) {
-          adjOutcome = 'GRAZE';
-        }
-
-        if (adjOutcome !== 'MISS') {
-          const adjHasCover = hasBastionRangedCover(state, adjCu, attackOriginCoord, effectiveAbility);
-          const adjDmg = resolveDamage(
-            adjOutcome,
-            effectiveAbility,
-            actorCu,
-            adjCu,
-            diceRoller,
-            undefined,
-            distDamageEffect,
-            { hasRangedCover: adjHasCover }
-          );
+      const isFlatShardSplash = distributiveEffect.clusteredFlatDamage !== undefined;
+      if (isFlatShardSplash) {
+        if (rollResult.hitOutcome === 'SOLID_HIT' || rollResult.hitOutcome === 'CRITICAL_HIT') {
+          const flatAmt = Math.max(1, distributiveEffect.clusteredFlatDamage!);
           const damageType = effectiveAbility.damageType === 'PHYSICAL' ? 'PHYSICAL' : 'MAGICAL';
-          if (adjDmg.damageDealt > 0) {
+          const sourceLabel = distributiveEffect.sourceName ?? 'Fractal';
+          for (const neighbor of getHexNeighbors(targetCoord)) {
+            const adjId = state.arena.getUnitAt(neighbor);
+            if (!adjId || adjId === actorCu.unit.id || adjId === targetCu.unit.id) continue;
+            const adjCu = state.units.get(adjId);
+            if (!adjCu || adjCu.isDefeated || adjCu.currentHp <= 0) continue;
+            if (isFriendlyUnit(actorCu, adjCu)) continue;
+
             events.push({
               type: 'DAMAGE',
               targetUnitId: adjCu.unit.id,
-              amount: adjDmg.damageDealt,
+              amount: flatAmt,
               damageType,
               reason: 'SPLASH',
-              label: 'DISTRIBUTE',
+              label: 'FRACTAL',
               sourceUnitId: actorCu.unit.id,
               isCrit: false
             });
+            splashOutcomes.push({
+              kind: 'COLLATERAL_HIT',
+              sourceLabel,
+              targetName: adjCu.unit.name,
+              damage: flatAmt,
+              damageType,
+              hitOutcome: 'SOLID_HIT',
+              targetHp: Math.max(0, adjCu.currentHp - flatAmt),
+              targetMaxHp: adjCu.unit.effectiveVitals.maxHp
+            });
           }
-          splashOutcomes.push({
-            kind: 'COLLATERAL_HIT',
-            sourceLabel: 'Distribute',
-            targetName: adjCu.unit.name,
-            damage: adjDmg.damageDealt,
-            damageType,
-            hitOutcome: adjOutcome,
-            defenseTarget: adjDefense,
-            targetHp: Math.max(0, adjCu.currentHp - adjDmg.damageDealt),
-            targetMaxHp: adjCu.unit.effectiveVitals.maxHp
-          });
-        } else {
-          splashOutcomes.push({
-            kind: 'COLLATERAL_HIT',
-            sourceLabel: 'Distribute',
-            targetName: adjCu.unit.name,
-            damage: 0,
-            hitOutcome: 'MISS',
-            defenseTarget: adjDefense
-          });
-          events.push({
-            type: 'MISS',
-            targetUnitId: adjCu.unit.id,
-            reason: 'SPLASH'
-          });
+        }
+      } else {
+        const distProfile = distributiveEffect.damageProfile ?? { count: 1, sides: 4 };
+        const distDamageEffect: AbilityEffect = {
+          type: 'DAMAGE',
+          damageProfile: distProfile
+        };
+        for (const neighbor of getHexNeighbors(targetCoord)) {
+          const adjId = state.arena.getUnitAt(neighbor);
+          if (!adjId || adjId === actorCu.unit.id || adjId === targetCu.unit.id) continue;
+          const adjCu = state.units.get(adjId);
+          if (!adjCu || adjCu.isDefeated || adjCu.currentHp <= 0) continue;
+          if (excludeFriendlyAoE && isFriendlyUnit(actorCu, adjCu)) continue;
+
+          const adjDefense = resolveTargetDefense(adjCu, effectiveAbility.defenseTarget).value;
+          let adjOutcome: HitOutcome = 'MISS';
+          if (rollResult.totalScore >= adjDefense) {
+            adjOutcome = 'SOLID_HIT';
+          } else if (rollResult.totalScore >= adjDefense - COMBAT_RESOLUTION_CONFIG.grazeMargin) {
+            adjOutcome = 'GRAZE';
+          }
+
+          if (adjOutcome !== 'MISS') {
+            const adjHasCover = hasBastionRangedCover(state, adjCu, attackOriginCoord, effectiveAbility);
+            const adjDmg = resolveDamage(
+              adjOutcome,
+              effectiveAbility,
+              actorCu,
+              adjCu,
+              diceRoller,
+              undefined,
+              distDamageEffect,
+              { hasRangedCover: adjHasCover }
+            );
+            const damageType = effectiveAbility.damageType === 'PHYSICAL' ? 'PHYSICAL' : 'MAGICAL';
+            if (adjDmg.damageDealt > 0) {
+              events.push({
+                type: 'DAMAGE',
+                targetUnitId: adjCu.unit.id,
+                amount: adjDmg.damageDealt,
+                damageType,
+                reason: 'SPLASH',
+                label: 'DISTRIBUTE',
+                sourceUnitId: actorCu.unit.id,
+                isCrit: false
+              });
+            }
+            splashOutcomes.push({
+              kind: 'COLLATERAL_HIT',
+              sourceLabel: 'Distribute',
+              targetName: adjCu.unit.name,
+              damage: adjDmg.damageDealt,
+              damageType,
+              hitOutcome: adjOutcome,
+              defenseTarget: adjDefense,
+              targetHp: Math.max(0, adjCu.currentHp - adjDmg.damageDealt),
+              targetMaxHp: adjCu.unit.effectiveVitals.maxHp
+            });
+          } else {
+            splashOutcomes.push({
+              kind: 'COLLATERAL_HIT',
+              sourceLabel: 'Distribute',
+              targetName: adjCu.unit.name,
+              damage: 0,
+              hitOutcome: 'MISS',
+              defenseTarget: adjDefense
+            });
+            events.push({
+              type: 'MISS',
+              targetUnitId: adjCu.unit.id,
+              reason: 'SPLASH'
+            });
+          }
         }
       }
     }

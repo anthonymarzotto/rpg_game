@@ -50,6 +50,16 @@ export const cleaveHandler: EffectHandler = {
     const damageType: 'PHYSICAL' | 'MAGICAL' =
       ability.damageType === 'PHYSICAL' ? 'PHYSICAL' : 'MAGICAL';
 
+    const primaryDamageEff = ability.effects?.find((e) => e.type === 'DAMAGE');
+    let cleaveDamageOverride: AbilityEffect | undefined;
+    if (effect.unscaled && primaryDamageEff?.damageProfile) {
+      const { modifierAttribute: _stripped, ...unscaledProfile } = primaryDamageEff.damageProfile;
+      cleaveDamageOverride = {
+        ...primaryDamageEff,
+        damageProfile: unscaledProfile
+      };
+    }
+
     for (const secondaryTarget of secondaryTargets) {
       // Resolve collateral damage against the secondary target
       const damageResult = resolveDamage(
@@ -57,7 +67,9 @@ export const cleaveHandler: EffectHandler = {
         ability,
         actorCu,
         secondaryTarget,
-        diceRoller
+        diceRoller,
+        undefined,
+        cleaveDamageOverride
       );
 
       if (damageResult.damageDealt > 0) {

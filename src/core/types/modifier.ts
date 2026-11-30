@@ -13,6 +13,8 @@ export type ModifiableAbilityProperty =
   | 'hpCost'
   | 'range'
   | 'aoeRadius'
+  | 'coneTemplate'
+  | 'lowGroundMitigation'
   | 'archetypeTag'
   | 'defenseTarget'
   | 'attackModifierAttribute'
@@ -43,6 +45,8 @@ export interface EffectPatch {
   readonly diceCount?: number;
   /** Adds flat bonus damage to damage effects */
   readonly flatDamage?: number;
+  /** Strips attribute scaling (modifierAttribute) from patched damage profiles so dice roll unscaled */
+  readonly stripDamageModifierAttribute?: boolean;
 }
 
 /**
@@ -56,6 +60,9 @@ export interface AbilityModifierPatches {
     attackModifierAttribute: keyof TriadAttributes;
     targetType: AbilityTargetType;
     damageType: DamageType;
+    range: number;
+    coneTemplate: boolean;
+    lowGroundMitigation: number;
   }>;
   /** Additive/subtractive numeric deltas */
   readonly deltas?: {

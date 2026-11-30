@@ -5,19 +5,11 @@
 ---
 
 ## 🔨 In Progress
-- [x] **B.3**: Active turn halo is generally not clearing well. Hard to pinpoint exactly what's going on, but I'm on turn 7 and 4 units have a halo.
-- [x] **B.4**: When an enemy uses Smoke Veil I can still see them.
-- [x] **B.16**: In Trial: Status pill hover effect goes under the Initiative track.
-- [x] **B.20**: The Dragoon's Dragon Dive, Wyrmflame Breath, and Piercing Thrust currently exclude friendly units. They should follow standard AoE/collateral friendly-fire rules and hit friendly units if they are present.
-- [x] **B.21**: Combat Log: Description text in Buff Status pill overflows (e.g. Stealth pill, "Conceals the unit...")
-- [x] **B.22**: Combat Log: Some of the pills show "SOLID_HIT" rather than nicely formatted text; fold Attack outcome into the roll chip + formatted tooltips.
+Nothing in progress.
 
 ---
 
 ## 🎯 Next Up/Chores
-- [ ] Shards:
-   - [ ] Add Shards for new class abilities.
-   - [ ] Should some shards make skills cost extra AP?
 - [ ] Tier 5 Classes
    - [ ] **C5.1**: Pugilist
    - [ ] **C5.2**: Weapon Master
@@ -40,7 +32,6 @@
    - In a Trial, the Target Preview card does not show the target's HP even though many other cards here do. It also says "Soak" which could probably be more accurately Armor/Ward depending the type of attack.
    - None of the Unit detail cards inside a Trial seem to show Force/Focus/Finesse.
    - Need a general pass over all the places that we show unit stats and assess what really is important to see there.
-- [ ] **UX.28**: Make the Shard selection interface better. Ideas would be things like tabs for the different types of shards, sorting alphabetically, etc.
 - [ ] **UX.29**:
 
 ---

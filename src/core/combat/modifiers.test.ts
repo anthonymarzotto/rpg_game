@@ -220,20 +220,20 @@ describe('Universal Ability Modifier Engine', () => {
 
     it('preserves pre-resolved shard attributions when evaluated with empty modifiers (B.10)', () => {
       const shardMod: AbilityModifier = {
-        id: 'shard_bloodbound_shard',
-        name: 'Bloodbound Shard',
+        id: 'shard_momentum_shard',
+        name: 'Momentum Shard',
         isPermanent: true,
-        deltas: { hpCost: 2 },
-        effectPatches: { diceStep: 1, flatDamage: 2 }
+        deltas: { attackRoll: 2 },
+        effectPatches: { diceStep: 1, flatDamage: 1 }
       };
 
       const campResolved = getEffectiveAbility(baseAbility, [shardMod]);
       const trialResolved = getEffectiveAbility(campResolved, []);
 
-      expect(trialResolved.hpCost).toBe(2);
+      expect(trialResolved.attackRollBonus).toBe(2);
       expect(trialResolved.effects[0].damageProfile?.sides).toBe(8);
-      expect(trialResolved.effects[0].flatDamage).toBe(2);
-      expect(trialResolved.appliedModifierIds).toEqual(['shard_bloodbound_shard']);
+      expect(trialResolved.effects[0].flatDamage).toBe(1);
+      expect(trialResolved.appliedModifierIds).toEqual(['shard_momentum_shard']);
       expect(trialResolved.attributions).toHaveLength(2);
       expect(trialResolved.attributions.every((a) => a.tier === 'SHARD')).toBe(true);
       expect(resolvePropertyTier(trialResolved.attributions, 'damageProfile')).toBe('SHARD');
@@ -318,6 +318,50 @@ describe('Universal Ability Modifier Engine', () => {
       expect(eff.effects[0].damageProfile?.sides).toBe(10);
       expect(eff.effects[0].flatDamage).toBe(2);
       expect(eff.attributions.some((a) => a.property === 'damageProfile')).toBe(true);
+    });
+
+    it('applies cone conversion overrides and stripDamageModifierAttribute for Breath Shard', () => {
+      const breathMod: AbilityModifier = {
+        id: 'shard_breath_shard',
+        name: 'Breath Shard',
+        isPermanent: true,
+        deltas: { apCost: 1 },
+        overrides: { coneTemplate: true, targetType: 'HEX', range: 2 },
+        effectPatches: { stripDamageModifierAttribute: true }
+      };
+
+      const eff = getEffectiveAbility(baseAbility, [breathMod]);
+      expect(eff.apCost).toBe(3);
+      expect(eff.coneTemplate).toBe(true);
+      expect(eff.targetType).toBe('HEX');
+      expect(eff.range).toBe(2);
+      expect(eff.effects[0].damageProfile).toEqual({ count: 1, sides: 6 });
+      expect(eff.effects[0].damageProfile?.modifierAttribute).toBeUndefined();
+      expect(eff.effects[0].sourceTier).toBe('SHARD');
+      expect(resolvePropertyTier(eff.attributions, 'coneTemplate')).toBe('SHARD');
+      expect(resolvePropertyTier(eff.attributions, 'apCost')).toBe('SHARD');
+      expect(resolvePropertyTier(eff.attributions, 'damageProfile')).toBe('SHARD');
+    });
+
+    it('applies Adaptive Shard LOWER_DEFENSE and Arcing Shard lowGroundMitigation overrides', () => {
+      const adaptiveMod: AbilityModifier = {
+        id: 'shard_adaptive_shard',
+        name: 'Adaptive Shard',
+        isPermanent: true,
+        overrides: { defenseTarget: 'LOWER_DEFENSE' }
+      };
+      const arcingMod: AbilityModifier = {
+        id: 'shard_arcing_shard',
+        name: 'Arcing Shard',
+        isPermanent: true,
+        overrides: { lowGroundMitigation: 1 }
+      };
+
+      const eff = getEffectiveAbility(baseAbility, [adaptiveMod, arcingMod]);
+      expect(eff.defenseTarget).toBe('LOWER_DEFENSE');
+      expect(eff.lowGroundMitigation).toBe(1);
+      expect(resolvePropertyTier(eff.attributions, 'defenseTarget')).toBe('SHARD');
+      expect(resolvePropertyTier(eff.attributions, 'lowGroundMitigation')).toBe('SHARD');
     });
   });
 });

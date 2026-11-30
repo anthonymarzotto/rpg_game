@@ -116,6 +116,12 @@ export interface AbilityEffect {
   readonly damageProfile?: DiceProfile;
   /** Optional flat damage component added to attack rolls */
   readonly flatDamage?: number;
+  /** When true on collateral/sweep effects (e.g. CLEAVE, LINE_PIERCE), omits actor attribute scaling from collateral dice */
+  readonly unscaled?: boolean;
+  /** Optional flat bonus damage applied when a DISTRIBUTIVE_PROOF target is isolated (0 adjacent allies) */
+  readonly isolatedFlatDamage?: number;
+  /** Optional flat splash damage applied to adjacent foes when a DISTRIBUTIVE_PROOF target is clustered (1+ adjacent allies) */
+  readonly clusteredFlatDamage?: number;
   readonly durationTurns?: number;
   readonly conditionType?: ConditionType;
   readonly statModifiers?: Partial<Record<'armor' | 'ward' | 'speed' | 'move' | 'evasion' | 'resolve' | 'attackRoll' | 'displacementImmunity', number>>;
@@ -210,6 +216,8 @@ export interface Ability {
   readonly oncePerTurn?: boolean;
   /** Whether the ability ignores upward low-ground attack roll penalties and disadvantage */
   readonly ignoresElevationPenalty?: boolean;
+  /** Softens upward low-ground attack penalties by N tiers (1: -2 -> 0 at dh=-1, Disadvantage -> -2 at dh<=-2) */
+  readonly lowGroundMitigation?: number;
   /** Maximum vertical elevation delta allowed for melee reach (defaults to 1) */
   readonly reachElevationDelta?: number;
   /** Whether the ability is strictly restricted to targets at the exact same elevation as the caster (delta h = 0) */

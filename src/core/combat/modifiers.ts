@@ -141,6 +141,8 @@ export function getEffectiveAbility(
   let hpCost = baseAbility.hpCost;
   let range = baseAbility.range;
   let aoeRadius = baseAbility.aoeRadius ?? 0;
+  let coneTemplate = baseAbility.coneTemplate;
+  let lowGroundMitigation = baseAbility.lowGroundMitigation;
   let archetypeTag = baseAbility.archetypeTag;
   let defenseTarget = baseAbility.defenseTarget;
   let attackModifierAttribute = baseAbility.attackModifierAttribute;
@@ -212,6 +214,42 @@ export function getEffectiveAbility(
           sourceName: mod.name,
           sourceId: mod.id,
           changeLabel: `Damage Type: ${damageType}`,
+          tier
+        });
+      }
+
+      if (mod.overrides.range !== undefined && mod.overrides.range !== range) {
+        range = Math.max(0, mod.overrides.range);
+        attributions.push({
+          property: 'range',
+          sourceName: mod.name,
+          sourceId: mod.id,
+          changeLabel: `Range: ${range}`,
+          tier
+        });
+      }
+
+      if (mod.overrides.coneTemplate !== undefined && mod.overrides.coneTemplate !== coneTemplate) {
+        coneTemplate = mod.overrides.coneTemplate;
+        attributions.push({
+          property: 'coneTemplate',
+          sourceName: mod.name,
+          sourceId: mod.id,
+          changeLabel: coneTemplate ? 'Cone Template' : 'Non-Cone',
+          tier
+        });
+      }
+
+      if (
+        mod.overrides.lowGroundMitigation !== undefined &&
+        mod.overrides.lowGroundMitigation !== lowGroundMitigation
+      ) {
+        lowGroundMitigation = Math.max(lowGroundMitigation ?? 0, mod.overrides.lowGroundMitigation);
+        attributions.push({
+          property: 'lowGroundMitigation',
+          sourceName: mod.name,
+          sourceId: mod.id,
+          changeLabel: 'Softens Low Ground Penalty (-1 tier)',
           tier
         });
       }
@@ -341,6 +379,17 @@ export function getEffectiveAbility(
           effPatched = true;
         }
 
+        if (patch.stripDamageModifierAttribute && updatedEff.damageProfile?.modifierAttribute) {
+          const { modifierAttribute: _removed, ...unscaledProfile } = updatedEff.damageProfile;
+          updatedEff = {
+            ...updatedEff,
+            damageProfile: unscaledProfile
+          };
+          patchLabels.push('Unscaled Dice');
+          patchedAny = true;
+          effPatched = true;
+        }
+
         if (effPatched) {
           const nextTier = maxProvenanceTier(updatedEff.sourceTier ?? 'NORMAL', tier) as ActiveModifierTier;
           updatedEff = {
@@ -388,6 +437,8 @@ export function getEffectiveAbility(
     hpCost: hpCost !== undefined && hpCost > 0 ? hpCost : undefined,
     range,
     aoeRadius: aoeRadius > 0 ? aoeRadius : undefined,
+    ...(coneTemplate !== undefined ? { coneTemplate } : {}),
+    ...(lowGroundMitigation !== undefined ? { lowGroundMitigation } : {}),
     archetypeTag,
     defenseTarget,
     attackModifierAttribute,

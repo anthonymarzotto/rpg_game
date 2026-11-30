@@ -5,11 +5,17 @@ import {
   WayfarerAttunementId,
   getAvailableAttunements,
   ALL_ASTRAL_SHARDS,
+  ASTRAL_SHARD_CATEGORIES,
+  ASTRAL_SHARD_CATEGORY_LABELS,
+  SHARD_COMPATIBILITY_LABELS,
+  AstralShardCategory,
   getEligibleDomainUnlocks
 } from '../../core/progression/harmonization';
 import { formatDisciplineName, formatDisciplineBadge } from '../combat/combatXpUtils';
 import { AbilityHybridBody } from '../common/AbilityDescriptionBlock';
 import './OffNodeChoiceModal.css';
+
+export type ShardFilterTab = 'ALL' | AstralShardCategory;
 
 export interface OffNodeChoiceModalProps {
   readonly isOpen: boolean;
@@ -22,6 +28,9 @@ export interface OffNodeChoiceModalProps {
     readonly earnedShardId?: string;
   }) => void;
   readonly onCancel: () => void;
+  readonly initialStep?: 1 | 2;
+  readonly initialStep2Mode?: 'DOMAIN' | 'SHARD';
+  readonly initialShardCategory?: ShardFilterTab;
 }
 
 export const OffNodeChoiceModal: React.FC<OffNodeChoiceModalProps> = ({
@@ -30,11 +39,15 @@ export const OffNodeChoiceModal: React.FC<OffNodeChoiceModalProps> = ({
   archetype,
   targetPoints,
   onConfirm,
-  onCancel
+  onCancel,
+  initialStep = 1,
+  initialStep2Mode = 'DOMAIN',
+  initialShardCategory = 'ALL'
 }) => {
-  const [currentStep, setCurrentStep] = useState<1 | 2>(1);
+  const [currentStep, setCurrentStep] = useState<1 | 2>(initialStep);
   const [selectedAttunementId, setSelectedAttunementId] = useState<WayfarerAttunementId | null>(null);
-  const [step2Mode, setStep2Mode] = useState<'DOMAIN' | 'SHARD'>('DOMAIN');
+  const [step2Mode, setStep2Mode] = useState<'DOMAIN' | 'SHARD'>(initialStep2Mode);
+  const [shardCategoryTab, setShardCategoryTab] = useState<ShardFilterTab>(initialShardCategory);
   const [selectedAbilityId, setSelectedAbilityId] = useState<string | null>(null);
   const [selectedShardId, setSelectedShardId] = useState<string | null>(null);
 
@@ -50,6 +63,33 @@ export const OffNodeChoiceModal: React.FC<OffNodeChoiceModalProps> = ({
   const eligibleDomainAbilities = useMemo(() => {
     return getEligibleDomainUnlocks(hero, archetype, targetLevel);
   }, [hero, archetype, targetLevel]);
+
+  const ownedShardIds = useMemo(
+    () => new Set<string>(hero.loadout.earnedShards ?? []),
+    [hero.loadout.earnedShards]
+  );
+
+  const shardCountsByCategory = useMemo(() => {
+    const counts: Record<ShardFilterTab, number> = {
+      ALL: ALL_ASTRAL_SHARDS.length,
+      POWER: 0,
+      GEOMETRY: 0,
+      AFFLICTION: 0,
+      SUPPORT: 0
+    };
+    for (const shard of ALL_ASTRAL_SHARDS) {
+      counts[shard.category] += 1;
+    }
+    return counts;
+  }, []);
+
+  const visibleShards = useMemo(() => {
+    const filtered =
+      shardCategoryTab === 'ALL'
+        ? ALL_ASTRAL_SHARDS
+        : ALL_ASTRAL_SHARDS.filter((s) => s.category === shardCategoryTab);
+    return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
+  }, [shardCategoryTab]);
 
   if (!isOpen) {
     return null;
@@ -81,7 +121,7 @@ export const OffNodeChoiceModal: React.FC<OffNodeChoiceModalProps> = ({
 
   const canConfirmStep2 =
     (step2Mode === 'DOMAIN' && Boolean(selectedAbilityId)) ||
-    (step2Mode === 'SHARD' && Boolean(selectedShardId));
+    (step2Mode === 'SHARD' && Boolean(selectedShardId) && !ownedShardIds.has(selectedShardId!));
 
   return (
     <div className="offnode-modal-backdrop" data-testid="offnode-choice-modal">
@@ -202,25 +242,73 @@ export const OffNodeChoiceModal: React.FC<OffNodeChoiceModalProps> = ({
 
               {/* Tab: Astral Augment Shards */}
               {step2Mode === 'SHARD' && (
-                <div className="offnode-shards-grid">
-                  {ALL_ASTRAL_SHARDS.map((shard) => {
-                    const isSelected = selectedShardId === shard.id;
-                    return (
-                      <button
-                        key={shard.id}
-                        type="button"
-                        className={`offnode-shard-card ${isSelected ? 'selected' : ''}`}
-                        onClick={() => setSelectedShardId(shard.id)}
-                        data-testid={`btn-astral-shard-${shard.id}`}
-                      >
-                        <div className="offnode-shard-head">
-                          <span className="offnode-shard-icon">{shard.icon}</span>
-                          <span className="offnode-shard-name font-display">{shard.name}</span>
-                        </div>
-                        <p className="offnode-shard-desc font-ui">{shard.description}</p>
-                      </button>
-                    );
-                  })}
+                <div className="offnode-shards-section" data-testid="offnode-shards-section">
+                  <div className="offnode-shard-filter-bar font-mono" role="tablist" aria-label="Shard categories">
+                    {(['ALL', ...ASTRAL_SHARD_CATEGORIES] as const).map((tabKey) => {
+                      const label = tabKey === 'ALL' ? 'All' : ASTRAL_SHARD_CATEGORY_LABELS[tabKey];
+                      const isActive = shardCategoryTab === tabKey;
+                      return (
+                        <button
+                          key={tabKey}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          className={`offnode-shard-filter-tab ${tabKey.toLowerCase()} ${isActive ? 'active' : ''}`}
+                          onClick={() => setShardCategoryTab(tabKey)}
+                          data-testid={`shard-category-tab-${tabKey.toLowerCase()}`}
+                        >
+                          {label} ({shardCountsByCategory[tabKey]})
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="offnode-shards-grid" data-testid="offnode-shards-grid">
+                    {visibleShards.map((shard) => {
+                      const isOwned = ownedShardIds.has(shard.id);
+                      const isSelected = !isOwned && selectedShardId === shard.id;
+                      const apDelta = shard.modifier.deltas?.apCost ?? 0;
+                      const compatLabel = SHARD_COMPATIBILITY_LABELS[shard.compatibility];
+                      return (
+                        <button
+                          key={shard.id}
+                          type="button"
+                          disabled={isOwned}
+                          className={`offnode-shard-card ${isSelected ? 'selected' : ''} ${isOwned ? 'owned' : ''}`}
+                          onClick={() => {
+                            if (!isOwned) {
+                              setSelectedShardId(shard.id);
+                            }
+                          }}
+                          data-testid={`btn-astral-shard-${shard.id}`}
+                        >
+                          <div className="offnode-shard-head">
+                            <span className="offnode-shard-icon">{shard.icon}</span>
+                            <span className="offnode-shard-name font-display">{shard.name}</span>
+                            <div className="offnode-shard-badges font-mono">
+                              {apDelta > 0 && (
+                                <span className="offnode-shard-ap-badge" data-testid={`shard-ap-badge-${shard.id}`}>
+                                  +{apDelta} AP
+                                </span>
+                              )}
+                              {isOwned && (
+                                <span className="offnode-shard-owned-badge" data-testid={`shard-owned-badge-${shard.id}`}>
+                                  OWNED
+                                </span>
+                              )}
+                              <span className={`offnode-shard-cat-badge ${shard.category.toLowerCase()}`}>
+                                {ASTRAL_SHARD_CATEGORY_LABELS[shard.category]}
+                              </span>
+                            </div>
+                          </div>
+                          <p className="offnode-shard-desc font-ui">{shard.description}</p>
+                          <div className="offnode-shard-meta font-mono">
+                            <span className="offnode-shard-compat-badge">Fits: {compatLabel}</span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </>

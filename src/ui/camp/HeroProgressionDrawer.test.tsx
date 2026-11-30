@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { HeroProgressionDrawer, commitHeroLoadoutChange } from './HeroProgressionDrawer';
+import { HeroProgressionDrawer, commitHeroLoadoutChange, buildSlotShardPickerOptions } from './HeroProgressionDrawer';
 import { ConstellationSvg } from '../pyramid/ConstellationSvg';
 import { Unit } from '../../core/types/unit';
 import { UnitProgression } from '../../core/types/class';
@@ -721,8 +721,8 @@ describe('HeroProgressionDrawer Component', () => {
           activeClassId: 'warrior',
           wildcardAbilityIds: [],
           wildcardPassiveIds: [],
-          earnedShards: ['bloodbound_shard'],
-          slotAugments: { 1: ['bloodbound_shard'] } // Socketed into Cleave (slot 1)
+          earnedShards: ['breath_shard'],
+          slotAugments: { 1: ['breath_shard'] } // Socketed into Cleave (slot 1)
         }
       });
       const campaign = makeMockCampaign(hero);
@@ -735,10 +735,11 @@ describe('HeroProgressionDrawer Component', () => {
         />
       );
 
-      // Cleave (1d4 -> 1d6 + 2, +2 HP cost) should show Shard tier pills and HP cost
+      // Cleave (1 AP -> 2 AP, Cone 2, unscaled 1d4 Physical) should show Shard tier pills and +1 AP highlight
       expect(html).toContain('ability-stat-pill tier-shard');
-      expect(html).toContain('1d6 + FRC + 2 Physical');
-      expect(html).toContain('2 HP Cost');
+      expect(html).toContain('Cone 2');
+      expect(html).toContain('1d4 Physical');
+      expect(html).toContain('cost-tier-shard');
     });
   });
 
@@ -795,8 +796,8 @@ describe('HeroProgressionDrawer Component', () => {
     });
   });
 
-  describe('Shard Compatibility Dropdown & Auto-Unsocketing', () => {
-    it('renders incompatible shards as disabled options with incompatibility reasons while keeping compatible shards enabled', () => {
+  describe('Shard Picker Popover & Auto-Unsocketing', () => {
+    it('renders custom shard picker popover sorted compatible-first A-Z with descriptions and incompatible shards disabled with reasons', () => {
       const hero = makeMockUnit({
         progression: {
           unitId: 'hero-1',
@@ -810,10 +811,23 @@ describe('HeroProgressionDrawer Component', () => {
           activeClassId: 'infiltrator',
           wildcardAbilityIds: [],
           wildcardPassiveIds: [],
-          earnedShards: ['starlight_lens', 'shadow_shard', 'supernova_flare']
+          earnedShards: ['starlight_lens', 'shadow_shard', 'purifying_shard', 'supernova_flare', 'breath_shard']
         }
       });
       const campaign = makeMockCampaign(hero);
+
+      // Verify pure ordering helper directly on Smoke Veil (SELF, NONE)
+      const smokeVeil = getClassPackage('infiltrator')!.domainAbilities[0];
+      const ordered = buildSlotShardPickerOptions(hero.loadout.earnedShards!, smokeVeil);
+      expect(ordered.map((o) => o.shard.id)).toEqual([
+        // Compatible (A-Z)
+        'purifying_shard',
+        'shadow_shard',
+        // Incompatible (A-Z)
+        'breath_shard',
+        'starlight_lens',
+        'supernova_flare'
+      ]);
 
       const html = renderToStaticMarkup(
         <HeroProgressionDrawer
@@ -821,19 +835,34 @@ describe('HeroProgressionDrawer Component', () => {
           campaign={campaign}
           onClose={vi.fn()}
           onUpdateCampaign={vi.fn()}
+          initialOpenShardPickerSlot={1}
         />
       );
 
-      // Extract slot 1 (Smoke Veil: SELF, non-damaging) select markup
-      const slot1Match = html.match(/data-testid="select-socket-shard-1"[\s\S]*?<\/select>/);
-      expect(slot1Match).not.toBeNull();
-      const slot1Html = slot1Match![0];
+      // Trigger button replaces native <select>
+      expect(html).toContain('data-testid="open-shard-picker-1"');
+      expect(html).not.toContain('select-socket-shard-1');
+      expect(html).toContain('data-testid="shard-picker-popover-1"');
 
-      // Shadow Shard is enabled (no disabled attribute)
-      expect(slot1Html).toContain('<option value="shadow_shard">');
-      // Starlight Lens & Supernova Flare are disabled with concise reasons
-      expect(slot1Html).toMatch(/<option value="starlight_lens" disabled="">[^<]*Requires damaging attack/);
-      expect(slot1Html).toMatch(/<option value="supernova_flare" disabled="">[^<]*Requires hostile AoE ability/);
+      // Verify compatible-first alphabetical order in rendered popover
+      const idxPurifying = html.indexOf('shard-picker-option-1-purifying_shard');
+      const idxShadow = html.indexOf('shard-picker-option-1-shadow_shard');
+      const idxBreath = html.indexOf('shard-picker-option-1-breath_shard');
+      const idxStarlight = html.indexOf('shard-picker-option-1-starlight_lens');
+      const idxSupernova = html.indexOf('shard-picker-option-1-supernova_flare');
+      expect(idxPurifying).toBeGreaterThan(-1);
+      expect(idxPurifying).toBeLessThan(idxShadow);
+      expect(idxShadow).toBeLessThan(idxBreath);
+      expect(idxBreath).toBeLessThan(idxStarlight);
+      expect(idxStarlight).toBeLessThan(idxSupernova);
+
+      // Compatible rows include full descriptions and category badges; incompatible rows include disabled & lock reason
+      expect(html).toContain('Weaves cleansing starlight');
+      expect(html).toContain('Infuses elusive cloaking');
+      expect(html).toContain('+1 AP');
+      expect(html).toContain('Requires damaging attack');
+      expect(html).toContain('Requires hostile AoE ability');
+      expect(html).toMatch(/disabled=""[^>]*data-testid="shard-picker-option-1-starlight_lens"/);
     });
 
     it('allows passive edits on a hero with a legacy incompatible shard (auto-pruning it) and surfaces rejection messages on invalid edits', () => {
