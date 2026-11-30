@@ -20,11 +20,12 @@ Nothing in progress.
    - [ ] **C5.7**: Sage
    - [ ] **C5.8**: Stalker
    - [ ] **C5.9**: Seer
+- [ ] Add new class assets and update for female assets
 
 ---
 
 ## 🎨 UX Updates
-- [ ] **UX.7**: Dice Tray: Maybe we change it to click to close instead of auto close (re-assess after pacing & clash stage update).
+- [X] **UX.7**: Dice Tray: Maybe we change it to click to close instead of auto close (re-assess after pacing & clash stage update).
 - [ ] **UX.15**: Make Vanguard Squad area in Post Trial XP distribution dialog scrollable.
 - [ ] **UX.27**: Most Character Cards don't show the most relevant information.
    - In the Vanguard I want to see important stats like Force/Finesse/Focus, Armor, Ward, Evasion, etc. The HP bar is much too prominent given that all units are full HP here. XP is not too important.
