@@ -16,26 +16,7 @@ A chibi [class/archetype] in [distinctive stance], wearing [thematic clothing/ar
 
 ---
 
-## Existing Assets (12 Classes)
-The following classes already possess completed asset sets in `public/assets/tokens/pixel/` and are excluded from this generation batch:
-* `00_human_male`: Warrior `(1F, 0R, 0M)`
-* `01_human_male`: Cavalier `(2F, 1R, 0M)`
-* `02_human_male`: Knight `(2F, 0R, 0M)`
-* `03_human_male`: Berserker `(2F, 0R, 1M)`
-* `64_human_male`: Highwayman `(1F, 2R, 0M)`
-* `80_human_male`: Warlock `(1F, 0R, 2M)`
-* `81_human_male`: Thief `(0F, 1R, 0M)`
-* `82_human_male`: Infiltrator `(0F, 2R, 0M)`
-* `83_human_male`: Cat-burglar `(0F, 2R, 1M)`
-* `97_human_male`: Witch `(0F, 1R, 2M)`
-* `98_human_male`: Sorcerer `(0F, 0R, 2M)`
-* `99_human_male`: Wizard `(0F, 0R, 1M)`
-
----
-
 ## Prompts for Missing Classes (88 Classes)
-
-### Tier 2 & Tier 3: Martial & Vanguard Hybrids (04 - 24)
 
 #### #04 - Pugilist (`pugilist`)
 * **Requirements**: Fighter: 3, Rogue: 2, Mage: 0 (Total: 5)
@@ -44,25 +25,11 @@ The following classes already possess completed asset sets in `public/assets/tok
 A chibi pugilist in an aggressive, low bobbing-and-weaving boxing stance, wearing a rugged leather vest and fitted sparring shorts. Featuring large, expressive anime eyes. The outfit is accented with bold crimson on heavy fist wraps and torso laces, with subtle emerald details on the waist sash and ankle bindings. Holding clenched leather-wrapped knuckles forward, selective outline.
 ```
 
-#### #05 - Shield-bearer (`shield-bearer`)
-* **Requirements**: Fighter: 3, Rogue: 1, Mage: 0 (Total: 4)
-* **Palette**: Major Crimson, Minor Emerald
-```text
-A chibi shield-bearer anchored in a wide, rock-solid defensive phalanx stance, wearing polished iron half-plate over a heavy padded gambeson. Featuring large, expressive anime eyes. The outfit is accented with vivid crimson on the surcoat crest and helmet plume, with minor emerald trim lining the shield strap and boot cuffs. Holding a massive reinforced kite shield planted in front, selective outline.
-```
-
 #### #06 - Weapon Master (`weapon-master`)
 * **Requirements**: Fighter: 3, Rogue: 1, Mage: 1 (Total: 5)
 * **Palette**: Dominant Crimson, Minor Emerald, Minor Violet
 ```text
 A chibi weapon master poised in a poised, multi-weapon ready stance, wearing studded leather cuirass layered with reinforced shoulder pauldrons. Featuring large, expressive anime eyes. The outfit is accented with dominant crimson on the combat tunic, accompanied by emerald leather sheath straps and subtle violet cord ties on a back weapon harness. Holding a broad bladed halberd with side daggers visible, selective outline.
-```
-
-#### #07 - Dragoon (`dragoon`)
-* **Requirements**: Fighter: 3, Rogue: 0, Mage: 1 (Total: 4)
-* **Palette**: Major Crimson, Minor Violet
-```text
-A chibi dragoon in a coiled, skyward-leaning crouch ready to vault, wearing pointed dragon-wing steel plate armor with swept pauldrons. Featuring large, expressive anime eyes. The outfit is accented with deep crimson along the scale plates and capelet, with glowing violet engravings running along the greaves and visor slit. Holding a long barbed dragon lance with a pennant, selective outline.
 ```
 
 #### #08 - Sentinel (`sentinel`)
@@ -183,10 +150,6 @@ A chibi blade-singer caught in a fluid, pirouetting combat dance stance, wearing
 ```text
 A chibi paladin standing tall in a sacred, bastion champion stance, wearing radiant polished white plate armor with golden trim. Featuring large, expressive anime eyes. The outfit is accented with bold crimson across the chivalric tabard, balanced by brilliant violet celestial radiance glowing from the pauldrons and shield face. Holding a gleaming holy warhammer raised high, selective outline.
 ```
-
----
-
-### Tier 3 & Specialists: Skirmishers, Tricksters & Mystic Warriors (25 - 48)
 
 #### #25 - Marksman (`marksman`)
 * **Requirements**: Fighter: 4, Rogue: 5, Mage: 0 (Total: 9)
@@ -356,10 +319,6 @@ A chibi cleric standing with grounded resolve in a blessing combat posture, wear
 A chibi battle-priest charging forward in a zealous, roaring war chant stance, wearing spiked steel breastplate over monastic habit. Featuring large, expressive anime eyes. The outfit is accented with fiery crimson across the war surcoat and prayer stoles, coupled with vibrant violet divine sparks erupting from the knuckles. Holding an enormous iron-banded holy mace swung high, selective outline.
 ```
 
----
-
-### Tier 2 & Tier 3: Pathfinders, Outriders & Primal Conduits (49 - 63)
-
 #### #49 - Cutpurse (`cutpurse`)
 * **Requirements**: Fighter: 2, Rogue: 3, Mage: 0 (Total: 5)
 * **Palette**: Major Emerald, Secondary Crimson
@@ -465,17 +424,6 @@ A chibi druid standing in a grounded nature-communing pose surrounded by driftin
 A chibi acolyte standing in a reverent, hands-clasped prayer posture, wearing simple novice monastic robes and clean linen stole. Featuring large, expressive anime eyes. The outfit is accented with soft violet across the clerical stole and cuffs, with clean crimson trim tracing the hem of the white robe. Holding a small polished brass censer emitting sacred smoke, selective outline.
 ```
 
----
-
-### Tier 2 & Tier 3: Engineers, Artificers & Sages (65 - 79)
-
-#### #65 - Ballistician (`ballistician`)
-* **Requirements**: Fighter: 1, Rogue: 3, Mage: 0 (Total: 4)
-* **Palette**: Major Emerald, Minor Crimson
-```text
-A chibi ballistician leaning over a mechanical gear crank in a precise targeting posture, wearing an engineer's leather coat, heavy work apron, and eye loupe. Featuring large, expressive anime eyes. The outfit is accented with dominant emerald on the utility jacket and tool belts, with minor crimson safety accents on the wrench strap and gear housing. Holding a brass rangefinder quadrant and a heavy bolt wrench, selective outline.
-```
-
 #### #66 - Spy (`spy`)
 * **Requirements**: Fighter: 1, Rogue: 3, Mage: 1 (Total: 5)
 * **Palette**: Dominant Emerald, Minor Crimson, Minor Violet
@@ -567,24 +515,6 @@ A chibi channeler standing in a pure mana-conduit posture with palms raised to p
 A chibi sage standing in a wise, serene mentor posture stroking a long flowing beard, wearing voluminous astrological robes with star charts. Featuring large, expressive anime eyes. The outfit is accented with dominant deep violet on the celestial robes, minor emerald on the herbal pouch belt, and subtle crimson on the book clasp. Holding a tall gnarled wooden staff crowned with an armillary sphere, selective outline.
 ```
 
-#### #79 - Theurge (`theurge`)
-* **Requirements**: Fighter: 1, Rogue: 0, Mage: 3 (Total: 4)
-* **Palette**: Major Violet, Minor Crimson
-```text
-A chibi theurge standing with arms outstretched invoking divine grace in an earnest celestial prayer stance, wearing immaculate white-and-purple ritual vestments. Featuring large, expressive anime eyes. The outfit is accented with rich violet on the ceremonial stoles and liturgical mantle, paired with crisp crimson embroidered cross sigils down the chest. Holding an elevated gilded celestial holy ankh, selective outline.
-```
-
----
-
-### Tier 2 & Tier 3: Arcane Masters, Illusions & Transmuters (84 - 96)
-
-#### #84 - Philanderer (`philanderer`)
-* **Requirements**: Fighter: 0, Rogue: 3, Mage: 1 (Total: 4)
-* **Palette**: Major Emerald, Minor Violet
-```text
-A chibi philanderer leaning casually in a charming, heart-stealing bow with a tip of the hat, wearing a tailored emerald velvet coat with ruffled lace cravat and silk stockings. Featuring large, expressive anime eyes. The outfit is accented with dominant vibrant emerald across the lavish doublet and hat brim, with charming violet silk handkerchief and scented rose corsage. Holding a polished hand mirror and a jeweled rose, selective outline.
-```
-
 #### #85 - Stalker (`stalker`)
 * **Requirements**: Fighter: 0, Rogue: 3, Mage: 2 (Total: 5)
 * **Palette**: Major Emerald, Secondary Violet
@@ -660,11 +590,4 @@ A chibi shaman planting a carved animal totem into the ground in an ancestral he
 * **Palette**: Dominant Violet, Secondary Emerald
 ```text
 A chibi seer gazing into a floating crystal orb in an entranced, prophetic divination stance, wearing flowing stargazing silks and a crescent moon headpiece. Featuring large, expressive anime eyes. The outfit is accented with dominant rich violet across the divination robes, trimmed with vibrant emerald zodiac embroidery along the hem and sleeves. Holding a swirling clairvoyant glass scrying sphere, selective outline.
-```
-
-#### #96 - Arcanist (`arcanist`)
-* **Requirements**: Fighter: 0, Rogue: 1, Mage: 3 (Total: 4)
-* **Palette**: Major Violet, Minor Emerald
-```text
-A chibi arcanist standing in an intense mathematical spellcraft pose calculating geometric runes in the air, wearing a crisp geometric scholar robe with parchment satchels. Featuring large, expressive anime eyes. The outfit is accented with major vibrant violet across the scholar robes and glowing formula arrays, with minor vibrant emerald trim on the inkwell belts and parchment quill strap. Holding an engraved geometric ruler wand and an open grimoire, selective outline.
 ```
