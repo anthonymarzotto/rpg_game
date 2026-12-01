@@ -1,0 +1,65 @@
+{
+  "group_id": "efdf9bed-da31-4725-adcf-d8e6fa2724df",
+  "states": [
+    {
+      "character": {
+        "id": "afaa5767-3d03-4333-bf4c-4e4a7c1ed1a6",
+        "name": "male",
+        "prompt": "A chibi human mounted on a small horse, wearing polished silver plate armor with vivid crimson highlights and emerald trim, holding a short lance, large expressive eyes, wide stance, low top-down perspective.",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-10-05T20:14:01.331167+00:00"
+      },
+      "folder": "male",
+      "frames": {
+        "rotations": {
+          "south": "male/rotations/south.png",
+          "south-east": "male/rotations/south-east.png",
+          "east": "male/rotations/east.png",
+          "north-east": "male/rotations/north-east.png",
+          "north": "male/rotations/north.png",
+          "north-west": "male/rotations/north-west.png",
+          "west": "male/rotations/west.png",
+          "south-west": "male/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    },
+    {
+      "character": {
+        "id": "6b3c5d3b-1419-4313-b7ba-14412d1f5f98",
+        "name": "female",
+        "prompt": "A chibi female human mounted on a small horse, wearing polished silver plate armor with vivid crimson highlights and emerald trim, holding a short lance, large expressive eyes, wide stance, low top-down perspective.",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-11-30T14:37:07.215513+00:00"
+      },
+      "folder": "female",
+      "frames": {
+        "rotations": {
+          "south": "female/rotations/south.png",
+          "south-east": "female/rotations/south-east.png",
+          "east": "female/rotations/east.png",
+          "north-east": "female/rotations/north-east.png",
+          "north": "female/rotations/north.png",
+          "north-west": "female/rotations/north-west.png",
+          "west": "female/rotations/west.png",
+          "south-west": "female/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-01T00:58:29.687349"
+}

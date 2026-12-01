@@ -96,7 +96,7 @@ export const WITCHS_TALISMAN: Ability = {
 export const MISFORTUNE_WARD: PassiveTrait = {
   id: 'misfortune_ward',
   name: 'Misfortune Ward',
-  description: 'An ominous protective hex enshrouds the Witch and her circle: attacks targeting allies or self within 2 hexes suffer -2 to their Attack Roll.',
+  description: 'An ominous protective hex enshrouds the Witch and their circle: attacks targeting allies or self within 2 hexes suffer -2 to their Attack Roll.',
   hook: 'ALWAYS',
   aura: {
     radius: 2,

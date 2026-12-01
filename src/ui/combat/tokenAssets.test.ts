@@ -54,30 +54,30 @@ function createMockUnit(overrides: Partial<Unit> = {}): Unit {
 
 describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
   describe('Pixel Aesthetic & Hex Facing', () => {
-    it('resolves novice (000_human_male) to pixel idle rotation paths for each hex direction', () => {
+    it('resolves novice (000_human/male) to pixel rotation paths for each hex direction', () => {
       const novice = createMockUnit({ gender: 'male', race: 'human' });
 
       expect(resolveTokenAssetPath(novice, HEX_DIRECTIONS.EAST)).toBe(
-        '/assets/tokens/pixel/000_human_male/Idle/rotations/east.png'
+        '/assets/tokens/pixel/000_human/male/rotations/east.png'
       );
       expect(resolveTokenAssetPath(novice, HEX_DIRECTIONS.NORTHEAST)).toBe(
-        '/assets/tokens/pixel/000_human_male/Idle/rotations/north-east.png'
+        '/assets/tokens/pixel/000_human/male/rotations/north-east.png'
       );
       expect(resolveTokenAssetPath(novice, HEX_DIRECTIONS.NORTHWEST)).toBe(
-        '/assets/tokens/pixel/000_human_male/Idle/rotations/north-west.png'
+        '/assets/tokens/pixel/000_human/male/rotations/north-west.png'
       );
       expect(resolveTokenAssetPath(novice, HEX_DIRECTIONS.WEST)).toBe(
-        '/assets/tokens/pixel/000_human_male/Idle/rotations/west.png'
+        '/assets/tokens/pixel/000_human/male/rotations/west.png'
       );
       expect(resolveTokenAssetPath(novice, HEX_DIRECTIONS.SOUTHWEST)).toBe(
-        '/assets/tokens/pixel/000_human_male/Idle/rotations/south-west.png'
+        '/assets/tokens/pixel/000_human/male/rotations/south-west.png'
       );
       expect(resolveTokenAssetPath(novice, HEX_DIRECTIONS.SOUTHEAST)).toBe(
-        '/assets/tokens/pixel/000_human_male/Idle/rotations/south-east.png'
+        '/assets/tokens/pixel/000_human/male/rotations/south-east.png'
       );
     });
 
-    it('resolves warrior (00_human_male) to pixel idle rotation paths', () => {
+    it('resolves warrior (00_human/male) to pixel rotation paths', () => {
       const warrior = createMockUnit({
         gender: 'male',
         race: 'human',
@@ -89,14 +89,14 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
       });
 
       expect(resolveTokenAssetPath(warrior, HEX_DIRECTIONS.EAST)).toBe(
-        '/assets/tokens/pixel/00_human_male/Idle/rotations/east.png'
+        '/assets/tokens/pixel/00_human/male/rotations/east.png'
       );
       expect(resolveTokenAssetPath(warrior, HEX_DIRECTIONS.SOUTHWEST)).toBe(
-        '/assets/tokens/pixel/00_human_male/Idle/rotations/south-west.png'
+        '/assets/tokens/pixel/00_human/male/rotations/south-west.png'
       );
     });
 
-    it('resolves dragoon (07_human_male) to pixel idle rotation paths', () => {
+    it('resolves dragoon (07_human/male) to pixel rotation paths', () => {
       const dragoon = createMockUnit({
         gender: 'male',
         race: 'human',
@@ -107,17 +107,17 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
         }
       });
 
-      expect(resolvePixelTokenBase(dragoon)).toBe('07_human_male');
+      expect(resolvePixelTokenBase(dragoon)).toBe('07_human/male');
       expect(resolveTokenAssetPath(dragoon, HEX_DIRECTIONS.EAST)).toBe(
-        '/assets/tokens/pixel/07_human_male/Idle/rotations/east.png'
+        '/assets/tokens/pixel/07_human/male/rotations/east.png'
       );
       expect(resolveTokenAssetPath(dragoon, HEX_DIRECTIONS.SOUTHWEST)).toBe(
-        '/assets/tokens/pixel/07_human_male/Idle/rotations/south-west.png'
+        '/assets/tokens/pixel/07_human/male/rotations/south-west.png'
       );
     });
 
-    it('resolves ballistician (65_human_male) to pixel idle rotation paths and Engineer Emerald / Safety Crimson badge palette', () => {
-      const ballistician = createMockUnit({
+    it('resolves ballistician (65_human/male & female) to pixel rotation paths and Engineer Emerald / Safety Crimson badge palette', () => {
+      const maleBallistician = createMockUnit({
         gender: 'male',
         race: 'human',
         loadout: {
@@ -126,10 +126,23 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
           wildcardPassiveIds: []
         }
       });
+      const femaleBallistician = createMockUnit({
+        gender: 'female',
+        race: 'human',
+        loadout: {
+          activeClassId: 'ballistician',
+          wildcardAbilityIds: [],
+          wildcardPassiveIds: []
+        }
+      });
 
-      expect(resolvePixelTokenBase(ballistician)).toBe('65_human_male');
-      expect(resolveTokenAssetPath(ballistician, HEX_DIRECTIONS.EAST)).toBe(
-        '/assets/tokens/pixel/65_human_male/Idle/rotations/east.png'
+      expect(resolvePixelTokenBase(maleBallistician)).toBe('65_human/male');
+      expect(resolveTokenAssetPath(maleBallistician, HEX_DIRECTIONS.EAST)).toBe(
+        '/assets/tokens/pixel/65_human/male/rotations/east.png'
+      );
+      expect(resolvePixelTokenBase(femaleBallistician)).toBe('65_human/female');
+      expect(resolveTokenAssetPath(femaleBallistician, HEX_DIRECTIONS.EAST)).toBe(
+        '/assets/tokens/pixel/65_human/female/rotations/east.png'
       );
       expect(getClassBadgePalette('ballistician')).toEqual({
         primary: '#065f46',
@@ -137,7 +150,7 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
       });
     });
 
-    it('resolves philanderer (84_human_male) to pixel idle rotation paths and Velvet Rose badge palette', () => {
+    it('resolves philanderer (84_human/male & female) to pixel rotation paths and Velvet Rose badge palette', () => {
       const philanderer = createMockUnit({
         gender: 'male',
         race: 'human',
@@ -147,10 +160,23 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
           wildcardPassiveIds: []
         }
       });
+      const femalePhilanderer = createMockUnit({
+        gender: 'female',
+        race: 'human',
+        loadout: {
+          activeClassId: 'philanderer',
+          wildcardAbilityIds: [],
+          wildcardPassiveIds: []
+        }
+      });
 
-      expect(resolvePixelTokenBase(philanderer)).toBe('84_human_male');
+      expect(resolvePixelTokenBase(philanderer)).toBe('84_human/male');
       expect(resolveTokenAssetPath(philanderer, HEX_DIRECTIONS.EAST)).toBe(
-        '/assets/tokens/pixel/84_human_male/Idle/rotations/east.png'
+        '/assets/tokens/pixel/84_human/male/rotations/east.png'
+      );
+      expect(resolvePixelTokenBase(femalePhilanderer)).toBe('84_human/female');
+      expect(resolveTokenAssetPath(femalePhilanderer, HEX_DIRECTIONS.EAST)).toBe(
+        '/assets/tokens/pixel/84_human/female/rotations/east.png'
       );
       expect(getClassBadgePalette('philanderer')).toEqual({
         primary: '#9f1239',
@@ -158,7 +184,7 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
       });
     });
 
-    it('resolves theurge (79_human_male) to pixel idle rotation paths and Empyrean Azure / Celestial Gold badge palette', () => {
+    it('resolves theurge (79_human/male & female) to pixel rotation paths and Empyrean Azure / Celestial Gold badge palette', () => {
       const theurge = createMockUnit({
         gender: 'male',
         race: 'human',
@@ -168,10 +194,23 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
           wildcardPassiveIds: []
         }
       });
+      const femaleTheurge = createMockUnit({
+        gender: 'female',
+        race: 'human',
+        loadout: {
+          activeClassId: 'theurge',
+          wildcardAbilityIds: [],
+          wildcardPassiveIds: []
+        }
+      });
 
-      expect(resolvePixelTokenBase(theurge)).toBe('79_human_male');
+      expect(resolvePixelTokenBase(theurge)).toBe('79_human/male');
       expect(resolveTokenAssetPath(theurge, HEX_DIRECTIONS.EAST)).toBe(
-        '/assets/tokens/pixel/79_human_male/Idle/rotations/east.png'
+        '/assets/tokens/pixel/79_human/male/rotations/east.png'
+      );
+      expect(resolvePixelTokenBase(femaleTheurge)).toBe('79_human/female');
+      expect(resolveTokenAssetPath(femaleTheurge, HEX_DIRECTIONS.EAST)).toBe(
+        '/assets/tokens/pixel/79_human/female/rotations/east.png'
       );
       expect(getClassBadgePalette('theurge')).toEqual({
         primary: '#1e3a8a',
@@ -179,7 +218,7 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
       });
     });
 
-    it('resolves thief (81_human_male) to pixel idle rotation paths', () => {
+    it('resolves thief (81_human/male) to pixel rotation paths', () => {
       const thief = createMockUnit({
         gender: 'male',
         race: 'human',
@@ -191,14 +230,14 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
       });
 
       expect(resolveTokenAssetPath(thief, HEX_DIRECTIONS.EAST)).toBe(
-        '/assets/tokens/pixel/81_human_male/Idle/rotations/east.png'
+        '/assets/tokens/pixel/81_human/male/rotations/east.png'
       );
       expect(resolveTokenAssetPath(thief, HEX_DIRECTIONS.NORTHWEST)).toBe(
-        '/assets/tokens/pixel/81_human_male/Idle/rotations/north-west.png'
+        '/assets/tokens/pixel/81_human/male/rotations/north-west.png'
       );
     });
 
-    it('resolves wizard (99_human_male) to pixel idle rotation paths', () => {
+    it('resolves wizard (99_human/male) to pixel rotation paths', () => {
       const wizard = createMockUnit({
         gender: 'male',
         race: 'human',
@@ -210,14 +249,14 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
       });
 
       expect(resolveTokenAssetPath(wizard, HEX_DIRECTIONS.EAST)).toBe(
-        '/assets/tokens/pixel/99_human_male/Idle/rotations/east.png'
+        '/assets/tokens/pixel/99_human/male/rotations/east.png'
       );
       expect(resolveTokenAssetPath(wizard, HEX_DIRECTIONS.SOUTHEAST)).toBe(
-        '/assets/tokens/pixel/99_human_male/Idle/rotations/south-east.png'
+        '/assets/tokens/pixel/99_human/male/rotations/south-east.png'
       );
     });
 
-    it('resolves cavalier (01_human_male) to pixel idle rotation paths across all hex directions', () => {
+    it('resolves cavalier (01_human/male) to pixel rotation paths across all hex directions', () => {
       const cavalier = createMockUnit({
         gender: 'male',
         race: 'human',
@@ -228,28 +267,28 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
         }
       });
 
-      expect(resolvePixelTokenBase(cavalier)).toBe('01_human_male');
+      expect(resolvePixelTokenBase(cavalier)).toBe('01_human/male');
       expect(resolveTokenAssetPath(cavalier, HEX_DIRECTIONS.EAST)).toBe(
-        '/assets/tokens/pixel/01_human_male/Idle/rotations/east.png'
+        '/assets/tokens/pixel/01_human/male/rotations/east.png'
       );
       expect(resolveTokenAssetPath(cavalier, HEX_DIRECTIONS.NORTHEAST)).toBe(
-        '/assets/tokens/pixel/01_human_male/Idle/rotations/north-east.png'
+        '/assets/tokens/pixel/01_human/male/rotations/north-east.png'
       );
       expect(resolveTokenAssetPath(cavalier, HEX_DIRECTIONS.NORTHWEST)).toBe(
-        '/assets/tokens/pixel/01_human_male/Idle/rotations/north-west.png'
+        '/assets/tokens/pixel/01_human/male/rotations/north-west.png'
       );
       expect(resolveTokenAssetPath(cavalier, HEX_DIRECTIONS.WEST)).toBe(
-        '/assets/tokens/pixel/01_human_male/Idle/rotations/west.png'
+        '/assets/tokens/pixel/01_human/male/rotations/west.png'
       );
       expect(resolveTokenAssetPath(cavalier, HEX_DIRECTIONS.SOUTHWEST)).toBe(
-        '/assets/tokens/pixel/01_human_male/Idle/rotations/south-west.png'
+        '/assets/tokens/pixel/01_human/male/rotations/south-west.png'
       );
       expect(resolveTokenAssetPath(cavalier, HEX_DIRECTIONS.SOUTHEAST)).toBe(
-        '/assets/tokens/pixel/01_human_male/Idle/rotations/south-east.png'
+        '/assets/tokens/pixel/01_human/male/rotations/south-east.png'
       );
     });
 
-    it('resolves berserker (03_human_male) to pixel idle rotation paths and badge palette', () => {
+    it('resolves berserker (03_human/male) to pixel rotation paths and badge palette', () => {
       const berserker = createMockUnit({
         loadout: {
           activeClassId: 'berserker',
@@ -258,13 +297,13 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
         }
       });
 
-      expect(resolvePixelTokenBase(berserker)).toBe('03_human_male');
+      expect(resolvePixelTokenBase(berserker)).toBe('03_human/male');
       expect(resolveTokenAssetPath(berserker, HEX_DIRECTIONS.EAST)).toBe(
-        '/assets/tokens/pixel/03_human_male/Idle/rotations/east.png'
+        '/assets/tokens/pixel/03_human/male/rotations/east.png'
       );
     });
 
-    it('resolves highwayman (64_human_male) to pixel idle rotation paths across all hex directions', () => {
+    it('resolves highwayman (64_human/male) to pixel rotation paths across all hex directions', () => {
       const highwayman = createMockUnit({
         loadout: {
           activeClassId: 'highwayman',
@@ -273,29 +312,38 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
         }
       });
 
-      expect(resolvePixelTokenBase(highwayman)).toBe('64_human_male');
+      expect(resolvePixelTokenBase(highwayman)).toBe('64_human/male');
       expect(resolveTokenAssetPath(highwayman, HEX_DIRECTIONS.EAST)).toBe(
-        '/assets/tokens/pixel/64_human_male/Idle/rotations/east.png'
+        '/assets/tokens/pixel/64_human/male/rotations/east.png'
       );
       expect(resolveTokenAssetPath(highwayman, HEX_DIRECTIONS.NORTHEAST)).toBe(
-        '/assets/tokens/pixel/64_human_male/Idle/rotations/north-east.png'
+        '/assets/tokens/pixel/64_human/male/rotations/north-east.png'
       );
       expect(resolveTokenAssetPath(highwayman, HEX_DIRECTIONS.NORTHWEST)).toBe(
-        '/assets/tokens/pixel/64_human_male/Idle/rotations/north-west.png'
+        '/assets/tokens/pixel/64_human/male/rotations/north-west.png'
       );
       expect(resolveTokenAssetPath(highwayman, HEX_DIRECTIONS.WEST)).toBe(
-        '/assets/tokens/pixel/64_human_male/Idle/rotations/west.png'
+        '/assets/tokens/pixel/64_human/male/rotations/west.png'
       );
       expect(resolveTokenAssetPath(highwayman, HEX_DIRECTIONS.SOUTHWEST)).toBe(
-        '/assets/tokens/pixel/64_human_male/Idle/rotations/south-west.png'
+        '/assets/tokens/pixel/64_human/male/rotations/south-west.png'
       );
       expect(resolveTokenAssetPath(highwayman, HEX_DIRECTIONS.SOUTHEAST)).toBe(
-        '/assets/tokens/pixel/64_human_male/Idle/rotations/south-east.png'
+        '/assets/tokens/pixel/64_human/male/rotations/south-east.png'
       );
     });
 
-    it('resolves warlock (80_human_male) and witch (97_human_male) to pixel token bases', () => {
+    it('resolves warlock (80_human/male & female) and witch (97_human/male & female) to pixel token bases', () => {
       const warlock = createMockUnit({
+        gender: 'male',
+        loadout: {
+          activeClassId: 'warlock',
+          wildcardAbilityIds: [],
+          wildcardPassiveIds: []
+        }
+      });
+      const femaleWarlock = createMockUnit({
+        gender: 'female',
         loadout: {
           activeClassId: 'warlock',
           wildcardAbilityIds: [],
@@ -303,6 +351,15 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
         }
       });
       const witch = createMockUnit({
+        gender: 'male',
+        loadout: {
+          activeClassId: 'witch',
+          wildcardAbilityIds: [],
+          wildcardPassiveIds: []
+        }
+      });
+      const femaleWitch = createMockUnit({
+        gender: 'female',
         loadout: {
           activeClassId: 'witch',
           wildcardAbilityIds: [],
@@ -310,14 +367,16 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
         }
       });
 
-      expect(resolvePixelTokenBase(warlock)).toBe('80_human_male');
-      expect(resolvePixelTokenBase(witch)).toBe('97_human_male');
+      expect(resolvePixelTokenBase(warlock)).toBe('80_human/male');
+      expect(resolvePixelTokenBase(femaleWarlock)).toBe('80_human/female');
+      expect(resolvePixelTokenBase(witch)).toBe('97_human/male');
+      expect(resolvePixelTokenBase(femaleWitch)).toBe('97_human/female');
     });
 
     it('defaults to front-facing south.png when facing is omitted (UI portraits)', () => {
       const novice = createMockUnit();
       expect(resolveTokenAssetPath(novice)).toBe(
-        '/assets/tokens/pixel/000_human_male/Idle/rotations/south.png'
+        '/assets/tokens/pixel/000_human/male/rotations/south.png'
       );
     });
 
@@ -325,7 +384,14 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
       const novice = createMockUnit();
       for (const rotation of PIXEL_ROTATIONS) {
         expect(resolvePixelRotationPath(novice, rotation)).toBe(
-          `/assets/tokens/pixel/000_human_male/Idle/rotations/${rotation}.png`
+          `/assets/tokens/pixel/000_human/male/rotations/${rotation}.png`
+        );
+      }
+
+      const femaleNovice = createMockUnit({ gender: 'female' });
+      for (const rotation of PIXEL_ROTATIONS) {
+        expect(resolvePixelRotationPath(femaleNovice, rotation)).toBe(
+          `/assets/tokens/pixel/000_human/female/rotations/${rotation}.png`
         );
       }
 
@@ -339,15 +405,13 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
       expect(resolvePixelRotationPath(ungenerated, 'north')).toBeNull();
     });
 
-    it('gracefully falls back to available male sprite if female pixel sprite is not yet generated', () => {
-      // Female novice does not have female-specific assets, so falls back to 000_human_male
+    it('resolves dedicated female pixel sprites across authored classes', () => {
       const femaleNovice = createMockUnit({ gender: 'female' });
-      expect(resolvePixelTokenBase(femaleNovice)).toBe('000_human_male');
+      expect(resolvePixelTokenBase(femaleNovice)).toBe('000_human/female');
       expect(resolveTokenAssetPath(femaleNovice)).toBe(
-        '/assets/tokens/pixel/000_human_male/Idle/rotations/south.png'
+        '/assets/tokens/pixel/000_human/female/rotations/south.png'
       );
 
-      // Female thief (Lyra) falls back to 81_human_male
       const femaleThief = createMockUnit({
         gender: 'female',
         loadout: {
@@ -356,13 +420,27 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
           wildcardPassiveIds: []
         }
       });
-      expect(resolvePixelTokenBase(femaleThief)).toBe('81_human_male');
-      expect(resolveTokenAssetPath(femaleThief)).toBe(
-        '/assets/tokens/pixel/81_human_male/Idle/rotations/south.png'
+      expect(resolvePixelTokenBase(femaleThief)).toBe('81_human/female');
+      expect(resolveTokenAssetPath(femaleThief, HEX_DIRECTIONS.WEST)).toBe(
+        '/assets/tokens/pixel/81_human/female/rotations/west.png'
       );
     });
 
-    it('resolves shield-bearer (05_human_male) to pixel idle rotation paths and badge palette', () => {
+    it('falls back defensively to male when unit gender is undefined and to human when race lacks assets', () => {
+      const legacyUnit = createMockUnit({ gender: undefined as unknown as Unit['gender'] });
+      expect(resolvePixelTokenBase(legacyUnit)).toBe('000_human/male');
+      expect(resolveTokenAssetPath(legacyUnit)).toBe(
+        '/assets/tokens/pixel/000_human/male/rotations/south.png'
+      );
+
+      const nonHumanFemale = createMockUnit({
+        gender: 'female',
+        race: 'elf' as unknown as Unit['race']
+      });
+      expect(resolvePixelTokenBase(nonHumanFemale)).toBe('000_human/female');
+    });
+
+    it('resolves shield-bearer (05_human/male & female) to pixel rotation paths and badge palette', () => {
       const shieldBearer = createMockUnit({
         gender: 'male',
         race: 'human',
@@ -372,10 +450,23 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
           wildcardPassiveIds: []
         }
       });
+      const femaleShieldBearer = createMockUnit({
+        gender: 'female',
+        race: 'human',
+        loadout: {
+          activeClassId: 'shield-bearer',
+          wildcardAbilityIds: [],
+          wildcardPassiveIds: []
+        }
+      });
 
-      expect(resolvePixelTokenBase(shieldBearer)).toBe('05_human_male');
+      expect(resolvePixelTokenBase(shieldBearer)).toBe('05_human/male');
       expect(resolveTokenAssetPath(shieldBearer, HEX_DIRECTIONS.EAST)).toBe(
-        '/assets/tokens/pixel/05_human_male/Idle/rotations/east.png'
+        '/assets/tokens/pixel/05_human/male/rotations/east.png'
+      );
+      expect(resolvePixelTokenBase(femaleShieldBearer)).toBe('05_human/female');
+      expect(resolveTokenAssetPath(femaleShieldBearer, HEX_DIRECTIONS.EAST)).toBe(
+        '/assets/tokens/pixel/05_human/female/rotations/east.png'
       );
       expect(getClassBadgePalette('shield-bearer')).toEqual({
         primary: '#334155',
@@ -400,8 +491,8 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
 
   describe('isPixelAsset helper', () => {
     it('returns true for pixel token paths', () => {
-      expect(isPixelAsset('/assets/tokens/pixel/000_human_male/Idle/rotations/east.png')).toBe(true);
-      expect(isPixelAsset('./assets/tokens/pixel/000_human_male/Idle/rotations/east.png')).toBe(true);
+      expect(isPixelAsset('/assets/tokens/pixel/000_human/male/rotations/east.png')).toBe(true);
+      expect(isPixelAsset('./assets/tokens/pixel/000_human/female/rotations/east.png')).toBe(true);
     });
 
     it('returns false for non-pixel paths and null', () => {
@@ -424,10 +515,10 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
           wildcardPassiveIds: []
         }
       });
-      expect(resolvePixelTokenBase(warrior)).toBe('00_human_male');
+      expect(resolvePixelTokenBase(warrior)).toBe('00_human/male');
 
       const thief = createMockUnit({
-        gender: 'male',
+        gender: 'female',
         race: 'human',
         loadout: {
           activeClassId: 'thief',
@@ -435,7 +526,7 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
           wildcardPassiveIds: []
         }
       });
-      expect(resolvePixelTokenBase(thief)).toBe('81_human_male');
+      expect(resolvePixelTokenBase(thief)).toBe('81_human/female');
     });
 
     it('getUnitTokenUrls returns all 8 rotation URLs for pixel units on whitelist', () => {
@@ -443,10 +534,15 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
       const urls = getUnitTokenUrls(novice);
 
       expect(urls).toHaveLength(8);
-      expect(urls).toContain('/assets/tokens/pixel/000_human_male/Idle/rotations/east.png');
-      expect(urls).toContain('/assets/tokens/pixel/000_human_male/Idle/rotations/north.png');
-      expect(urls).toContain('/assets/tokens/pixel/000_human_male/Idle/rotations/south.png');
-      expect(urls).toContain('/assets/tokens/pixel/000_human_male/Idle/rotations/south-west.png');
+      expect(urls).toContain('/assets/tokens/pixel/000_human/male/rotations/east.png');
+      expect(urls).toContain('/assets/tokens/pixel/000_human/male/rotations/north.png');
+      expect(urls).toContain('/assets/tokens/pixel/000_human/male/rotations/south.png');
+      expect(urls).toContain('/assets/tokens/pixel/000_human/male/rotations/south-west.png');
+
+      const femaleNovice = createMockUnit({ gender: 'female' });
+      const femaleUrls = getUnitTokenUrls(femaleNovice);
+      expect(femaleUrls).toHaveLength(8);
+      expect(femaleUrls).toContain('/assets/tokens/pixel/000_human/female/rotations/south.png');
     });
 
     it('getUnitTokenUrls returns empty array for ungenerated pixel units', () => {
@@ -467,6 +563,7 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
       const novice2 = createMockUnit({ id: 'novice-2' }); // same class/race/gender
       const warrior = createMockUnit({
         id: 'warrior-1',
+        gender: 'female',
         loadout: {
           activeClassId: 'warrior',
           wildcardAbilityIds: [],
@@ -511,9 +608,18 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
         race: 'human',
         loadout: { activeClassId: 'arcanist', wildcardAbilityIds: [], wildcardPassiveIds: [] }
       });
-      expect(resolvePixelTokenBase(arcanist)).toBe('96_human_male');
+      const femaleArcanist = createMockUnit({
+        gender: 'female',
+        race: 'human',
+        loadout: { activeClassId: 'arcanist', wildcardAbilityIds: [], wildcardPassiveIds: [] }
+      });
+      expect(resolvePixelTokenBase(arcanist)).toBe('96_human/male');
       expect(resolveTokenAssetPath(arcanist, HEX_DIRECTIONS.EAST)).toBe(
-        '/assets/tokens/pixel/96_human_male/Idle/rotations/east.png'
+        '/assets/tokens/pixel/96_human/male/rotations/east.png'
+      );
+      expect(resolvePixelTokenBase(femaleArcanist)).toBe('96_human/female');
+      expect(resolveTokenAssetPath(femaleArcanist, HEX_DIRECTIONS.EAST)).toBe(
+        '/assets/tokens/pixel/96_human/female/rotations/east.png'
       );
     });
 
@@ -526,35 +632,43 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
     });
   });
 
-  describe('Exact-Case Pixel Asset Disk Parity (B.19)', () => {
-    it('verifies every whitelisted pixel token has exact-case Idle/rotations/*.png files on disk', () => {
+  describe('Exact-Case Gendered Pixel Asset Disk Parity', () => {
+    it('verifies every whitelisted male and female pixel token has exact-case <gender>/rotations/*.png files on disk', () => {
       const pixelRoot = path.resolve(process.cwd(), 'public', 'assets', 'tokens', 'pixel');
       const rootEntries = new Set(fs.readdirSync(pixelRoot));
 
+      expect(AVAILABLE_PIXEL_TOKENS.size).toBe(38);
+
       for (const tokenId of AVAILABLE_PIXEL_TOKENS) {
-        expect(rootEntries.has(tokenId), `Missing exact-case folder ${tokenId}`).toBe(true);
+        const [classFolder, genderFolder] = tokenId.split('/');
+        expect(classFolder && genderFolder, `Invalid token entry format: ${tokenId}`).toBeTruthy();
+        expect(rootEntries.has(classFolder), `Missing exact-case folder ${classFolder}`).toBe(true);
 
-        const tokenDir = path.join(pixelRoot, tokenId);
-        const tokenSubdirs = new Set(fs.readdirSync(tokenDir));
+        const classDir = path.join(pixelRoot, classFolder);
+        const classSubdirs = new Set(fs.readdirSync(classDir));
         expect(
-          tokenSubdirs.has('Idle'),
-          `Token ${tokenId} must have exact-case 'Idle' directory (found: ${Array.from(tokenSubdirs).join(', ')})`
+          classSubdirs.has(genderFolder),
+          `Token ${classFolder} must have exact-case '${genderFolder}' directory (found: ${Array.from(classSubdirs).join(', ')})`
+        ).toBe(true);
+        expect(
+          classSubdirs.has('Idle'),
+          `Token ${classFolder} should not contain legacy 'Idle' directory`
+        ).toBe(false);
+
+        const genderDir = path.join(classDir, genderFolder);
+        const genderSubdirs = new Set(fs.readdirSync(genderDir));
+        expect(
+          genderSubdirs.has('rotations'),
+          `Token ${tokenId} must have exact-case 'rotations' directory`
         ).toBe(true);
 
-        const idleDir = path.join(tokenDir, 'Idle');
-        const idleSubdirs = new Set(fs.readdirSync(idleDir));
-        expect(
-          idleSubdirs.has('rotations'),
-          `Token ${tokenId}/Idle must have exact-case 'rotations' directory`
-        ).toBe(true);
-
-        const rotationsDir = path.join(idleDir, 'rotations');
+        const rotationsDir = path.join(genderDir, 'rotations');
         const rotationFiles = new Set(fs.readdirSync(rotationsDir));
         for (const rot of PIXEL_ROTATIONS) {
           const filename = `${rot}.png`;
           expect(
             rotationFiles.has(filename),
-            `Token ${tokenId}/Idle/rotations missing exact-case ${filename}`
+            `Token ${tokenId}/rotations missing exact-case ${filename}`
           ).toBe(true);
         }
       }

@@ -115,29 +115,29 @@ describe('Tier 3 Berserker Class Package Integration', () => {
   });
 
   describe('Pixel Token Asset Resolution', () => {
-    it('resolves berserker (03_human_male) to pixel idle rotation paths across all hex directions', () => {
+    it('resolves berserker (03_human/male) to pixel rotation paths across all hex directions', () => {
       const unit = createCustomUnit('berserker_male', 'Gunnar', {
         activeClassId: 'berserker'
       });
 
-      expect(resolvePixelTokenBase(unit)).toBe('03_human_male');
+      expect(resolvePixelTokenBase(unit)).toBe('03_human/male');
       expect(resolveTokenAssetPath(unit, HEX_DIRECTIONS.EAST)).toBe(
-        '/assets/tokens/pixel/03_human_male/Idle/rotations/east.png'
+        '/assets/tokens/pixel/03_human/male/rotations/east.png'
       );
       expect(resolveTokenAssetPath(unit, HEX_DIRECTIONS.NORTHEAST)).toBe(
-        '/assets/tokens/pixel/03_human_male/Idle/rotations/north-east.png'
+        '/assets/tokens/pixel/03_human/male/rotations/north-east.png'
       );
       expect(resolveTokenAssetPath(unit, HEX_DIRECTIONS.NORTHWEST)).toBe(
-        '/assets/tokens/pixel/03_human_male/Idle/rotations/north-west.png'
+        '/assets/tokens/pixel/03_human/male/rotations/north-west.png'
       );
       expect(resolveTokenAssetPath(unit, HEX_DIRECTIONS.WEST)).toBe(
-        '/assets/tokens/pixel/03_human_male/Idle/rotations/west.png'
+        '/assets/tokens/pixel/03_human/male/rotations/west.png'
       );
       expect(resolveTokenAssetPath(unit, HEX_DIRECTIONS.SOUTHWEST)).toBe(
-        '/assets/tokens/pixel/03_human_male/Idle/rotations/south-west.png'
+        '/assets/tokens/pixel/03_human/male/rotations/south-west.png'
       );
       expect(resolveTokenAssetPath(unit, HEX_DIRECTIONS.SOUTHEAST)).toBe(
-        '/assets/tokens/pixel/03_human_male/Idle/rotations/south-east.png'
+        '/assets/tokens/pixel/03_human/male/rotations/south-east.png'
       );
     });
   });

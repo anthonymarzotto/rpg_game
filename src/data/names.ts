@@ -1,3 +1,5 @@
+import type { UnitGender } from '../core/types/unit';
+
 /**
  * Centralized naming catalog for Astral Tactics.
  *
@@ -23,6 +25,22 @@ export const MALE_FIRST_NAMES: readonly string[] = [
   'Osric', 'Perrin', 'Roland', 'Ronan', 'Rowan', 'Rune', 'Silas', 'Soren',
   'Sterling', 'Thaddeus', 'Theron', 'Thomas', 'Tiberius', 'Torin', 'Tristan', 'Vael',
   'Valen', 'Varek', 'Varick', 'Vesper', 'Warren', 'Wesley', 'Zephyr'
+];
+
+// ============================================================================
+// 1b. Player Wayfarer First Names (Female Everyday & Fantasy)
+// ============================================================================
+export const FEMALE_FIRST_NAMES: readonly string[] = [
+  'Adeline', 'Aeliana', 'Alara', 'Alina', 'Amara', 'Anya', 'Aria', 'Astrid',
+  'Aurelia', 'Beatrix', 'Brenna', 'Bridget', 'Caelia', 'Camille', 'Carys', 'Cassia',
+  'Celeste', 'Clara', 'Colette', 'Cora', 'Dahlia', 'Delia', 'Elara', 'Elena',
+  'Elinor', 'Elise', 'Elodie', 'Elowen', 'Emmeline', 'Esme', 'Evelyn', 'Faye',
+  'Fiona', 'Flora', 'Freya', 'Genevieve', 'Gwen', 'Hazel', 'Helena', 'Iris',
+  'Isolde', 'Ivy', 'Juliet', 'Kaelith', 'Kira', 'Lavinia', 'Leona', 'Lillian',
+  'Linnea', 'Liora', 'Lorelei', 'Lucia', 'Lydia', 'Lyra', 'Maeve', 'Maren',
+  'Margot', 'Marina', 'Mira', 'Nadia', 'Nora', 'Ophelia', 'Oriana', 'Rosalie',
+  'Sabine', 'Selene', 'Seraphina', 'Sylvia', 'Talia', 'Thea', 'Valeria', 'Vera',
+  'Vespera', 'Vivienne', 'Willa', 'Wren'
 ];
 
 // ============================================================================
@@ -81,7 +99,7 @@ export const RIVAL_COMPANY_NAMES: readonly string[] = [
   'Silverleaf Wardens',
   'Harbor Freeblades',
   'Cedar Crest Academy',
-  'Millfield Bannermen'
+  'Millfield Bannerguard'
 ];
 
 export const ARENA_GROUNDS: readonly string[] = [
@@ -128,7 +146,8 @@ export function generateBoutTitle(rng: () => number): string {
  */
 export function generateProceduralRecruitName(
   rng: () => number,
-  existingNames?: ReadonlySet<string> | readonly string[]
+  existingNames?: ReadonlySet<string> | readonly string[],
+  gender: UnitGender = 'male'
 ): string {
   const existingSet = existingNames
     ? existingNames instanceof Set
@@ -136,11 +155,13 @@ export function generateProceduralRecruitName(
       : new Set(existingNames)
     : new Set<string>();
 
+  const genderFirstPool = gender === 'female' ? FEMALE_FIRST_NAMES : MALE_FIRST_NAMES;
+
   // Filter first names to prioritize unused first names
-  const availableFirstNames = MALE_FIRST_NAMES.filter(
+  const availableFirstNames = genderFirstPool.filter(
     (name) => !Array.from(existingSet).some((existing) => getPrimaryFirstName(existing) === name)
   );
-  const firstPool = availableFirstNames.length > 0 ? availableFirstNames : MALE_FIRST_NAMES;
+  const firstPool = availableFirstNames.length > 0 ? availableFirstNames : genderFirstPool;
   const firstName = firstPool[Math.floor(rng() * firstPool.length)];
 
   // 50% chance for hometown/craft surname, 50% for starlight/trail epithet

@@ -179,9 +179,10 @@ describe('Procedural Encounter Generator', () => {
   describe('Procedural Multi-Peak Terraced Arenas & Elevation', () => {
     it('uses Radius 3 for Stage 1 (<7 units), Radius 4 min for Stage 2+, and expands to Radius 5 for large battles (>= 7 units)', () => {
       const twoRecruitSquad = recruitSquad.slice(0, 2);
+      const oneRecruitSquad = recruitSquad.slice(0, 1);
       const encStage1 = generateStageEncounter(1, recruitSquad, 100);
       const encStage2 = generateStageEncounter(2, twoRecruitSquad, 100);
-      const encStage3 = generateStageEncounter(3, twoRecruitSquad, 100);
+      const encStage3 = generateStageEncounter(3, oneRecruitSquad, 100);
 
       expect(encStage1.arenaRadius).toBe(3);
       expect(encStage2.arenaRadius).toBe(4);
@@ -563,6 +564,30 @@ describe('Procedural Encounter Generator', () => {
           u.loadout?.activeClassId === 'theurge'
       );
       expect(hasTier4).toBe(true);
+    });
+
+    it('deterministically rolls both male and female enemy genders when rng is supplied and defaults to male when omitted', () => {
+      // Without rng: backward-compatible default to male across Novice and promoted classes
+      expect(createEnemyUnit('e-nov-default', 'novice').gender).toBe('male');
+      expect(createEnemyUnit('e-war-default', 'warrior').gender).toBe('male');
+      expect(createEnemyUnit('e-arc-default', 'arcanist').gender).toBe('male');
+
+      // With rng: rolls both male and female across Novice and promoted classes
+      const noviceGenders = new Set<string>();
+      const promotedGenders = new Set<string>();
+      for (let seed = 1; seed <= 40; seed++) {
+        noviceGenders.add(createEnemyUnit(`e-nov-${seed}`, 'novice', createRng(seed)).gender);
+        promotedGenders.add(createEnemyUnit(`e-war-${seed}`, 'ballistician', createRng(seed)).gender);
+      }
+      expect(noviceGenders.has('male')).toBe(true);
+      expect(noviceGenders.has('female')).toBe(true);
+      expect(promotedGenders.has('male')).toBe(true);
+      expect(promotedGenders.has('female')).toBe(true);
+
+      // Same stage + seed reproduces identical enemy genders
+      const encA = generateStageEncounter(5, recruitSquad, 4242);
+      const encB = generateStageEncounter(5, recruitSquad, 4242);
+      expect(encA.units.map((u) => u.unit.gender)).toEqual(encB.units.map((u) => u.unit.gender));
     });
   });
 });

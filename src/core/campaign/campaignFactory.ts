@@ -1,4 +1,4 @@
-import { Unit } from '../types/unit';
+import { Unit, UnitGender } from '../types/unit';
 import { createRecruit } from '../units/unitFactory';
 import { CampaignState, CreateCampaignOptions } from './types';
 import { createRng } from '../prng';
@@ -9,18 +9,22 @@ import { generateProceduralRecruitName, generateCompanyName, MALE_FIRST_NAMES } 
 export const FANTASY_MALE_NAMES: readonly string[] = MALE_FIRST_NAMES;
 
 /**
- * Procedurally generates a fresh Level-0 recruit with a random name and rolled starter abilities.
+ * Procedurally generates a fresh Level-0 recruit with a deterministic gender,
+ * gender-matched compound name, and rolled starter abilities.
  */
 export function generateProceduralRecruit(
   id: string,
   rng: () => number,
-  usedNames: Set<string>
+  usedNames: Set<string>,
+  genderOverride?: UnitGender
 ): Unit {
-  const chosenName = generateProceduralRecruitName(rng, usedNames);
+  const gender: UnitGender = genderOverride ?? (rng() < 0.5 ? 'male' : 'female');
+  const chosenName = generateProceduralRecruitName(rng, usedNames, gender);
   usedNames.add(chosenName);
 
   return createRecruit(id, chosenName, {
     faction: 'PLAYER',
+    gender,
     rng
   });
 }
@@ -36,13 +40,22 @@ export function createCampaign(options?: CreateCampaignOptions): CampaignState {
   const campaignName = options?.name ?? generateCompanyName(rng);
   const squadSize = options?.initialSquadSize ?? 3;
 
+  const squadGenders: UnitGender[] = [];
+  for (let i = 0; i < squadSize; i++) {
+    squadGenders.push(rng() < 0.5 ? 'male' : 'female');
+  }
+  if (squadSize >= 2 && new Set(squadGenders).size === 1) {
+    const flipIndex = Math.floor(rng() * squadSize);
+    squadGenders[flipIndex] = squadGenders[flipIndex] === 'male' ? 'female' : 'male';
+  }
+
   const usedNames = new Set<string>();
   const roster: Unit[] = [];
   const activeSquadIds: string[] = [];
 
   for (let i = 1; i <= squadSize; i++) {
     const unitId = `${campaignId}-unit-${i}`;
-    const recruit = generateProceduralRecruit(unitId, rng, usedNames);
+    const recruit = generateProceduralRecruit(unitId, rng, usedNames, squadGenders[i - 1]);
     roster.push(recruit);
     activeSquadIds.push(recruit.id);
   }

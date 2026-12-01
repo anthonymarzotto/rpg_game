@@ -4,30 +4,34 @@ import { HexDirection } from '../../core/grid/hex';
 
 export type TokenAesthetic = 'pixel';
 
+const PIXEL_TOKEN_CLASSES = [
+  '000_human', // Novice
+  '00_human',  // Warrior
+  '01_human',  // Cavalier
+  '02_human',  // Knight
+  '03_human',  // Berserker
+  '05_human',  // Shield-bearer
+  '07_human',  // Dragoon
+  '64_human',  // Highwayman
+  '65_human',  // Ballistician
+  '79_human',  // Theurge
+  '80_human',  // Warlock
+  '81_human',  // Thief
+  '82_human',  // Infiltrator
+  '83_human',  // Cat-burglar
+  '84_human',  // Philanderer
+  '96_human',  // Arcanist
+  '97_human',  // Witch
+  '98_human',  // Sorcerer
+  '99_human',  // Wizard
+] as const;
+
 /**
- * Whitelist of unit token identifiers with completed pixel graphic sets.
+ * Whitelist of unit token path segments (`<classNo>_<race>/<gender>`) with completed pixel graphic sets.
  */
-export const AVAILABLE_PIXEL_TOKENS = new Set<string>([
-  '000_human_male', // Novice
-  '00_human_male',  // Warrior
-  '01_human_male',  // Cavalier
-  '02_human_male',  // Knight
-  '03_human_male',  // Berserker
-  '05_human_male',  // Shield-bearer
-  '07_human_male',  // Dragoon
-  '64_human_male',  // Highwayman
-  '65_human_male',  // Ballistician
-  '79_human_male',  // Theurge
-  '80_human_male',  // Warlock
-  '81_human_male',  // Thief
-  '82_human_male',  // Infiltrator
-  '83_human_male',  // Cat-burglar
-  '84_human_male',  // Philanderer
-  '96_human_male',  // Arcanist
-  '97_human_male',  // Witch
-  '98_human_male',  // Sorcerer
-  '99_human_male',  // Wizard
-]);
+export const AVAILABLE_PIXEL_TOKENS = new Set<string>(
+  PIXEL_TOKEN_CLASSES.flatMap((base) => [`${base}/male`, `${base}/female`])
+);
 
 /**
  * Class badge colors / palette mapping.
@@ -100,25 +104,28 @@ export function resolvePixelTokenBase(unit: Unit): string | null {
     }
   }
 
-  // 1. Exact match (e.g. 81_human_female)
-  const exact = `${classNo}_${unit.race}_${unit.gender}`;
+  const race = unit.race ?? 'human';
+  const gender = unit.gender ?? 'male';
+
+  // 1. Exact match (e.g. 81_human/female)
+  const exact = `${classNo}_${race}/${gender}`;
   if (AVAILABLE_PIXEL_TOKENS.has(exact)) {
     return exact;
   }
 
-  // 2. Gender fallback for the same class and race (e.g. 81_human_male)
-  const altGender = unit.gender === 'female' ? 'male' : 'female';
-  const genderFallback = `${classNo}_${unit.race}_${altGender}`;
+  // 2. Gender fallback for the same class and race (e.g. 81_human/male)
+  const altGender = gender === 'female' ? 'male' : 'female';
+  const genderFallback = `${classNo}_${race}/${altGender}`;
   if (AVAILABLE_PIXEL_TOKENS.has(genderFallback)) {
     return genderFallback;
   }
 
   // 3. Human base fallback if a non-human race lacks graphics
-  const humanFallback = `${classNo}_human_${unit.gender}`;
+  const humanFallback = `${classNo}_human/${gender}`;
   if (AVAILABLE_PIXEL_TOKENS.has(humanFallback)) {
     return humanFallback;
   }
-  const humanMaleFallback = `${classNo}_human_male`;
+  const humanMaleFallback = `${classNo}_human/male`;
   if (AVAILABLE_PIXEL_TOKENS.has(humanMaleFallback)) {
     return humanMaleFallback;
   }
@@ -164,7 +171,7 @@ export function resolvePixelRotationPath(
   if (!pixelBase) {
     return null;
   }
-  return `${BASE_URL}assets/tokens/pixel/${pixelBase}/Idle/rotations/${rotation}.png`;
+  return `${BASE_URL}assets/tokens/pixel/${pixelBase}/rotations/${rotation}.png`;
 }
 
 /**
@@ -193,7 +200,7 @@ export function getUnitTokenUrls(unit: Unit): string[] {
     return [];
   }
   return PIXEL_ROTATIONS.map(
-    (rot) => `${BASE_URL}assets/tokens/pixel/${pixelBase}/Idle/rotations/${rot}.png`
+    (rot) => `${BASE_URL}assets/tokens/pixel/${pixelBase}/rotations/${rot}.png`
   );
 }
 

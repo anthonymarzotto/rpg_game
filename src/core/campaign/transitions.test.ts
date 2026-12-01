@@ -301,6 +301,23 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
     expect(recruited.id).toContain('unit-4');
   });
 
+  it('assigns deterministic gender and gender-matched names when recruiting Novices in camp', () => {
+    const initial = createCampaign({ seed: 801 });
+
+    // rng() < 0.5 -> male, rng() >= 0.5 -> female
+    const withMale = recruitNovice(initial, { rng: () => 0.1 });
+    const withFemale = recruitNovice(initial, { rng: () => 0.9 });
+
+    const maleRecruit = withMale.roster[3];
+    const femaleRecruit = withFemale.roster[3];
+
+    expect(maleRecruit.gender).toBe('male');
+    expect(femaleRecruit.gender).toBe('female');
+    expect(maleRecruit.name.split(' ').length).toBeGreaterThanOrEqual(2);
+    expect(femaleRecruit.name.split(' ').length).toBeGreaterThanOrEqual(2);
+    expect(maleRecruit.name).not.toBe(femaleRecruit.name);
+  });
+
   it('allocates off-node archetype point with Wayfarer Attunement, unlocked ability, and shard', () => {
     const initial = createCampaign({ seed: 900 });
     const hero1 = initial.roster[0];

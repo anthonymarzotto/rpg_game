@@ -1,4 +1,4 @@
-import { Unit, Faction } from '../types/unit';
+import { Unit, Faction, UnitGender } from '../types/unit';
 import { Archetype } from '../types/class';
 import { AIProfile } from '../ai/types';
 import { HexCoord, HEX_DIRECTIONS, hexDistance, getHexNeighbors } from '../grid/hex';
@@ -55,10 +55,12 @@ export function createEnemyUnit(
 ): Unit {
   const defaultClassName = classId === 'novice' ? 'Novice' : (CLASSES_BY_ID[classId]?.name ?? 'Enemy');
   const unitName = customName ?? defaultClassName;
+  const gender: UnitGender = rng ? (rng() < 0.5 ? 'male' : 'female') : 'male';
 
   if (classId === 'novice') {
     return createRecruit(id, unitName, {
       faction: 'ENEMY',
+      gender,
       rng
     });
   }
@@ -73,6 +75,7 @@ export function createEnemyUnit(
 
   const recruit = createRecruit(id, unitName, {
     faction: 'ENEMY',
+    gender,
     rng
   });
 

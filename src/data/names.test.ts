@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
   MALE_FIRST_NAMES,
+  FEMALE_FIRST_NAMES,
   SURNAMES_AND_HOUSES,
   ASTRAL_EPITHETS,
   ENEMY_ASTRAL_ADJECTIVES,
+  RIVAL_COMPANY_NAMES,
   getPrimaryFirstName,
   generateProceduralRecruitName,
   assignEnemyTitles
@@ -13,11 +15,18 @@ import { createRng } from '../core/prng';
 describe('Centralized Name Catalog (src/data/names.ts)', () => {
   it('exports populated, non-empty naming arrays with no empty entries', () => {
     expect(MALE_FIRST_NAMES.length).toBeGreaterThanOrEqual(50);
+    expect(FEMALE_FIRST_NAMES.length).toBeGreaterThanOrEqual(50);
+    expect(new Set(FEMALE_FIRST_NAMES).size).toBe(FEMALE_FIRST_NAMES.length);
     expect(SURNAMES_AND_HOUSES.length).toBeGreaterThanOrEqual(30);
     expect(ASTRAL_EPITHETS.length).toBeGreaterThanOrEqual(25);
     expect(ENEMY_ASTRAL_ADJECTIVES.length).toBeGreaterThanOrEqual(25);
+    expect(RIVAL_COMPANY_NAMES).toContain('Millfield Bannerguard');
+    expect(RIVAL_COMPANY_NAMES).not.toContain('Millfield Bannermen');
 
     for (const name of MALE_FIRST_NAMES) {
+      expect(name.trim().length).toBeGreaterThan(0);
+    }
+    for (const name of FEMALE_FIRST_NAMES) {
       expect(name.trim().length).toBeGreaterThan(0);
     }
     for (const house of SURNAMES_AND_HOUSES) {
@@ -64,6 +73,24 @@ describe('Centralized Name Catalog (src/data/names.ts)', () => {
 
       expect(first).not.toBe('Alden');
       expect(first).not.toBe('Boran');
+    });
+
+    it('draws from FEMALE_FIRST_NAMES for female recruits and MALE_FIRST_NAMES for male/default recruits', () => {
+      for (let seed = 1; seed <= 25; seed++) {
+        const femaleName = generateProceduralRecruitName(createRng(seed), undefined, 'female');
+        const maleName = generateProceduralRecruitName(createRng(seed), undefined, 'male');
+        const defaultName = generateProceduralRecruitName(createRng(seed));
+
+        expect(FEMALE_FIRST_NAMES).toContain(getPrimaryFirstName(femaleName));
+        expect(MALE_FIRST_NAMES).toContain(getPrimaryFirstName(maleName));
+        expect(defaultName).toBe(maleName);
+      }
+
+      const usedFemales = new Set(['Lyra Vale', 'Astrid Dawnseeker']);
+      const generatedFemale = generateProceduralRecruitName(createRng(77), usedFemales, 'female');
+      expect(FEMALE_FIRST_NAMES).toContain(getPrimaryFirstName(generatedFemale));
+      expect(getPrimaryFirstName(generatedFemale)).not.toBe('Lyra');
+      expect(getPrimaryFirstName(generatedFemale)).not.toBe('Astrid');
     });
   });
 

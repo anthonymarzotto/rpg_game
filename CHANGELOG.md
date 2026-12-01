@@ -2,6 +2,14 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.29.0] - 2026-11-30
+
+### Female & Male Wayfarer Sprites & Expanded Naming
+- **Male & Female Sprites for Every Class**: Added full 8-directional female pixel art sprites alongside male sprites across all 19 playable and rival classes—from Novices through Tier 4 specialists—so both your company and opposing contenders appear with varied visual silhouettes around The Nexus Hearth and on the hex arena.
+- **Mixed-Gender Starting Companies & Camp Recruits**: Every new campaign now begins with a mixed-gender Trial 1 trio of Novices, making opening squads immediately more distinct on the battlefield, while subsequent camp recruits and rival contenders draw evenly from both male and female variants.
+- **Expanded Female Wayfarer Naming**: Added a curated collection of everyday-fantasy female first names matched to The Firmament's setting, paired automatically with hometown surnames and starlight epithets whenever female Wayfarers join your company.
+- **Copy Polish**: Updated the Witch's *Misfortune Ward* description and rival company naming (*Millfield Bannerguard*) to fit both male and female contenders cleanly.
+
 ## [0.28.0] - 2026-11-29
 
 ### Tier 4 Astral Augment Shards & Redesigned Shard Selection

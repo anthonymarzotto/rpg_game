@@ -70,9 +70,10 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
     expect(updatedC.progression.currentLevel).toBe(0);
     expect(updatedC.progression.accumulatedXp!.mage).toBe(3);
 
-    // Hero A equips Warrior active class and valid wildcards
+    // Hero A equips Warrior active class and valid wildcards (excluding Warrior core abilities)
     const starterA = updatedA.starterAbilityIds;
-    const wildcardAbilitiesA = starterA.filter((id) => id !== 'strike'); // Exclude core strike
+    const warriorCoreIds = new Set(['strike', 'power_strike', 'cleave', 'brace']);
+    const wildcardAbilitiesA = starterA.filter((id) => !warriorCoreIds.has(id));
     campaign = updateCampUnitLoadout(campaign, recruitA.id, {
       activeClassId: 'warrior',
       wildcardAbilityIds: wildcardAbilitiesA.slice(0, 2),

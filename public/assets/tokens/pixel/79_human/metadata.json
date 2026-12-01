@@ -1,0 +1,65 @@
+{
+  "group_id": "569fe776-3208-414a-a31e-f8ad0c628385",
+  "states": [
+    {
+      "character": {
+        "id": "d00b87ac-5718-4486-af88-371a7c94dddb",
+        "name": "male",
+        "prompt": "Chibi male in a pious prayer stance with arms outstretched, wearing white-and-purple ritual vestments, ceremonial violet stoles, crimson cross sigils, holding an elevated gilded ankh, large expressive eyes, selective outline, low top-down perspective.",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-11-02T14:22:33.314190+00:00"
+      },
+      "folder": "male",
+      "frames": {
+        "rotations": {
+          "south": "male/rotations/south.png",
+          "south-east": "male/rotations/south-east.png",
+          "east": "male/rotations/east.png",
+          "north-east": "male/rotations/north-east.png",
+          "north": "male/rotations/north.png",
+          "north-west": "male/rotations/north-west.png",
+          "west": "male/rotations/west.png",
+          "south-west": "male/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    },
+    {
+      "character": {
+        "id": "8bc6b1e1-d142-4c02-a7d0-8ff896813bdd",
+        "name": "female",
+        "prompt": "Chibi female in a pious prayer stance with arms outstretched, wearing white-and-purple ritual vestments, ceremonial violet stoles, crimson cross sigils, holding an elevated gilded ankh, large expressive eyes, long hair, selective outline, low top-down perspective.",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-11-30T15:05:26.033354+00:00"
+      },
+      "folder": "female",
+      "frames": {
+        "rotations": {
+          "south": "female/rotations/south.png",
+          "south-east": "female/rotations/south-east.png",
+          "east": "female/rotations/east.png",
+          "north-east": "female/rotations/north-east.png",
+          "north": "female/rotations/north.png",
+          "north-west": "female/rotations/north-west.png",
+          "west": "female/rotations/west.png",
+          "south-west": "female/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-01T00:58:48.520526"
+}

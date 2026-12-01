@@ -155,20 +155,20 @@ describe('Task Group 4: Pre-Encounter, Triggers, AI, Tokens & Encounter Generati
     const knight = createRecruit('k1', 'Sir Knight', {
       loadout: { activeClassId: 'knight', wildcardAbilityIds: [], wildcardPassiveIds: [] }
     });
-    expect(resolvePixelTokenBase(knight)).toBe('02_human_male');
-    expect(resolveTokenAssetPath(knight)).toContain('/tokens/pixel/02_human_male/Idle/rotations/');
+    expect(resolvePixelTokenBase(knight)).toBe('02_human/male');
+    expect(resolveTokenAssetPath(knight)).toContain('/tokens/pixel/02_human/male/rotations/');
 
     const inf = createRecruit('i1', 'Shadow', {
       loadout: { activeClassId: 'infiltrator', wildcardAbilityIds: [], wildcardPassiveIds: [] }
     });
-    expect(resolvePixelTokenBase(inf)).toBe('82_human_male');
-    expect(resolveTokenAssetPath(inf)).toContain('/tokens/pixel/82_human_male/Idle/rotations/');
+    expect(resolvePixelTokenBase(inf)).toBe('82_human/male');
+    expect(resolveTokenAssetPath(inf)).toContain('/tokens/pixel/82_human/male/rotations/');
 
     const sorc = createRecruit('s1', 'Arcanist', {
       loadout: { activeClassId: 'sorcerer', wildcardAbilityIds: [], wildcardPassiveIds: [] }
     });
-    expect(resolvePixelTokenBase(sorc)).toBe('98_human_male');
-    expect(resolveTokenAssetPath(sorc)).toContain('/tokens/pixel/98_human_male/Idle/rotations/');
+    expect(resolvePixelTokenBase(sorc)).toBe('98_human/male');
+    expect(resolveTokenAssetPath(sorc)).toContain('/tokens/pixel/98_human/male/rotations/');
   });
 
   it('Task 4.6: Assemble enemy squad can spawn Tier 2 enemies at Stage 3+ with 40 threat cost', () => {

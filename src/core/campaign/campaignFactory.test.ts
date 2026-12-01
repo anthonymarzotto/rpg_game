@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createCampaign } from './campaignFactory';
+import { MALE_FIRST_NAMES, FEMALE_FIRST_NAMES, getPrimaryFirstName } from '../../data/names';
 
 describe('Campaign Factory', () => {
   it('initializes a fresh campaign at Stage 1 with 3 Level-0 Novices', () => {
@@ -54,5 +55,31 @@ describe('Campaign Factory', () => {
 
     expect(campaign.roster).toHaveLength(4);
     expect(campaign.activeSquadIds).toHaveLength(4);
+  });
+
+  it('guarantees a mixed-gender Trial 1 starting squad with gender-matched names across seeds', () => {
+    const slot0Genders = new Set<string>();
+
+    for (let seed = 1; seed <= 50; seed++) {
+      const campaign = createCampaign({ seed });
+      const genders = campaign.roster.map((u) => u.gender);
+
+      expect(genders).toContain('male');
+      expect(genders).toContain('female');
+      slot0Genders.add(genders[0]);
+
+      for (const unit of campaign.roster) {
+        const firstName = getPrimaryFirstName(unit.name);
+        if (unit.gender === 'female') {
+          expect(FEMALE_FIRST_NAMES).toContain(firstName);
+        } else {
+          expect(MALE_FIRST_NAMES).toContain(firstName);
+        }
+      }
+    }
+
+    // Slot 0 should not be hardcoded to a single gender
+    expect(slot0Genders.has('male')).toBe(true);
+    expect(slot0Genders.has('female')).toBe(true);
   });
 });

@@ -33,7 +33,7 @@ Nothing in progress.
    - In a Trial, the Target Preview card does not show the target's HP even though many other cards here do. It also says "Soak" which could probably be more accurately Armor/Ward depending the type of attack.
    - None of the Unit detail cards inside a Trial seem to show Force/Focus/Finesse.
    - Need a general pass over all the places that we show unit stats and assess what really is important to see there.
-- [ ] **UX.29**:
+- [ ] **UX.29**: Gender-Aware Class Sprite Preview: When inspecting unlocked or upcoming class nodes in the Hero Progression Drawer's Constellation Chart, preview the pixel sprite rendered with that Wayfarer's gender so players can see what their hero will look like before ascending.
 
 ---
 
