@@ -1,0 +1,65 @@
+{
+  "group_id": "8cc864b7-d325-4237-bb8c-1e63649241a0",
+  "states": [
+    {
+      "character": {
+        "id": "86e7ad7a-55c8-43fa-a0fa-5f2685cbadb8",
+        "name": "male",
+        "prompt": "A chibi male wizard in an oversized, tattered robe and a slouchy pointed hat, holding a gnarled wooden wand, standing in a wide, grounded stance with expressive anime-style eyes, featuring crisp black outlines and violet #8b5cf6 accents on the hat trim and robe embroidery.",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-09-30T16:02:03.249972+00:00"
+      },
+      "folder": "male",
+      "frames": {
+        "rotations": {
+          "south": "male/rotations/south.png",
+          "south-east": "male/rotations/south-east.png",
+          "east": "male/rotations/east.png",
+          "north-east": "male/rotations/north-east.png",
+          "north": "male/rotations/north.png",
+          "north-west": "male/rotations/north-west.png",
+          "west": "male/rotations/west.png",
+          "south-west": "male/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    },
+    {
+      "character": {
+        "id": "bdeb7e23-cdda-464f-bc18-4da456f1764e",
+        "name": "female",
+        "prompt": "A chibi female wizard in an oversized, tattered robe and a slouchy pointed hat, holding a gnarled wooden wand, standing in a wide, grounded stance with expressive anime-style eyes, featuring crisp black outlines and violet #8b5cf6 accents on the hat trim and robe embroidery.",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-11-30T13:55:44.037822+00:00"
+      },
+      "folder": "female",
+      "frames": {
+        "rotations": {
+          "south": "female/rotations/south.png",
+          "south-east": "female/rotations/south-east.png",
+          "east": "female/rotations/east.png",
+          "north-east": "female/rotations/north-east.png",
+          "north": "female/rotations/north.png",
+          "north-west": "female/rotations/north-west.png",
+          "west": "female/rotations/west.png",
+          "south-west": "female/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-01T00:58:01.468763"
+}

@@ -1,0 +1,65 @@
+{
+  "group_id": "781819e1-ef2b-4158-b345-041acc0d92ea",
+  "states": [
+    {
+      "character": {
+        "id": "607e6b79-bf96-4510-ab87-6bf4698ee75b",
+        "name": "male",
+        "prompt": "Chibi male in a wide, grounded stance, hands raised to manipulate glowing geometric runes, large expressive eyes, wearing crisp scholar robes with parchment satchels, holding an engraved geometric ruler wand and an open grimoire, vibrant violet robes with glowing formula arrays, emerald trim on belts and quill straps, selective outline.",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-11-02T15:41:30.024724+00:00"
+      },
+      "folder": "male",
+      "frames": {
+        "rotations": {
+          "south": "male/rotations/south.png",
+          "south-east": "male/rotations/south-east.png",
+          "east": "male/rotations/east.png",
+          "north-east": "male/rotations/north-east.png",
+          "north": "male/rotations/north.png",
+          "north-west": "male/rotations/north-west.png",
+          "west": "male/rotations/west.png",
+          "south-west": "male/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    },
+    {
+      "character": {
+        "id": "fabc838e-8724-4f18-86f7-46f1af1e566e",
+        "name": "female",
+        "prompt": "Chibi female in a wide, grounded stance, hands raised to manipulate glowing geometric runes, large expressive eyes, wearing crisp scholar robes with parchment satchels, holding an engraved geometric ruler wand and an open grimoire, vibrant violet robes with glowing formula arrays, emerald trim on belts and quill straps, selective outline.",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-11-30T15:37:02.000067+00:00"
+      },
+      "folder": "female",
+      "frames": {
+        "rotations": {
+          "south": "female/rotations/south.png",
+          "south-east": "female/rotations/south-east.png",
+          "east": "female/rotations/east.png",
+          "north-east": "female/rotations/north-east.png",
+          "north": "female/rotations/north.png",
+          "north-west": "female/rotations/north-west.png",
+          "west": "female/rotations/west.png",
+          "south-west": "female/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-01T00:58:51.238837"
+}

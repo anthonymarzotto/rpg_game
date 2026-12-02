@@ -1,0 +1,65 @@
+{
+  "group_id": "e1506507-842d-4979-b2a9-338cd82278cd",
+  "states": [
+    {
+      "character": {
+        "id": "e67542b3-fc77-4005-902a-3f8d96a061ab",
+        "name": "female",
+        "prompt": "A chibi male witch standing in a wide, confident stance, holding a small bubbling potion vial, wearing robes with vibrant emerald trim and violet accessories, large expressive anime-style eyes, crisp black outlines.",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-10-05T19:29:39.720584+00:00"
+      },
+      "folder": "female",
+      "frames": {
+        "rotations": {
+          "south": "female/rotations/south.png",
+          "south-east": "female/rotations/south-east.png",
+          "east": "female/rotations/east.png",
+          "north-east": "female/rotations/north-east.png",
+          "north": "female/rotations/north.png",
+          "north-west": "female/rotations/north-west.png",
+          "west": "female/rotations/west.png",
+          "south-west": "female/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    },
+    {
+      "character": {
+        "id": "236eb414-e614-4951-ae87-c7c287ba3575",
+        "name": "male",
+        "prompt": "A chibi male witch standing in a wide, confident stance, holding a small bubbling potion vial, wearing robes with vibrant emerald trim and violet accessories, large expressive anime-style eyes, crisp black outlines.",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-11-30T14:24:21.538893+00:00"
+      },
+      "folder": "male",
+      "frames": {
+        "rotations": {
+          "south": "male/rotations/south.png",
+          "south-east": "male/rotations/south-east.png",
+          "east": "male/rotations/east.png",
+          "north-east": "male/rotations/north-east.png",
+          "north": "male/rotations/north.png",
+          "north-west": "male/rotations/north-west.png",
+          "west": "male/rotations/west.png",
+          "south-west": "male/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-01T00:58:23.674909"
+}
