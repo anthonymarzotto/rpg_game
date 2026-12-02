@@ -35,11 +35,13 @@ Nothing in progress.
    - Need a general pass over all the places that we show unit stats and assess what really is important to see there.
 - [ ] **UX.29**: Gender-Aware Class Sprite Preview: When inspecting unlocked or upcoming class nodes in the Hero Progression Drawer's Constellation Chart, preview the pixel sprite rendered with that Wayfarer's gender so players can see what their hero will look like before ascending.
 - [X] **UX.30**: Procedural Pixel-Art Terrain & Biome Rendering (`meadow`, `volcanic`, `desert`, `glacier` with `+0/+1/+2` elevation tiers, stratified 2.5D cliffs & overhang lips, crisp bevels/micro-props, layered tactical overlays, and dormant `water`/`lava` texture generators).
+- [ ] **UX.31**: Remove the pin details card in a bout. Replace with launching the full Unit Details dialog.
+- [ ] **UX.32**: Consolidate Attack Roll/Damage tooltips in Combat Log to one tooltip.
 
 ---
 
 ## 🐛 Bugs
-- [ ] **B.23**:
+- [ ] **B.23**: Making raised hexes translucent for seeing behind them is not consistent, seems like sometimes random ones will dim. Need a bout export to provide details.
 
 ---
 
@@ -68,4 +70,6 @@ Nothing in progress.
   - Maybe increase Ride-Through PENETRATING_STEP to 2. This gives separation to make a Lance Charge.
 6. **Warlock**:
   - Warlock is good but weird. Eldritch Blast is so-so for 2AP and Hellfire Brand is strictly worse than Ignite.
+7. **Knight**:
+   - Lead the Charge is crazy good, scaling up with how many units it can buff. Might need to temper it by moving Speed/Move to +1 or just taking out Move entirely. As is, it makes the first turn a mad rush by whichever team has the knight (Amazing flavour, very difficult to counter without having your own Knight).
 
