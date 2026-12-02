@@ -9,6 +9,7 @@ import {
   POINTY_HEX_DIRECTIONS
 } from './hex';
 import { DISPLACEMENT_CONFIG } from '../config/balance';
+import { TerrainBiome, TerrainSurface, DEFAULT_TERRAIN_BIOME } from './terrain';
 
 
 export interface HexTile {
@@ -16,7 +17,7 @@ export interface HexTile {
   readonly elevation: number;
   readonly isWalkable: boolean;
   readonly label?: string;
-  readonly terrainType?: string;
+  readonly terrainType?: TerrainSurface;
   occupiedByUnitId?: string;
 }
 
@@ -81,12 +82,21 @@ export function calculateRawFallDamage(elevationDelta: number): number {
 export class Arena {
   private readonly tiles: Map<string, HexTile> = new Map();
   private readonly unitPositions: Map<string, HexCoord> = new Map();
+  private readonly biome: TerrainBiome;
 
-  constructor(initialTiles: readonly HexTile[] = []) {
+  constructor(
+    initialTiles: readonly HexTile[] = [],
+    biome: TerrainBiome = DEFAULT_TERRAIN_BIOME
+  ) {
+    this.biome = biome;
     for (const tile of initialTiles) {
       const elevation = Math.max(0, Math.min(3, Math.floor(tile.elevation ?? 0)));
       this.tiles.set(toHexKey(tile.coord), { ...tile, elevation });
     }
+  }
+
+  public getBiome(): TerrainBiome {
+    return this.biome;
   }
 
   public getTile(coord: HexCoord): HexTile | undefined {

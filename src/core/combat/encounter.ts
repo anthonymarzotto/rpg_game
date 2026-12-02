@@ -1,6 +1,12 @@
 import { Unit } from '../types/unit';
 import { HexCoord, HexDirection } from '../grid/hex';
 import { createRadialArena } from '../grid/templates';
+import {
+  TerrainBiome,
+  TerrainSurface,
+  DEFAULT_TERRAIN_BIOME,
+  isTerrainBiome
+} from '../grid/terrain';
 import { CombatState, EncounterObjective } from './types';
 import { createCombatState } from './resolver';
 import { DiceRoller } from './dice';
@@ -23,7 +29,7 @@ export interface EncounterTileOverride {
   readonly isWalkable?: boolean;
   readonly elevation?: number;
   readonly label?: string;
-  readonly terrainType?: string;
+  readonly terrainType?: TerrainSurface;
 }
 
 /**
@@ -32,6 +38,7 @@ export interface EncounterTileOverride {
 export interface EncounterDefinition {
   readonly id: string;
   readonly name: string;
+  readonly biome: TerrainBiome;
   readonly arenaRadius?: number;
   readonly tileOverrides?: readonly EncounterTileOverride[];
   readonly units: readonly PlacedUnit[];
@@ -48,7 +55,10 @@ export function buildEncounterState(
   diceRoller?: DiceRoller
 ): CombatState {
   const radius = definition.arenaRadius ?? 3;
-  const arena = createRadialArena(radius);
+  const biome: TerrainBiome = isTerrainBiome(definition.biome)
+    ? definition.biome
+    : DEFAULT_TERRAIN_BIOME;
+  const arena = createRadialArena(radius, 0, biome);
 
   if (definition.tileOverrides) {
     for (const override of definition.tileOverrides) {

@@ -244,7 +244,7 @@ describe('Arena Spatial Engine', () => {
 
     // 2. High-ground shooter (elevation 2) shoots over lower obstacle (elevation 0)
     arena.setTile({ coord: source, elevation: 2, isWalkable: true });
-    arena.setTile({ coord: intermediate, elevation: 0, isWalkable: false, terrainType: 'OBSTACLE' });
+    arena.setTile({ coord: intermediate, elevation: 0, isWalkable: false, label: 'RUINS' });
     arena.setTile({ coord: target, elevation: 0, isWalkable: true });
 
     // Midpoint ray height is 1.0 > obstacle elevation 0 -> LoS is clear!
@@ -451,7 +451,7 @@ describe('Arena Spatial Engine', () => {
 
     it('preserves custom tile metadata such as label and terrainType', () => {
       const arena = new Arena([
-        { coord: { q: 0, r: 0 }, elevation: 0, isWalkable: true, terrainType: 'GRASS' },
+        { coord: { q: 0, r: 0 }, elevation: 0, isWalkable: true, terrainType: 'grass' },
         { coord: { q: 0, r: 1 }, elevation: 1, isWalkable: false, label: 'PILLAR' }
       ]);
       const tiles = arena.getAllTiles();

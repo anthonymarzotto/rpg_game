@@ -165,6 +165,7 @@ function simulate2v2Trial(options: {
   const encounter: EncounterDefinition = {
     id: `support-trial-${seed}`,
     name: '2v2 Support Synergy Trial',
+    biome: 'meadow',
     arenaRadius,
     tileOverrides,
     units,

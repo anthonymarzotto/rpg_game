@@ -35,6 +35,7 @@ describe('ExpeditionWarRoom Component', () => {
     const mockEncounter: EncounterDefinition = {
       id: 'enc-1',
       name: 'Goblin Ambush',
+      biome: 'meadow',
       arenaRadius: 3,
       units: [
         {

@@ -173,4 +173,26 @@ describe('stateSerializer', () => {
     const hydrated = importTrialJson(json);
     expect(hydrated.seed).toBe(987654);
   });
+
+  it('preserves non-default arena biome across serialization and falls back to meadow for legacy payloads', () => {
+    const arena = createRadialArena(2, 0, 'desert');
+    const hero = createMockUnit('hero', 'Player Hero', 'PLAYER');
+    arena.setUnitPosition(hero.id, { q: 0, r: 0 });
+    const state = createCombatState(arena, [hero], hero.id);
+
+    const serialized = serializeCombatState(state);
+    expect(serialized.arena.biome).toBe('desert');
+
+    const hydrated = deserializeCombatState(serialized);
+    expect(hydrated.arena.getBiome()).toBe('desert');
+
+    // Legacy payload without biome field and with legacy OBSTACLE terrainType
+    const legacyPayload = JSON.parse(JSON.stringify(serialized));
+    delete legacyPayload.arena.biome;
+    legacyPayload.arena.tiles[0].terrainType = 'OBSTACLE';
+
+    const hydratedLegacy = deserializeCombatState(legacyPayload);
+    expect(hydratedLegacy.arena.getBiome()).toBe('meadow');
+    expect(hydratedLegacy.arena.getAllTiles()[0].terrainType).toBeUndefined();
+  });
 });

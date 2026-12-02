@@ -2,6 +2,13 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.30.0] - 2026-12-01
+
+### Pixel-Art Battlefield Terrain & Biomes
+- **Four Distinct Combat Biomes**: Every tournament trial now takes place across one of four textured pixel-art environments—**Meadow**, **Volcanic Highlands**, **Desert**, and **Glacier**—giving each skirmish its own atmosphere while keeping crisp hexagon boundaries.
+- **Layered Elevation Terraces & Cliffs**: Raised terrain now shifts visually across elevation tiers (from valley grass and dunes up to sunlit turf, terracotta sandstone, scorched caldera ridges, and wind-swept snow caps), backed by shaded rocky cliff faces and matching overhanging ledges so height differences read at a glance.
+- **Subtle Ground Details & Clear Tactical Highlights**: Walkable hexes feature subtle pixel tufts, pebbles, and ice glints that stay clear of ruins and movement previews, while movement range, attack previews, and deployment highlights layer transparently over the terrain with crisp contrast even on bright desert and glacier maps.
+
 ## [0.29.0] - 2026-11-30
 
 ### Female & Male Wayfarer Sprites & Expanded Naming

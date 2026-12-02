@@ -10,6 +10,7 @@ describe('Encounter Builder System', () => {
     const encounter: EncounterDefinition = {
       id: 'test-skirmish',
       name: 'Test Skirmish',
+      biome: 'volcanic',
       arenaRadius: 2,
       tileOverrides: [
         { coord: { q: 0, r: 1 }, isWalkable: false, elevation: 3 }
@@ -25,6 +26,7 @@ describe('Encounter Builder System', () => {
 
     expect(state.activeUnitId).toBe('hero');
     expect(state.units.size).toBe(2);
+    expect(state.arena.getBiome()).toBe('volcanic');
 
     // Units positioned correctly
     expect(state.arena.getUnitPosition('hero')).toEqual({ q: 0, r: 0 });
@@ -47,6 +49,7 @@ describe('Encounter Builder System', () => {
     const encounter: EncounterDefinition = {
       id: 'default-arena',
       name: 'Default Arena',
+      biome: 'meadow',
       units: [
         { unit: unitA, coord: { q: 0, r: 0 } },
         { unit: unitB, coord: { q: 1, r: 0 } }

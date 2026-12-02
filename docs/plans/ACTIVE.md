@@ -34,6 +34,7 @@ Nothing in progress.
    - None of the Unit detail cards inside a Trial seem to show Force/Focus/Finesse.
    - Need a general pass over all the places that we show unit stats and assess what really is important to see there.
 - [ ] **UX.29**: Gender-Aware Class Sprite Preview: When inspecting unlocked or upcoming class nodes in the Hero Progression Drawer's Constellation Chart, preview the pixel sprite rendered with that Wayfarer's gender so players can see what their hero will look like before ascending.
+- [X] **UX.30**: Procedural Pixel-Art Terrain & Biome Rendering (`meadow`, `volcanic`, `desert`, `glacier` with `+0/+1/+2` elevation tiers, stratified 2.5D cliffs & overhang lips, crisp bevels/micro-props, layered tactical overlays, and dormant `water`/`lava` texture generators).
 
 ---
 

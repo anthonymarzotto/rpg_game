@@ -3,6 +3,7 @@ import { Archetype } from '../types/class';
 import { AIProfile } from '../ai/types';
 import { HexCoord, HEX_DIRECTIONS, hexDistance, getHexNeighbors } from '../grid/hex';
 import { createRadialArena } from '../grid/templates';
+import { PLAYABLE_BIOMES, TerrainBiome } from '../grid/terrain';
 import {
   EncounterDefinition,
   PlacedUnit,
@@ -632,7 +633,6 @@ export function generateArenaTerrain(
             coord: c,
             elevation: elev,
             isWalkable: false,
-            terrainType: 'OBSTACLE',
             label: 'RUINS'
           });
         } else if (elev > 0) {
@@ -694,10 +694,14 @@ export function generateStageEncounter(
   const placedUnits: PlacedUnit[] = [...placedPlayerUnits, ...placedEnemyUnits];
 
   const boutTitle = generateBoutTitle(rng);
+  // Roll biome last so existing deterministic encounter seeds keep identical squads, elevation, and obstacles
+  const biome: TerrainBiome =
+    PLAYABLE_BIOMES[Math.floor(rng() * PLAYABLE_BIOMES.length)] ?? 'meadow';
 
   return {
     id: `stage-${stage}-encounter-${effectiveSeed}`,
     name: boutTitle,
+    biome,
     arenaRadius: radius,
     tileOverrides,
     units: placedUnits,

@@ -1,6 +1,11 @@
 import { get, set, del } from 'idb-keyval';
 import { CampaignState } from '../campaign/types';
 import {
+  DEFAULT_TERRAIN_BIOME,
+  isTerrainBiome,
+  isTerrainSurface
+} from '../grid/terrain';
+import {
   SaveSlotId,
   SAVE_SLOT_IDS,
   SLOT_LABELS,
@@ -78,7 +83,28 @@ export async function loadCampaignSlot(
     return null;
   }
 
-  return envelope.campaign;
+  // Hydrate legacy saved encounters that predate required biome or strict TerrainSurface
+  const loaded = envelope.campaign;
+  if (loaded.currentEncounter) {
+    const enc = loaded.currentEncounter;
+    const biome = isTerrainBiome(enc.biome) ? enc.biome : DEFAULT_TERRAIN_BIOME;
+    const sanitizedOverrides = enc.tileOverrides?.map((ov) => ({
+      ...ov,
+      terrainType: isTerrainSurface(ov.terrainType) ? ov.terrainType : undefined
+    }));
+    if (biome !== enc.biome || sanitizedOverrides) {
+      return {
+        ...loaded,
+        currentEncounter: {
+          ...enc,
+          biome,
+          ...(sanitizedOverrides ? { tileOverrides: sanitizedOverrides } : {})
+        }
+      };
+    }
+  }
+
+  return loaded;
 }
 
 /**

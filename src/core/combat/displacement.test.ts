@@ -356,7 +356,7 @@ describe('Displacement, Knockback & Secondary Effect Pipeline', () => {
 
       arena.setTile({ coord: { q: 0, r: 0 }, elevation: 0, isWalkable: true });
       arena.setTile({ coord: { q: 1, r: 0 }, elevation: 0, isWalkable: true });
-      arena.setTile({ coord: { q: 2, r: 0 }, elevation: 0, isWalkable: false, terrainType: 'OBSTACLE' });
+      arena.setTile({ coord: { q: 2, r: 0 }, elevation: 0, isWalkable: false, label: 'RUINS' });
       arena.setTile({ coord: { q: 3, r: 0 }, elevation: 0, isWalkable: true });
 
       arena.setUnitPosition('hero', { q: 0, r: 0 });
@@ -587,7 +587,7 @@ describe('Displacement, Knockback & Secondary Effect Pipeline', () => {
 
       arena.setTile({ coord: { q: 0, r: 0 }, elevation: 0, isWalkable: true });
       arena.setTile({ coord: { q: 1, r: 0 }, elevation: 0, isWalkable: true });
-      arena.setTile({ coord: { q: -1, r: 0 }, elevation: 0, isWalkable: false, terrainType: 'OBSTACLE' });
+      arena.setTile({ coord: { q: -1, r: 0 }, elevation: 0, isWalkable: false, label: 'RUINS' });
       arena.setTile({ coord: { q: -2, r: 0 }, elevation: 0, isWalkable: true });
 
       arena.setUnitPosition('acrobat', { q: 0, r: 0 });

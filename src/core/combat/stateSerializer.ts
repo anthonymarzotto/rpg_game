@@ -1,6 +1,11 @@
 import { CombatState, CombatUnit, SerializedCombatState } from './types';
 import { Arena } from '../grid/arena';
 import { HexCoord } from '../grid/hex';
+import {
+  DEFAULT_TERRAIN_BIOME,
+  isTerrainBiome,
+  isTerrainSurface
+} from '../grid/terrain';
 
 export const TRIAL_SERIALIZATION_VERSION = 1;
 
@@ -34,6 +39,7 @@ export function serializeCombatState(state: CombatState): SerializedCombatState 
   return {
     version: TRIAL_SERIALIZATION_VERSION,
     arena: {
+      biome: state.arena.getBiome(),
       tiles: allTiles,
       unitPositions
     },
@@ -57,13 +63,17 @@ export function serializeCombatState(state: CombatState): SerializedCombatState 
  * Reconstructs the Arena instance, two-way spatial occupancy, and units Map.
  */
 export function deserializeCombatState(payload: SerializedCombatState): CombatState {
-  // Strip preexisting occupiedByUnitId from tiles so setUnitPosition binds two-way occupancy cleanly
+  // Strip preexisting occupiedByUnitId and sanitize any legacy non-surface terrainType values
   const cleanTiles = payload.arena.tiles.map((tile) => ({
     ...tile,
+    terrainType: isTerrainSurface(tile.terrainType) ? tile.terrainType : undefined,
     occupiedByUnitId: undefined
   }));
 
-  const arena = new Arena(cleanTiles);
+  const biome = isTerrainBiome(payload.arena.biome)
+    ? payload.arena.biome
+    : DEFAULT_TERRAIN_BIOME;
+  const arena = new Arena(cleanTiles, biome);
   for (const [unitId, coord] of payload.arena.unitPositions) {
     arena.setUnitPosition(unitId, coord);
   }

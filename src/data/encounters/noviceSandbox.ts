@@ -180,6 +180,7 @@ export function createNoviceSandboxEncounter(
   return {
     id: 'novice-sandbox',
     name: 'Novice Sparring Bout',
+    biome: 'meadow',
     arenaRadius: 4,
     tileOverrides: [
       // High Crest Ridge (h = 2)

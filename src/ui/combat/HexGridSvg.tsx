@@ -1,5 +1,6 @@
-import { useMemo, useRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { HexCoord, HexDirection, hexEquals, toHexKey, getFacingAngleDegrees, hexDistance } from '../../core/grid/hex';
+import { resolveTileSurface, TerrainSurface } from '../../core/grid/terrain';
 import { CombatState, CombatUnit } from '../../core/combat/types';
 import { isUnitConcealedFromPlayer } from '../../core/combat/conditions';
 import { TargetPreview } from '../../core/combat/targetPreview';
@@ -7,11 +8,24 @@ import { FloatingText, FloatingTextTier, getDefaultFloaterTier } from './useFloa
 import { resolveTokenAssetPath } from './tokenAssets';
 import { getObstacleRotation, resolveObstacleAssetPath } from './obstacleAssets';
 import {
+  DEFAULT_HEX_RADIUS,
   hexToPixel,
   projectElevationY,
+  getHexVertices,
+  pointsToSvgString,
   getHexPolygonPoints,
   getExtrudedPrismWalls
 } from './elevationGeometry';
+import {
+  DEFAULT_TERRAIN_SEED,
+  TERRAIN_PATTERN_SIZE,
+  TERRAIN_SURFACE_STYLES,
+  TerrainTextureBundle,
+  getElevationTier,
+  getFallbackSurfaceColors,
+  getTerrainTextureBundle,
+  getTileMicroProps
+} from './terrainTextures';
 import { MovePathPreview } from './useCombatSimulation';
 import { getUnitStatusBadges } from './conditionBadges';
 import { ConditionTooltipContent } from './UnitStatusCard';
@@ -44,6 +58,7 @@ export interface HexGridSvgProps {
   readonly pinnedUnitId?: string | null;
   readonly deploymentZoneCoords?: readonly HexCoord[];
   readonly selectedDeploymentUnitId?: string | null;
+  readonly terrainSeed?: number;
   readonly onTileClick: (coord: HexCoord) => void;
   readonly onTileHover: (coord: HexCoord | null) => void;
 }
@@ -145,6 +160,7 @@ export function HexGridSvg({
   pinnedUnitId,
   deploymentZoneCoords = [],
   selectedDeploymentUnitId = null,
+  terrainSeed = DEFAULT_TERRAIN_SEED,
   floatingTexts,
   targetPreview,
   movePreview,
@@ -233,6 +249,43 @@ export function HexGridSvg({
     return state.arena.getAllTiles();
   }, [state.arena]);
 
+  // Active biome, surfaces, and cached procedural pixel-art terrain textures
+  // Anchored to the stable encounter terrainSeed (never combat dice state.seed) so terrain never shifts on Begin Bout
+  const arenaBiome = state.arena.getBiome();
+
+  const activeSurfaces = useMemo(() => {
+    const surfaceSet = new Set<TerrainSurface>();
+    for (const tile of allTiles) {
+      surfaceSet.add(resolveTileSurface(tile, arenaBiome));
+    }
+    return Array.from(surfaceSet);
+  }, [allTiles, arenaBiome]);
+
+  const hasAnimatedTerrain = useMemo(
+    () => activeSurfaces.some((s) => TERRAIN_SURFACE_STYLES[s].animated),
+    [activeSurfaces]
+  );
+
+  const [terrainAnimFrame, setTerrainAnimFrame] = useState(0);
+
+  useEffect(() => {
+    if (!hasAnimatedTerrain || typeof window === 'undefined') {
+      return;
+    }
+    const timerId = window.setInterval(() => {
+      setTerrainAnimFrame((prev) => (prev + 1) % 3);
+    }, 520);
+    return () => window.clearInterval(timerId);
+  }, [hasAnimatedTerrain]);
+
+  const textureBundles = useMemo(() => {
+    const map = new Map<TerrainSurface, TerrainTextureBundle>();
+    for (const surface of activeSurfaces) {
+      map.set(surface, getTerrainTextureBundle(surface, terrainSeed));
+    }
+    return map;
+  }, [activeSurfaces, terrainSeed]);
+
   // Painter's algorithm: sort North-to-South (row r ascending, then column q ascending)
   const sortedTiles = useMemo(() => {
     return [...allTiles].sort((a, b) => a.coord.r - b.coord.r || a.coord.q - b.coord.q);
@@ -248,6 +301,7 @@ export function HexGridSvg({
       className="arena-hex-svg"
       viewBox={viewBox}
       preserveAspectRatio="xMidYMid meet"
+      data-biome={arenaBiome}
     >
       <defs>
         {/* Glow Filters */}
@@ -280,15 +334,87 @@ export function HexGridSvg({
         <filter id="pedestal-ground-shadow" x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" />
         </filter>
-        {/* Extruded Prism Side Wall Directional Gradients */}
-        <linearGradient id="prism-wall-sw" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#1e293b" stopOpacity="0.95" />
-          <stop offset="100%" stopColor="#090d16" stopOpacity="0.98" />
+        {/* Dimensional Unit HP Bar Gradients */}
+        <linearGradient id="hp-bar-player" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#34d399" />
+          <stop offset="52%" stopColor="#10b981" />
+          <stop offset="100%" stopColor="#047857" />
         </linearGradient>
-        <linearGradient id="prism-wall-se" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#334155" stopOpacity="0.96" />
-          <stop offset="100%" stopColor="#1e293b" stopOpacity="0.98" />
+        <linearGradient id="hp-bar-enemy" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#fbbf24" />
+          <stop offset="52%" stopColor="#f59e0b" />
+          <stop offset="100%" stopColor="#b45309" />
         </linearGradient>
+        <linearGradient id="hp-bar-critical" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#f87171" />
+          <stop offset="52%" stopColor="#ef4444" />
+          <stop offset="100%" stopColor="#991b1b" />
+        </linearGradient>
+        {/* Procedural Pixel-Art Terrain & Stratified Cliff Patterns */}
+        {activeSurfaces.map((surface) => {
+          const bundle = textureBundles.get(surface);
+          if (!bundle) return null;
+          return (
+            <Fragment key={`terrain-defs-${surface}`}>
+              {bundle.tiers.map((frames, tierIdx) => {
+                const topUrl = frames[terrainAnimFrame % frames.length];
+                if (!topUrl) return null;
+                return (
+                  <pattern
+                    key={`terrain-top-${surface}-${tierIdx}`}
+                    id={`terrain-top-${surface}-${tierIdx}`}
+                    patternUnits="userSpaceOnUse"
+                    width={TERRAIN_PATTERN_SIZE}
+                    height={TERRAIN_PATTERN_SIZE}
+                  >
+                    <image
+                      href={topUrl}
+                      width={TERRAIN_PATTERN_SIZE}
+                      height={TERRAIN_PATTERN_SIZE}
+                      className="pixel-art"
+                      style={{ imageRendering: 'pixelated' }}
+                      preserveAspectRatio="none"
+                    />
+                  </pattern>
+                );
+              })}
+              {bundle.wallSw && (
+                <pattern
+                  id={`terrain-wall-sw-${surface}`}
+                  patternUnits="userSpaceOnUse"
+                  width={TERRAIN_PATTERN_SIZE}
+                  height={TERRAIN_PATTERN_SIZE}
+                >
+                  <image
+                    href={bundle.wallSw}
+                    width={TERRAIN_PATTERN_SIZE}
+                    height={TERRAIN_PATTERN_SIZE}
+                    className="pixel-art"
+                    style={{ imageRendering: 'pixelated' }}
+                    preserveAspectRatio="none"
+                  />
+                </pattern>
+              )}
+              {bundle.wallSe && (
+                <pattern
+                  id={`terrain-wall-se-${surface}`}
+                  patternUnits="userSpaceOnUse"
+                  width={TERRAIN_PATTERN_SIZE}
+                  height={TERRAIN_PATTERN_SIZE}
+                >
+                  <image
+                    href={bundle.wallSe}
+                    width={TERRAIN_PATTERN_SIZE}
+                    height={TERRAIN_PATTERN_SIZE}
+                    className="pixel-art"
+                    style={{ imageRendering: 'pixelated' }}
+                    preserveAspectRatio="none"
+                  />
+                </pattern>
+              )}
+            </Fragment>
+          );
+        })}
       </defs>
 
       {/* Grid Backdrop Grid Glow */}
@@ -300,7 +426,7 @@ export function HexGridSvg({
           const coord = tile.coord;
           const key = toHexKey(coord);
           const isObstacle = !tile.isWalkable;
-          const obstacleType = tile.label ?? tile.terrainType ?? 'ruins';
+          const obstacleType = tile.label ?? 'ruins';
           const obstacleRotation = isObstacle ? getObstacleRotation(coord) : undefined;
           const obstacleAssetSrc = isObstacle
             ? resolveObstacleAssetPath(obstacleType, obstacleRotation)
@@ -320,8 +446,30 @@ export function HexGridSvg({
           const basePixel = hexToPixel(coord);
           const topY = projectElevationY(basePixel.y, elevation);
           const liftedTopY = topY - liftY;
-          const polyPoints = getHexPolygonPoints(basePixel.x, liftedTopY);
+          const liftedVerts = getHexVertices(basePixel.x, liftedTopY);
+          const polyPoints = pointsToSvgString(liftedVerts);
           const prismWalls = getExtrudedPrismWalls(basePixel.x, basePixel.y, elevation);
+          const baseTopVerts = elevation > 0 ? getHexVertices(basePixel.x, topY) : null;
+
+          // Procedural terrain surface & elevation tier resolution
+          const surface = resolveTileSurface(tile, arenaBiome);
+          const surfaceStyle = TERRAIN_SURFACE_STYLES[surface];
+          const { tierIndex, tier } = getElevationTier(surface, elevation);
+          const fallbackColors = getFallbackSurfaceColors(surface, elevation);
+          const bundle = textureBundles.get(surface);
+          const tierFrames = bundle?.tiers[tierIndex];
+          const hasTopPattern = Boolean(
+            tierFrames && tierFrames[terrainAnimFrame % tierFrames.length]
+          );
+          const baseTopFill = hasTopPattern
+            ? `url(#terrain-top-${surface}-${tierIndex})`
+            : fallbackColors.top;
+          const wallSwFill = bundle?.wallSw
+            ? `url(#terrain-wall-sw-${surface})`
+            : fallbackColors.wallSw;
+          const wallSeFill = bundle?.wallSe
+            ? `url(#terrain-wall-se-${surface})`
+            : fallbackColors.wallSe;
 
           // Dynamic see-through cutaway: transparent if this tile is south of and occludes the hovered/active tile
           const focusCoord =
@@ -338,121 +486,159 @@ export function HexGridSvg({
             }
           }
 
-          // Tile Styling
-          let fillColor = 'rgba(15, 23, 42, 0.75)';
-          let strokeColor = 'rgba(148, 163, 184, 0.15)';
-          let strokeWidth = 1;
-          let filter: string | undefined;
-
-          // Distinct stepped terrace plateau styling based on elevation tier
-          if (elevation === 1) {
-            fillColor = 'rgba(30, 41, 59, 0.88)';
-            strokeColor = 'rgba(56, 189, 248, 0.35)';
-            strokeWidth = 1.3;
-          } else if (elevation >= 2) {
-            fillColor = 'rgba(51, 65, 85, 0.94)';
-            strokeColor = 'rgba(245, 158, 11, 0.55)';
-            strokeWidth = 1.6;
-          }
-
-          let strokeDasharray: string | undefined;
+          // Base terrain border styling (crisp tabletop hex silhouette + subtle elevation contour)
+          let baseStrokeColor = 'rgba(7, 10, 18, 0.48)';
+          let baseStrokeWidth = 1;
+          let baseStrokeDasharray: string | undefined;
 
           if (isObstacle) {
-            fillColor = elevation >= 2
-              ? 'rgba(40, 48, 64, 0.96)'
-              : elevation === 1
-                ? 'rgba(30, 38, 54, 0.94)'
-                : 'rgba(24, 30, 42, 0.92)';
-            strokeColor = elevation >= 2 ? '#fbbf24' : elevation === 1 ? '#38bdf8' : '#94a3b8';
-            strokeWidth = 2;
-            strokeDasharray = '4 2';
-          } else if (isPathStep) {
-            if (pathInfo.isHazard) {
-              fillColor = isHovered ? 'rgba(239, 68, 68, 0.48)' : 'rgba(239, 68, 68, 0.32)';
-              strokeColor = '#ef4444';
-              strokeWidth = 2.4;
-            } else {
-              fillColor = isHovered || pathInfo.isDestination
-                ? 'rgba(245, 158, 11, 0.48)'
-                : 'rgba(245, 158, 11, 0.32)';
-              strokeColor = '#fbbf24';
-              strokeWidth = pathInfo.isDestination ? 2.6 : 2;
-              filter = 'url(#tile-glow-amber)';
-            }
-          } else if (isReachable) {
-            fillColor = isHovered
-              ? 'rgba(6, 182, 212, 0.4)'
-              : 'rgba(6, 182, 212, 0.22)';
-            strokeColor = '#06b6d4';
-            strokeWidth = isHovered ? 2.5 : 1.8;
-            filter = 'url(#tile-glow-cyan)';
-          } else if (isCandidate) {
-            const isBlocked = targetPreview && isHovered && targetPreview.isBlockedLoS;
-            if (isBlocked) {
-              fillColor = 'rgba(239, 68, 68, 0.25)';
-              strokeColor = '#ef4444';
-            } else {
-              fillColor = isHovered
-                ? 'rgba(245, 158, 11, 0.45)'
-                : 'rgba(245, 158, 11, 0.28)';
-              strokeColor = '#f59e0b';
-              filter = 'url(#tile-glow-amber)';
-            }
-            strokeWidth = isHovered ? 2.5 : 2;
-          } else if (isRange) {
-            // Soft ability range field highlighting tiles within the skill's reach
-            fillColor = isHovered
-              ? 'rgba(245, 158, 11, 0.16)'
-              : 'rgba(245, 158, 11, 0.08)';
-            strokeColor = 'rgba(245, 158, 11, 0.45)';
-            strokeWidth = 1.2;
-          } else if (isDeploymentZone) {
-            fillColor = isHovered
-              ? 'rgba(56, 189, 248, 0.34)'
-              : 'rgba(56, 189, 248, 0.16)';
-            strokeColor = isHovered ? '#7dd3fc' : '#38bdf8';
-            strokeWidth = isHovered ? 2.4 : 1.7;
-            strokeDasharray = '5 2';
-            if (isHovered) {
-              filter = 'url(#tile-glow-cyan)';
-            }
-          } else if (isHovered) {
-            fillColor = elevation >= 2
-              ? 'rgba(71, 85, 105, 0.95)'
-              : elevation === 1
-                ? 'rgba(51, 65, 85, 0.92)'
-                : 'rgba(255, 255, 255, 0.08)';
-            strokeColor = elevation >= 2
-              ? '#fbbf24'
-              : elevation === 1
-                ? '#38bdf8'
-                : 'rgba(255, 255, 255, 0.4)';
-            strokeWidth = 1.8;
+            baseStrokeColor =
+              elevation >= 2 ? '#fbbf24' : elevation === 1 ? '#38bdf8' : '#94a3b8';
+            baseStrokeWidth = 1.8;
+            baseStrokeDasharray = '4 2';
+          } else if (elevation === 1) {
+            baseStrokeColor = 'rgba(56, 189, 248, 0.38)';
+            baseStrokeWidth = 1.25;
+          } else if (elevation >= 2) {
+            baseStrokeColor = 'rgba(245, 158, 11, 0.55)';
+            baseStrokeWidth = 1.5;
           }
+
+          // Separate semi-transparent tactical state overlay layered ON TOP of terrain texture
+          let overlayFill: string | null = null;
+          let overlayStroke: string | null = null;
+          let overlayStrokeWidth = 1.8;
+          let overlayStrokeDasharray: string | undefined;
+          let overlayFilter: string | undefined;
+
+          if (!isObstacle) {
+            if (isPathStep) {
+              if (pathInfo.isHazard) {
+                overlayFill = isHovered
+                  ? 'rgba(239, 68, 68, 0.46)'
+                  : 'rgba(239, 68, 68, 0.32)';
+                overlayStroke = '#ef4444';
+                overlayStrokeWidth = 2.4;
+              } else {
+                overlayFill =
+                  isHovered || pathInfo.isDestination
+                    ? 'rgba(245, 158, 11, 0.44)'
+                    : 'rgba(245, 158, 11, 0.30)';
+                overlayStroke = '#fbbf24';
+                overlayStrokeWidth = pathInfo.isDestination ? 2.6 : 2.1;
+                overlayFilter = 'url(#tile-glow-amber)';
+              }
+            } else if (isReachable) {
+              overlayFill = isHovered
+                ? 'rgba(6, 182, 212, 0.38)'
+                : 'rgba(6, 182, 212, 0.22)';
+              overlayStroke = '#06b6d4';
+              overlayStrokeWidth = isHovered ? 2.5 : 1.9;
+              overlayFilter = 'url(#tile-glow-cyan)';
+            } else if (isCandidate) {
+              const isBlocked = targetPreview && isHovered && targetPreview.isBlockedLoS;
+              if (isBlocked) {
+                overlayFill = 'rgba(239, 68, 68, 0.28)';
+                overlayStroke = '#ef4444';
+              } else {
+                overlayFill = isHovered
+                  ? 'rgba(245, 158, 11, 0.42)'
+                  : 'rgba(245, 158, 11, 0.26)';
+                overlayStroke = '#f59e0b';
+                overlayFilter = 'url(#tile-glow-amber)';
+              }
+              overlayStrokeWidth = isHovered ? 2.5 : 2;
+            } else if (isRange) {
+              overlayFill = isHovered
+                ? 'rgba(245, 158, 11, 0.22)'
+                : 'rgba(245, 158, 11, 0.12)';
+              overlayStroke = surfaceStyle.isLightSurface
+                ? 'rgba(180, 83, 9, 0.72)'
+                : 'rgba(245, 158, 11, 0.55)';
+              overlayStrokeWidth = 1.4;
+            } else if (isDeploymentZone) {
+              overlayFill = isHovered
+                ? 'rgba(56, 189, 248, 0.34)'
+                : 'rgba(56, 189, 248, 0.18)';
+              overlayStroke = isHovered ? '#7dd3fc' : '#38bdf8';
+              overlayStrokeWidth = isHovered ? 2.4 : 1.8;
+              overlayStrokeDasharray = '5 2';
+              if (isHovered) {
+                overlayFilter = 'url(#tile-glow-cyan)';
+              }
+            } else if (isHovered) {
+              overlayFill = 'rgba(255, 255, 255, 0.12)';
+              overlayStroke =
+                elevation >= 2
+                  ? '#fbbf24'
+                  : elevation === 1
+                    ? '#38bdf8'
+                    : 'rgba(255, 255, 255, 0.7)';
+              overlayStrokeWidth = 1.8;
+            }
+          }
+
+          const microProps =
+            !isObstacle && !isPathStep
+              ? getTileMicroProps(
+                  surface,
+                  coord,
+                  basePixel.x,
+                  liftedTopY,
+                  terrainSeed,
+                  terrainAnimFrame
+                )
+              : [];
 
           return (
             <g
               key={key}
               className={`hex-tile-group ${isPathStep ? 'path-step-tile' : ''} ${pathInfo?.isDestination ? 'path-step-destination-tile' : ''} ${isReachable ? 'reachable' : ''} ${isRange ? 'in-range' : ''} ${isCandidate ? 'candidate' : ''} ${isDeploymentZone ? 'deployment-zone-tile' : ''} ${isCutaway ? 'cutaway-translucent' : ''}`}
               data-testid={isDeploymentZone ? `deployment-hex-${coord.q}-${coord.r}` : undefined}
+              data-terrain={surface}
+              data-elevation-tier={tierIndex}
               style={isCutaway ? { opacity: 0.35, transition: 'opacity 0.15s ease' } : undefined}
               onClick={() => onTileClick(coord)}
               onMouseEnter={() => onTileHover(coord)}
               onMouseLeave={() => onTileHover(null)}
             >
-              {/* Extruded Prism Side Walls (strictly pointer-events-none) */}
-              {prismWalls.length > 0 && (
+              {/* Extruded Prism Side Walls with Rock-Strata Shading & Top Overhang Lip (strictly pointer-events-none) */}
+              {prismWalls.length > 0 && baseTopVerts && (
                 <g className="prism-walls pointer-events-none">
                   {prismWalls.map((wall) => {
                     const isSw = wall.id === 'southwest';
+                    const edgeStart = isSw ? baseTopVerts[3] : baseTopVerts[2];
+                    const edgeEnd = isSw ? baseTopVerts[2] : baseTopVerts[1];
+                    const lipDrop = 3.5;
+                    const lipPoints = pointsToSvgString([
+                      edgeStart,
+                      edgeEnd,
+                      { x: edgeEnd.x, y: Number((edgeEnd.y + lipDrop).toFixed(1)) },
+                      { x: edgeStart.x, y: Number((edgeStart.y + lipDrop).toFixed(1)) }
+                    ]);
                     return (
-                      <polygon
-                        key={wall.id}
-                        points={wall.points}
-                        fill={isSw ? 'url(#prism-wall-sw)' : 'url(#prism-wall-se)'}
-                        stroke={isSw ? 'rgba(71, 85, 105, 0.75)' : 'rgba(100, 116, 139, 0.75)'}
-                        strokeWidth="1.2"
-                      />
+                      <Fragment key={wall.id}>
+                        <polygon
+                          points={wall.points}
+                          fill={isSw ? wallSwFill : wallSeFill}
+                          stroke="rgba(8, 12, 20, 0.72)"
+                          strokeWidth="1.1"
+                        />
+                        <polygon
+                          points={lipPoints}
+                          fill={tier.lip}
+                          opacity="0.92"
+                          className="cliff-overhang-lip"
+                        />
+                        <line
+                          x1={edgeStart.x}
+                          y1={edgeStart.y + lipDrop}
+                          x2={edgeEnd.x}
+                          y2={edgeEnd.y + lipDrop}
+                          stroke="rgba(0, 0, 0, 0.45)"
+                          strokeWidth="1"
+                        />
+                      </Fragment>
                     );
                   })}
                 </g>
@@ -478,15 +664,104 @@ export function HexGridSvg({
                 className={isPathStep ? 'lifted-tile-cap' : undefined}
                 style={isPathStep && pathInfo ? { animationDelay: `${(pathInfo.stepNumber - 1) * 35}ms` } : undefined}
               >
-                {/* Top Surface Hex Polygon */}
+                {/* Layer 1: Base Procedural Pixel-Art Terrain Hex Polygon */}
                 <polygon
                   points={polyPoints}
-                  fill={fillColor}
-                  stroke={strokeColor}
-                  strokeWidth={strokeWidth}
-                  strokeDasharray={strokeDasharray}
-                  filter={filter}
+                  fill={baseTopFill}
+                  stroke={baseStrokeColor}
+                  strokeWidth={baseStrokeWidth}
+                  strokeDasharray={baseStrokeDasharray}
+                  className="hex-terrain-base"
                 />
+
+                {/* Sunken inner bank rim for dormant liquid surfaces (water / lava) */}
+                {surfaceStyle.sunken && (() => {
+                  const innerVerts = getHexVertices(
+                    basePixel.x,
+                    liftedTopY,
+                    DEFAULT_HEX_RADIUS - 4.2
+                  );
+                  return (
+                    <g className="pointer-events-none hex-sunken-bank">
+                      <polygon
+                        points={pointsToSvgString([
+                          liftedVerts[4],
+                          liftedVerts[5],
+                          innerVerts[5],
+                          innerVerts[4]
+                        ])}
+                        fill="rgba(4, 8, 16, 0.42)"
+                      />
+                      <polygon
+                        points={pointsToSvgString([
+                          liftedVerts[5],
+                          liftedVerts[0],
+                          innerVerts[0],
+                          innerVerts[5]
+                        ])}
+                        fill="rgba(4, 8, 16, 0.30)"
+                      />
+                    </g>
+                  );
+                })()}
+
+                {/* Subtle Directional Hex Bevel (North highlight + South shadow) */}
+                {!surfaceStyle.sunken && (
+                  <g className="pointer-events-none hex-terrain-bevel">
+                    <polyline
+                      points={pointsToSvgString([
+                        liftedVerts[3],
+                        liftedVerts[4],
+                        liftedVerts[5],
+                        liftedVerts[0]
+                      ])}
+                      fill="none"
+                      stroke={surfaceStyle.bevelHi}
+                      strokeWidth="1.25"
+                    />
+                    <polyline
+                      points={pointsToSvgString([
+                        liftedVerts[0],
+                        liftedVerts[1],
+                        liftedVerts[2],
+                        liftedVerts[3]
+                      ])}
+                      fill="none"
+                      stroke={surfaceStyle.bevelLo}
+                      strokeWidth="1.25"
+                    />
+                  </g>
+                )}
+
+                {/* Deterministic Pixel Micro-Props (suppressed on obstacles and path steps) */}
+                {microProps.length > 0 && (
+                  <g className="pointer-events-none hex-micro-props">
+                    {microProps.map((rect, idx) => (
+                      <rect
+                        key={idx}
+                        x={rect.x}
+                        y={rect.y}
+                        width={rect.width}
+                        height={rect.height}
+                        fill={rect.fill}
+                        opacity={rect.opacity}
+                      />
+                    ))}
+                  </g>
+                )}
+
+                {/* Layer 2: Semi-Transparent Tactical State Overlay Polygon */}
+                {overlayFill && overlayStroke && (
+                  <polygon
+                    points={polyPoints}
+                    fill={overlayFill}
+                    stroke={overlayStroke}
+                    strokeWidth={overlayStrokeWidth}
+                    strokeDasharray={overlayStrokeDasharray}
+                    filter={overlayFilter}
+                    className="pointer-events-none hex-tactical-overlay"
+                  />
+                )}
 
                 {/* Shrapnel Rubble Rough Terrain Overlay */}
                 {rubbleMap.has(key) && (() => {
@@ -744,15 +1019,20 @@ export function HexGridSvg({
                 )}
               </g>
 
-              {/* Subtle coordinate labels (hidden on obstacles and path steps) */}
+              {/* Subtle coordinate labels (hidden on obstacles and path steps; dark-contrasted on light biomes) */}
               {!isObstacle && !isPathStep && (
                 <text
                   x={basePixel.x}
                   y={topY + 13}
-                  fill="rgba(255, 255, 255, 0.2)"
+                  fill={
+                    surfaceStyle.isLightSurface
+                      ? 'rgba(15, 23, 42, 0.55)'
+                      : 'rgba(255, 255, 255, 0.28)'
+                  }
                   fontSize="7"
+                  fontWeight={surfaceStyle.isLightSurface ? '700' : undefined}
                   textAnchor="middle"
-                  className="pointer-events-none"
+                  className="pointer-events-none hex-coord-label"
                 >
                   {coord.q},{coord.r}
                 </text>
@@ -877,13 +1157,20 @@ export function HexGridSvg({
               : isActiveActor
                 ? '#fef08a'
                 : isPlayer
-                  ? '#7dd3fc'
+                  ? '#bae6fd'
                   : isEnemy
-                    ? '#fca5a5'
-                    : '#e2e8f0';
+                    ? '#fecaca'
+                    : '#f1f5f9';
             const badgeSymbol = isPlayer ? '🛡️' : isEnemy ? '🎯' : '⚪';
-            const hpBarFill = isPlayer ? '#10b981' : hpPercent < 40 ? '#ef4444' : '#f59e0b';
+            const hpBarFill =
+              hpPercent < 35
+                ? 'url(#hp-bar-critical)'
+                : isPlayer
+                  ? 'url(#hp-bar-player)'
+                  : 'url(#hp-bar-enemy)';
             const displayName = isPlayer ? cu.unit.name.split(' ')[0] : cu.unit.name;
+            const hpBarWidth = 34;
+            const hpFilledWidth = Math.max(0, Math.min(hpBarWidth, (hpBarWidth * hpPercent) / 100));
 
             const tokenAssetSrc = resolveTokenAssetPath(cu.unit, cu.facing);
             const isCandidate = candidateSet.has(toHexKey(pos));
@@ -1048,13 +1335,14 @@ export function HexGridSvg({
                     />
 
 
-                    {/* Unit Name Plate (above head) */}
+                    {/* Unit Name Plate (above head, crisp dark-outlined floating text) */}
                     <text
                       x="0"
                       y="-62"
                       fill={nameColor}
-                      fontSize="8.5"
-                      fontWeight="700"
+                      fontSize="9.5"
+                      fontWeight="800"
+                      letterSpacing="0.25"
                       textAnchor="middle"
                       className="token-name-label"
                     >
@@ -1069,45 +1357,69 @@ export function HexGridSvg({
                         statusIcons={statusIcons}
                         statusBubbleWidth={statusBubbleWidth}
                         statusBubbleStroke={statusBubbleStroke}
-                        yOffset={-74}
+                        yOffset={-75}
                         state={state}
                       />
                     )}
 
-                    {/* Health Bar (below base) */}
-                    <rect
-                      x="-14"
-                      y="14"
-                      width="28"
-                      height="4"
-                      fill="#0f172a"
-                      rx="2"
-                      stroke="rgba(255,255,255,0.2)"
-                      strokeWidth="0.5"
-                    />
-                    <rect
-                      x="-14"
-                      y="14"
-                      width={Math.max(0, (28 * hpPercent) / 100)}
-                      height="4"
-                      fill={hpBarFill}
-                      rx="2"
-                    />
-
-                    {/* Active Player AP pips */}
-                    {isActiveActor && isPlayer && (
-                      <g transform="translate(0, 22)">
-                        {[0, 1, 2].map((pip) => (
-                          <circle
-                            key={pip}
-                            cx={(pip - 1) * 7}
-                            cy="0"
-                            r="2"
-                            fill={pip < cu.currentAp ? '#38bdf8' : 'rgba(255,255,255,0.2)'}
-                          />
-                        ))}
-                      </g>
-                    )}
+                    {/* Dimensional Health Bar (below base) */}
+                    <g className="unit-hp-bar">
+                      {/* Outer dark frame */}
+                      <rect
+                        x={-hpBarWidth / 2 - 1}
+                        y="12.5"
+                        width={hpBarWidth + 2}
+                        height="7.5"
+                        rx="2.4"
+                        fill="#090d16"
+                        stroke="rgba(226, 232, 240, 0.45)"
+                        strokeWidth="0.75"
+                      />
+                      {/* Recessed dark inner track */}
+                      <rect
+                        x={-hpBarWidth / 2}
+                        y="13.5"
+                        width={hpBarWidth}
+                        height="5.5"
+                        rx="1.6"
+                        fill="#1e293b"
+                      />
+                      {/* Gradient-shaded HP fill */}
+                      {hpFilledWidth > 0 && (
+                        <rect
+                          x={-hpBarWidth / 2}
+                          y="13.5"
+                          width={hpFilledWidth}
+                          height="5.5"
+                          rx="1.6"
+                          fill={hpBarFill}
+                          className="unit-hp-fill"
+                        />
+                      )}
+                      {/* Top specular highlight sheen */}
+                      {hpFilledWidth > 2 && (
+                        <rect
+                          x={-hpBarWidth / 2 + 0.6}
+                          y="14.1"
+                          width={Math.max(0, hpFilledWidth - 1.2)}
+                          height="1.6"
+                          rx="0.7"
+                          fill="rgba(255, 255, 255, 0.34)"
+                        />
+                      )}
+                      {/* Subtle quarter-segment ticks */}
+                      {[-8.5, 0, 8.5].map((tickX) => (
+                        <line
+                          key={tickX}
+                          x1={tickX}
+                          y1="13.7"
+                          x2={tickX}
+                          y2="18.8"
+                          stroke="rgba(9, 13, 22, 0.38)"
+                          strokeWidth="0.7"
+                        />
+                      ))}
+                    </g>
                   </>
                 ) : (
                   /* Classic Vector Token Fallback */
@@ -1185,14 +1497,16 @@ export function HexGridSvg({
                       {badgeSymbol}
                     </text>
 
-                    {/* Unit Name Plate */}
+                    {/* Unit Name Plate (crisp dark-outlined floating text) */}
                     <text
                       x="0"
                       y="-23"
                       fill={nameColor}
-                      fontSize="8.5"
-                      fontWeight="700"
+                      fontSize="9.5"
+                      fontWeight="800"
+                      letterSpacing="0.25"
                       textAnchor="middle"
+                      className="token-name-label"
                     >
                       {displayName}
                     </text>
@@ -1205,45 +1519,64 @@ export function HexGridSvg({
                         statusIcons={statusIcons}
                         statusBubbleWidth={statusBubbleWidth}
                         statusBubbleStroke={statusBubbleStroke}
-                        yOffset={-34}
+                        yOffset={-35}
                         state={state}
                       />
                     )}
 
-                    {/* Health Bar */}
-                    <rect
-                      x="-14"
-                      y="19"
-                      width="28"
-                      height="4"
-                      fill="#0f172a"
-                      rx="2"
-                      stroke="rgba(255,255,255,0.2)"
-                      strokeWidth="0.5"
-                    />
-                    <rect
-                      x="-14"
-                      y="19"
-                      width={Math.max(0, (28 * hpPercent) / 100)}
-                      height="4"
-                      fill={hpBarFill}
-                      rx="2"
-                    />
-
-                    {/* Player AP pips */}
-                    {isPlayer && (
-                      <g transform="translate(0, 27)">
-                        {[0, 1, 2].map((pip) => (
-                          <circle
-                            key={pip}
-                            cx={(pip - 1) * 7}
-                            cy="0"
-                            r="2"
-                            fill={pip < cu.currentAp ? '#38bdf8' : 'rgba(255,255,255,0.2)'}
-                          />
-                        ))}
-                      </g>
-                    )}
+                    {/* Dimensional Health Bar */}
+                    <g className="unit-hp-bar">
+                      <rect
+                        x={-hpBarWidth / 2 - 1}
+                        y="18.5"
+                        width={hpBarWidth + 2}
+                        height="7.5"
+                        rx="2.4"
+                        fill="#090d16"
+                        stroke="rgba(226, 232, 240, 0.45)"
+                        strokeWidth="0.75"
+                      />
+                      <rect
+                        x={-hpBarWidth / 2}
+                        y="19.5"
+                        width={hpBarWidth}
+                        height="5.5"
+                        rx="1.6"
+                        fill="#1e293b"
+                      />
+                      {hpFilledWidth > 0 && (
+                        <rect
+                          x={-hpBarWidth / 2}
+                          y="19.5"
+                          width={hpFilledWidth}
+                          height="5.5"
+                          rx="1.6"
+                          fill={hpBarFill}
+                          className="unit-hp-fill"
+                        />
+                      )}
+                      {hpFilledWidth > 2 && (
+                        <rect
+                          x={-hpBarWidth / 2 + 0.6}
+                          y="20.1"
+                          width={Math.max(0, hpFilledWidth - 1.2)}
+                          height="1.6"
+                          rx="0.7"
+                          fill="rgba(255, 255, 255, 0.34)"
+                        />
+                      )}
+                      {[-8.5, 0, 8.5].map((tickX) => (
+                        <line
+                          key={tickX}
+                          x1={tickX}
+                          y1="19.7"
+                          x2={tickX}
+                          y2="24.8"
+                          stroke="rgba(9, 13, 22, 0.38)"
+                          strokeWidth="0.7"
+                        />
+                      ))}
+                    </g>
                   </>
                 )}
               </g>

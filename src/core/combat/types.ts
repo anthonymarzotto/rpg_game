@@ -4,6 +4,7 @@ import { AbilityModifier } from '../types/modifier';
 import { PassiveTrait } from '../types/passive';
 import { HexCoord, HexDirection } from '../grid/hex';
 import { Arena, KnockbackResult, HexTile } from '../grid/arena';
+import { TerrainBiome } from '../grid/terrain';
 import type { AIDecisionTrace } from '../ai/types';
 
 export type HitOutcome = 'CRITICAL_HIT' | 'SOLID_HIT' | 'GRAZE' | 'MISS';
@@ -559,6 +560,7 @@ export interface CombatState {
  * Unpacked plain-object serialization format for the Hex Arena.
  */
 export interface SerializedArena {
+  readonly biome?: TerrainBiome;
   readonly tiles: readonly HexTile[];
   readonly unitPositions: readonly (readonly [string, HexCoord])[];
 }

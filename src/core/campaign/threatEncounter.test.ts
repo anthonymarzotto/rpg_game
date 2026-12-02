@@ -82,6 +82,7 @@ describe('Procedural Threat Encounter Playtest (~150 Threat)', () => {
       const encounter: EncounterDefinition = {
         id: `playtest-150-threat-${seed}`,
         name: `150-Threat Trial ${t + 1}`,
+        biome: 'meadow',
         arenaRadius: radius,
         tileOverrides,
         units: placedUnits,

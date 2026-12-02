@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { HexGridSvg } from './HexGridSvg';
 import { createRadialArena } from '../../core/grid/templates';
+import { TerrainBiome } from '../../core/grid/terrain';
+import { getFallbackSurfaceColors } from './terrainTextures';
 import { createRecruit } from '../../core/units/unitFactory';
 import { createCombatState } from '../../core/combat/resolver';
 import { HexCoord } from '../../core/grid/hex';
@@ -64,9 +66,12 @@ describe('HexGridSvg 2.5D Elevation & Tactical Rendering', () => {
 
     // Prism walls container with pointer-events-none
     expect(html).toContain('class="prism-walls pointer-events-none"');
-    // Wall gradient references
-    expect(html).toContain('url(#prism-wall-sw)');
-    expect(html).toContain('url(#prism-wall-se)');
+    // Directional rock-strata cliff fills (headless solid fallback colors) and overhang lip
+    const fallback = getFallbackSurfaceColors('grass', 2);
+    expect(html).toContain(`fill="${fallback.wallSw}"`);
+    expect(html).toContain(`fill="${fallback.wallSe}"`);
+    expect(html).toContain('class="cliff-overhang-lip"');
+    expect(html).toContain(`fill="${fallback.lip}"`);
   });
 
   it('renders elevation contour badges on elevated tiles', () => {
@@ -999,6 +1004,137 @@ describe('HexGridSvg 2.5D Elevation & Tactical Rendering', () => {
     );
     expect(html3).not.toContain('data-testid="active-actor-halo-layer"');
     expect(html3).not.toContain('unit-active-halo');
+  });
+
+  it('renders distinct +0/+1/+2 elevation tier surfaces across all 4 biomes with light-biome coordinate contrast', () => {
+    const cases: Array<{ biome: TerrainBiome; surface: 'grass' | 'rock' | 'desert' | 'ice'; light: boolean }> = [
+      { biome: 'meadow', surface: 'grass', light: false },
+      { biome: 'volcanic', surface: 'rock', light: false },
+      { biome: 'desert', surface: 'desert', light: true },
+      { biome: 'glacier', surface: 'ice', light: true }
+    ];
+
+    for (const { biome, surface, light } of cases) {
+      const arena = createRadialArena(2, 0, biome);
+      arena.setTile({ ...arena.getTile({ q: 0, r: 0 })!, elevation: 0 });
+      arena.setTile({ ...arena.getTile({ q: 1, r: 0 })!, elevation: 1 });
+      arena.setTile({ ...arena.getTile({ q: 0, r: -1 })!, elevation: 2 });
+      const player = createRecruit('p1', 'Alden', { faction: 'PLAYER' });
+      arena.setUnitPosition('p1', { q: -1, r: 0 });
+      const state = createCombatState(arena, [player], 'p1');
+
+      const html = renderToStaticMarkup(
+        <HexGridSvg
+          state={state}
+          reachableCoords={[]}
+          abilityRangeCoords={[]}
+          candidateTargetCoords={[]}
+          hoveredCoord={null}
+          floatingTexts={[]}
+          targetPreview={null}
+          onTileClick={vi.fn()}
+          onTileHover={vi.fn()}
+        />
+      );
+
+      expect(html).toContain(`data-biome="${biome}"`);
+      expect(html).toContain(`data-terrain="${surface}"`);
+      expect(html).toContain('data-elevation-tier="0"');
+      expect(html).toContain('data-elevation-tier="1"');
+      expect(html).toContain('data-elevation-tier="2"');
+      expect(html).toContain(`fill="${getFallbackSurfaceColors(surface, 0).top}"`);
+      expect(html).toContain(`fill="${getFallbackSurfaceColors(surface, 1).top}"`);
+      expect(html).toContain(`fill="${getFallbackSurfaceColors(surface, 2).top}"`);
+
+      if (light) {
+        expect(html).toContain('fill="rgba(15, 23, 42, 0.55)"');
+      } else {
+        expect(html).toContain('fill="rgba(255, 255, 255, 0.28)"');
+      }
+    }
+  });
+
+  it('preserves underlying biome terrain beneath obstacle standees and suppresses micro-props on obstacles and path steps', () => {
+    const arena = createRadialArena(2, 0, 'volcanic');
+    const obstacleCoord: HexCoord = { q: 0, r: 0 };
+    const pathCoord: HexCoord = { q: 1, r: 0 };
+    arena.setTile({ coord: obstacleCoord, elevation: 1, isWalkable: false, label: 'RUINS' });
+
+    const player = createRecruit('p1', 'Alden', { faction: 'PLAYER' });
+    arena.setUnitPosition('p1', { q: -1, r: 0 });
+    const state = createCombatState(arena, [player], 'p1');
+
+    const html = renderToStaticMarkup(
+      <HexGridSvg
+        state={state}
+        reachableCoords={[pathCoord]}
+        abilityRangeCoords={[]}
+        candidateTargetCoords={[]}
+        hoveredCoord={pathCoord}
+        floatingTexts={[]}
+        targetPreview={null}
+        movePreview={{
+          destination: pathCoord,
+          path: [{ q: -1, r: 0 }, pathCoord],
+          cost: 1,
+          fallDamage: 0
+        }}
+        onTileClick={vi.fn()}
+        onTileHover={vi.fn()}
+      />
+    );
+
+    // Obstacle tile renders volcanic rock elevation-1 surface beneath the ruins glyph
+    expect(html).toContain('obstacle-ruins-glyph');
+    expect(html).toContain(`fill="${getFallbackSurfaceColors('rock', 1).top}"`);
+    // Tactical overlay polygon is layered ON TOP of base terrain polygon rather than replacing it
+    expect(html).toContain('class="hex-terrain-base"');
+    expect(html).toContain('class="pointer-events-none hex-tactical-overlay"');
+
+    // Verify path-step tile group has no hex-micro-props inside it
+    const pathTileMatch = html.match(/<g class="hex-tile-group path-step-tile[\s\S]*?<\/g><\/g>/);
+    expect(pathTileMatch).not.toBeNull();
+    expect(pathTileMatch![0]).not.toContain('hex-micro-props');
+  });
+
+  it('keeps terrain micro-props stable when combat dice state.seed changes between Deployment and Begin Bout', () => {
+    const { state } = setupTestState({ '0,0': 1 });
+    const deployState = { ...state, seed: 1 };
+    const liveBoutState = { ...state, seed: 1733112233445 };
+
+    const htmlDeploy = renderToStaticMarkup(
+      <HexGridSvg
+        state={deployState}
+        terrainSeed={4242}
+        reachableCoords={[]}
+        abilityRangeCoords={[]}
+        candidateTargetCoords={[]}
+        hoveredCoord={null}
+        floatingTexts={[]}
+        targetPreview={null}
+        onTileClick={vi.fn()}
+        onTileHover={vi.fn()}
+      />
+    );
+
+    const htmlBout = renderToStaticMarkup(
+      <HexGridSvg
+        state={liveBoutState}
+        terrainSeed={4242}
+        reachableCoords={[]}
+        abilityRangeCoords={[]}
+        candidateTargetCoords={[]}
+        hoveredCoord={null}
+        floatingTexts={[]}
+        targetPreview={null}
+        onTileClick={vi.fn()}
+        onTileHover={vi.fn()}
+      />
+    );
+
+    const extractProps = (svg: string) => svg.match(/<g class="pointer-events-none hex-micro-props">[\s\S]*?<\/g>/g) ?? [];
+    expect(extractProps(htmlDeploy).length).toBeGreaterThan(0);
+    expect(extractProps(htmlBout)).toEqual(extractProps(htmlDeploy));
   });
 });
 

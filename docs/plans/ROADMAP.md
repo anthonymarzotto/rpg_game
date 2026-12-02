@@ -45,11 +45,18 @@
 4. **Passive Squad Relics (`src/core/items/`)**:
    * Global run modifiers found during exploration (e.g. *Chrono Hourglass* boosting unspent AP refund, *Sunstone Prism* expanding aura radii).
 5. **Tactical Terrain Hexes & Environmental Hazards (`src/core/grid/terrain.ts`)**:
+   * *(Visual foundation — procedural pixel-art biome surfaces & dormant `water`/`lava` texture generators — tracked in `ACTIVE.md` as **UX.30**.)*
    * Expand the hex grid beyond basic obstacles and elevation terraces to support distinct tactical terrain types:
-     * **Hazard Hexes**: Void fissures, magma pools, and toxic miasmas dealing damage or applying status conditions (`BURN`, `POISON`) upon entry or turn end.
-     * **Impeding Terrain**: Astral mire, crystal rubble, and ice sheets increasing movement AP costs (e.g. 2 MP to enter) or inducing involuntary slides.
+     * **Hazard Hexes**: Void fissures, magma pools, lava, and toxic miasmas dealing damage or applying status conditions (`BURN`, `POISON`) upon entry or turn end.
+     * **Impeding Terrain**: Water/rivers, astral mire, crystal rubble, and ice sheets increasing movement AP costs (e.g. 2 MP to enter) or inducing involuntary slides.
      * **Cover & Concealment**: Obscuring mist clouds and dense astral brush screening ranged Line of Sight or conferring defensive evasion bonuses.
      * **Resonance Glyphs**: Leyline nodes and recovery fonts granting temporary AP, ward recharge, or damage amplification while occupied.
+   * **Open Design Decisions for Water / Lava & Hazards**:
+     * *Traversability & Connectivity*: Impassable vs. elevated MP cost; arena generator must guarantee no isolated walkable "islands" across all spawns and lanes.
+     * *Line of Sight*: Decouple `blocksLoS` from `!isWalkable` in `Arena` so projectiles and spells can cross flat/recessed water and lava tiles.
+     * *Displacement & Leaping*: Define knockback/pull outcomes into water or lava (forced stop vs. hazard entry/plunge) and whether leaping abilities (e.g. Dragoon `Aerial Vault`) clear liquid hexes.
+     * *Status & Damage Timing*: On-entry vs. start-of-turn vs. end-of-turn triggers (e.g. lava `BURN`/damage, water extinguishing `BURN` or slowing).
+     * *AI Awareness*: Update `src/core/ai/heuristics.ts` so enemies avoid hazard tiles and value displacing targets into them.
 
 ---
 

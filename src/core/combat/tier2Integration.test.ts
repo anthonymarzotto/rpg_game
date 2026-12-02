@@ -34,6 +34,7 @@ describe('Task Group 4: Pre-Encounter, Triggers, AI, Tokens & Encounter Generati
     const encounterDef = {
       id: 'test_encounter',
       name: 'Test Encounter',
+      biome: 'meadow' as const,
       arenaRadius: 3,
       units: [
         { unit: knight, coord: { q: 0, r: 0 } },

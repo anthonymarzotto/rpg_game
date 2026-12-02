@@ -102,7 +102,7 @@ describe('Cat-burglar Integration & Abilities', () => {
     it('leaps cleanly over an intervening unwalkable obstacle without colliding', () => {
       const arena = createRadialArena(4);
       arena.setTile({ coord: { q: 0, r: 0 }, elevation: 0, isWalkable: true });
-      arena.setTile({ coord: { q: 1, r: 0 }, elevation: 0, isWalkable: false, terrainType: 'OBSTACLE' });
+      arena.setTile({ coord: { q: 1, r: 0 }, elevation: 0, isWalkable: false, label: 'RUINS' });
       arena.setTile({ coord: { q: 2, r: 0 }, elevation: 0, isWalkable: true });
 
       const burglar = createMockCombatUnit('burglar', 'Cat-burglar', 'PLAYER');
@@ -131,8 +131,8 @@ describe('Cat-burglar Integration & Abilities', () => {
     it('leaps across 3 hexes over obstacles onto an elevated cliff top', () => {
       const arena = createRadialArena(5);
       arena.setTile({ coord: { q: 0, r: 0 }, elevation: 0, isWalkable: true });
-      arena.setTile({ coord: { q: 1, r: 0 }, elevation: 0, isWalkable: false, terrainType: 'OBSTACLE' });
-      arena.setTile({ coord: { q: 2, r: 0 }, elevation: 1, isWalkable: false, terrainType: 'OBSTACLE' });
+      arena.setTile({ coord: { q: 1, r: 0 }, elevation: 0, isWalkable: false, label: 'RUINS' });
+      arena.setTile({ coord: { q: 2, r: 0 }, elevation: 1, isWalkable: false, label: 'RUINS' });
       arena.setTile({ coord: { q: 3, r: 0 }, elevation: 2, isWalkable: true });
 
       const burglar = createMockCombatUnit('burglar', 'Cat-burglar', 'PLAYER');

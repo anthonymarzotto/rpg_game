@@ -589,6 +589,32 @@ describe('Procedural Encounter Generator', () => {
       const encB = generateStageEncounter(5, recruitSquad, 4242);
       expect(encA.units.map((u) => u.unit.gender)).toEqual(encB.units.map((u) => u.unit.gender));
     });
+
+    it('deterministically assigns all 4 playable biomes across seeds without spawning liquid tiles or polluting obstacle terrainType', () => {
+      const seenBiomes = new Set<string>();
+      for (let seed = 1; seed <= 40; seed++) {
+        const enc = generateStageEncounter(2, recruitSquad, seed);
+        seenBiomes.add(enc.biome);
+
+        // Obstacles keep isWalkable: false and label: 'RUINS' without setting terrainType
+        const overrides = enc.tileOverrides ?? [];
+        for (const ov of overrides) {
+          expect(ov.terrainType).not.toBe('water');
+          expect(ov.terrainType).not.toBe('lava');
+          if (ov.isWalkable === false) {
+            expect(ov.label).toBe('RUINS');
+            expect(ov.terrainType).toBeUndefined();
+          }
+        }
+      }
+
+      expect(seenBiomes).toEqual(new Set(['meadow', 'volcanic', 'desert', 'glacier']));
+
+      // Identical stage + seed yields identical biome
+      const enc1 = generateStageEncounter(3, recruitSquad, 777);
+      const enc2 = generateStageEncounter(3, recruitSquad, 777);
+      expect(enc1.biome).toBe(enc2.biome);
+    });
   });
 });
 

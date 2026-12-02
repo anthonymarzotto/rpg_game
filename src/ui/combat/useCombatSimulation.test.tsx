@@ -25,6 +25,7 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
     return {
       id: 'test-elevation-encounter',
       name: 'Cliff Trial',
+      biome: 'meadow',
       arenaRadius: 3,
       tileOverrides: [
         { coord: { q: 0, r: 0 }, elevation: 2 },
@@ -69,6 +70,7 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
     const vantageEncounter: EncounterDefinition = {
       id: 'vantage-encounter',
       name: 'Vantage Encounter',
+      biome: 'meadow',
       arenaRadius: 5,
       initialActiveUnitId: 'p1',
       tileOverrides: [
@@ -121,6 +123,7 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
     const encounter: EncounterDefinition = {
       id: 'consecutive-turn-encounter',
       name: 'Consecutive Turn Test',
+      biome: 'meadow',
       arenaRadius: 3,
       initialActiveUnitId: enemy.id,
       units: [
@@ -178,6 +181,7 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
     const encounter: EncounterDefinition = {
       id: 'error-recovery-encounter',
       name: 'Recovery Test',
+      biome: 'meadow',
       arenaRadius: 3,
       initialActiveUnitId: enemy.id,
       units: [
@@ -208,6 +212,7 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
     const encounter: EncounterDefinition = {
       id: 'facing-compass-encounter',
       name: 'Facing Compass Test',
+      biome: 'meadow',
       arenaRadius: 3,
       initialActiveUnitId: 'p1',
       units: [
@@ -241,6 +246,7 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
     const encounter: EncounterDefinition = {
       id: 'facing-compass-move-encounter',
       name: 'Facing Compass Move Test',
+      biome: 'meadow',
       arenaRadius: 3,
       initialActiveUnitId: 'p1',
       units: [
@@ -278,6 +284,7 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
     const encounter: EncounterDefinition = {
       id: 'initiative-skip-encounter',
       name: 'Initiative Skip Test',
+      biome: 'meadow',
       arenaRadius: 3,
       initialActiveUnitId: 'p1',
       units: [
@@ -323,6 +330,7 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
     const encounter: EncounterDefinition = {
       id: 'hostile-hold-encounter',
       name: 'Hostile Hold Test',
+      biome: 'meadow',
       arenaRadius: 3,
       initialActiveUnitId: enemy.id,
       units: [
@@ -366,6 +374,7 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
     const encounter: EncounterDefinition = {
       id: 'pin-test-encounter',
       name: 'Pin Test',
+      biome: 'meadow',
       arenaRadius: 3,
       initialActiveUnitId: 'p1',
       units: [
@@ -412,6 +421,7 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
     const encounter: EncounterDefinition = {
       id: 'tray-toggle-test',
       name: 'Tray Toggle Test',
+      biome: 'meadow',
       arenaRadius: 2,
       units: [{ unit: player, coord: { q: 0, r: 0 } }]
     };
@@ -457,6 +467,7 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
     const encounter: EncounterDefinition = {
       id: 'deferred-defeat-test',
       name: 'Deferred Defeat Test',
+      biome: 'meadow',
       arenaRadius: 3,
       initialActiveUnitId: 'p1',
       units: [
@@ -506,6 +517,7 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
     const encounter: EncounterDefinition = {
       id: 'attack-tray-test',
       name: 'Attack Tray Test',
+      biome: 'meadow',
       arenaRadius: 3,
       initialActiveUnitId: 'p1',
       units: [
@@ -553,6 +565,7 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
     const encounter: EncounterDefinition = {
       id: 'attack-tray-disabled-test',
       name: 'Attack Tray Disabled Test',
+      biome: 'meadow',
       arenaRadius: 3,
       initialActiveUnitId: 'p1',
       units: [
@@ -588,6 +601,7 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
     const encounter: EncounterDefinition = {
       id: 'end-turn-floating-text-test',
       name: 'End Turn Test',
+      biome: 'meadow',
       arenaRadius: 3,
       initialActiveUnitId: 'p1',
       units: [
@@ -663,6 +677,7 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
     const encounter: EncounterDefinition = {
       id: 'turn-start-floating-text-test',
       name: 'Turn Start Test',
+      biome: 'meadow',
       arenaRadius: 3,
       initialActiveUnitId: 'p1',
       units: [
@@ -693,6 +708,7 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
     const hostileEncounter: EncounterDefinition = {
       id: 'hostile-turn-start-test',
       name: 'Hostile Turn Start Test',
+      biome: 'meadow',
       arenaRadius: 3,
       initialActiveUnitId: 'e1',
       units: [
@@ -726,7 +742,8 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
       const encounter: EncounterDefinition = {
         id: 'deployment-phase-test',
         name: 'Deployment Phase Test',
-        arenaRadius: 3,
+        biome: 'meadow',
+      arenaRadius: 3,
         units: [
           { unit: p1, coord: { q: -2, r: 0 } },
           { unit: p2, coord: { q: -2, r: 1 } },

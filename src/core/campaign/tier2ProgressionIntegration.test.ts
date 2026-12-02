@@ -104,6 +104,7 @@ describe('Task Group 5: Tier 2 Progression & End-to-End Combat Integration Flow'
     const testEncounter = {
       id: 'trial_tier2_encounter',
       name: 'Trial of the High Ascendants',
+      biome: 'meadow' as const,
       arenaRadius: 3,
       units: [
         { unit: readyKnight, coord: { q: 0, r: 0 } },

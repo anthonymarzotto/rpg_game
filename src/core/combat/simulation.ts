@@ -205,6 +205,7 @@ export function runCombatSimulation(options: CombatSimulationOptions): Simulatio
     const encounter: EncounterDefinition = {
       id: `sim-trial-${i}`,
       name: `Simulation Duel ${i + 1}`,
+      biome: 'meadow',
       arenaRadius,
       units: [
         { unit: unitA, coord: coordA },

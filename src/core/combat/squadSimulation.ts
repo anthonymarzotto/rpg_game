@@ -361,6 +361,7 @@ export function runSquadSimulation(options?: SquadSimulationOptions): SquadSimul
     const encounter: EncounterDefinition = {
       id: `squad-sim-${m}`,
       name: `Squad Trial ${m + 1}`,
+      biome: 'meadow',
       arenaRadius,
       tileOverrides,
       units: [...teamAUnits, ...teamBUnits],

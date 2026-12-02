@@ -19,7 +19,7 @@ import { SquadMemberVictorySummary } from './useCombatSimulation';
 import { TrialExportModal } from './TrialExportModal';
 import { TrialErrorBoundary } from './TrialErrorBoundary';
 import { HarvestDistributionModal } from './HarvestDistributionModal';
-import { resolveArenaBackground, computeBackgroundTransform } from './arenaBackground';
+import { resolveArenaBackground, computeBackgroundTransform, hashString } from './arenaBackground';
 import { DiceTumblerTray } from './DiceTumblerTray';
 import { isLocalhost } from '../../core/config/environment';
 import {
@@ -318,6 +318,12 @@ export function CombatArena({
     preloadObstacleTokens(['ruins']);
   }, [state.units]);
 
+  // Stable encounter-derived terrain noise seed so textures & micro-props never shift between Deployment and Begin Bout
+  const terrainSeed = useMemo(
+    () => hashString(activeEncounter.id),
+    [activeEncounter.id]
+  );
+
   // Deterministically resolved procedural astral background and parallax transform
   const bgConfig = useMemo(
     () => resolveArenaBackground(activeEncounter.id, activeEncounter.background),
@@ -541,6 +547,7 @@ export function CombatArena({
               pinnedUnitId={pinnedUnitId}
               deploymentZoneCoords={deploymentZoneCoords}
               selectedDeploymentUnitId={selectedDeploymentUnitId}
+              terrainSeed={terrainSeed}
               floatingTexts={floatingTexts}
               targetPreview={targetPreview}
               movePreview={movePreview}

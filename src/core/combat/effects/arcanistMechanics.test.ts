@@ -101,7 +101,7 @@ describe('Arcanist Core Mechanics (Exclusion Matrix, LOWER_DEFENSE, ALLY_REFRACT
       arena.setUnitPosition('enemyC', { q: -2, r: 0 });
 
       // Put a RUINS obstacle at (0, 1) and an enemy behind it at (0, 2)
-      arena.setTile({ coord: { q: 0, r: 1 }, elevation: 0, isWalkable: false, label: 'Ruins', terrainType: 'RUINS' });
+      arena.setTile({ coord: { q: 0, r: 1 }, elevation: 0, isWalkable: false, label: 'Ruins' });
       const enemyBehindWall = createRecruit('enemyWall', 'Behind Wall', { faction: 'ENEMY' });
       arena.setUnitPosition('enemyWall', { q: 0, r: 2 });
 
