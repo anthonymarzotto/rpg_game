@@ -22,29 +22,18 @@
 
 ---
 
-## Horizon 2: Expedition Sector Map & Roguelike Run Loop
+## Horizon 2: Campaign Game Loop & Tactical World (🔍 Under Design)
 
-**Goal**: Replace linear stage progression with a strategic, non-linear expedition map, ambient micro-lore, and a satisfying run completion loop.
+**Goal**: Replace linear stage progression with an original, non-roguelike campaign loop built for short play bursts, supported by tactical terrain variety and ambient micro-lore.
 
-1. **Procedural Sector Navigation (`src/core/campaign/sectorMap.ts`)**:
-   * Directed Acyclic Graph (DAG) generation connecting nodes across 3–4 expedition sectors:
-     * **Skirmish Trials**: Standard void incursion battles.
-     * **Elite Anomalies**: High-threat battles yielding rare augment shards and relics.
-     * **Celestial Havens**: Safe campsites to heal HP, re-attune abilities, and recruit novices.
-     * **Astral Shrines**: Risky altars offering powerful blessings in exchange for permanent vitals.
-     * **Mystery Rifts**: Unpredictable celestial rifts with dice-check outcomes.
+1. **Core Campaign Game Loop (TBD — Under Exploration)**:
+   * Replacing the previous roguelike DAG sector map concept with a fresh meta-loop tailored to short work-break sessions (avoiding standard "pick 1 of 3 nodes" roguelike structures and run-ending permadeath).
+   * See [`docs/plans/GAME_LOOP_OPTIONS.md`](GAME_LOOP_OPTIONS.md) for the full set of candidate proposals (Options 1–8), macro-progression models, and hybrid mashups under evaluation.
 2. **Ambient Micro-Lore & Narrative Framing**:
-   * Maintain a **gameplay-first, zero-friction** narrative style:
-     * **Named Astral Sectors**: Thematic sector names (*The Obsidian Verge*, *The Weeping Nebula*, *The Shattered Apex*, *The Clockwork Abyss*) with distinct environmental hazard rules.
-     * **Shrine Vignettes**: 2-sentence mysterious narrative choices presenting clear risk vs. reward without long exposition.
+   * Maintain a **gameplay-first, zero-friction** narrative style aligned with the finalized campaign loop:
      * **Battle Barks**: 1-sentence floating combat whispers triggered on key events (entering stealth, blood frenzy, killing blows).
      * **Shard & Class Epigraphs**: Short, poetic lore fragments embedded in ability tooltips and Constellation cards.
-3. **Expedition Win/Loss Closure & Run Summary**:
-   * Sector boss encounters concluding each sector.
-   * Final Trial victory screen: Run Summary showing battles won, MVPs, total starlight harvested, and constellation mastery achieved.
-4. **Passive Squad Relics (`src/core/items/`)**:
-   * Global run modifiers found during exploration (e.g. *Chrono Hourglass* boosting unspent AP refund, *Sunstone Prism* expanding aura radii).
-5. **Tactical Terrain Hexes & Environmental Hazards (`src/core/grid/terrain.ts`)**:
+3. **Tactical Terrain Hexes & Environmental Hazards (`src/core/grid/terrain.ts`)**:
    * *(Visual foundation — procedural pixel-art biome surfaces & dormant `water`/`lava` texture generators — tracked in `ACTIVE.md` as **UX.30**.)*
    * Expand the hex grid beyond basic obstacles and elevation terraces to support distinct tactical terrain types:
      * **Hazard Hexes**: Void fissures, magma pools, lava, and toxic miasmas dealing damage or applying status conditions (`BURN`, `POISON`) upon entry or turn end.
