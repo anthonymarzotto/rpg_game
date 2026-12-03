@@ -5,7 +5,7 @@ import type { WayfarerAttunementId } from './harmonization';
 export { toCoordKey, type ClassRegistry };
 
 export const MAX_LEVEL = 9;
-export const MAX_ARCHETYPE_POINTS = 5;
+export const MAX_ARCHETYPE_POINTS = 10;
 
 
 

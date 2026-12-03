@@ -32,7 +32,7 @@ The system SHALL compute the target encounter threat budget anchored directly to
 - **THEN** the system adds a +70 hostile bonus threat to the stage deployment budget representing a Tier-4 adversary bonus
 
 ### Requirement: Procedural Enemy Composition
-The system SHALL assemble an enemy combatant roster whose total threat budget matches the target encounter budget, selecting from verified class packages across Novices (10 threat), Tier-1 classes (25 threat), Tier-2 classes (40 threat), Tier-3 hybrid classes (55 threat), and Tier-4 specialized classes (70 threat, including Shield-bearer, Dragoon, Ballistician, Philanderer, Theurge, and Arcanist). The system SHALL dynamically spend the threat budget on multiple units of the highest appropriate tiers for the stage rather than capping the squad at one unit per tier, and SHALL NOT enforce an arbitrary 4-unit squad cap on enemy forces.
+The system SHALL assemble an enemy combatant roster whose total threat budget matches the target encounter budget, selecting from verified class packages across Novices (10 threat), Tier-1 classes (25 threat), Tier-2 classes (40 threat), Tier-3 hybrid classes (55 threat), and Tier-4 specialized classes (70 threat, including Shield-bearer, Dragoon, Ballistician, Philanderer, Theurge, and Arcanist). The system SHALL dynamically spend the threat budget on multiple units of the highest appropriate tiers for the stage rather than capping the squad at one unit per tier, and SHALL NOT enforce an arbitrary 4-unit squad cap on enemy forces. On high-stage budgets (`>= 280`), the system SHALL scale Tier-4 and Tier-3 unit allowances proportionally with the budget and enforce a hard enemy squad ceiling of `18` units (matching Radius-5 East deployment capacity) so late-stage encounters draft elite anchors rather than overflowing deployment zones with low-tier swarms.
 
 #### Scenario: Generating enemy squad for recruit party
 - **WHEN** generating a Stage 1 encounter for 3 Level-0 Novices
@@ -61,6 +61,10 @@ The system SHALL assemble an enemy combatant roster whose total threat budget ma
 #### Scenario: Generating multi-unit Tier-2 enemy squad
 - **WHEN** generating an encounter for Stage 4 with a calibrated threat budget of 150 to 170 points
 - **THEN** the system can generate multiple Tier-2 adversaries alongside supporting units without an artificial 4-unit enemy squad ceiling
+
+#### Scenario: High-stage budgets scale elite tiers and stay within deployment capacity
+- **WHEN** generating an encounter for Stage 15 or beyond (threat budget `>= 280`)
+- **THEN** `assembleEnemySquad` scales Tier-4 and Tier-3 unit allowances with the stage budget and generates at most 18 enemies, so every enemy occupies a unique walkable hex and hydrates cleanly into `CombatState`
 
 ### Requirement: Hybrid Enemy Progression and Loadout
 The system SHALL initialize generated Tier-1, Tier-2, Tier-3, and Tier-4 enemy units with archetype point advancement and constellations that satisfy their class requirements, assigning their signature abilities, domain abilities, and passive mastery traits. Generated enemies SHALL dynamically select wildcard abilities and wildcard passives from their unlocked constellation lineage rather than hardcoding static Novice starter spells and static Momentum.
@@ -140,6 +144,8 @@ The encounter generation system SHALL place enemy combatants onto the East deplo
 - **Backline (`SNIPER` and `SUPPORT`)**: Prioritizes mid-to-back deployment rows behind the frontline, awarding placement bonuses for elevated terrace hexes (`h >= 1`) and screening behind friendly frontline units.
 - **Flankers (`SKIRMISHER`)**: Prioritizes outer North and South wing hexes (larger `|r|`) on forward-to-mid rows to establish flanking lanes.
 
+If a squad contains more units than available walkable hexes in its candidate deployment zone, the placement algorithm SHALL spill excess units onto unoccupied walkable hexes within the arena biased toward that faction's side rather than wrapping onto an already-occupied tile.
+
 #### Scenario: Enemy frontline Brawlers deploy ahead of backline Snipers and Supports
 - **WHEN** `generateStageEncounter` places an enemy squad containing both frontline Brawler units (such as Warrior, Knight, or Shield-bearer) and backline Sniper/Support units (such as Wizard, Sorcerer, Witch, or Ballistician)
 - **THEN** the Brawler units are placed on forward East deployment hexes closer to the center (`2*q + r` smaller) than the Sniper/Support units, which are positioned in rear or elevated hexes behind the frontline
@@ -151,6 +157,10 @@ The encounter generation system SHALL place enemy combatants onto the East deplo
 #### Scenario: Large 6+ unit squads spread across the vertical span without clumping
 - **WHEN** an encounter is generated in Radius 5 with 6 or more combatants on a side
 - **THEN** the tactical formation placer distributes combatants across the vertical span and depth rows of the 18-hex deployment zone rather than bunching all units into a single tight cluster
+
+#### Scenario: Oversized squad spills onto unoccupied arena hexes without overlapping
+- **WHEN** `placeSquadTactically` is called with more units than candidate deployment zone hexes (e.g. 10 units into an 8-hex Radius-3 zone)
+- **THEN** overflow units are assigned to unoccupied walkable arena hexes biased toward their faction's side and every placed unit receives a strictly unique coordinate
 
 ### Requirement: Procedural Enemy Gender Assignment
 The encounter generation system SHALL deterministically assign `'male'` or `'female'` gender with equal 50/50 probability to every procedurally generated enemy combatant across all classes and tiers when an RNG is supplied, defaulting to `'male'` when no RNG is provided.

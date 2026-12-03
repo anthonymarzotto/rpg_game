@@ -361,7 +361,8 @@ export function syncEncounterActiveSquad(
     activeSquad,
     playerCoords,
     encounter.tileOverrides ?? [],
-    'PLAYER'
+    'PLAYER',
+    radius
   );
 
   return {

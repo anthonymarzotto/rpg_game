@@ -12,6 +12,8 @@ import {
   TIER3_CLASSES
 } from './encounterGenerator';
 import { createRng } from '../prng';
+import { buildEncounterState } from '../combat/encounter';
+import { SeededDiceRoller } from '../combat/dice';
 
 describe('Procedural Encounter Generator', () => {
   const recruitSquad = [
@@ -614,6 +616,36 @@ describe('Procedural Encounter Generator', () => {
       const enc1 = generateStageEncounter(3, recruitSquad, 777);
       const enc2 = generateStageEncounter(3, recruitSquad, 777);
       expect(enc1.biome).toBe(enc2.biome);
+    });
+
+    it('never overflows deployment hexes or throws duplicate-tile errors on high-stage encounters (Stages 15–30)', () => {
+      for (const stage of [15, 20, 25, 30]) {
+        for (let seed = 100; seed < 110; seed++) {
+          const enc = generateStageEncounter(stage, recruitSquad, seed);
+          const enemies = enc.units.filter((u) => u.unit.faction === 'ENEMY');
+          expect(enemies.length).toBeLessThanOrEqual(18);
+
+          // All unit coordinates must be strictly unique
+          const coordKeys = enc.units.map((u) => `${u.coord.q},${u.coord.r}`);
+          expect(new Set(coordKeys).size).toBe(enc.units.length);
+
+          // Hydrating into live CombatState must succeed without duplicate tile errors
+          expect(() => buildEncounterState(enc, new SeededDiceRoller(seed))).not.toThrow();
+        }
+      }
+    });
+
+    it('spills overflow units onto unoccupied walkable arena hexes without overlapping when squad exceeds candidate zone size', () => {
+      const zones = getDeploymentZones(3); // 8 hexes per side
+      const oversizedSquad = Array.from({ length: 10 }, (_, idx) =>
+        createEnemyUnit(`e-over-${idx + 1}`, 'novice')
+      );
+
+      const placed = placeSquadTactically(oversizedSquad, zones.enemyCoords, [], 'ENEMY', 3);
+      expect(placed).toHaveLength(10);
+
+      const coordKeys = placed.map((p) => `${p.coord.q},${p.coord.r}`);
+      expect(new Set(coordKeys).size).toBe(10);
     });
   });
 });

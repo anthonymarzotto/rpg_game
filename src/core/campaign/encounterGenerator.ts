@@ -166,19 +166,22 @@ export function createEnemyUnit(
 export function assembleEnemySquad(
   budget: number,
   stage: number,
-  rng: () => number
+  rng: () => number,
+  maxUnits = 18
 ): readonly Unit[] {
   let remaining = budget;
   const squad: Unit[] = [];
   let unitIndex = 1;
 
-  // For Stage 5+, allow Tier-4 enemies (Shield-bearer, Dragoon) if budget allows (70 threat)
-  // Limit to at most 1 Tier-4 anchor unless budget is very large (>= 210) to preserve 4-5 unit squad pacing
-  const maxTier4 = budget >= 210 ? 2 : 1;
+  // For Stage 5+, allow Tier-4 enemies (Shield-bearer, Dragoon, etc.) if budget allows (70 threat).
+  // Preserve 1-2 anchor pacing at mid budgets (< 280), and scale Tier-4 capacity on high-stage budgets
+  // so late encounters draft elite anchors rather than overflowing deployment zones with low-tier swarms.
+  const maxTier4 =
+    budget >= 280 ? Math.max(2, Math.floor(budget / 90)) : (budget >= 210 ? 2 : 1);
   let tier4Count = 0;
   if (stage >= 5) {
-    while (remaining >= 70 && tier4Count < maxTier4) {
-      if (rng() < 0.5 || remaining === 70) {
+    while (remaining >= 70 && tier4Count < maxTier4 && squad.length < maxUnits) {
+      if (rng() < 0.5 || remaining === 70 || (budget >= 280 && remaining >= 210)) {
         const classPick = TIER4_CLASSES[Math.floor(rng() * TIER4_CLASSES.length)];
         squad.push(createEnemyUnit(`enemy-${unitIndex++}`, classPick, rng));
         remaining -= 70;
@@ -190,11 +193,12 @@ export function assembleEnemySquad(
   }
 
   // For Stage 5+, allow Tier-3 enemies (Cavalier, Berserker, Highwayman, Warlock, Witch, Cat Burglar) if budget allows (55 threat)
-  const maxTier3 = budget >= 160 ? 2 : 1;
+  const maxTier3 =
+    budget >= 280 ? Math.max(2, Math.floor(budget / 110)) : (budget >= 160 ? 2 : 1);
   let tier3Count = 0;
   if (stage >= 5) {
-    while (remaining >= 55 && tier3Count < maxTier3) {
-      if (rng() < 0.6 || remaining === 55) {
+    while (remaining >= 55 && tier3Count < maxTier3 && squad.length < maxUnits) {
+      if (rng() < 0.6 || remaining === 55 || (budget >= 280 && remaining >= 165)) {
         const classPick = TIER3_CLASSES[Math.floor(rng() * TIER3_CLASSES.length)];
         squad.push(createEnemyUnit(`enemy-${unitIndex++}`, classPick, rng));
         remaining -= 55;
@@ -207,8 +211,8 @@ export function assembleEnemySquad(
 
   // For Stage 3+, allow Tier-2 enemies (Knight, Infiltrator, Sorcerer) if budget allows (40 threat)
   if (stage >= 3) {
-    while (remaining >= 40) {
-      if (squad.length === 0 || rng() < 0.75 || remaining === 40) {
+    while (remaining >= 40 && squad.length < maxUnits) {
+      if (squad.length === 0 || rng() < 0.75 || remaining === 40 || (budget >= 280 && remaining >= 120)) {
         const classPick = TIER2_CLASSES[Math.floor(rng() * TIER2_CLASSES.length)];
         squad.push(createEnemyUnit(`enemy-${unitIndex++}`, classPick, rng));
         remaining -= 40;
@@ -220,7 +224,7 @@ export function assembleEnemySquad(
 
   // For Stage 2+, allow Tier-1 enemies (Warrior, Thief, Wizard) if budget allows (25 threat)
   if (stage >= 2) {
-    while (remaining >= 25) {
+    while (remaining >= 25 && squad.length < maxUnits) {
       const classPick = TIER1_CLASSES[Math.floor(rng() * TIER1_CLASSES.length)];
       squad.push(createEnemyUnit(`enemy-${unitIndex++}`, classPick, rng));
       remaining -= 25;
@@ -228,7 +232,7 @@ export function assembleEnemySquad(
   }
 
   // Fill remaining threat with Novices (10 threat each)
-  while (remaining >= 10) {
+  while (remaining >= 10 && squad.length < maxUnits) {
     squad.push(createEnemyUnit(`enemy-${unitIndex++}`, 'novice', rng));
     remaining -= 10;
   }
@@ -339,7 +343,8 @@ export function placeSquadTactically(
   units: readonly Unit[],
   candidateCoords: readonly HexCoord[],
   tileOverrides: readonly EncounterTileOverride[] = [],
-  faction: Faction = 'ENEMY'
+  faction: Faction = 'ENEMY',
+  arenaRadius?: number
 ): readonly PlacedUnit[] {
   if (units.length === 0 || candidateCoords.length === 0) {
     return [];
@@ -490,7 +495,38 @@ export function placeSquadTactically(
       }
     }
 
-    const chosen = bestCoord ?? pool[entry.originalIndex % pool.length];
+    let chosen = bestCoord;
+    if (!chosen) {
+      // All candidate deployment hexes are occupied: search outward into unoccupied walkable arena hexes
+      // on the unit's side of the field rather than overlapping an occupied tile.
+      const inferredRadius =
+        arenaRadius ??
+        Math.max(
+          3,
+          ...pool.map((c) => Math.max(Math.abs(c.q), Math.abs(c.r), Math.abs(c.q + c.r)))
+        );
+      const overflowCandidates: HexCoord[] = [];
+      for (let q = -inferredRadius; q <= inferredRadius; q++) {
+        const r1 = Math.max(-inferredRadius, -q - inferredRadius);
+        const r2 = Math.min(inferredRadius, -q + inferredRadius);
+        for (let r = r1; r <= r2; r++) {
+          const key = `${q},${r}`;
+          if (!occupied.has(key) && !blockedSet.has(key)) {
+            overflowCandidates.push({ q, r });
+          }
+        }
+      }
+      overflowCandidates.sort((a, b) => {
+        const colA = 2 * a.q + a.r;
+        const colB = 2 * b.q + b.r;
+        const sideDiff = faction === 'PLAYER' ? colA - colB : colB - colA;
+        if (sideDiff !== 0) return sideDiff;
+        const absRDiff = Math.abs(a.r) - Math.abs(b.r);
+        if (absRDiff !== 0) return absRDiff;
+        return a.r - b.r;
+      });
+      chosen = overflowCandidates[0] ?? pool[entry.originalIndex % pool.length];
+    }
     occupied.set(`${chosen.q},${chosen.r}`, {
       coord: chosen,
       role: entry.role,
@@ -683,13 +719,15 @@ export function generateStageEncounter(
     playerSquad,
     playerCoords,
     tileOverrides,
-    'PLAYER'
+    'PLAYER',
+    radius
   );
   const placedEnemyUnits = placeSquadTactically(
     enemies,
     enemyCoords,
     tileOverrides,
-    'ENEMY'
+    'ENEMY',
+    radius
   );
   const placedUnits: PlacedUnit[] = [...placedPlayerUnits, ...placedEnemyUnits];
 

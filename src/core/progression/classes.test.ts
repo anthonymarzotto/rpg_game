@@ -242,16 +242,16 @@ describe('Progression and Lockout Simulation Engine', () => {
     ]);
   });
 
-  it('prevents exceeding archetype point cap of 5', () => {
+  it('allows pure single-archetype progression past 5 points up to MAX_LEVEL as off-node Wayfarer milestones', () => {
     let unit = createInitialProgression('unit-3');
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < MAX_LEVEL; i++) {
       unit = advanceArchetypeLevel(unit, 'FIGHTER', CLASS_REGISTRY);
     }
-    expect(unit.archetypePoints.fighter).toBe(5);
-
-    expect(() => advanceArchetypeLevel(unit, 'FIGHTER', CLASS_REGISTRY)).toThrowError(
-      /Cannot exceed max archetype cap/
-    );
+    expect(unit.currentLevel).toBe(MAX_LEVEL);
+    expect(unit.archetypePoints).toEqual({ fighter: 9, rogue: 0, mage: 0 });
+    expect(unit.constellation).toEqual(['warrior', 'knight']);
+    expect(unit.offNodeMilestones).toContain('6,0,0');
+    expect(unit.offNodeMilestones).toContain('9,0,0');
   });
 
   it('prevents leveling beyond the maximum level cap of 9', () => {

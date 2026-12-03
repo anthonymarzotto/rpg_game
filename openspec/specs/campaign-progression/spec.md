@@ -63,7 +63,7 @@ Upon resolving a combat defeat, the system SHALL retain 50% (`Math.floor(pool * 
 - **THEN** squad HP is fully restored, each squad unit's `accumulatedXp` increases by their allocated share of the halved pool, the stage index does not advance, and the defeat is recorded in history
 
 ### Requirement: Camp Level Advancement
-In Camp, the system SHALL allow players to advance a unit's level by allocating an archetype point if the unit's accumulated XP in that archetype meets or exceeds the required threshold for their current level. The system SHALL deduct the threshold cost from that archetype while preserving all excess and non-selected archetype XP.
+In Camp, the system SHALL allow players to advance a unit's level by allocating an archetype point if the unit's accumulated XP in that archetype meets or exceeds the required threshold for their current level. The system SHALL deduct the threshold cost from that archetype while preserving all excess and non-selected archetype XP. The per-archetype point cap (`MAX_ARCHETYPE_POINTS`) SHALL be `10` (bounded by `MAX_LEVEL = 9`), allowing pure single-archetype Wayfarer builds to advance past 5 points in one archetype through off-node Wayfarer milestones rather than soft-locking at Level 5.
 
 #### Scenario: Single archetype level-up
 - **WHEN** a Level-0 unit with 6 Fighter XP spends 5 XP to level up in Fighter
@@ -72,6 +72,10 @@ In Camp, the system SHALL allow players to advance a unit's level by allocating 
 #### Scenario: Multi-qualifying and excess XP retention
 - **WHEN** a Level-0 unit with 5 Fighter XP and 5 Rogue XP levels up in Fighter
 - **THEN** the unit advances to Level 1 and retains all 5 Rogue XP in `accumulatedXp` for subsequent advancement
+
+#### Scenario: Pure single-archetype advancement past 5 points
+- **WHEN** a unit with 5 points in Fighter advances further in Fighter up to `MAX_LEVEL` (9)
+- **THEN** the advancement succeeds without throwing an archetype cap error, recording coordinates `(6,0,0)` through `(9,0,0)` as off-node Wayfarer milestones
 
 ### Requirement: Camp Roster and Loadout Management
 In Camp, the system SHALL allow players to change a unit's active class from their unlocked constellation, configure wildcard ability and passive slots, and assign which roster units are deployed in the active combat squad.
