@@ -71,7 +71,7 @@ Independent of the bout-to-bout loop, any option can plug into one of three long
   * **Continue After the Bell (Overtime Sandbox)**: After the Conjunction concludes and the Wish is granted, you may either start the **Next Conjunction** or **Continue After the Bell** to keep flipping rival tiles, 3-starring the entire board, and playing with Tier 9 squads—however, **any stars or unlocks earned after "Continue After the Bell" do NOT contribute to the Sprite's Master Atlas**, keeping the Master Atlas strictly earned under live Conjunction competition.
 * **Short-Burst Fit**: Instant visual clarity on a 5-minute work break—one glance at the color-coded 100-triangle SVG Pyramid shows rival Intent Banners, locked Rival-vs-Rival bouts, drifting surges, and your highest-value next move.
 * **Synergies**: 100-Class Pyramid SVG (`geometry.ts`), Readiness triage, Option 8 Wishes & Rival Companies, Time-to-Tier-9 pacing (~25–35 bouts naturally gives 8–15 bouts of Tier 8–9 play).
-
+* **RANDOM THOUGHTS TO REFINE**: Combine with ideas in Option 3; Also can combine with ideas I2, I3 in ACTIVE.md, and stat tracking/achievements from ROADMAP.md.
 ---
 
 ### Option 3: The Celestial League & Backstage Shenanigans (Cozy Sports Season)
