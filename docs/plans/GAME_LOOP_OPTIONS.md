@@ -47,18 +47,30 @@ Independent of the bout-to-bout loop, any option can plug into one of three long
 
 ---
 
-### Option 2: The Living Pyramid (Your Roster *Is* the Map)
-* **Lore Fit**: Turns the Constellation Star Pyramid into a literal physical overworld.
-* **Core Hook**: There is no separate world map—the **100-Class Star Pyramid IS the campaign board**.
-* **The Loop**:
-  * Every node `(Force, Finesse, Focus)` on the triangular lattice is a dormant **Class Star** guarding a themed bout.
-  * Clearing a Class Star awakens it globally, alters local starlight, and unlocks its signature relic, shard drop, or domain boon.
-* **The Twist (Roster Center-of-Gravity Tethering)**: You cannot click arbitrary nodes. Your active Vanguard's **combined `(Force, Finesse, Focus)` coordinates** calculate a live geometric **Center of Gravity** on the triangle—you can only jump to nodes inside your squad's Resonance Tether.
-  * Swapping a Knight on the bench for a Novice Wizard literally swings your reachable halo across the triangle like a magnetic compass.
-  * Reaching the extreme corners or dead-center **Bard `(3,3,3)`** requires intentionally crafting a diverse Enclave roster to steer your company there.
-* **Multi-Cycle / Endgame Arc**: **One continuous conquest atlas (Model C)**—no runs or resets. Clearing inner Strata I (Lv 1–3) shatters the barrier to Strata II (Lv 4–6) and Strata III (Lv 7–9). Definite ending upon conquering the 3 Corner Guardians and awakening **Bard `(3,3,3)`**, with optional completionist lighting of all 100 stars.
-* **Short-Burst Fit**: Zero UI bloat—one iconic geometric screen serves as world map, roster toy, and progression tracker.
-* **Synergies**: 100-Class Pyramid, Enclave bench utility.
+### Option 2: The Living Pyramid (100-Triangle Territory League & Master Atlas)
+* **Lore Fit**: 100% native match to existing Firmament lore—the 100 triangles are Constellation Trial Grounds, your Sprite senses starlight bridges between adjacent stars, Dormant stars are guarded by Trial Guardians, and Rival Companies compete across the same twilight sky for the Falling Star's Favor.
+* **Core Hook**: There is no separate world map—the **100-Class Star Pyramid IS the live territory-control campaign board**, contested by your company and **~3 active Rival Companies**.
+* **The Loop (Hybrid Unlocked-Constellation & Territory Expansion)**:
+  * **WYSIWYG Triangle Adjacency**: Adjacency uses the **physical shared triangle edges** already laid out on the 100-triangle SVG Pyramid (`Warrior -> Knight -> Cavalier/Berserker`, `Wizard -> Sorcerer -> Witch/Warlock`, `Thief -> Infiltrator -> Cat-burglar/Highwayman`, etc.)—no fraction math or off-node dead zones.
+  * **How Stars Open**: Novices always open the 3 corner stars (`Warrior`, `Thief`, `Wizard`). Expanding uses a **company-wide unlocked-constellation hybrid**: any class unlocked in *any* company member's `constellation` (never tied to currently equipped `activeClassId`) plus any triangle you have kindled opens its touching edge-neighbors. Bringing an active hero who has unlocked an adjacent star grants a small **Resonance Bonus** (e.g., extra archetype XP or enemy intel).
+  * **Themed Bouts & Targeted XP**: Challenging a triangle launches a class-themed bout scaled to your current Stage / Readiness budget (unauthored Tier 5–9 triangles remain playable via normalized high-level squads derived from closest Tier 3–4 lineages + Shards until bespoke Tier 5–9 packages are authored). Winning awards **targeted Harvest XP** biased toward that triangle's `(Force, Finesse, Focus)` recipe plus a one-time **First-Clear Star Bonus** when kindling a dormant star.
+  * **Re-Challenging, Star Ranks & Drifting Surges**:
+    * Kindled triangles remain re-challengeable (scaled to current Stage budget—never trivial Lv.1 farming) and can be upgraded through **Star Ranks**: Kindled (`★`) -> Radiant (`★★`) -> Ascendant (`★★★`) for tougher modifiers, more points, and territory fortification.
+    * **Drifting Starlight Bounties / Exhibitions**: After each bout, 1–2 kindled triangles catch temporary surges or Rival Exhibitions (e.g., `+50%` archetype XP or bonus Shards) to keep cleared wings lively.
+* **The Twist (4-Company Territory Control, Telegraphed Intents & Face-Offs)**:
+  * **Free-Roaming Mixed Rival Companies + Lens Toggle**: Rather than being locked to separate corners, all 3 Rival Companies start on equal footing as mixed companies (Novices opening `Warrior`, `Thief`, `Wizard` with mild company personality leans), allowing early Rival-vs-Rival and Player-vs-Rival clashes across the whole Pyramid. A UI **Pyramid Lens Toggle** (`Territory` | `My Reach` | `Rival A` | `Rival B` | `Rival C`) lets you inspect any company's opened triangles and unlocked constellations.
+  * **Telegraphed Rival Intent & Voluntary Face-Offs**:
+    * At the start of each round, all 3 Rival Companies place visible **Intent Banners** on the triangle they plan to challenge next.
+    * **Player Intercept (Face-Off)**: If a single Rival Company has declared a triangle that you also have open access to, you may choose to challenge that triangle for a **Head-to-Head Rival Face-Off** with bonus League Points on the line (winning claims, upgrades, or flips the triangle to your banner)—or go elsewhere and let the rival resolve their bout off-screen.
+    * **Rival-vs-Rival Lockout**: If **two Rival Companies** declare the same triangle (with clash frequency tunable), that triangle is **locked out** to the player for the round while those two companies vie for it head-to-head off-screen, forcing you to pivot elsewhere on the board.
+  * **Depth-Weighted Scoring & `★★★` Sanctuaries**: Kindling and upgrading stars earns League Points—worth **more points deeper toward the center / higher tiers**. Losing a bout incurs a modest point penalty (no permadeath). Upgrading a triangle to **`★★★` (Ascendant Sanctuary)** permanently locks it so rivals can never flip it.
+  * **Persistent AI-Leveled Rival Rosters**: Each Rival Company owns a real persistent `Unit[]` roster using the core campaign progression primitives (recruiting, Stage Budget squad packing, maximum-dump Harvest XP, `allocateCampArchetypePoint`, and auto-loadouts)—so Face-Offs pit you against the actual Wayfarers that rival company raised across the Conjunction.
+* **Multi-Cycle / Endgame Arc (Conjunction Finale + Master Atlas + Overtime)**:
+  * **Conjunction End (~25–35 Bouts Naturally)**: When the final triangle is claimed (or after N rounds), the Conjunction closes and the top-scoring company wins the **Falling Star's Favor** to grant a unit's Wish (integrates cleanly with Option 8's Wishes, Home Registry, and 50-winter Descendant Rivals).
+  * **Sprite's Master Atlas (Cross-Conjunction Completionism)**: Every triangle *you* personally clear to `★`, `★★`, or `★★★` **during an active Conjunction** is permanently etched into your Immortal Sprite's Lifetime Master Atlas (`100/100` triangles, `300/300` stars tracked across eras).
+  * **Continue After the Bell (Overtime Sandbox)**: After the Conjunction concludes and the Wish is granted, you may either start the **Next Conjunction** or **Continue After the Bell** to keep flipping rival tiles, 3-starring the entire board, and playing with Tier 9 squads—however, **any stars or unlocks earned after "Continue After the Bell" do NOT contribute to the Sprite's Master Atlas**, keeping the Master Atlas strictly earned under live Conjunction competition.
+* **Short-Burst Fit**: Instant visual clarity on a 5-minute work break—one glance at the color-coded 100-triangle SVG Pyramid shows rival Intent Banners, locked Rival-vs-Rival bouts, drifting surges, and your highest-value next move.
+* **Synergies**: 100-Class Pyramid SVG (`geometry.ts`), Readiness triage, Option 8 Wishes & Rival Companies, Time-to-Tier-9 pacing (~25–35 bouts naturally gives 8–15 bouts of Tier 8–9 play).
 
 ---
 
@@ -170,7 +182,7 @@ Independent of the bout-to-bout loop, any option can plug into one of three long
 | Option | Core Strategic Choice | Lore Impact | Default Macro Arc | Main Risk to Watch |
 | :--- | :--- | :--- | :--- | :--- |
 | **1. Shifting Orrery** | Spin & pin rings to engineer composite matchups | Amplifies lore | Multi-Act (Expanding Rings) | Could feel abstract without strong Rival identity |
-| **2. Living Pyramid** | Swap bench units to steer squad gravity across the 100-class map | Elevates Constellation lore | Continuous Atlas (No Resets) | Needs good guidance so players don't feel boxed into awkward squads |
+| **2. Living Pyramid** | Expand via unlocked constellations & edges; race 3 rivals for territory, `★★★` locks & Face-Offs | 100% native lore match | ~25–35 bout Conjunctions + Lifetime Master Atlas + Overtime | Balancing rival pacing & unauthored T5–9 guardian scaling |
 | **3. Celestial League** | Adapt to mutating Bylaws, Dares & Guest Loans | Supercharges Tournament lore | Franchise Divisions + Turnover | Needs sharp Bylaw curation so rules stay fun, not chaotic |
 | **4. Chrono-Heist** | Choose sabotage threads & manage Butterfly Backlashes | Sci-fantasy / Time-loop pivot | Escalating Case Files | Heavier authoring effort per Boss/Case File |
 | **5. Constellation Loom** | Spatial sky placement, Adjacency Alchemy & Rival blocking | Amplifies lore | Multi-Dome Tapestry | Board-game layer must stay lightweight so combat stays star |
@@ -188,7 +200,8 @@ Many of the strongest pieces across Options 1–8 solve each other's weaknesses 
 * **Chronicle + Festival Bylaws (8 + 3)**: Keep Option 8's 3-cycle League, but activate a new **Festival Bylaw** (or Rival Dare) each cycle so rematches against the same 7 Rival Companies play completely differently from Cycle 1 -> Cycle 2 -> Cycle 3.
 * **Chronicle + Terrarium Mutation (8 + 7)**: Let Rival Lineages **mechanically counter-adapt** to how you beat them across cycles *and* pass that counter-trait to their grandchildren 50 winters later.
 * **Chronicle + Escalating Era Floors (8 + Model A/B)**: Shorten a Conjunction to ~10–14 bouts so generational turnover arrives faster in work-break play, and let Mentors / Higher Conjunctions raise the starting tier or Readiness floor so later generations live in Tiers 5–9 instead of starting fresh at 3 Novices forever.
-* **Living Pyramid + Bottled Moments (2 + 6)**: Navigate the 100-class triangle via roster gravity while bottling specific combat feats to unlock off-node Heirlooms and fulfill Wayfarers' Personal Wishes.
+* **Living Pyramid + Fifty-Winter Chronicle (2 + 8)**: Use Option 2's 100-triangle territory league, 3 free-roaming rivals with telegraphed Intent Banners, `★/★★/★★★` star ranks, and Master Atlas as the active Conjunction board—layered with Option 8's procedural Personal Wishes, Readiness triage, Home Registry, Immortal Sprites, and 50-winter Descendant Rivals.
+* **Living Pyramid + Bottled Moments (2 + 6)**: Navigate the 100-class triangle via unlocked constellations and territory expansion while bottling specific combat feats to unlock off-node Heirlooms and fulfill Wayfarers' Personal Wishes.
 
 ---
 
