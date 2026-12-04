@@ -1,0 +1,188 @@
+# Horizon 2 Plan: The Living Pyramid (100-Triangle Territory League)
+
+> **Architectural North Star**: Every domain rule, board state transition, AI rival progression step, and telemetry counter is built and unit-tested first as pure headless TypeScript in `src/core/` before integrating into the React + SVG + CSS UI tier.
+>
+> **Status**: Committed Horizon 2 direction (selected from [`archive/GAME_LOOP_OPTIONS.md`](archive/GAME_LOOP_OPTIONS.md), combining **Option 2: The Living Pyramid** with curated elements from Options 3, 7, and 8).
+
+---
+
+## 1. Core Design Pillars & Constraints
+
+* **Short-Burst Session Fit**: Designed for 5–10 minute work breaks. One glance at the color-coded 100-triangle SVG Pyramid communicates rival targets, locked bouts, star ranks, and your highest-value next move.
+* **Non-Roguelike Structure & Additive Scoring**: No Slay-the-Spire DAG node map, no stale "pick 1 of 3" filler, and no run-ending permadeath. **League Points are strictly additive**: winning a bout awards League Points (scaled by triangle depth and Star Rank, plus Face-Off and Dare bonuses), while losing a bout awards `0` points (letting rivals pull ahead in standings and territory) and retains 50% Harvest XP.
+* **100% Native Firmament Lore**: The 100 triangles are **Constellation Trial Grounds** across The Firmament; your Cosmic Sprite senses starlight bridges between touching stars; Dormant stars are guarded by Trial Guardians; 3 Rival Companies compete alongside you for the **Falling Star's Favor**.
+* **Natural Tier-9 Runway**: 100 triangles escalating up to `3★` yields up to **300 total possible battles** across a single Pyramid—giving plenty of room to climb from Novices to Tier 9 and spend meaningful bouts piloting high-tier builds before the Conjunction closes.
+
+---
+
+## 2. How a Round Plays (At a Glance)
+
+1. **Camp & Squad Preparation**: Between rounds, the player stays in Camp (recruiting Novices, leveling up, equipping classes/wildcards/shards, setting active squad within Readiness) and opens **The Living Pyramid Dialog** from Camp to scout the board and pick the round's triangle. *(First-pass UX; exact long-term navigation layout can be refined after playtesting.)*
+2. **Rivals Telegraph Intent**: All 3 Rival Companies place visible colored **Intent Banners** on the open triangles they plan to challenge this round. If two rivals pick the same triangle, that triangle is **locked out** to the player while those two rivals vie for it off-screen.
+3. **Player Picks Any Open Triangle (Below `3★`)**: Any triangle opened by your company's unlocked constellations (the 3 Novice corners plus any unlocked class and its touching edge-neighbors)—whether dormant, yours, or a rival's—is always challenged at **`currentStarRank + 1`** (`1★`, `2★`, or `3★`):
+   * *`0★` Dormant -> `1★` Kindled*: First-clear bout vs. class-themed Trial Guardians (plus First-Clear Bonus).
+   * *`1★` -> `2★` Radiant / `2★` -> `3★` Ascendant*: Higher-difficulty bout to upgrade your own triangle or **flip and upgrade** a rival's triangle. Whoever wins a triangle at **`3★`** locks it permanently as an **Ascendant Sanctuary**—**locked out completely** from all further challenges for the rest of the Conjunction.
+   * *Single Rival's Intent Banner*: Clicking an open triangle bearing one rival's Intent Banner launches a **Head-to-Head Rival Face-Off** against that rival's persistent leveled roster for bonus League Points (with optional **Handicap Dare** once Phase 2D lands).
+4. **Bout, League Points & Usage-Based Harvest XP**:
+   * **On Victory**: Claim/flip/upgrade the triangle, earn **additive League Points** (scaled by triangle depth, Star Rank, and any Face-Off/Dare bonuses), and distribute **100% of usage-based Harvest XP** (`partyXpPool` from abilities cast in combat) plus any **bonus/scaled XP** (higher Star Ranks, First Clears, or Phase 2D/2E modifiers).
+   * **On Defeat**: Earn `0` League Points (no points lost), triangle state does not change, and retain **50% of usage-based Harvest XP**.
+5. **World Advances**: Uncontested and locked rival bouts resolve off-screen; rival rosters run their AI Camp Phase; Milestone Bylaws (Phase 2D) and Drifting Surges / Lamarckian adaptation (Phase 2E) update as those layers come online.
+
+---
+
+## 3. Implementation Phases & Bite-Sized Deliverables
+
+Each subpoint below is scoped to roughly **a few hours of focused work**, delivers **standalone verifiable or playable value**, and can be implemented as an individual OpenSpec change or PR.
+
+* **Core Game Loop (`2A` + `2B` + `2C` — 9 deliverables):** Delivers the complete playable 4-company Living Pyramid Territory League from first Novice bout through Conjunction closure, the Falling Star's Favor Wish epilogue, and starting a New Conjunction.
+* **Tournament Spice & Refinements (`2D` + `2E`):** Layers showmanship, telemetry, Dares, Bylaws, Master Atlas completionism, overtime play, cross-era legacy, and optional spice cleanly on top of the finished core loop.
+
+---
+
+### Phase 2A — The Living Pyramid Board *(Core Solo Board)*
+
+*Phase Goal: Replace linear stage progression with the interactive 100-triangle Living Pyramid, themed encounters, and global `0★ -> 3★` Star Ranks.*
+
+* [ ] **2A.1 — Pyramid Adjacency Graph & Reachability Engine (`src/core/campaign/pyramidBoard.ts`)**
+  * Build pure-TS physical edge-neighbor graph for all 100 triangles matching [`src/ui/pyramid/geometry.ts`](../../src/ui/pyramid/geometry.ts) (`Warrior -> Knight -> Cavalier/Berserker`, `Wizard -> Sorcerer -> Witch/Warlock`, `Thief -> Infiltrator -> Cat-burglar/Highwayman`, etc.).
+  * Define board state (`PyramidBoardState`) and reachability rules: Novices open the 3 corners (`warrior`, `thief`, `wizard`); company-wide unlocked `constellation` (never equipped `activeClassId`) opens those classes plus their touching edge-neighbors (always 1 step beyond unlocked classes, excluding locked `3★` triangles).
+  * Integrate cleanly into `CampaignState` (no backward compatibility—invalidate existing saves) with full Vitest unit tests.
+  * *Standalone Value*: Verified, deterministic 100-triangle board engine ready to power UI and AI.
+
+* [ ] **2A.2 — Interactive Living Pyramid Dialog UI (`src/ui/camp/LivingPyramidModal.tsx`)**
+  * Open the 100-triangle SVG Pyramid as a dedicated full-size **dialog** launched from Camp (rather than cramping it inside the Expedition War Room panel), clearly distinguishing Dormant (`0★`), Open/Reachable, Kindled/Radiant (`1★ / 2★`), and Locked (`3★`) states.
+  * Add hover/pin node preview showing class name, tier, `(Force, Finesse, Focus)` recipe, current Star Rank, and First-Clear status; clicking an open triangle stages an encounter using the existing `generateStageEncounter` (deterministically seeded per triangle) back in Camp/War Room so the player can review recon and adjust their squad before embarking.
+  * *Standalone Value*: Immediately playable 100-triangle selection end-to-end using existing encounter generation, while preserving full Camp customization before embarking.
+
+* [ ] **2A.3 — Class-Themed Encounters, Normalized T5–9 Scaling & First-Clear Bonus (`src/core/campaign/pyramidEncounter.ts`)**
+  * Replace the `2A.2` generic encounter fallback with themed enemy squads anchored to the selected triangle's class and `(Force, Finesse, Focus)` identity, scaled to current Stage Deployment Budget.
+  * For unauthored Tier 5–9 triangles, generate normalized high-level squads derived from the closest authored Tier 3–4 lineage packages + thematic Shards so all 100 triangles are playable immediately.
+  * Preserve existing **usage-based Harvest XP** (`partyXpPool` from abilities cast in combat), layering a one-time **First-Clear Star Bonus** (bonus XP or Augment Shard drop) on top.
+  * *Standalone Value*: Choosing *which* triangle to challenge meaningfully changes opponent composition and rewards without breaking the existing usage-based XP model.
+
+* [ ] **2A.4 — Global Escalating Star Ranks (`0★ -> 1★ -> 2★ -> 3★`) & Complete `3★` Lockout**
+  * Any reachable triangle below `3★` (dormant, player-owned, or rival-owned) is always challenged at **`currentStarRank + 1`** scaled to current Stage Budget (preventing trivial Lv.1 farming), escalating difficulty and **scaling bonus Harvest XP** upward for `2★` Radiant and `3★` Ascendant wins.
+  * Reaching **`3★` (Ascendant Sanctuary)** permanently locks ownership and **locks the triangle out completely** from any further bouts for the rest of the Conjunction (100 triangles x 3 stars = up to 300 possible bouts per board).
+  * *Standalone Value*: Unifies upgrading and flipping into one crisp escalating rule with zero ping-pong loops.
+
+---
+
+### Phase 2B — Rival Companies & Territory League *(Core 4-Company Competition)*
+
+*Phase Goal: Introduce 3 free-roaming AI Rival Companies with persistent leveled rosters, telegraphed Intent Banners, voluntary Face-Offs, Rival-vs-Rival lockouts, and strictly additive League Points.*
+
+* [ ] **2B.1 — Rival Company Model & Headless AI Camp Phase (`src/core/campaign/rivalCompany.ts`)**
+  * Model 3 free-roaming mixed Rival Companies with distinct identities, personality leans (wide/tall & archetype preferences), persistent `Unit[]` rosters, unlocked constellations, and League Points.
+  * Build a pure-TS AI Camp Phase reusing existing progression primitives (`recruitNovice`, Stage Budget squad packing, maximum-dump Harvest XP, `allocateCampArchetypePoint`, auto-loadouts) with full headless simulation tests.
+  * *Standalone Value*: Computer-controlled companies authentically grow real Wayfarers from Novices across a Conjunction.
+
+* [ ] **2B.2 — Telegraphed Intent Banners, Rival-vs-Rival Lockouts & Pyramid Lens Toggle**
+  * At round start, each Rival Company selects an open triangle and pins a visible colored **Intent Banner** onto the Pyramid SVG.
+  * When two Rival Companies target the same triangle (with tunable clash rate), lock that triangle to the player for the round with a `"Rival Bout: A vs. B"` indicator.
+  * Add a compact **Pyramid Lens Toggle** (`Territory` | `My Reach` | `Rival A` | `Rival B` | `Rival C`) to inspect any company's opened frontier and roster.
+  * *Standalone Value*: Full-information board visibility before committing to a bout.
+
+* [ ] **2B.3 — Head-to-Head Face-Offs, Territory Flipping, `3★` Locks & Additive League Scoring**
+  * Clicking a triangle bearing a single Rival's Intent Banner launches a **Rival Face-Off** against that rival's actual staged roster at `currentStarRank + 1` for bonus League Points and territory claiming/flipping.
+  * Resolve uncontested and locked Rival-vs-Rival bouts off-screen (fast headless sim or calibrated rating roll) awarding XP, claims, and star upgrades.
+  * Implement **strictly additive** depth-weighted League Points (higher points deeper toward the center and at higher Star Ranks; previous owners keep points already earned when flipped, losses award `0` points with no point deductions), **`3★` Ascendant Sanctuary** complete lockouts, and a compact League Standings bar.
+  * *Standalone Value*: Full 4-company competitive territory race with dramatic inner-triangle swings.
+
+---
+
+### Phase 2C — Conjunction Closure & Wish Finale *(Core Ending & New Conjunction Loop)*
+
+*Phase Goal: Close out each Conjunction cleanly with a crowned winner, a heartfelt Wish epilogue, and the ability to begin a fresh Conjunction.*
+
+* [ ] **2C.1 — Conjunction End Trigger (`[Open]`), Summary & Begin New Conjunction**
+  * Implement Conjunction end detection *(exact end condition is `[Open]` — see Section 4)* once Phase 2B's 4-company League Scoring is live.
+  * Present an end-of-Conjunction summary screen displaying final standings, crowning the winning company, and providing **Begin New Conjunction** to launch a fresh board and roster cleanly.
+  * *Standalone Value*: Completes the full playable Conjunction start-to-finish-to-restart cycle.
+
+* [ ] **2C.2 — Procedural Wayfarer Wishes & Falling Star's Favor Epilogue**
+  * Add lightweight procedural Origin + Home + Personal Wish generation for Wayfarers and Rival Companies (drawn from Firmament village/craft templates).
+  * Wire the Conjunction summary screen so the top-scoring company claims the **Falling Star's Favor** and grants a Wish with an epilogue card—showing the world improve even when a Rival Company wins.
+  * *Standalone Value*: Gives every Conjunction a warm, non-punishing narrative climax aligned with Firmament lore.
+
+---
+
+### Phase 2D — Showmanship, Telemetry & Tournament Spice
+
+*Phase Goal: Unify per-unit combat telemetry, MVP ratings (`I.2`), unlockable Titles, optional Handicap Dares, and Milestone Festival Bylaws into one clean layer.*
+
+* [ ] **2D.1 — Per-Unit Combat Telemetry & Career Stat Ledger (`src/core/combat/telemetry.ts`)**
+  * Track per-unit bout and career stats directly from combat resolution events: damage dealt (total & per ability), damage soaked, kills, hits/grazes/crits/misses, hexes moved, knockback wall-slams/plunges, yields, and wins alongside lower-level allies.
+  * Persist career totals on each `Unit` and add deterministic Vitest coverage.
+  * *Standalone Value*: Clean telemetry foundation powering ratings, Titles, and Handicap Dares.
+
+* [ ] **2D.2 — Post-Match Ratings, Bout MVP (`I.2`) & Unlockable Unit Titles**
+  * Add a concise post-bout Unit Performance & **Bout MVP** card alongside Harvest Distribution.
+  * Implement milestone achievement rules unlocking permanent unit Titles (e.g., *the Bulwark*, *Cliffbreaker*, *Shadowbane*, *Mentor*) displayed on Camp cards and Hall of Fame entries.
+  * *Standalone Value*: Gives every Wayfarer visible personality and career honors across the Conjunction.
+
+* [ ] **2D.3 — Optional Handicap Dares (Face-Offs & Star Upgrades)**
+  * Generate 1 optional **Handicap Dare** on Rival Face-Offs and `2★ / 3★` upgrades, evaluated cleanly against `2D.1` bout telemetry (*"Field a Novice"*, *"Zero units yield"*, *"No 2-AP skills"*, *"Win within par turns"*).
+  * Add a single opt-in toggle in the War Room; clearing an accepted Dare awards bonus League Points, scaled bonus Harvest XP, and/or an Augment Shard.
+  * *Standalone Value*: On-demand tactical risk/reward and comeback mechanics with zero mandatory overhead.
+
+* [ ] **2D.4 — Milestone Festival Bylaws (25 / 50 / 75 Kindled Stars)**
+  * Proclaim 1 curated **Festival Bylaw** whenever total kindled triangles cross **25, 50, and 75** (capped at 2–3 active per Conjunction; e.g., *Gravity Tax*, *No Cowards*, *Starlight Haste*), wired into combat/scoring hooks with a compact active-Bylaws indicator.
+  * *Standalone Value*: Creates distinct Early/Mid/Endgame acts and ensures every Conjunction plays differently.
+
+---
+
+### Phase 2E — Further Refinements & Optional Spice
+
+*Phase Goal: High-leverage post-MVP enhancements that drop cleanly onto the finished Living Pyramid loop without blocking or complicating the core experience.*
+
+* [ ] **2E.1 — Sprite's Master Atlas (Cross-Conjunction Completionism)**
+  * Persist an account-wide **Sprite's Master Atlas** (`100/100` triangles, `300/300` stars) in IndexedDB tracking every triangle and Star Rank cleared by the player during active Conjunctions, paired with a dedicated Atlas trophy view.
+  * *Standalone Value*: Gives completionists a permanent cross-era goal without cluttering the core Conjunction loop.
+
+* [ ] **2E.2 — Continue After the Bell (Overtime Sandbox)**
+  * Add a **Continue After the Bell** option to the Conjunction summary screen so players can keep playing on the finished board to clear/upgrade remaining unlocked (`< 3★`) triangles (and optionally re-open rival-locked `3★` tiles exclusively in overtime sandbox) and experiment with Tier 9 squads.
+  * Strictly flag overtime sessions so **any clears or upgrades earned after "Continue After the Bell" do NOT contribute to the Sprite's Master Atlas**, preserving live-Conjunction Atlas prestige.
+  * *Standalone Value*: Zero-pressure Tier 9 sandbox and single-board completionism on demand.
+
+* [ ] **2E.3 — Persistent Home Registry, Elder Mentors & Immortal Rival Sprites**
+  * Persist a lightweight **Home Registry** tracking granted wishes across Conjunctions (referenced by future Novices from those towns).
+  * Promote a retiring veteran into a non-fielded **Elder Mentor** at The Nexus for the next Conjunction (granting a legacy perk/foothold), and preserve Rival Sprites + lifetime win-loss ledgers (with unchosen companions' descendants returning 50 winters later).
+  * *Standalone Value*: Connects multi-Conjunction play into a persistent centuries-spanning Firmament chronicle.
+
+* [ ] **2E.4 — Drifting Starlight Bounties / Exhibitions**
+  * After each bout, rotate temporary drifting surges onto 1–2 open, non-locked (`< 3★`) triangles (e.g., bonus Harvest XP multiplier or Augment Shard drop) and render pulsing beacon indicators on the Pyramid SVG.
+  * *Standalone Value*: Keeps partially-cleared regions of the Pyramid dynamic and creates instant 5-minute work-break targets.
+
+* [ ] **2E.5 — Active Squad Resonance Bonus**
+  * Award a small bonus (e.g., extra Harvest XP or enemy intel preview) when deploying at least one active hero who has unlocked an adjacent star on the Pyramid.
+  * *Standalone Value*: Light thematic reward for matching squad composition to the challenged triangle without restricting access.
+
+* [ ] **2E.6 — Lamarckian Rival Counter-Adaptation**
+  * Record simple tactical loss signatures whenever the player defeats a Rival Company (e.g., beaten predominantly by Magical/Burn damage, Flanking/Stealth, or Melee/Knockback).
+  * Feed adaptation weights into that Rival Company's subsequent AI Camp Phase (e.g., investing in Ward/Focus + Warding Shards, Shield-bearer/Armor, or Confrontation/Force-Facing) and surface a crisp badge (e.g., *"Ward-Adapted"*) on their Rival card.
+  * *Standalone Value*: Rivals visibly learn from your favorite tactics and evolve into genuine Nemeses across the Conjunction.
+
+* [ ] **2E.7 — Post-Bout AI-Par Tactical Grade (`I.3`)**
+  * At bout end, run one fast headless AI replay on the completed encounter's exact seed and squads to compare turns elapsed and surviving HP against AI par, surfacing a **"Sprite's Insight" Grade** (plus small Style Bonus when outplaying AI par).
+  * *Standalone Value*: Lightweight tactical feedback loop for players and a continuous benchmark for AI heuristics.
+
+* [ ] **2E.8 — Kindled-Territory Reach Expansion *(Post-Playtest Evaluation)***
+  * If playtesting shows mono-archetype companies feel too constrained under pure Constellation + 1-Step reach (`2A.1`), layer on the additive hybrid rule where **kindling a triangle also opens its touching edge-neighbors** (even if no unit in the company has unlocked that class yet).
+  * *Standalone Value*: Optional safety valve for wider exploration freedom after real playtesting.
+
+---
+
+## 4. Open Design Questions (To Resolve During Implementation)
+
+* **Camp & Pyramid Navigation Polish (`2A.2`)**: First pass opens the Living Pyramid as a dedicated full-size dialog from Camp so the 100-triangle SVG has breathing room and Camp customization stays freely accessible before embarking; revisit later whether to keep as a dialog or elevate to a dedicated top-level view.
+* **Conjunction End Condition (`2C.1`)**: Decide what closes a Conjunction—e.g., all 100 triangles kindled to at least `1★`, all 100 triangles locked at `3★`, a fixed round limit (e.g., 30–40 rounds), or a target League Point threshold.
+* **Bonus Harvest XP Scaling (`2A.3` / `2A.4` / `2D.3` / `2E.4`)**: Tune exact XP multipliers/bonuses layered onto usage-based `partyXpPool` for `2★` / `3★` challenges, First Clears, Handicap Dares, and Drifting Surges.
+* **League Point Curve (`2B.3`)**: Tune depth weights (Tier 1..9) and Star Rank multipliers (`1★`, `2★`, `3★`) plus Face-Off bonuses so inner-triangle comebacks stay exciting without making early outer clears irrelevant.
+
+---
+
+## 5. Related Parallel & Future Tracks
+
+* **Tactical Terrain Hexes & Environmental Hazards**: Tracked in [`ROADMAP.md`](ROADMAP.md) Horizon 2; plugs directly into `2A.3` themed triangle arenas and `2D.4` Festival Bylaws.
+* **Tall vs. Wide Action Economy Tuning**: Evaluate tier-scaled AP/tempo, outnumbered bonuses, or soft squad-size caps alongside Readiness once `2A`/`2B` playtesting begins (see archived notes in [`archive/GAME_LOOP_OPTIONS.md`](archive/GAME_LOOP_OPTIONS.md)).
+* **Large-Scale 20v20 Battles**: Reserved for a future alternate gameplay mode (*Grand Clash / Sandbox Skirmish*) so core Living Pyramid bouts stay snappy (3v3–6v6) for work-break play.

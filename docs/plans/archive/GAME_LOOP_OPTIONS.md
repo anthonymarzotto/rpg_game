@@ -1,6 +1,8 @@
-# Horizon 2: Campaign Game Loop Exploration
+# Horizon 2: Campaign Game Loop Exploration (Archived)
 
-> **Status**: Exploratory design document. No single option is committed yet. Use this document to compare, annotate, eliminate, or combine ideas before finalizing Horizon 2 in [`ROADMAP.md`](ROADMAP.md).
+> **Status**: **Archived — Decision Finalized.** Selected **Option 2: The Living Pyramid (100-Triangle Territory League & Master Atlas)**, incorporating Handicap Dares & Milestone Festival Bylaws (Option 3), Lamarckian Rival Counter-Adaptation (Option 7), and Conjunction Wish Finale / Home Registry / Elder Mentors (Option 8).
+>
+> See [`../LIVING_PYRAMID_PLAN.md`](../LIVING_PYRAMID_PLAN.md) for the active phased implementation plan.
 
 ---
 
@@ -15,7 +17,7 @@
    * Persistent roster (**Vanguard** + **Enclave** reserve) and **Readiness** / squad-building decisions.
    * The **100-Class Constellation Star Pyramid** (Force / Finesse / Focus, scaling up to Tier 9).
    * **Augment Shards** socketed into ability slots.
-4. **Lore Is Flexible**: Current lore ([`docs/lore/world_overview.md`](../lore/world_overview.md)) frames a cozy, non-lethal celestial tournament in **The Firmament** guided by a **Cosmic Sprite**. Options below note whether they amplify the existing lore or twist/pivot it.
+4. **Lore Is Flexible**: Current lore ([`docs/lore/world_overview.md`](../../lore/world_overview.md)) frames a cozy, non-lethal celestial tournament in **The Firmament** guided by a **Cosmic Sprite**. Options below note whether they amplify the existing lore or twist/pivot it.
 
 ---
 
