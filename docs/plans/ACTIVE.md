@@ -10,6 +10,11 @@ Nothing in progress.
 ---
 
 ## 🎯 Next Up/Chores
+- [ ] **Horizon 2 — Phase 2A: The Living Pyramid Board** *(see [`LIVING_PYRAMID_PLAN.md`](LIVING_PYRAMID_PLAN.md#phase-2a--the-living-pyramid-board-core-solo-board))*
+   - [ ] **2A.1**: Pyramid Adjacency Graph & Reachability Engine (`src/core/campaign/pyramidBoard.ts`)
+   - [ ] **2A.2**: Interactive Living Pyramid Dialog UI (`src/ui/camp/LivingPyramidModal.tsx`)
+   - [ ] **2A.3**: Class-Themed Encounters, Normalized T5–9 Scaling & First-Clear Bonus (`src/core/campaign/pyramidEncounter.ts`)
+   - [ ] **2A.4**: Global Escalating Star Ranks (`0★ -> 1★ -> 2★ -> 3★`) & Complete `3★` Lockout
 - [ ] Tier 5 Classes
    - [ ] **C5.1**: Pugilist
    - [ ] **C5.2**: Weapon Master
@@ -47,15 +52,11 @@ Nothing in progress.
 
 ## 💡 Ideas
 - [ ] **I.1**: Persist the last trial's combat log. Can help with identifying all kinds of things like AI behaviour enhancements.
-- [ ] **I.2**: Post match ratings/stats for units. I saw this happen in a Trial debug session.
-- [ ] **I.3**: Some sort of scoring vs. what the AI would choose. This could be live in a window or post-trial as a review. Possible uses would be helping players to better outcomes, or helping refine the AI heuristics.
 - [ ] **I.4**: Better onboarding/tutorial. A friend of mine was pretty lost to start. 
    - Hard to tell units apart when same class.
    - Something about using "50 for a new character, but I'm not sure how to get a new character". This might refer to Threat. On the next Trial he could use units up to 50 more threat?
    - "Distribute evenly" is really not an optimal way to spread XP in this game. Ideally its dump as much in to one stat per unit to get them to their next level.
    - He didn't know to click "Move" to take a Move action. "Its typically a default."
-- [ ] **I.5**: No penalty for unit retreat/death
-   - When a unit is defeated in the arena, there's no penalty. Permadeath is too punishing for right now and is a point on the Roadmap to flesh out, but some sort of punishment seems warranted.
 
 ---
 
@@ -63,8 +64,6 @@ Nothing in progress.
 
 2. **Wildcard Loadout Impact on Combat Dynamics**:
    * *Observation*: In campaign generation (`createEnemyUnit`), enemies receive `wildcardPassiveIds: ['momentum']` and up to 2 starter abilities. Pure-kit benchmarks without wildcards hide natural synergies—e.g. Force units getting Advantage from `Momentum` after moving, or Cavalier using `Shield Bash` (1-hex knockback) to re-enable `Lance Charge` in close melee. Consider benchmark profiles that include standard starter wildcard3.
-4. **Varied Resonant Loadouts for Generated Enemies**:
-   * *Observation*: Generated enemies in encounters currently receive a static wildcard passive (Momentum) and starter abilities. Implement a "level up" generation system where enemies dynamically draw realistic resonant abilities and passives from their unlocked constellation path with randomized variation across encounters rather than a static l4st.
 5. **Cavalier**:
   - What does he do after a Lance Charge? It's 2AP, so a move doesn't help. He ends up 1 space away from his target. If he doesn't start beside a target or have a ranged Resonant ability he is awkward, taking that last AP and saving it.
   - Maybe increase Ride-Through PENETRATING_STEP to 2. This gives separation to make a Lance Charge.

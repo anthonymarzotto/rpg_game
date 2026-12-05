@@ -35,20 +35,42 @@ The world of Astral Tactics centers on hopeful celestial tournaments, everyday m
 | **Novice** | Rookie, Level-0, Recruit | A fresh arrival stepping off the Starlight Docks who has not yet specialized into a class. |
 | **Welcome Novice** | Awaken Novice, Recruit Hero, Buy Unit | Inviting a newly arrived Novice from the Starlight Docks into Campfire Commons. |
 | **Stage / Rest** | Deploy / Bench, Attune / Withdraw | Stepping a wayfarer onto The Staging Dais for a bout, or letting them rest in Campfire Commons. *(Reserve **Attune** for Constellations and Classes.)* |
-| **Trial {N}** | Sector {N}, Stage {N}, Floor {N}, Level {N} | Progressive tournament milestone depth for the current journey (e.g. *Trial 1*, *Trial 2*). |
-| **Rival Companies** | Hostiles, Enemies, Void Incursions | Fellow traveling bands—academies, town watch patrols, guild artisans—competing in friendly tournament bouts. |
-| **Trial Guardians** | Void Monsters, Anomalies | Ancient star-forged sentinels and clockwork automata crafted to impartially evaluate companies (reserved for future construct/boss bouts). |
-| **Trial Budget** | Threat Budget, Threat, Difficulty Rating | The point allowance governing how many wayfarers and what combined weight may step onto The Staging Dais for a Trial. |
+| **Conjunction Round / Round {N}** | Sector {N}, Stage {N}, Floor {N}, Level {N}, Trial {N} | Sequential tournament round within the current Grand Conjunction (e.g. *Round 1*, *Round 2*), replacing linear stage progression. |
+| **Rival Companies** | Hostiles, Enemies, Void Incursions | The 3 persistent competing bands—each guided by its own Cosmic Sprite—contesting the Living Pyramid alongside your Company for the Falling Star's Favor. |
+| **Trial Guardians** | Void Monsters, Anomalies | Ancient star-forged sentinels and clockwork automata guarding **Dormant (`0★`)** Constellation Trial Grounds on first-clear bouts. |
+| **Trial Budget** | Threat Budget, Threat, Difficulty Rating | The point allowance governing how many wayfarers and what combined weight may step onto The Staging Dais for a bout. |
 | **Triumph** | Victory, Win | A victorious tournament bout outcome where all opposing contenders have yielded. |
 | **Yield** | Eclipse, Defeat, Loss, Wipe, Astral Severance | An honorable concession when a contender or Company steps to the sidelines to rest after exhausting their stamina. |
 
 ---
 
-### 2.2. Constellation & Class Progression (`src/ui/camp/`, `src/ui/pyramid/`)
+### 2.2. The Living Pyramid & Territory League (`src/core/campaign/pyramidBoard.ts`, `rivalCompany.ts`)
 
 | Canonical Term | Avoid Using | Meaning & Usage |
 | :--- | :--- | :--- |
-| **The Constellation** | Skill Tree, Class Pyramid, Tech Tree | The 100-class celestial chart connecting novice beginnings to specialized capstones. |
+| **The Living Pyramid** | Overworld Map, Node Map, Sector Map | The shared 100-triangle territory league board representing the Constellation Trial Grounds across The Firmament *(distinct from **The Constellation**, which tracks a single Wayfarer's class progression)*. |
+| **Star Rank (`0★`–`3★`)** | Tile Level, Difficulty Tier, Node Upgrade | Global contest rank of a triangle on The Living Pyramid: **Dormant (`0★`)**, **Kindled (`1★`)**, **Radiant (`2★`)**, and **Ascendant Sanctuary (`3★`)**. |
+| **Ascendant Sanctuary (`3★`)** | Maxed Node, Cleared Tile, Locked Sector | A triangle won at `3★`, permanently locking ownership and closing it to all further bouts for the rest of the Conjunction. |
+| **Intent Banner** | Enemy Target, AI Marker, Aggro Pin | Visible colored company pennant pinned onto an open triangle at round start to telegraph a Rival Company's chosen bout. |
+| **Rival Bout** | Blocked Node, Busy Tile | A triangle locked to the player for the current round because two Rival Companies pinned Intent Banners on it to clash off-screen. |
+| **Face-Off** | PvP Match, Ambush, Duel | A head-to-head bout triggered by challenging an open triangle bearing a single Rival Company's Intent Banner against their persistent roster. |
+| **League Points** | Score, Victory Points, ELO, Ladder Rating | Strictly additive tournament standing points earned from winning bouts (scaled by triangle depth, Star Rank, and Face-Off/Dare bonuses; never deducted on Yield). |
+| **Pyramid Lens** | Map Filter, Vision Mode | Board overlay toggle (`Territory`, `My Reach`, or any Rival Company) to inspect opened frontiers and rosters. |
+| **Handicap Dare** *(Phase 2D)* | Mutation, Debuff Challenge, Bet | Optional opt-in bout stipulation on Face-Offs and `2★`/`3★` upgrades awarding bonus League Points, Harvest XP, or Augment Shards. |
+| **Festival Bylaw** *(Phase 2D)* | World Modifier, Global Curse, Mutator | Curated tournament rule proclaimed at 25, 50, and 75 kindled stars that shapes tactics and scoring for the remainder of the Conjunction. |
+| **Bout MVP & Unit Titles** *(Phase 2D)* | Kill Counter, K/D Ratio | Post-bout performance honor and permanent career epithets earned from combat telemetry *(always refer to **Contenders Yielded**, never "kills")*. |
+| **Sprite's Master Atlas** *(Phase 2E)* | Account Progress, Trophy Case | Persistent cross-Conjunction ledger recording every triangle and Star Rank cleared during active Conjunctions *(excludes Continue After the Bell overtime)*. |
+| **Continue After the Bell** *(Phase 2E)* | Endless Mode, Post-Game Grind | Optional post-Conjunction overtime sandbox for clearing remaining triangles and testing Tier 9 squads without counting toward the Master Atlas. |
+| **Elder Mentor** *(Phase 2E)* | Legacy Ghost, Prestige Unit | A retiring veteran promoted at The Nexus to grant a legacy perk or foothold to the next Conjunction's Company. |
+| **Drifting Starlight Bounty** *(Phase 2E)* | Daily Quest, Random Event, Bonus Node | Temporary pulsing surge rotating onto 1–2 open (`< 3★`) triangles after each bout for bonus Harvest XP or Augment Shard rewards. |
+
+---
+
+### 2.3. Constellation & Class Progression (`src/ui/camp/`, `src/ui/pyramid/`)
+
+| Canonical Term | Avoid Using | Meaning & Usage |
+| :--- | :--- | :--- |
+| **The Constellation** | Skill Tree, Class Pyramid, Tech Tree | An individual Wayfarer's 100-class celestial progression chart connecting novice beginnings to specialized capstones *(distinct from **The Living Pyramid** territory board)*. |
 | **Ascend / ✦ Ascension** | Level Up, Rank Up | Milestones where trail experience clicks into place, unlocking new classes or Wayfarer breakthroughs. |
 | **✦ ASCENSION READY** | LEVEL READY, Skill Point Available | Prominent UI badge displayed when a wayfarer meets the XP threshold to follow a guiding star. |
 | **Triad of Traditions** | Stat Branches, Paths | The three guiding stars of mortal craft: **Crimson Star (Force)**, **Emerald Star (Finesse)**, and **Violet Star (Focus)**. |
@@ -67,7 +89,7 @@ The world of Astral Tactics centers on hopeful celestial tournaments, everyday m
 
 ---
 
-### 2.3. Tactical Bout & Trial Grounds (`src/core/combat/`, `src/ui/combat/`)
+### 2.4. Tactical Bout & Trial Grounds (`src/core/combat/`, `src/ui/combat/`)
 
 | Canonical Term | Avoid Using | Meaning & Usage |
 | :--- | :--- | :--- |
@@ -123,6 +145,12 @@ When generating or refactoring user interface elements, refer to this standard p
 | **Rematch Button** | `↺ Rematch Bout` | `Retry Trial`, `Retry Skirmish` |
 | **Opponent Turn Banner** | `Rival Turn` (Sub: `Sizing up the trial grounds...`) | `Enemy Turn`, `Hostile Turn`, `Scrutinizing the astral field...` |
 | **Unit KO Presentation** | `🏳️ YIELDED` / `Yielded` | `💀 DEFEATED`, `Fallen`, `☠️` |
+| **Pyramid Board CTA** | `✦ Survey Living Pyramid` | `Open World Map`, `Select Stage`, `Mission Select` |
+| **Rival Clash Lockout** | `Rival Bout: {Company A} vs. {Company B}` | `Node Locked`, `Unavailable` |
+| **Permanent `3★` Lockout** | `Ascendant Sanctuary (3★)` | `Max Level`, `Completed Tile` |
+| **New Conjunction CTA** | `✦ Begin New Conjunction` | `New Run`, `Reset Campaign`, `Prestige` |
+| **Overtime Sandbox CTA** | `Continue After the Bell` | `Endless Mode`, `Free Play` |
+| **Telemetry Takedowns** | `Contenders Yielded` / `Yields` | `Kills`, `Slain` |
 
 ---
 

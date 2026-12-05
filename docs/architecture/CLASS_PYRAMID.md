@@ -32,7 +32,7 @@ The **Class Pyramid** is the core progression system for units in the game.
   * **Archetype Incompatibility Lockout**: Because archetype points are strictly additive and cannot be refunded or decreased, any class requiring fewer points in *any* archetype than what the unit currently possesses ($F_{\text{class}} < F_{\text{unit}} \lor R_{\text{class}} < R_{\text{unit}} \lor M_{\text{class}} < M_{\text{unit}}$) is permanently locked out.
 * **Next-Level Eligibility**: A class is eligible for unlock at the immediate next level ($L + 1$) if and only if its total required points equal $L + 1$ and all its archetype requirements are greater than or equal to the unit's current points ($F_{\text{class}} \ge F_{\text{unit}} \land R_{\text{class}} \ge R_{\text{unit}} \land M_{\text{class}} \ge M_{\text{unit}}$).
 * **Coordinate Mapping**: Every class in the 100-class pyramid occupies a unique `(F, R, M)` coordinate.
-* **Off-Node Levels**: Certain intermediate coordinates (e.g. `(1, 1, 0)` at Level 2) do not possess a class node. For these levels, class acquisition is bypassed; compensatory benefits (stat surges / perks) are deferred to align with broader stat system design.
+* **Off-Node Levels**: Certain intermediate coordinates (e.g. `(1, 1, 0)` at Level 2) do not possess a class node. Leveling into an off-node coordinate grants a **Wayfarer Milestone** (a permanent Wayfarer Attunement vital surge plus a choice between a Domain Skill Unlock or an Astral Augment Shard; see [`GAMEPLAY.md`](GAMEPLAY.md#64-constellation-ascension--the-100-class-lattice)).
 * **Conflict Resolution**: If future mechanics or expansions cause multiple classes to be eligible simultaneously, the player is presented with a choice modal.
 
 ### 2.4. Class Benefits & Constellation Traversal
@@ -89,6 +89,24 @@ $$\sum_{r=0}^{9} (2r + 1) = 1 + 3 + 5 + 7 + 9 + 11 + 13 + 15 + 17 + 19 = 100$$
   * **Bottom-Left Vertex**: Row 9, Col 0 $\rightarrow$ `#81` **Thief** `(0, 1, 0)`
   * **Bottom-Right Vertex**: Row 9, Col 18 $\rightarrow$ `#99` **Wizard** `(0, 0, 1)`
   * **Pyramid Centroid**: Row 6, Col 6 $\rightarrow$ `#42` **Bard** `(3, 3, 3)` (exact geometric center $(0, 0)$).
+
+### 3.2. Physical Edge-Adjacency & The Living Pyramid Board
+
+In addition to charting an individual Wayfarer's **Constellation**, this exact 10-row tessellation (`src/ui/pyramid/geometry.ts`) defines the 100-triangle territory league board for **The Living Pyramid** (see [`LIVING_PYRAMID_PLAN.md`](../plans/LIVING_PYRAMID_PLAN.md)). Reachability across the board uses **physical shared-edge adjacency** between upright ($\Delta$) and inverted ($\nabla$) triangles (`index = r^2 + c`):
+
+* **Upright Triangle ($\Delta$, `c` even)** at `(r, c)` has up to 3 edge-neighbors:
+  * **Left**: `(r, c - 1)` when `c > 0`
+  * **Right**: `(r, c + 1)` when `c < 2r`
+  * **Bottom**: `(r + 1, c + 1)` when `r < 9`
+* **Inverted Triangle ($\nabla$, `c` odd)** at `(r, c)` always has 3 edge-neighbors:
+  * **Left**: `(r, c - 1)`
+  * **Right**: `(r, c + 1)`
+  * **Top**: `(r - 1, c - 1)`
+* **Corner Opening Chains**:
+  * `#00` **Warrior** `(0, 0)` $\leftrightarrow$ `#02` **Knight** `(1, 1)` $\leftrightarrow$ `#01` **Cavalier** `(1, 0)` & `#03` **Berserker** `(1, 2)`
+  * `#81` **Thief** `(9, 0)` $\leftrightarrow$ `#82` **Infiltrator** `(9, 1)` $\leftrightarrow$ `#64` **Highwayman** `(8, 0)` & `#83` **Cat-burglar** `(9, 2)`
+  * `#99` **Wizard** `(9, 18)` $\leftrightarrow$ `#98` **Sorcerer** `(9, 17)` $\leftrightarrow$ `#80` **Warlock** `(8, 16)` & `#97` **Witch** `(9, 16)`
+* **Degree Distribution**: The 3 corner vertices have degree 1, non-corner perimeter upright tiles have degree 2, and all interior upright tiles plus all 45 inverted tiles have degree 3.
 
 ---
 

@@ -31,8 +31,8 @@
      * **Phase 2A — The Living Pyramid Board *(Core)***: 100-triangle Living Pyramid dialog, company-wide unlocked-constellation + 1-step reach, themed encounters + normalized T5–9 scaling, usage-based + scaled bonus Harvest XP, and Global Star Ranks (`0★ -> 3★` complete lockout).
      * **Phase 2B — Rival Companies & Territory League *(Core)***: 3 free-roaming AI Rival Companies with persistent leveled rosters, telegraphed Intent Banners, voluntary Face-Offs, Rival-vs-Rival lockouts, Pyramid Lens toggle, `3★` permanent lockouts, and additive depth-weighted League Points.
      * **Phase 2C — Conjunction Closure & Wish Finale *(Core)***: Conjunction end trigger, winner summary + **Begin New Conjunction** loop reset, and Procedural Wayfarer Wishes / Falling Star's Favor epilogue.
-     * **Phase 2D — Showmanship, Telemetry & Bylaws**: Per-unit combat telemetry, post-match Ratings & Bout MVP (`I.2`), unlockable Titles, optional Handicap Dares, and Milestone Festival Bylaws (25/50/75 stars).
-     * **Phase 2E — Further Refinements & Optional Spice**: Sprite's Master Atlas, *Continue After the Bell* overtime sandbox, Persistent Home Registry & Elder Mentors, Drifting Starlight Bounties, Active Squad Resonance, Lamarckian Rival Counter-Adaptation, Post-Bout AI-Par Grade (`I.3`), and post-playtest Kindled-Territory Reach evaluation.
+     * **Phase 2D — Showmanship, Telemetry & Bylaws**: Per-unit combat telemetry, post-match Ratings & Bout MVP, unlockable Titles, optional Handicap Dares, and Milestone Festival Bylaws (25/50/75 stars).
+     * **Phase 2E — Further Refinements & Optional Spice**: Sprite's Master Atlas, *Continue After the Bell* overtime sandbox, Persistent Home Registry & Elder Mentors, Drifting Starlight Bounties, Active Squad Resonance, Lamarckian Rival Counter-Adaptation, Post-Bout AI-Par Grade, and post-playtest Kindled-Territory Reach evaluation.
 2. **Ambient Micro-Lore & Narrative Framing**:
    * Maintain a **gameplay-first, zero-friction** narrative style aligned with the finalized campaign loop:
      * **Battle Barks**: 1-sentence floating combat whispers triggered on key events (entering stealth, blood frenzy, killing blows).
@@ -75,11 +75,11 @@
 
 **Goal**: Scale the 100-class pyramid and introduce massive adversaries.
 
-1. **Tier 4 Class Packages (6 Classes)**
+1. **Tier 4 Class Packages (6 Classes)** (✅ Completed)
    * Dragoon, Shield Bearer, Ballistician, Philanderer, Arcanist, Theurge.
-3. **Multi-Hex Boss Behemoths**:
+2. **Multi-Hex Boss Behemoths**:
    * Multi-tile astral entities occupying 2–3 contiguous hex footprints with custom directional arcs and multi-phase action economies.
-4. **Higher Pyramid Horizons**:
+3. **Higher Pyramid Horizons**:
    * Progressive authoring of Tier 5–9 class nodes advancing toward the geometric centroid (*Bard* `3, 3, 3`).
 
 ---
@@ -97,11 +97,8 @@ Small, targeted enhancements and visual polish to evaluate in future tuning pass
 
 Broad mechanical concepts to prototype and evaluate after the core run loop is established:
 
-* **Rivals**: Enemies that flee at low HP threshold, level up, and return in later sectors with higher threat budgets, counter-abilities, and persistent battle history. Upon ascending to Rival status, enemies evolve from procedural astral adjective titles (e.g. *Ash Novice* or *Ash Thief*) into true individual names with notorious epithets (e.g. *Vael the Sneaky*).
 * **Camp Tutoring**: Veterans training Novices in Camp by passing on earned archetype XP while sitting out trials for a set number of rounds.
 * **Wayfarer Aging & Mortality**: Units aging after each skirmish, progressing through age brackets with changing stat modifiers, and eventually retiring into Constellation legends.
-* **Stat tracking**: *(Promoted to Horizon 2 Phase 2D — see [`LIVING_PYRAMID_PLAN.md`](LIVING_PYRAMID_PLAN.md#phase-2d--showmanship-telemetry--tournament-spice)).* Track stats per unit: total damage, damage per skill, hits, misses, grazes, crits, hexes moved, damage soaked, etc.
-* **Achievements per unit to unlock titles**: *(Promoted to Horizon 2 Phase 2D — see [`LIVING_PYRAMID_PLAN.md`](LIVING_PYRAMID_PLAN.md#phase-2d--showmanship-telemetry--tournament-spice)).* >100 kills, >x soaked damage, >x soaked damage on allies, >x damage done, >x times in battle with lower level allies, etc.
 * **Large-Scale 20v20 Battles (Alternate Mode)**: Dedicated oversized-map skirmish mode (`Radius 6+`) for longer sittings, keeping core Living Pyramid bouts snappy for work-break play.
 * **Progression & Shard Balance Simulation**: Automated headless simulation harness testing Wayfarer stat progression curves across Levels 1–9, and systematically measuring how socketed Augment Shards (e.g. Bloodbound Shard, Kinetic Shards, Ward Batteries) scale ability damage, time-to-kill (TTK), and class balance across long campaign runs.
 
