@@ -39,6 +39,7 @@ export interface NexusHearthProps {
   readonly roster: readonly Unit[];
   readonly activeSquadIds: readonly string[];
   readonly hoveredHeroId?: string | null;
+  readonly paused?: boolean;
   readonly onInspectHero: (unit: Unit) => void;
   readonly onHoverHero?: (unitId: string | null) => void;
 }
@@ -47,6 +48,7 @@ export function NexusHearth({
   roster,
   activeSquadIds,
   hoveredHeroId = null,
+  paused = false,
   onInspectHero,
   onHoverHero
 }: NexusHearthProps) {
@@ -94,7 +96,7 @@ export function NexusHearth({
 
   // Cozy staggered milling & edge-cycling interval
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || paused) return;
 
     const interval = setInterval(() => {
       setHearthState((prev) => stepHearthSimulation(prev, roster, activeSquadIds));
@@ -108,16 +110,16 @@ export function NexusHearth({
       clearInterval(interval);
       if (settleTimeoutRef.current) clearTimeout(settleTimeoutRef.current);
     };
-  }, [roster, activeSquadIds, reducedMotion]);
+  }, [roster, activeSquadIds, reducedMotion, paused]);
 
   // Gentle Cosmic Sprite ambient patrol around the fire when no Wayfarer is hovered
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || paused) return;
     const patrolTimer = setInterval(() => {
       setPatrolIndex((idx) => (idx + 1) % SPRITE_PATROL_WAYPOINTS.length);
     }, 4800);
     return () => clearInterval(patrolTimer);
-  }, [reducedMotion]);
+  }, [reducedMotion, paused]);
 
   // Cleanup click timers on unmount
   useEffect(() => {
@@ -169,7 +171,7 @@ export function NexusHearth({
 
   return (
     <section
-      className={`nexus-hearth ${reducedMotion ? 'nexus-hearth--reduced-motion' : ''}`}
+      className={`nexus-hearth ${reducedMotion ? 'nexus-hearth--reduced-motion' : ''} ${paused ? 'nexus-hearth--paused' : ''}`.trim()}
       aria-label="The Nexus Hearth"
       data-testid="nexus-hearth"
     >

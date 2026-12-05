@@ -18,6 +18,11 @@ describe('Campaign Factory', () => {
     expect(campaign.history.defeats).toBe(0);
     expect(campaign.history.records).toHaveLength(0);
 
+    // Living Pyramid board is initialized with 100 Dormant tiles and no staged triangle
+    expect(Object.keys(campaign.pyramidBoard.tiles)).toHaveLength(100);
+    expect(campaign.pyramidBoard.tiles['warrior']).toEqual({ claims: [] });
+    expect(campaign.pyramidBoard.stagedTriangleId).toBeNull();
+
     // Each recruit has valid blank slate stats and zeroed accumulated XP
     for (const unit of campaign.roster) {
       expect(unit.progression.currentLevel).toBe(0);

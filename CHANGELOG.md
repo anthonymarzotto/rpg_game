@@ -2,6 +2,12 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.31.0] - 2026-12-04
+
+### Living Pyramid Foundations & Save Format Update
+- **Living Pyramid Groundwork**: Laid the foundation for the upcoming **Living Pyramid**—connecting all 100 constellation trial grounds across The Firmament so your Company's unlocked constellations and permanent Novice roots chart reachable paths and record star claims across every triangle.
+- **Save Format Update**: To support the new Living Pyramid board state, older pre-update campaign saves are retired on launch and can be cleared cleanly from the Company Chronicles drawer before starting a fresh Company.
+
 ## [0.30.0] - 2026-12-01
 
 ### Pixel-Art Battlefield Terrain & Biomes

@@ -146,7 +146,7 @@ export function ConstellationSvg({
       </g>
 
       {/* 100 Triangular Mosaic Tiles */}
-      <g className="mosaic-layer">
+      <g className="mosaic-layer" onMouseLeave={() => onHoverNode(null)}>
           {STAR_POINTS.map((pt) => {
             const isUnlocked = unlockedSet.has(pt.cls.id);
             const isLocked = isClassLockedOut(
@@ -224,7 +224,6 @@ export function ConstellationSvg({
                 key={`mosaic-${pt.cls.id}`}
                 className={`mosaic-tile ${isUnlocked ? 'unlocked' : ''} ${isHovered ? 'hovered' : ''} ${isSelected ? 'selected' : ''} ${isLocked ? 'locked' : ''} ${isEligible ? 'eligible' : ''} ${isUnauthored ? 'unauthored' : ''}`}
                 onMouseEnter={() => onHoverNode(pt.cls.id)}
-                onMouseLeave={() => onHoverNode(null)}
                 onClick={() => onClickNode?.(pt.cls.id)}
                 style={onClickNode ? { cursor: 'pointer' } : undefined}
                 data-testid={`tile-${pt.cls.id}`}

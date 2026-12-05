@@ -1,4 +1,8 @@
 import { ClassDefinition, ArchetypePoints } from '../../core/types/class';
+import {
+  getPyramidGridPosition,
+  PYRAMID_ROWS as CORE_PYRAMID_ROWS
+} from '../../core/campaign/pyramidBoard';
 import { CLASS_CATALOG } from '../../data/classes';
 
 export interface TriangleGeometry {
@@ -20,7 +24,7 @@ export interface StarPoint {
 
 // Fixed equilateral pyramid geometric dimensions
 export const PYRAMID_HEIGHT = 620;
-export const PYRAMID_ROWS = 10;
+export const PYRAMID_ROWS = CORE_PYRAMID_ROWS;
 export const ROW_HEIGHT = PYRAMID_HEIGHT / PYRAMID_ROWS;
 export const TILE_SIDE = (2 * ROW_HEIGHT) / Math.sqrt(3);
 export const PYRAMID_TOP_Y = (-2 / 3) * PYRAMID_HEIGHT;
@@ -34,11 +38,10 @@ export const STAR_POINTS: readonly StarPoint[] = Object.freeze(
     const total = cls.totalPoints;
 
     // Triangle subdivision geometry (100 = 10^2 cells)
-    const row = Math.floor(Math.sqrt(index));
-    const col = index - row * row;
+    const { row, col, orientation } = getPyramidGridPosition(index);
     const yTopR = PYRAMID_TOP_Y + row * ROW_HEIGHT;
     const yBotR = PYRAMID_TOP_Y + (row + 1) * ROW_HEIGHT;
-    const isUpright = col % 2 === 0;
+    const isUpright = orientation === 'up';
 
     let v1: [number, number];
     let v2: [number, number];

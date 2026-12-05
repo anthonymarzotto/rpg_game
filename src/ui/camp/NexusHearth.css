@@ -381,6 +381,16 @@
   transition: none !important;
 }
 
+/* Pause background hearth animations & GIF frame decoding while covered by a frosted modal */
+.nexus-hearth--paused * {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+
+.nexus-hearth--paused .nexus-hearth-campfire-img {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nexus-hearth-firelight,
   .hearth-ascension-spark,

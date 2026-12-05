@@ -186,6 +186,7 @@ export function CampHub({
               roster={campaign.roster}
               activeSquadIds={campaign.activeSquadIds}
               hoveredHeroId={hoveredHeroId}
+              paused={Boolean(inspectingHero || isCodexOpen)}
               onInspectHero={(unit) => setInspectingHeroId(unit.id)}
               onHoverHero={setHoveredHeroId}
             />

@@ -1,5 +1,6 @@
 import { Unit } from '../types/unit';
 import { EncounterDefinition } from '../combat/encounter';
+import { PyramidBoardState } from './pyramidBoard';
 
 /**
  * Historical record of an individual combat encounter completed in the campaign.
@@ -46,6 +47,8 @@ export interface CampaignState {
   readonly currentEncounter?: EncounterDefinition;
   /** Active random seed for the current stage encounter */
   readonly currentSeed: number;
+  /** 100-triangle Living Pyramid board progress and staged triangle selection */
+  readonly pyramidBoard: PyramidBoardState;
 }
 
 /**

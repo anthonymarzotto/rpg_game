@@ -43,7 +43,7 @@ Each subpoint below is scoped to roughly **a few hours of focused work**, delive
 
 *Phase Goal: Replace linear stage progression with the interactive 100-triangle Living Pyramid, themed encounters, and global `0★ -> 3★` Star Ranks.*
 
-* [ ] **2A.1 — Pyramid Adjacency Graph & Reachability Engine (`src/core/campaign/pyramidBoard.ts`)**
+* [X] **2A.1 — Pyramid Adjacency Graph & Reachability Engine (`src/core/campaign/pyramidBoard.ts`)**
   * Build pure-TS physical edge-neighbor graph for all 100 triangles matching [`src/ui/pyramid/geometry.ts`](../../src/ui/pyramid/geometry.ts) (`Warrior -> Knight -> Cavalier/Berserker`, `Wizard -> Sorcerer -> Witch/Warlock`, `Thief -> Infiltrator -> Cat-burglar/Highwayman`, etc.).
   * Define board state (`PyramidBoardState`) and reachability rules: Novices open the 3 corners (`warrior`, `thief`, `wizard`); company-wide unlocked `constellation` (never equipped `activeClassId`) opens those classes plus their touching edge-neighbors (always 1 step beyond unlocked classes, excluding locked `3★` triangles).
   * Integrate cleanly into `CampaignState` (no backward compatibility—invalidate existing saves) with full Vitest unit tests.

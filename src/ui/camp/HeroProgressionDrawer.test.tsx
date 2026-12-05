@@ -930,6 +930,63 @@ describe('HeroProgressionDrawer Component', () => {
       );
       expect(htmlClean).not.toContain('data-testid="loadout-error-banner"');
     });
+
+    it('delegates mouseLeave to mosaic-layer while preserving hover glow styling', () => {
+      const hero = makeMockUnit({
+        progression: {
+          unitId: 'hero-1',
+          currentLevel: 1,
+          archetypePoints: { fighter: 1, rogue: 0, mage: 0 },
+          constellation: ['warrior'],
+          accumulatedXp: { fighter: 0, rogue: 0, mage: 0 },
+          milestoneSelections: {}
+        }
+      });
+
+      const onHoverNode = vi.fn();
+      const tree = ConstellationSvg({
+        progression: hero.progression,
+        unlockedSet: new Set(['warrior']),
+        hoveredClassId: 'knight',
+        selectedClassId: 'warrior',
+        constellationPathD: '',
+        onHoverNode
+      });
+
+      function findNode(
+        el: unknown,
+        predicate: (props: Record<string, unknown>) => boolean
+      ): { props: Record<string, unknown> } | null {
+        if (!el || typeof el !== 'object') return null;
+        const node = el as { props?: Record<string, unknown> };
+        if (node.props && predicate(node.props)) {
+          return node as { props: Record<string, unknown> };
+        }
+        const children = node.props?.children;
+        if (Array.isArray(children)) {
+          for (const child of children) {
+            const match = findNode(child, predicate);
+            if (match) return match;
+          }
+        } else if (children) {
+          return findNode(children, predicate);
+        }
+        return null;
+      }
+
+      // Per-tile mouseLeave is omitted so crossing between touching triangles avoids double re-renders
+      const hoveredTile = findNode(tree, (p) => p['data-testid'] === 'tile-knight');
+      expect(hoveredTile).not.toBeNull();
+      expect(hoveredTile?.props.onMouseLeave).toBeUndefined();
+      const hoveredPoly = findNode(hoveredTile, (p) => p.className === 'tile-polygon');
+      expect(hoveredPoly?.props.filter).toBe('url(#star-glow)');
+
+      // Clearing hover happens once on mosaic-layer mouseLeave
+      const mosaicLayer = findNode(tree, (p) => p.className === 'mosaic-layer');
+      expect(typeof mosaicLayer?.props.onMouseLeave).toBe('function');
+      (mosaicLayer?.props.onMouseLeave as () => void)();
+      expect(onHoverNode).toHaveBeenCalledWith(null);
+    });
   });
 });
 

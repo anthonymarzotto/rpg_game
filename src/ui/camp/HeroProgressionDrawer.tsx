@@ -155,6 +155,196 @@ export function commitHeroLoadoutChange(
   }
 }
 
+interface ConstellationChartPanelProps {
+  readonly progression: Unit['progression'];
+  readonly unlockedSet: ReadonlySet<string>;
+  readonly selectedClassId: string | null;
+  readonly selectedWaypointKey: string | null;
+  readonly constellationPathD: string;
+  readonly onSelectClass: (classId: string) => void;
+  readonly onSelectWaypoint: (coordKey: string) => void;
+  readonly initialHoveredClassId?: string | null;
+  readonly initialHoveredWaypointKey?: string | null;
+}
+
+function ConstellationChartPanel({
+  progression,
+  unlockedSet,
+  selectedClassId,
+  selectedWaypointKey,
+  constellationPathD,
+  onSelectClass,
+  onSelectWaypoint,
+  initialHoveredClassId,
+  initialHoveredWaypointKey
+}: ConstellationChartPanelProps) {
+  const [hoveredClassId, setHoveredClassId] = useState<string | null>(initialHoveredClassId ?? null);
+  const [hoveredWaypointKey, setHoveredWaypointKey] = useState<string | null>(
+    initialHoveredWaypointKey ?? null
+  );
+
+  const hoveredClassDef = hoveredClassId ? resolveClassDef(hoveredClassId) : undefined;
+  const isHoveredUnlocked = hoveredClassDef ? unlockedSet.has(hoveredClassDef.id) : false;
+  const isHoveredLocked =
+    hoveredClassDef && hoveredClassDef.id !== 'novice'
+      ? isClassLockedOut(
+          hoveredClassDef,
+          progression.currentLevel,
+          progression.archetypePoints,
+          isHoveredUnlocked
+        )
+      : false;
+  const isHoveredEligible =
+    hoveredClassDef && hoveredClassDef.id !== 'novice'
+      ? isClassEligibleNextLevel(
+          hoveredClassDef,
+          progression.currentLevel,
+          progression.archetypePoints,
+          isHoveredUnlocked
+        )
+      : false;
+  const hoveredClassReqArch = hoveredClassDef
+    ? getNeededArchetype(hoveredClassDef.requirements, progression.archetypePoints)
+    : null;
+  const isHoveredUnauthored =
+    hoveredClassDef && hoveredClassDef.id !== 'novice'
+      ? !getClassPackage(hoveredClassDef.id)
+      : false;
+
+  const hoveredWaypointInfo = useMemo(() => {
+    if (!hoveredWaypointKey) return null;
+    const points = parseCoordKey(hoveredWaypointKey);
+    const isUnlocked = (progression.offNodeMilestones ?? []).includes(hoveredWaypointKey);
+    const attunements = getAvailableAttunements(points);
+    const reqArchetype = getNeededArchetype(points, progression.archetypePoints);
+
+    return {
+      coordKey: hoveredWaypointKey,
+      points,
+      isUnlocked,
+      attunements,
+      reqArchetype
+    };
+  }, [hoveredWaypointKey, progression.offNodeMilestones, progression.archetypePoints]);
+
+  const handleMouseLeaveViewport = useCallback(() => {
+    setHoveredClassId(null);
+    setHoveredWaypointKey(null);
+  }, []);
+
+  return (
+    <div className="drawer-constellation-section">
+      <div className="drawer-section-header">
+        <span className="drawer-section-title font-ui">The Constellation</span>
+        <span className="drawer-section-hint font-mono">
+          Hover node to scan • Click to inspect &amp; equip
+        </span>
+      </div>
+
+      <div className="drawer-svg-viewport" onMouseLeave={handleMouseLeaveViewport}>
+        <ConstellationSvg
+          progression={progression}
+          unlockedSet={unlockedSet}
+          hoveredClassId={hoveredClassId}
+          hoveredWaypointKey={hoveredWaypointKey}
+          selectedClassId={selectedWaypointKey ? null : selectedClassId}
+          selectedWaypointKey={selectedWaypointKey}
+          constellationPathD={constellationPathD}
+          onHoverNode={setHoveredClassId}
+          onHoverWaypoint={setHoveredWaypointKey}
+          onClickNode={onSelectClass}
+          onClickWaypoint={onSelectWaypoint}
+        />
+
+        {/* Pinned Star Scanner HUD (Docked top-right, never covers pyramid) */}
+        <div
+          className="constellation-scanner-hud glass-panel-elevated"
+          data-testid="constellation-hover-tooltip"
+        >
+          {hoveredWaypointInfo ? (
+            <div className="scanner-body active">
+              <div className="scanner-header">
+                <span className="scanner-name font-display">
+                  {hoveredWaypointInfo.isUnlocked
+                    ? `★ Waypoint (${hoveredWaypointInfo.coordKey})`
+                    : `◇ Waypoint (${hoveredWaypointInfo.coordKey})`}
+                </span>
+                <span className="scanner-tier font-mono">
+                  Tier{' '}
+                  {hoveredWaypointInfo.points.fighter +
+                    hoveredWaypointInfo.points.rogue +
+                    hoveredWaypointInfo.points.mage}
+                </span>
+              </div>
+              <div className="scanner-reqs font-mono">
+                Harmonization:{' '}
+                <span className="req-fighter font-mono">{hoveredWaypointInfo.points.fighter} FRC</span> /{' '}
+                <span className="req-rogue font-mono">{hoveredWaypointInfo.points.rogue} FIN</span> /{' '}
+                <span className="req-mage font-mono">{hoveredWaypointInfo.points.mage} FOC</span>
+              </div>
+              <div className="scanner-status font-ui">
+                {hoveredWaypointInfo.isUnlocked ? (
+                  <span className="status-unlocked">★ Milestone Attuned</span>
+                ) : (
+                  <span className="status-eligible">
+                    ✦ Next Waypoint
+                    {hoveredWaypointInfo.reqArchetype ? ` • +1 ${hoveredWaypointInfo.reqArchetype}` : ''}
+                  </span>
+                )}
+              </div>
+            </div>
+          ) : hoveredClassDef ? (
+            <div className="scanner-body active">
+              <div className="scanner-header">
+                <span className="scanner-name font-display">{hoveredClassDef.name}</span>
+                <span className="scanner-tier font-mono">Tier {hoveredClassDef.totalPoints}</span>
+              </div>
+              <div className="scanner-reqs font-mono">
+                Req:{' '}
+                <span className="req-fighter font-mono">{hoveredClassDef.requirements.fighter} FRC</span> /{' '}
+                <span className="req-rogue font-mono">{hoveredClassDef.requirements.rogue} FIN</span> /{' '}
+                <span className="req-mage font-mono">{hoveredClassDef.requirements.mage} FOC</span>
+              </div>
+              <div className="scanner-status font-ui">
+                {isHoveredUnlocked ? (
+                  <span className="status-unlocked">★ Class Unlocked</span>
+                ) : isHoveredEligible ? (
+                  <span className="status-eligible">
+                    ✦ Next Ascension{hoveredClassReqArch ? ` • +1 ${hoveredClassReqArch}` : ''}
+                  </span>
+                ) : isHoveredLocked ? (
+                  <span className="status-locked">✕ Locked Out</span>
+                ) : (
+                  <span className="status-pathway">○ Future Pathway</span>
+                )}
+                {isHoveredUnauthored && (
+                  <span className="status-unauthored font-mono" data-testid="scanner-unauthored-badge">
+                    {' '}• ◌ No Kit Yet
+                  </span>
+                )}
+              </div>
+              <div className="scanner-hint font-mono">
+                {isHoveredUnlocked ? 'Click node to inspect & equip' : 'Click node to pin details'}
+              </div>
+            </div>
+          ) : (
+            <div className="scanner-body idle">
+              <div className="scanner-header">
+                <span className="scanner-idle-title font-ui">✦ Starlight Chart</span>
+                <span className="scanner-idle-badge font-mono">OBSERVING</span>
+              </div>
+              <p className="scanner-idle-desc font-ui">
+                Hover over any star to inspect its tradition &amp; path.
+              </p>
+              <span className="scanner-idle-hint font-mono">Click star to pin</span>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function HeroProgressionDrawer({
   hero,
   campaign,
@@ -166,8 +356,6 @@ export function HeroProgressionDrawer({
   initialLoadoutError,
   initialOpenShardPickerSlot
 }: HeroProgressionDrawerProps) {
-  const [hoveredClassId, setHoveredClassId] = useState<string | null>(initialHoveredClassId ?? null);
-  const [hoveredWaypointKey, setHoveredWaypointKey] = useState<string | null>(initialHoveredWaypointKey ?? null);
   const [selectedWaypointKey, setSelectedWaypointKey] = useState<string | null>(initialSelectedWaypointKey ?? null);
   const [selectedClassId, setSelectedClassId] = useState<string | null>(initialSelectedWaypointKey ? null : hero.loadout.activeClassId);
   const [loadoutError, setLoadoutError] = useState<string | null>(initialLoadoutError ?? null);
@@ -511,46 +699,15 @@ export function HeroProgressionDrawer({
     ? getNeededArchetype(selectedClassDef.requirements, hero.progression.archetypePoints)
     : null;
 
-  // Hovered Class details for the fast floating tooltip
-  const hoveredClassDef = hoveredClassId ? resolveClassDef(hoveredClassId) : undefined;
-  const isHoveredUnlocked = hoveredClassDef ? unlockedSet.has(hoveredClassDef.id) : false;
-  const isHoveredLocked = hoveredClassDef && hoveredClassDef.id !== 'novice'
-    ? isClassLockedOut(
-      hoveredClassDef,
-      hero.progression.currentLevel,
-      hero.progression.archetypePoints,
-      isHoveredUnlocked
-    )
-    : false;
-  const isHoveredEligible = hoveredClassDef && hoveredClassDef.id !== 'novice'
-    ? isClassEligibleNextLevel(
-      hoveredClassDef,
-      hero.progression.currentLevel,
-      hero.progression.archetypePoints,
-      isHoveredUnlocked
-    )
-    : false;
-  const hoveredClassReqArch = hoveredClassDef
-    ? getNeededArchetype(hoveredClassDef.requirements, hero.progression.archetypePoints)
-    : null;
-  const isHoveredUnauthored = hoveredClassDef && hoveredClassDef.id !== 'novice'
-    ? !getClassPackage(hoveredClassDef.id)
-    : false;
-
-  const handleMouseLeaveViewport = () => {
-    setHoveredClassId(null);
-    setHoveredWaypointKey(null);
-  };
-
-  const handleSelectClass = (cid: string) => {
+  const handleSelectClass = useCallback((cid: string) => {
     setSelectedClassId(cid);
     setSelectedWaypointKey(null);
-  };
+  }, []);
 
-  const handleSelectWaypoint = (key: string) => {
+  const handleSelectWaypoint = useCallback((key: string) => {
     setSelectedWaypointKey(key);
     setSelectedClassId(null);
-  };
+  }, []);
 
   const selectedWaypointInfo = useMemo(() => {
     if (!selectedWaypointKey) return null;
@@ -584,22 +741,6 @@ export function HeroProgressionDrawer({
     };
   }, [selectedWaypointKey, hero.progression.offNodeMilestones, hero.progression.archetypePoints, hero.progression.milestoneSelections]);
 
-  const hoveredWaypointInfo = useMemo(() => {
-    if (!hoveredWaypointKey) return null;
-    const points = parseCoordKey(hoveredWaypointKey);
-    const isUnlocked = (hero.progression.offNodeMilestones ?? []).includes(hoveredWaypointKey);
-    const attunements = getAvailableAttunements(points);
-    const reqArchetype = getNeededArchetype(points, hero.progression.archetypePoints);
-
-    return {
-      coordKey: hoveredWaypointKey,
-      points,
-      isUnlocked,
-      attunements,
-      reqArchetype
-    };
-  }, [hoveredWaypointKey, hero.progression.offNodeMilestones, hero.progression.archetypePoints]);
-
   const renderSlotSockets = (slotIdx: number) => {
     const slotShards = hero.loadout.slotAugments?.[slotIdx] ?? [];
     const slotAbility = baseSlotAbilities[slotIdx];
@@ -631,7 +772,9 @@ export function HeroProgressionDrawer({
         })}
         {slotShards.length < 2 && availableToSocket.length > 0 && (() => {
           const isOpen = openShardPickerSlot === slotIdx;
-          const pickerOptions = buildSlotShardPickerOptions(availableToSocket, slotAbility);
+          const pickerOptions = isOpen
+            ? buildSlotShardPickerOptions(availableToSocket, slotAbility)
+            : [];
           return (
             <div
               className="shard-picker-anchor"
@@ -945,113 +1088,18 @@ export function HeroProgressionDrawer({
               </div>
             )}
 
-            {/* Constellation Star Chart Preview */}
-            <div className="drawer-constellation-section">
-              <div className="drawer-section-header">
-                <span className="drawer-section-title font-ui">The Constellation</span>
-                <span className="drawer-section-hint font-mono">
-                  Hover node to scan • Click to inspect &amp; equip
-                </span>
-              </div>
-
-              <div
-                className="drawer-svg-viewport"
-                onMouseLeave={handleMouseLeaveViewport}
-              >
-                <ConstellationSvg
-                  progression={hero.progression}
-                  unlockedSet={unlockedSet}
-                  hoveredClassId={hoveredClassId}
-                  hoveredWaypointKey={hoveredWaypointKey}
-                  selectedClassId={selectedWaypointKey ? null : selectedClassId}
-                  selectedWaypointKey={selectedWaypointKey}
-                  constellationPathD={constellationPathD}
-                  onHoverNode={setHoveredClassId}
-                  onHoverWaypoint={setHoveredWaypointKey}
-                  onClickNode={handleSelectClass}
-                  onClickWaypoint={handleSelectWaypoint}
-                />
-
-                {/* Pinned Star Scanner HUD (Docked top-right, never covers pyramid) */}
-                <div
-                  className="constellation-scanner-hud glass-panel-elevated"
-                  data-testid="constellation-hover-tooltip"
-                >
-                  {hoveredWaypointInfo ? (
-                    <div className="scanner-body active">
-                      <div className="scanner-header">
-                        <span className="scanner-name font-display">
-                          {hoveredWaypointInfo.isUnlocked
-                            ? `★ Waypoint (${hoveredWaypointInfo.coordKey})`
-                            : `◇ Waypoint (${hoveredWaypointInfo.coordKey})`}
-                        </span>
-                        <span className="scanner-tier font-mono">
-                          Tier {hoveredWaypointInfo.points.fighter + hoveredWaypointInfo.points.rogue + hoveredWaypointInfo.points.mage}
-                        </span>
-                      </div>
-                      <div className="scanner-reqs font-mono">
-                        Harmonization: <span className="req-fighter font-mono">{hoveredWaypointInfo.points.fighter} FRC</span> /{' '}
-                        <span className="req-rogue font-mono">{hoveredWaypointInfo.points.rogue} FIN</span> /{' '}
-                        <span className="req-mage font-mono">{hoveredWaypointInfo.points.mage} FOC</span>
-                      </div>
-                      <div className="scanner-status font-ui">
-                        {hoveredWaypointInfo.isUnlocked ? (
-                          <span className="status-unlocked">★ Milestone Attuned</span>
-                        ) : (
-                          <span className="status-eligible">
-                            ✦ Next Waypoint{hoveredWaypointInfo.reqArchetype ? ` • +1 ${hoveredWaypointInfo.reqArchetype}` : ''}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  ) : hoveredClassDef ? (
-                    <div className="scanner-body active">
-                      <div className="scanner-header">
-                        <span className="scanner-name font-display">{hoveredClassDef.name}</span>
-                        <span className="scanner-tier font-mono">Tier {hoveredClassDef.totalPoints}</span>
-                      </div>
-                      <div className="scanner-reqs font-mono">
-                        Req: <span className="req-fighter font-mono">{hoveredClassDef.requirements.fighter} FRC</span> /{' '}
-                        <span className="req-rogue font-mono">{hoveredClassDef.requirements.rogue} FIN</span> /{' '}
-                        <span className="req-mage font-mono">{hoveredClassDef.requirements.mage} FOC</span>
-                      </div>
-                      <div className="scanner-status font-ui">
-                        {isHoveredUnlocked ? (
-                          <span className="status-unlocked">★ Class Unlocked</span>
-                        ) : isHoveredEligible ? (
-                          <span className="status-eligible">
-                            ✦ Next Ascension{hoveredClassReqArch ? ` • +1 ${hoveredClassReqArch}` : ''}
-                          </span>
-                        ) : isHoveredLocked ? (
-                          <span className="status-locked">✕ Locked Out</span>
-                        ) : (
-                          <span className="status-pathway">○ Future Pathway</span>
-                        )}
-                        {isHoveredUnauthored && (
-                          <span className="status-unauthored font-mono" data-testid="scanner-unauthored-badge">
-                            {' '}• ◌ No Kit Yet
-                          </span>
-                        )}
-                      </div>
-                      <div className="scanner-hint font-mono">
-                        {isHoveredUnlocked ? 'Click node to inspect & equip' : 'Click node to pin details'}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="scanner-body idle">
-                      <div className="scanner-header">
-                        <span className="scanner-idle-title font-ui">✦ Starlight Chart</span>
-                        <span className="scanner-idle-badge font-mono">OBSERVING</span>
-                      </div>
-                      <p className="scanner-idle-desc font-ui">
-                        Hover over any star to inspect its tradition &amp; path.
-                      </p>
-                      <span className="scanner-idle-hint font-mono">Click star to pin</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
+            {/* Constellation Star Chart Preview (isolated hover state to avoid re-rendering loadout) */}
+            <ConstellationChartPanel
+              progression={hero.progression}
+              unlockedSet={unlockedSet}
+              selectedClassId={selectedClassId}
+              selectedWaypointKey={selectedWaypointKey}
+              constellationPathD={constellationPathD}
+              onSelectClass={handleSelectClass}
+              onSelectWaypoint={handleSelectWaypoint}
+              initialHoveredClassId={initialHoveredClassId}
+              initialHoveredWaypointKey={initialHoveredWaypointKey}
+            />
 
             {/* Persistent Inspector Card (Waypoint or Class) */}
             {selectedWaypointInfo ? (

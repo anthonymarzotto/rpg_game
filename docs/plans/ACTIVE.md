@@ -11,7 +11,7 @@ Nothing in progress.
 
 ## 🎯 Next Up/Chores
 - [ ] **Horizon 2 — Phase 2A: The Living Pyramid Board** *(see [`LIVING_PYRAMID_PLAN.md`](LIVING_PYRAMID_PLAN.md#phase-2a--the-living-pyramid-board-core-solo-board))*
-   - [ ] **2A.1**: Pyramid Adjacency Graph & Reachability Engine (`src/core/campaign/pyramidBoard.ts`)
+   - [X] **2A.1**: Pyramid Adjacency Graph & Reachability Engine (`src/core/campaign/pyramidBoard.ts`)
    - [ ] **2A.2**: Interactive Living Pyramid Dialog UI (`src/ui/camp/LivingPyramidModal.tsx`)
    - [ ] **2A.3**: Class-Themed Encounters, Normalized T5–9 Scaling & First-Clear Bonus (`src/core/campaign/pyramidEncounter.ts`)
    - [ ] **2A.4**: Global Escalating Star Ranks (`0★ -> 1★ -> 2★ -> 3★`) & Complete `3★` Lockout

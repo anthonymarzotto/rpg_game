@@ -16,8 +16,21 @@ describe('saveManager', () => {
     clearMemoryStorage();
   });
 
-  it('saves and loads a campaign across discrete slots', async () => {
-    const campaign1 = createCampaign({ name: 'Run #1', seed: 101 });
+  it('saves and loads a campaign across discrete slots including pyramidBoard', async () => {
+    const base1 = createCampaign({ name: 'Run #1', seed: 101 });
+    const campaign1 = {
+      ...base1,
+      pyramidBoard: {
+        ...base1.pyramidBoard,
+        stagedTriangleId: 'warrior',
+        tiles: {
+          ...base1.pyramidBoard.tiles,
+          warrior: {
+            claims: [{ starRank: 1 as const, ownerId: 'player', round: 1 }]
+          }
+        }
+      }
+    };
     const campaign2 = createCampaign({ name: 'Run #2', seed: 202 });
 
     await saveCampaignSlot('slot-1', campaign1);
@@ -30,9 +43,14 @@ describe('saveManager', () => {
     expect(loaded1).not.toBeNull();
     expect(loaded1?.name).toBe('Run #1');
     expect(loaded1?.roster.length).toBe(campaign1.roster.length);
+    expect(loaded1?.pyramidBoard.stagedTriangleId).toBe('warrior');
+    expect(loaded1?.pyramidBoard.tiles['warrior']).toEqual({
+      claims: [{ starRank: 1, ownerId: 'player', round: 1 }]
+    });
 
     expect(loaded2).not.toBeNull();
     expect(loaded2?.name).toBe('Run #2');
+    expect(loaded2?.pyramidBoard.stagedTriangleId).toBeNull();
 
     expect(loaded3).toBeNull();
   });
@@ -84,24 +102,26 @@ describe('saveManager', () => {
     expect(await getFirstOpenSlot()).toBeNull();
   });
 
-  it('strictly invalidates saves with incompatible versions', async () => {
+  it('strictly invalidates saves with incompatible versions (including legacy v4 saves)', async () => {
     const campaign = createCampaign();
-    const invalidEnvelope: SaveEnvelope = {
-      version: 999,
-      slotId: 'slot-1',
-      savedAt: Date.now(),
-      campaign
-    };
+    for (const badVersion of [4, 999]) {
+      const invalidEnvelope: SaveEnvelope = {
+        version: badVersion,
+        slotId: 'slot-1',
+        savedAt: Date.now(),
+        campaign
+      };
 
-    injectRawSave('slot-1', invalidEnvelope);
+      injectRawSave('slot-1', invalidEnvelope);
 
-    // loadCampaignSlot should refuse to load the incompatible version
-    const loaded = await loadCampaignSlot('slot-1');
-    expect(loaded).toBeNull();
+      // loadCampaignSlot should refuse to load the incompatible version
+      const loaded = await loadCampaignSlot('slot-1');
+      expect(loaded).toBeNull();
 
-    // getSlotSummaries should report it as corrupted
-    const summaries = await getSlotSummaries();
-    expect(summaries[0].isEmpty).toBe(false);
-    expect(summaries[0].isCorrupted).toBe(true);
+      // getSlotSummaries should report it as corrupted
+      const summaries = await getSlotSummaries();
+      expect(summaries[0].isEmpty).toBe(false);
+      expect(summaries[0].isCorrupted).toBe(true);
+    }
   });
 });

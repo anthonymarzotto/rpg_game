@@ -91,10 +91,23 @@ export function importCampaignJson(
   }
 
   const campaign = envelope.campaign as Partial<CampaignState>;
+  const board = campaign.pyramidBoard as
+    | { readonly tiles?: unknown; readonly stagedTriangleId?: unknown }
+    | undefined;
+  const hasValidPyramidBoard =
+    Boolean(board) &&
+    typeof board === 'object' &&
+    board !== null &&
+    Boolean(board.tiles) &&
+    typeof board.tiles === 'object' &&
+    !Array.isArray(board.tiles) &&
+    (board.stagedTriangleId === null || typeof board.stagedTriangleId === 'string');
+
   if (
     typeof campaign.id !== 'string' ||
     typeof campaign.stage !== 'number' ||
-    !Array.isArray(campaign.roster)
+    !Array.isArray(campaign.roster) ||
+    !hasValidPyramidBoard
   ) {
     return {
       success: false,

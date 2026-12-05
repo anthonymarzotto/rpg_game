@@ -3,6 +3,7 @@ import { createRecruit } from '../units/unitFactory';
 import { CampaignState, CreateCampaignOptions } from './types';
 import { createRng } from '../prng';
 import { generateStageEncounter } from './encounterGenerator';
+import { createInitialPyramidBoard } from './pyramidBoard';
 
 import { generateProceduralRecruitName, generateCompanyName, MALE_FIRST_NAMES } from '../../data/names';
 
@@ -78,6 +79,7 @@ export function createCampaign(options?: CreateCampaignOptions): CampaignState {
       records: []
     },
     currentEncounter,
-    currentSeed: seed
+    currentSeed: seed,
+    pyramidBoard: createInitialPyramidBoard()
   };
 }
