@@ -30,7 +30,7 @@ export function generateProceduralRecruit(
 }
 
 /**
- * Creates a brand new campaign run with 3 randomly generated Level-0 Novices,
+ * Creates a brand new campaign run with 4 randomly generated Level-0 Novices,
  * initialized at Stage 1 with empty history.
  */
 export function createCampaign(options?: CreateCampaignOptions): CampaignState {
@@ -38,7 +38,7 @@ export function createCampaign(options?: CreateCampaignOptions): CampaignState {
   const rng = options?.rng ?? createRng(seed);
   const campaignId = options?.id ?? `campaign-${seed}`;
   const campaignName = options?.name ?? generateCompanyName(rng);
-  const squadSize = options?.initialSquadSize ?? 3;
+  const squadSize = options?.initialSquadSize ?? 4;
 
   const squadGenders: UnitGender[] = [];
   for (let i = 0; i < squadSize; i++) {

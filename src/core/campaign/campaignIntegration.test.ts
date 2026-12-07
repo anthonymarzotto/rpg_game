@@ -16,7 +16,7 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
     let campaign = createCampaign({ seed: 1001, name: 'Sovereign Blades' });
 
     expect(campaign.stage).toBe(1);
-    expect(campaign.roster).toHaveLength(3);
+    expect(campaign.roster).toHaveLength(4);
     const [recruitA, recruitB, recruitC] = campaign.roster;
 
     expect(recruitA.progression.currentLevel).toBe(0);
@@ -157,8 +157,13 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
     // 7 - 5 = 2 Mage XP safely preserved!
     expect(cPromoted.progression.accumulatedXp!.mage).toBe(2);
 
-    // All 3 heroes are now promoted veterans with persistent stats!
-    expect(campaign.roster.every((u) => u.progression.currentLevel === 1)).toBe(true);
+    // All 3 trained heroes are now promoted veterans with persistent stats!
+    const promotedIds = new Set([recruitA.id, recruitB.id, recruitC.id]);
+    expect(
+      campaign.roster
+        .filter((u) => promotedIds.has(u.id))
+        .every((u) => u.progression.currentLevel === 1)
+    ).toBe(true);
     expect(campaign.history.records).toHaveLength(3);
   });
 });

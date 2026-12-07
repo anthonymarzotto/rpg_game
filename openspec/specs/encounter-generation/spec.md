@@ -17,7 +17,11 @@ The system SHALL compute an aggregate Threat Rating for the active player squad 
 - **THEN** the system evaluates their threat at their projected level (Level 1, 25 threat points) when generating the next stage encounter
 
 ### Requirement: Stage-Scaled Threat Budget
-The system SHALL compute the target encounter threat budget anchored directly to the stage deployment budget plus a stage tier hostile bonus equal to approximately one additional hostile of the highest eligible tier unlocked for that stage (Stage 1: +0 pts parity recruit trial, Stage 2: +25 pts Tier 1 bonus, Stage 3–4: +40 pts Tier 2 bonus, Stage 5: +55 pts Tier 3 bonus, Stage 6+: +70 pts Tier 4 bonus), decoupled from deployed player squad size and accumulated pre-ascension XP.
+The system SHALL compute the target encounter threat budget anchored directly to the stage deployment budget (`Stage 1: 40, Stage 2: 80, Stage 3: 120, Stage 4: 160, Stage 5: 200, Stage 6+: 200 + (stage - 5) * 20`) plus a stage tier hostile bonus (`Stage 1: +5 pts opening captain bonus [45 pts total], Stage 2: +25 pts Tier 1 bonus [105 pts], Stage 3–4: +40 pts Tier 2 bonus [160 / 200 pts], Stage 5: +55 pts Tier 3 bonus [255 pts], Stage 6+: +70 pts Tier 4 bonus [290+ pts]`), decoupled from deployed player squad size and accumulated pre-ascension XP.
+
+#### Scenario: Stage 1 readiness and opening hostile bonus
+- **WHEN** computing the Stage 1 deployment budget and encounter threat budget
+- **THEN** the player deployment budget is `40` points, the hostile bonus threat is `+5` points, and the target Stage 1 enemy budget is `45` points
 
 #### Scenario: Threat scaling across stages
 - **WHEN** an encounter is generated for Stage 1 versus a later Stage N
@@ -67,7 +71,7 @@ The system SHALL assemble an enemy combatant roster whose total threat budget ma
 - **THEN** `assembleEnemySquad` scales Tier-4 and Tier-3 unit allowances with the stage budget and generates at most 18 enemies, so every enemy occupies a unique walkable hex and hydrates cleanly into `CombatState`
 
 ### Requirement: Hybrid Enemy Progression and Loadout
-The system SHALL initialize generated Tier-1, Tier-2, Tier-3, and Tier-4 enemy units with archetype point advancement and constellations that satisfy their class requirements, assigning their signature abilities, domain abilities, and passive mastery traits. Generated enemies SHALL dynamically select wildcard abilities and wildcard passives from their unlocked constellation lineage rather than hardcoding static Novice starter spells and static Momentum.
+The system SHALL initialize generated Tier-1, Tier-2, Tier-3, and Tier-4 enemy units with archetype point advancement and constellations that satisfy their class requirements, assigning their signature abilities, domain abilities, and passive mastery traits. For level-scaled Tier 5–9 enemies backed by an authored ancestor class, the system SHALL advance the unit through the ancestor class's lineage and apply the remaining `(Force, Finesse, Focus)` archetype points up to the target level (`5..9`), preserving the authored ancestor's `activeClassId` and class display name without injecting Augment Shards. Generated enemies SHALL dynamically select wildcard abilities and wildcard passives from their unlocked constellation lineage rather than hardcoding static Novice starter spells and static Momentum.
 
 #### Scenario: Initializing a Cavalier enemy
 - **WHEN** `createEnemyUnit` creates an enemy unit with class `cavalier`
@@ -84,6 +88,10 @@ The system SHALL initialize generated Tier-1, Tier-2, Tier-3, and Tier-4 enemy u
 #### Scenario: Initializing an Arcanist enemy
 - **WHEN** `createEnemyUnit` creates an enemy unit with class `arcanist`
 - **THEN** the unit progression receives 0 Fighter, 1 Rogue, and 3 Mage archetype advancements, unlocks Arcanist in its constellation, equips `Refractive Array`, `Adaptive Formula`, `Distributive Proof`, and `Exclusion Matrix`, and derives wildcard options from its unlocked Mage/Rogue lineage
+
+#### Scenario: Initializing a level-scaled Tier 5–9 enemy on an authored ancestor
+- **WHEN** creating a level-scaled enemy targeting coordinate `(3, 2, 0)` backed by authored ancestor `shield-bearer` (`(3, 1, 0)`)
+- **THEN** the enemy advances to Level 5 with `baseAttributes` `{ force: 3, finesse: 2, focus: 0 }`, `activeClassId: 'shield-bearer'`, lineage wildcards from its unlocked constellation, and empty `earnedShards` / `slotAugments`
 
 ### Requirement: Procedural Arena and Obstacle Generation
 The system SHALL generate an arena of radius 3, 4, or 5 containing 2 to 4 non-walkable obstacle hexes and procedural multi-peak terraced elevation (h in [0, 3], default peaks h=2), ensuring guaranteed traversable pathfinding connectivity (without impassable single-step rises of Delta h >= 3) between player deployment hexes in the West and enemy deployment hexes in the East. The arena radius SHALL be dynamically determined: Radius 3 for Stage 1, Radius 4 minimum for Stage 2 and beyond, and expanding to Radius 5 (91 hexes) when the combined total of deployed player and enemy units is 7 or greater.

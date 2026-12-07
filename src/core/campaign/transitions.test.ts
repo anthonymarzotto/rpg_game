@@ -249,15 +249,69 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
     const stagedWarrior1 = stagePyramidTriangle(initial, 'warrior');
     expect(stagedWarrior1.pyramidBoard.stagedTriangleId).toBe('warrior');
     expect(stagedWarrior1.currentEncounter).toBeDefined();
+    const warriorEnemies = stagedWarrior1.currentEncounter!.units
+      .filter((p) => p.unit.faction === 'ENEMY')
+      .map((p) => p.unit);
+    expect(warriorEnemies.some((u) => u.loadout.activeClassId === 'warrior')).toBe(true);
 
-    const stagedWizard = stagePyramidTriangle(stagedWarrior1, 'wizard');
+    const stagedThief = stagePyramidTriangle(stagedWarrior1, 'thief');
+    expect(stagedThief.pyramidBoard.stagedTriangleId).toBe('thief');
+    const thiefEnemies = stagedThief.currentEncounter!.units
+      .filter((p) => p.unit.faction === 'ENEMY')
+      .map((p) => p.unit);
+    expect(thiefEnemies.some((u) => u.loadout.activeClassId === 'thief')).toBe(true);
+
+    const stagedWizard = stagePyramidTriangle(stagedThief, 'wizard');
     expect(stagedWizard.pyramidBoard.stagedTriangleId).toBe('wizard');
     expect(stagedWizard.currentEncounter!.id).not.toBe(stagedWarrior1.currentEncounter!.id);
+    const wizardEnemies = stagedWizard.currentEncounter!.units
+      .filter((p) => p.unit.faction === 'ENEMY')
+      .map((p) => p.unit);
+    expect(wizardEnemies.some((u) => u.loadout.activeClassId === 'wizard')).toBe(true);
 
     // Re-staging warrior in the same stage reproduces the identical deterministic encounter
     const stagedWarrior2 = stagePyramidTriangle(stagedWizard, 'warrior');
     expect(stagedWarrior2.pyramidBoard.stagedTriangleId).toBe('warrior');
     expect(stagedWarrior2.currentEncounter).toEqual(stagedWarrior1.currentEncounter);
+
+    // Staging dual-discipline (warlock) and unauthored T5 (pugilist) triangles when reachable produces themed squads
+    const withAdvancedConstellation = {
+      ...initial,
+      stage: 6,
+      roster: initial.roster.map((u, idx) =>
+        idx === 0
+          ? {
+              ...u,
+              progression: {
+                ...u.progression,
+                constellation: ['warrior', 'knight', 'cavalier', 'shield-bearer', 'wizard', 'sorcerer', 'warlock']
+              }
+            }
+          : u
+      )
+    };
+    const stagedWarlock = stagePyramidTriangle(withAdvancedConstellation, 'warlock');
+    const warlockEnemies = stagedWarlock.currentEncounter!.units
+      .filter((p) => p.unit.faction === 'ENEMY')
+      .map((p) => p.unit);
+    expect(warlockEnemies.some((u) => u.loadout.activeClassId === 'warlock')).toBe(true);
+    expect(
+      warlockEnemies.every((u) => u.progression.archetypePoints.rogue === 0)
+    ).toBe(true);
+
+    const stagedPugilist = stagePyramidTriangle(withAdvancedConstellation, 'pugilist');
+    const pugilistEnemies = stagedPugilist.currentEncounter!.units
+      .filter((p) => p.unit.faction === 'ENEMY')
+      .map((p) => p.unit);
+    expect(
+      pugilistEnemies.some(
+        (u) =>
+          u.loadout.activeClassId === 'shield-bearer' &&
+          u.progression.currentLevel === 5 &&
+          u.baseAttributes.force === 3 &&
+          u.baseAttributes.finesse === 2
+      )
+    ).toBe(true);
 
     // Rejects Beyond Reach triangle for all-Novice company
     expect(() => stagePyramidTriangle(initial, 'knight')).toThrow(/not currently open and reachable/);
@@ -344,16 +398,16 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
 
   it('recruits a fresh Level-0 Novice into the campaign roster', () => {
     const initial = createCampaign({ seed: 800 });
-    expect(initial.roster).toHaveLength(3);
+    expect(initial.roster).toHaveLength(4);
 
     const updated = recruitNovice(initial);
-    expect(updated.roster).toHaveLength(4);
+    expect(updated.roster).toHaveLength(5);
 
-    const recruited = updated.roster[3];
+    const recruited = updated.roster[4];
     expect(recruited.progression.currentLevel).toBe(0);
     expect(recruited.loadout.activeClassId).toBe('novice');
     expect(recruited.effectiveVitals.maxHp).toBeGreaterThan(0);
-    expect(recruited.id).toContain('unit-4');
+    expect(recruited.id).toContain('unit-5');
   });
 
   it('assigns deterministic gender and gender-matched names when recruiting Novices in camp', () => {
@@ -363,8 +417,8 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
     const withMale = recruitNovice(initial, { rng: () => 0.1 });
     const withFemale = recruitNovice(initial, { rng: () => 0.9 });
 
-    const maleRecruit = withMale.roster[3];
-    const femaleRecruit = withFemale.roster[3];
+    const maleRecruit = withMale.roster[4];
+    const femaleRecruit = withFemale.roster[4];
 
     expect(maleRecruit.gender).toBe('male');
     expect(femaleRecruit.gender).toBe('female');

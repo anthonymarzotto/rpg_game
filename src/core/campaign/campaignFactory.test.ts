@@ -3,14 +3,14 @@ import { createCampaign } from './campaignFactory';
 import { MALE_FIRST_NAMES, FEMALE_FIRST_NAMES, getPrimaryFirstName } from '../../data/names';
 
 describe('Campaign Factory', () => {
-  it('initializes a fresh campaign at Stage 1 with 3 Level-0 Novices', () => {
+  it('initializes a fresh campaign at Stage 1 with 4 Level-0 Novices', () => {
     const campaign = createCampaign({ seed: 12345, name: 'Iron Vanguard' });
 
     expect(campaign.id).toBe('campaign-12345');
     expect(campaign.name).toBe('Iron Vanguard');
     expect(campaign.stage).toBe(1);
-    expect(campaign.roster).toHaveLength(3);
-    expect(campaign.activeSquadIds).toHaveLength(3);
+    expect(campaign.roster).toHaveLength(4);
+    expect(campaign.activeSquadIds).toHaveLength(4);
     expect(campaign.activeSquadIds).toEqual(campaign.roster.map((u) => u.id));
 
     // History is blank initially
@@ -43,8 +43,8 @@ describe('Campaign Factory', () => {
     const ids = campaign.roster.map((u) => u.id);
     const names = campaign.roster.map((u) => u.name);
 
-    expect(new Set(ids).size).toBe(3);
-    expect(new Set(names).size).toBe(3);
+    expect(new Set(ids).size).toBe(4);
+    expect(new Set(names).size).toBe(4);
   });
 
   it('produces identical recruits and state when initialized with the same seed', () => {
@@ -57,10 +57,10 @@ describe('Campaign Factory', () => {
   });
 
   it('allows customizing initial squad size', () => {
-    const campaign = createCampaign({ seed: 777, initialSquadSize: 4 });
+    const campaign = createCampaign({ seed: 777, initialSquadSize: 3 });
 
-    expect(campaign.roster).toHaveLength(4);
-    expect(campaign.activeSquadIds).toHaveLength(4);
+    expect(campaign.roster).toHaveLength(3);
+    expect(campaign.activeSquadIds).toHaveLength(3);
   });
 
   it('guarantees a mixed-gender Trial 1 starting squad with gender-matched names across seeds', () => {

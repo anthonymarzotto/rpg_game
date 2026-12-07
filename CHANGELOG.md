@@ -2,6 +2,14 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.33.0] - 2026-12-06
+
+### Class-Themed Living Pyramid Trials & Four-Wayfarer Opening Squad
+- **Class-Themed Trial Grounds**: Every constellation triangle on the Living Pyramid now fields opposing warbands anchored to that ground's class and Force, Finesse, and Focus discipline identity—giving you a real tactical reason to scout each ground and tailor your company's formation and class loadouts before stepping onto the arena.
+- **Strict Discipline Lineages**: Single-discipline grounds draw strictly from that discipline's martial, agile, or arcane lineage and scale up into higher-tier elites as your expedition deepens, while dual-discipline grounds exclude the absent third discipline completely—including any Novice attendants fighting alongside them.
+- **All 100 Trial Grounds Playable Through Tier 9**: Deeper Tier 5–9 constellation grounds now scale opposing veterans to true high-tier levels and attributes using their closest lineage classes, ensuring every triangle on the board offers a balanced, distinct high-level skirmish right away.
+- **Expanded Trial 1 Opening**: New Companies now begin with **4 Novices** and a **40-point Trial 1 Readiness** budget, facing a real **Warrior**, **Thief**, or **Wizard** captain backed by two discipline-matched Novices on your very first bout.
+
 ## [0.32.0] - 2026-12-05
 
 ### Interactive Living Pyramid Board & Full-Width Campfire Hub

@@ -17,9 +17,9 @@ import { MockDiceRoller } from '../combat/dice';
 
 describe('Task Group 5: Tier 2 Progression & End-to-End Combat Integration Flow', () => {
   it('Task 5.2: Level 0 recruits advance to Level 2 Knight, Infiltrator, and Sorcerer in Camp, equip Tier 2 active/wildcard loadouts, and execute combat trials', () => {
-    // 1. Initialize campaign with 3 Level 0 Novice recruits
+    // 1. Initialize campaign with 4 Level 0 Novice recruits
     let campaign = createCampaign({ seed: 42, name: 'Order of the Radiant Dawn' });
-    expect(campaign.roster).toHaveLength(3);
+    expect(campaign.roster).toHaveLength(4);
     const [recA, recB, recC] = campaign.roster;
 
     expect(recA.progression.currentLevel).toBe(0);

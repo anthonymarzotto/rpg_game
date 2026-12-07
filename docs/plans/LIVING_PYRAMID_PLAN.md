@@ -54,11 +54,11 @@ Each subpoint below is scoped to roughly **a few hours of focused work**, delive
   * Add hover/pin node preview showing class name, tier, `(Force, Finesse, Focus)` recipe, current Star Rank, and First-Clear status; clicking an open triangle stages an encounter using the existing `generateStageEncounter` (deterministically seeded per triangle) back in Camp/War Room so the player can review recon and adjust their squad before embarking.
   * *Standalone Value*: Immediately playable 100-triangle selection end-to-end using existing encounter generation, while preserving full Camp customization before embarking.
 
-* [ ] **2A.3 — Class-Themed Encounters, Normalized T5–9 Scaling & First-Clear Bonus (`src/core/campaign/pyramidEncounter.ts`)**
-  * Replace the `2A.2` generic encounter fallback with themed enemy squads anchored to the selected triangle's class and `(Force, Finesse, Focus)` identity, scaled to current Stage Deployment Budget.
-  * For unauthored Tier 5–9 triangles, generate normalized high-level squads derived from the closest authored Tier 3–4 lineage packages + thematic Shards so all 100 triangles are playable immediately.
-  * Preserve existing **usage-based Harvest XP** (`partyXpPool` from abilities cast in combat), layering a one-time **First-Clear Star Bonus** (bonus XP or Augment Shard drop) on top.
-  * *Standalone Value*: Choosing *which* triangle to challenge meaningfully changes opponent composition and rewards without breaking the existing usage-based XP model.
+* [X] **2A.3 — Class-Themed Encounters & Normalized T5–9 Scaling (`src/core/campaign/pyramidEncounter.ts`)**
+  * Replace the `2A.2` generic encounter fallback with themed enemy squads anchored to the selected triangle's class and `(Force, Finesse, Focus)` identity, scaled to current Stage Deployment Budget (`40 -> 80 -> 120 -> 160 -> 200`, 4 starting Novices vs. `45` pts Trial 1 captain bout).
+  * For unauthored Tier 5–9 triangles, generate normalized high-level squads by leveling up the closest authored ancestor class by the `(Force, Finesse, Focus)` delta (keeping real class names/sprites, zero injected shards) so all 100 triangles are playable immediately.
+  * *(First-Clear Star Bonus deferred to Phase 2E.)*
+  * *Standalone Value*: Choosing *which* triangle to challenge meaningfully changes opponent composition without breaking the existing usage-based XP model.
 
 * [ ] **2A.4 — Global Escalating Star Ranks (`0★ -> 1★ -> 2★ -> 3★`) & Complete `3★` Lockout**
   * Any reachable triangle below `3★` (dormant, player-owned, or rival-owned) is always challenged at **`currentStarRank + 1`** scaled to current Stage Budget (preventing trivial Lv.1 farming), escalating difficulty and **scaling bonus Harvest XP** upward for `2★` Radiant and `3★` Ascendant wins.

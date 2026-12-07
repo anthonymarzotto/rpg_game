@@ -7,6 +7,7 @@ import {
   computeStageThreatBudget,
   computeProjectedUnitThreat,
   computeProjectedSquadThreat,
+  getStageDeploymentBudget,
   getStageHostileBonusThreat,
   BASE_RECRUIT_THREAT
 } from './threatBudget';
@@ -105,9 +106,19 @@ describe('Threat Budget & Challenge Rating', () => {
     expect(computeProjectedSquadThreat(mixedSquad)).toBe(90);
   });
 
+  it('evaluates stage deployment budgets with monotonic progression', () => {
+    expect(getStageDeploymentBudget(1)).toBe(40);
+    expect(getStageDeploymentBudget(2)).toBe(80);
+    expect(getStageDeploymentBudget(3)).toBe(120);
+    expect(getStageDeploymentBudget(4)).toBe(160);
+    expect(getStageDeploymentBudget(5)).toBe(200);
+    expect(getStageDeploymentBudget(6)).toBe(220);
+    expect(getStageDeploymentBudget(10)).toBe(300);
+  });
+
   it('evaluates stage hostile bonus threat based on highest tier unlocked', () => {
-    // Stage 1: Novice (+0 pts for parity recruit trial)
-    expect(getStageHostileBonusThreat(1)).toBe(0);
+    // Stage 1: Opening captain bonus (+5 pts -> 45 pts enemy budget)
+    expect(getStageHostileBonusThreat(1)).toBe(5);
     // Stage 2: Tier 1 (+25 pts)
     expect(getStageHostileBonusThreat(2)).toBe(25);
     // Stage 3-4: Tier 2 (+40 pts)

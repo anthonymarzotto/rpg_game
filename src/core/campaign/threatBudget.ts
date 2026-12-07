@@ -22,7 +22,7 @@ export const STAGE_THREAT_SCALING_RATE = 0.1;
  * Novice = 10 pts, Tier 1 = 25 pts, Tier 2 = 40 pts, Tier 3 = 55 pts, Tier 4 = 70 pts.
  */
 export const STAGE_DEPLOYMENT_BUDGETS: Readonly<Record<number, number>> = {
-  1: 30,
+  1: 40,
   2: 80,
   3: 120,
   4: 160,
@@ -43,7 +43,7 @@ export function getStageDeploymentBudget(stage: number): number {
 /**
  * Hostile bonus threat points added to the stage encounter budget,
  * representing approximately one extra hostile of the highest unlocked tier for that stage.
- * - Stage 1: +0 pts (Parity 3v3 recruit trial, 30 pts)
+ * - Stage 1: +5 pts (Opening captain trial, 45 pts = 1 T1 + 2 Novices)
  * - Stage 2: +25 pts (Tier 1 bonus, 105 pts)
  * - Stage 3-4: +40 pts (Tier 2 bonus, 160 / 200 pts)
  * - Stage 5: +55 pts (Tier 3 bonus, 255 pts)
@@ -51,7 +51,7 @@ export function getStageDeploymentBudget(stage: number): number {
  */
 export function getStageHostileBonusThreat(stage: number): number {
   const safeStage = Math.max(1, stage);
-  if (safeStage === 1) return 0;
+  if (safeStage === 1) return 5;
   if (safeStage === 2) return 25;
   if (safeStage <= 4) return 40;
   if (safeStage === 5) return 55;

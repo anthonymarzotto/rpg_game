@@ -26,7 +26,7 @@ describe('Procedural Encounter Generator', () => {
     const encounter = generateStageEncounter(1, recruitSquad, 12345);
 
     expect(encounter.id).toContain('stage-1');
-    expect(encounter.arenaRadius).toBe(3);
+    expect(encounter.arenaRadius).toBe(5);
     expect(encounter.objectives).toEqual([
       {
         id: 'rout_enemies',
@@ -182,7 +182,7 @@ describe('Procedural Encounter Generator', () => {
     it('uses Radius 3 for Stage 1 (<7 units), Radius 4 min for Stage 2+, and expands to Radius 5 for large battles (>= 7 units)', () => {
       const twoRecruitSquad = recruitSquad.slice(0, 2);
       const oneRecruitSquad = recruitSquad.slice(0, 1);
-      const encStage1 = generateStageEncounter(1, recruitSquad, 100);
+      const encStage1 = generateStageEncounter(1, twoRecruitSquad, 100);
       const encStage2 = generateStageEncounter(2, twoRecruitSquad, 100);
       const encStage3 = generateStageEncounter(3, oneRecruitSquad, 100);
 

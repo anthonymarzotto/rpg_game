@@ -65,7 +65,7 @@ describe('CampHub Integration Test Suite', () => {
     expect(html).toContain('data-testid="nexus-hearth-campfire"');
     expect(html).toContain('data-testid="hearth-cosmic-sprite"');
     expect(html).toContain('The Staging Dais');
-    expect(html).toContain('30 / 30 Pts (3 Staged)');
+    expect(html).toContain('40 / 40 Pts (4 Staged)');
     for (const unit of campaign.roster) {
       expect(html).toContain(unit.name);
     }
@@ -107,12 +107,12 @@ describe('CampHub Integration Test Suite', () => {
 
   it('handles novice recruitment by expanding roster and displaying new unit in reserve', () => {
     let campaign = createCampaign({ seed: 77 });
-    expect(campaign.roster).toHaveLength(3);
-    expect(campaign.activeSquadIds).toHaveLength(3);
+    expect(campaign.roster).toHaveLength(4);
+    expect(campaign.activeSquadIds).toHaveLength(4);
 
     campaign = recruitNovice(campaign, { rng: () => 0.5 });
-    expect(campaign.roster).toHaveLength(4);
-    expect(campaign.activeSquadIds).toHaveLength(3);
+    expect(campaign.roster).toHaveLength(5);
+    expect(campaign.activeSquadIds).toHaveLength(4);
 
     const reserveHero = campaign.roster.find((u) => !campaign.activeSquadIds.includes(u.id));
     expect(reserveHero).toBeDefined();
@@ -164,7 +164,7 @@ describe('CampHub Integration Test Suite', () => {
     expect(htmlSwapped).toContain(heroA.name);
     expect(htmlSwapped).toContain(heroC.name);
     expect(htmlSwapped).toContain('Room on the Dais');
-    expect(htmlSwapped).toContain('1 Wayfarer');
+    expect(htmlSwapped).toContain('2 Wayfarers');
   });
 
   it('renders hero progression drawer state updates when spending archetype XP', () => {
@@ -266,7 +266,7 @@ describe('CampHub Integration Test Suite', () => {
     let campaign: CampaignState = {
       ...initial,
       roster: promotedRoster,
-      activeSquadIds: [promotedRoster[0].id, promotedRoster[1].id, promotedRoster[2].id] // 3 * 25 = 75 > 30
+      activeSquadIds: [promotedRoster[0].id, promotedRoster[1].id, promotedRoster[2].id] // 3 * 25 = 75 > 40
     };
 
     // On localhost (default test environment), over-budget squad with staged ground can still enter trial
@@ -277,10 +277,10 @@ describe('CampHub Integration Test Suite', () => {
         onUpdateCampaign={vi.fn()}
       />
     );
-    expect(htmlOverBudgetDev).toContain('75 / 30 Pts (3 Staged)');
+    expect(htmlOverBudgetDev).toContain('75 / 40 Pts (3 Staged)');
     expect(extractDeployButtonTag(htmlOverBudgetDev)).not.toContain('disabled=""');
     expect(htmlOverBudgetDev).toContain(
-      'title="Enter the tournament bout (Dev Mode: Staged weight 75 pts exceeds 30 pts Trial Budget)"'
+      'title="Enter the tournament bout (Dev Mode: Staged weight 75 pts exceeds 40 pts Trial Budget)"'
     );
 
     // On production hostname, threat cap is strictly enforced in header deploy button
@@ -295,13 +295,13 @@ describe('CampHub Integration Test Suite', () => {
           onUpdateCampaign={vi.fn()}
         />
       );
-      expect(htmlOverBudget).toContain('75 / 30 Pts (3 Staged)');
+      expect(htmlOverBudget).toContain('75 / 40 Pts (3 Staged)');
       expect(htmlOverBudget).toContain('1 Wayfarer');
       expect(htmlOverBudget).toContain('Rest');
-      expect(htmlOverBudget).toContain('title="Staged weight (75 pts) exceeds Trial Budget (30 pts)"');
+      expect(htmlOverBudget).toContain('title="Staged weight (75 pts) exceeds Trial Budget (40 pts)"');
       expect(extractDeployButtonTag(htmlOverBudget)).toContain('disabled=""');
 
-      // Bench hero 0: still over budget (50 > 30)
+      // Bench hero 0: still over budget (50 > 40)
       campaign = setCampActiveSquad(campaign, [promotedRoster[1].id, promotedRoster[2].id]);
       const htmlAfterBench = renderToStaticMarkup(
         <CampHub
@@ -310,11 +310,11 @@ describe('CampHub Integration Test Suite', () => {
           onUpdateCampaign={vi.fn()}
         />
       );
-      expect(htmlAfterBench).toContain('50 / 30 Pts (2 Staged)');
+      expect(htmlAfterBench).toContain('50 / 40 Pts (2 Staged)');
       expect(htmlAfterBench).toContain('2 Wayfarers');
-      expect(htmlAfterBench).toContain('title="Staged weight (50 pts) exceeds Trial Budget (30 pts)"');
+      expect(htmlAfterBench).toContain('title="Staged weight (50 pts) exceeds Trial Budget (40 pts)"');
 
-      // Bench hero 1: within budget (25 <= 30)
+      // Bench hero 1: within budget (25 <= 40)
       campaign = setCampActiveSquad(campaign, [promotedRoster[2].id]);
       const htmlWithinBudget = renderToStaticMarkup(
         <CampHub
@@ -323,7 +323,7 @@ describe('CampHub Integration Test Suite', () => {
           onUpdateCampaign={vi.fn()}
         />
       );
-      expect(htmlWithinBudget).toContain('25 / 30 Pts (1 Staged)');
+      expect(htmlWithinBudget).toContain('25 / 40 Pts (1 Staged)');
       expect(htmlWithinBudget).toContain('3 Wayfarers');
       expect(htmlWithinBudget).toContain('title="Step onto the Celestial Trial Grounds (Warrior)"');
       expect(extractDeployButtonTag(htmlWithinBudget)).not.toContain('disabled=""');
@@ -333,11 +333,11 @@ describe('CampHub Integration Test Suite', () => {
   });
 
   it('allows deploying a reserve hero even when squad becomes over threat budget', () => {
-    const initial = createCampaign({ seed: 750, initialSquadSize: 4 });
-    const [heroA, heroB, heroC, heroD] = initial.roster;
+    const initial = createCampaign({ seed: 750, initialSquadSize: 5 });
+    const [heroA, heroB, heroC, heroD, heroE] = initial.roster;
     const campaignWithReserve = {
       ...initial,
-      activeSquadIds: [heroA.id, heroB.id, heroC.id]
+      activeSquadIds: [heroA.id, heroB.id, heroC.id, heroD.id]
     };
     const htmlAtBudget = renderToStaticMarkup(
       <CampHub
@@ -346,14 +346,14 @@ describe('CampHub Integration Test Suite', () => {
         onUpdateCampaign={vi.fn()}
       />
     );
-    expect(htmlAtBudget).toContain(heroD.name);
+    expect(htmlAtBudget).toContain(heroE.name);
     expect(htmlAtBudget).toContain('title="Stage on The Staging Dais"');
 
     const campaignOverBudget = setCampActiveSquad(campaignWithReserve, [
       ...campaignWithReserve.activeSquadIds,
-      heroD.id
+      heroE.id
     ]);
-    expect(campaignOverBudget.activeSquadIds).toHaveLength(4);
+    expect(campaignOverBudget.activeSquadIds).toHaveLength(5);
 
     const htmlOverBudget = renderToStaticMarkup(
       <CampHub
@@ -362,6 +362,6 @@ describe('CampHub Integration Test Suite', () => {
         onUpdateCampaign={vi.fn()}
       />
     );
-    expect(htmlOverBudget).toContain('40 / 30 Pts (4 Staged)');
+    expect(htmlOverBudget).toContain('50 / 40 Pts (5 Staged)');
   });
 });

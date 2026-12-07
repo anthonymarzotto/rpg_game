@@ -43,11 +43,11 @@ describe('ActiveSquadDock Component', () => {
     );
 
     expect(html).toContain('The Staging Dais');
-    expect(html).toContain('20 / 30 Pts (2 Staged)');
+    expect(html).toContain('20 / 40 Pts (2 Staged)');
     expect(html).toContain('Roland');
     expect(html).toContain('Lyra');
     expect(html).toContain('Room on the Dais');
-    expect(html).toContain('10 pts remaining');
+    expect(html).toContain('20 pts remaining');
   });
 
   it('renders legacy fixed slots when maxSquadSize is specified without budget', () => {

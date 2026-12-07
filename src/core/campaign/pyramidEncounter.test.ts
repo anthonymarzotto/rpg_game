@@ -1,0 +1,356 @@
+import { describe, it, expect } from 'vitest';
+import { createRng } from '../prng';
+import { createRecruit } from '../units/unitFactory';
+import { buildEncounterState } from '../combat/encounter';
+import { resolveUnitLoadout, validateUnitLoadout } from '../units/loadout';
+import { PLAYABLE_BIOMES } from '../grid/terrain';
+import { CLASS_CATALOG, CLASSES_BY_ID } from '../../data/classes';
+import {
+  getClassPackage,
+  getAbilityById,
+  getPassiveById,
+  NOVICE_FIGHTER_ABILITIES,
+  NOVICE_ROGUE_ABILITIES,
+  NOVICE_MAGE_ABILITIES,
+  SHIELD_BEARER_PACKAGE
+} from '../../data/packages';
+import {
+  computeUnitThreat,
+  getStageDeploymentBudget,
+  getStageHostileBonusThreat
+} from './threatBudget';
+import {
+  getAuthoredClasses,
+  isClassStrictlyAligned,
+  resolveClosestAuthoredAncestor,
+  createScaledEnemyUnit,
+  createThemedNoviceUnit,
+  assemblePyramidEnemySquad,
+  generatePyramidEncounter,
+  MAX_PYRAMID_ENEMY_UNITS
+} from './pyramidEncounter';
+import { ClassPackage } from '../types/classPackage';
+
+const FIGHTER_NOVICE_IDS = new Set(NOVICE_FIGHTER_ABILITIES.map((a) => a.id));
+const ROGUE_NOVICE_IDS = new Set(NOVICE_ROGUE_ABILITIES.map((a) => a.id));
+const MAGE_NOVICE_IDS = new Set(NOVICE_MAGE_ABILITIES.map((a) => a.id));
+
+const LOADOUT_PROVIDERS = {
+  getPackage: getClassPackage,
+  getAbility: getAbilityById,
+  getPassive: getPassiveById
+};
+
+function makeStarterSquad(count = 4) {
+  return Array.from({ length: count }, (_, idx) =>
+    createRecruit(`player-${idx + 1}`, `Wayfarer ${idx + 1}`)
+  );
+}
+
+describe('Living Pyramid Class-Themed Encounters (2A.3)', () => {
+  describe('Normalized Tier 5–9 Ancestor Resolution & Scaled Unit Creation', () => {
+    it('discovers all 18 currently authored Tier 1–4 class packages dynamically', () => {
+      const authored = getAuthoredClasses();
+      expect(authored).toHaveLength(18);
+      expect(authored.every((c) => c.totalPoints <= 4)).toBe(true);
+    });
+
+    it('resolves closest authored ancestor for unauthored T5–9 triangles', () => {
+      const pugilist = CLASSES_BY_ID['pugilist']; // (3, 2, 0)
+      const ancestor = resolveClosestAuthoredAncestor(pugilist.requirements);
+      expect(ancestor.id).toBe('shield-bearer');
+
+      const paladin = CLASSES_BY_ID['paladin']; // (5, 0, 4)
+      const paladinAncestor = resolveClosestAuthoredAncestor(paladin.requirements, createRng(7));
+      expect(['dragoon', 'theurge']).toContain(paladinAncestor.id);
+
+      const weaponMaster = CLASSES_BY_ID['weapon-master']; // (3, 1, 1)
+      const wmAncestor = resolveClosestAuthoredAncestor(weaponMaster.requirements, createRng(13));
+      expect(['shield-bearer', 'dragoon']).toContain(wmAncestor.id);
+
+      const bard = CLASSES_BY_ID['bard']; // (3, 3, 3)
+      const bardAncestor = resolveClosestAuthoredAncestor(bard.requirements, createRng(19));
+      expect(bardAncestor.totalPoints).toBe(4);
+    });
+
+    it('creates a normalized Tier-5 Pugilist backed by Shield-bearer with +1 Finesse, real name, and zero shards', () => {
+      const pugilist = CLASSES_BY_ID['pugilist'];
+      const unit = createScaledEnemyUnit('enemy-1', pugilist.requirements, createRng(101));
+
+      expect(unit.progression.currentLevel).toBe(5);
+      expect(unit.baseAttributes).toEqual({ force: 3, finesse: 2, focus: 0 });
+      expect(computeUnitThreat(unit)).toBe(85);
+      expect(unit.loadout.activeClassId).toBe('shield-bearer');
+      expect(unit.name).toBe('Shield-bearer');
+      expect(unit.name).not.toContain('Pugilist');
+      expect(unit.loadout.earnedShards ?? []).toHaveLength(0);
+      expect(Object.keys(unit.loadout.slotAugments ?? {})).toHaveLength(0);
+      expect(unit.progression.constellation).toContain('shield-bearer');
+
+      const validation = validateUnitLoadout(unit, unit.loadout, LOADOUT_PROVIDERS);
+      expect(validation.valid).toBe(true);
+      const resolved = resolveUnitLoadout(unit, LOADOUT_PROVIDERS);
+      expect(resolved.combatAbilities.length).toBeGreaterThanOrEqual(3);
+    });
+
+    it('creates a normalized Tier-9 Paladin backed by a Fighter/Mage T4 ancestor with true Lv.9 stats and zero shards', () => {
+      const paladin = CLASSES_BY_ID['paladin'];
+      const unit = createScaledEnemyUnit('enemy-1', paladin.requirements, createRng(202));
+
+      expect(unit.progression.currentLevel).toBe(9);
+      expect(unit.baseAttributes).toEqual({ force: 5, finesse: 0, focus: 4 });
+      expect(unit.effectiveVitals.maxHp).toBe(12 + 9 * 5);
+      expect(unit.effectiveVitals.armor).toBe(5);
+      expect(unit.effectiveVitals.ward).toBe(4);
+      expect(computeUnitThreat(unit)).toBe(145);
+      expect(['dragoon', 'theurge']).toContain(unit.loadout.activeClassId);
+      expect(unit.loadout.earnedShards ?? []).toHaveLength(0);
+      expect(Object.keys(unit.loadout.slotAugments ?? {})).toHaveLength(0);
+
+      const validation = validateUnitLoadout(unit, unit.loadout, LOADOUT_PROVIDERS);
+      expect(validation.valid).toBe(true);
+      expect(() => resolveUnitLoadout(unit, LOADOUT_PROVIDERS)).not.toThrow();
+    });
+
+    it('dynamically adopts a newly authored Tier 5+ class package when registered in packageProvider', () => {
+      const mockPugilistPkg: ClassPackage = {
+        ...SHIELD_BEARER_PACKAGE,
+        classId: 'pugilist',
+        className: 'Pugilist'
+      };
+      const customProvider = (classId: string) =>
+        classId === 'pugilist' ? mockPugilistPkg : getClassPackage(classId);
+
+      const pugilistDef = CLASSES_BY_ID['pugilist'];
+      const squad = assemblePyramidEnemySquad(pugilistDef, 255, createRng(303), {
+        packageProvider: customProvider
+      });
+
+      const pugilistAnchor = squad.find((u) => u.loadout.activeClassId === 'pugilist');
+      expect(pugilistAnchor).toBeDefined();
+      expect(pugilistAnchor!.progression.currentLevel).toBe(5);
+      expect(pugilistAnchor!.baseAttributes).toEqual({ force: 3, finesse: 2, focus: 0 });
+      expect(pugilistAnchor!.name).toContain('Pugilist');
+    });
+  });
+
+  describe('Stage 1 Corner Opening Bouts (40 vs. 45 Readiness on Radius 5)', () => {
+    it.each([
+      { triangleId: 'warrior', allowedNoviceIds: FIGHTER_NOVICE_IDS },
+      { triangleId: 'thief', allowedNoviceIds: ROGUE_NOVICE_IDS },
+      { triangleId: 'wizard', allowedNoviceIds: MAGE_NOVICE_IDS }
+    ])(
+      'generates 1 real $triangleId anchor (25 pts) + 2 themed Novices (20 pts) on Stage 1',
+      ({ triangleId, allowedNoviceIds }) => {
+        const playerSquad = makeStarterSquad(4);
+        const encounter = generatePyramidEncounter(1, triangleId, playerSquad, 4242);
+
+        const enemies = encounter.units
+          .filter((p) => p.unit.faction === 'ENEMY')
+          .map((p) => p.unit);
+
+        expect(encounter.arenaRadius).toBe(5);
+        expect(enemies).toHaveLength(3);
+
+        const totalThreat = enemies.reduce((sum, u) => sum + computeUnitThreat(u), 0);
+        expect(totalThreat).toBe(45);
+
+        const anchors = enemies.filter((u) => u.loadout.activeClassId === triangleId);
+        const novices = enemies.filter((u) => u.loadout.activeClassId === 'novice');
+        expect(anchors).toHaveLength(1);
+        expect(novices).toHaveLength(2);
+
+        for (const novice of novices) {
+          expect(novice.starterAbilityIds).toHaveLength(3);
+          for (const aid of novice.starterAbilityIds) {
+            expect(allowedNoviceIds.has(aid)).toBe(true);
+          }
+        }
+      }
+    );
+  });
+
+  describe('Strict Discipline Purity & Late-Stage Scaling', () => {
+    it('strictly excludes the absent third discipline on dual-discipline triangles across seeds', () => {
+      const dualCases = [
+        { id: 'warlock', stage: 3, absent: 'rogue' as const, allowedNovice: new Set([...FIGHTER_NOVICE_IDS, ...MAGE_NOVICE_IDS]) },
+        { id: 'paladin', stage: 10, absent: 'rogue' as const, allowedNovice: new Set([...FIGHTER_NOVICE_IDS, ...MAGE_NOVICE_IDS]) },
+        { id: 'cavalier', stage: 5, absent: 'mage' as const, allowedNovice: new Set([...FIGHTER_NOVICE_IDS, ...ROGUE_NOVICE_IDS]) },
+        { id: 'witch', stage: 4, absent: 'fighter' as const, allowedNovice: new Set([...ROGUE_NOVICE_IDS, ...MAGE_NOVICE_IDS]) }
+      ];
+
+      const playerSquad = makeStarterSquad(4);
+
+      for (const tc of dualCases) {
+        for (let seed = 1; seed <= 12; seed++) {
+          const enc = generatePyramidEncounter(tc.stage, tc.id, playerSquad, seed * 97);
+          const enemies = enc.units.filter((p) => p.unit.faction === 'ENEMY').map((p) => p.unit);
+          const targetBudget =
+            getStageDeploymentBudget(tc.stage) + getStageHostileBonusThreat(tc.stage);
+          const totalThreat = enemies.reduce((s, u) => s + computeUnitThreat(u), 0);
+
+          expect(totalThreat).toBeLessThanOrEqual(targetBudget);
+          expect(enemies.length).toBeGreaterThanOrEqual(3);
+
+          // Authored dual triangle includes at least one exact anchor
+          if (getClassPackage(tc.id)) {
+            expect(enemies.some((u) => u.loadout.activeClassId === tc.id)).toBe(true);
+          }
+
+          for (const enemy of enemies) {
+            if (enemy.loadout.activeClassId === 'novice') {
+              for (const aid of enemy.starterAbilityIds) {
+                expect(tc.allowedNovice.has(aid)).toBe(true);
+              }
+            } else {
+              const activeDef = CLASSES_BY_ID[enemy.loadout.activeClassId];
+              expect(activeDef.requirements[tc.absent]).toBe(0);
+              expect(enemy.progression.archetypePoints[tc.absent]).toBe(0);
+            }
+          }
+        }
+      }
+    });
+
+    it('keeps pure single-discipline triangles strictly in their dominant branch and scales into elites at high stages', () => {
+      const playerSquad = makeStarterSquad(4);
+
+      // Stage 10 Warrior (370 pts)
+      const encWarrior = generatePyramidEncounter(10, 'warrior', playerSquad, 777);
+      const warriorEnemies = encWarrior.units
+        .filter((p) => p.unit.faction === 'ENEMY')
+        .map((p) => p.unit);
+
+      expect(warriorEnemies.length).toBeLessThanOrEqual(MAX_PYRAMID_ENEMY_UNITS);
+      expect(warriorEnemies.length).toBeLessThan(12); // Scales into elites, not 14-Warrior swarm
+      expect(warriorEnemies.some((u) => u.progression.currentLevel >= 3)).toBe(true);
+
+      for (const enemy of warriorEnemies) {
+        if (enemy.loadout.activeClassId === 'novice') {
+          for (const aid of enemy.starterAbilityIds) {
+            expect(FIGHTER_NOVICE_IDS.has(aid)).toBe(true);
+          }
+        } else {
+          const def = CLASSES_BY_ID[enemy.loadout.activeClassId];
+          expect(isClassStrictlyAligned(def.requirements, CLASSES_BY_ID['warrior'].requirements)).toBe(true);
+        }
+      }
+
+      // Stage 6 Wizard (290 pts)
+      const encWizard = generatePyramidEncounter(6, 'wizard', playerSquad, 888);
+      const wizardEnemies = encWizard.units
+        .filter((p) => p.unit.faction === 'ENEMY')
+        .map((p) => p.unit);
+
+      for (const enemy of wizardEnemies) {
+        if (enemy.loadout.activeClassId === 'novice') {
+          for (const aid of enemy.starterAbilityIds) {
+            expect(MAGE_NOVICE_IDS.has(aid)).toBe(true);
+          }
+        } else {
+          const def = CLASSES_BY_ID[enemy.loadout.activeClassId];
+          expect(isClassStrictlyAligned(def.requirements, CLASSES_BY_ID['wizard'].requirements)).toBe(true);
+        }
+      }
+    });
+
+    it('handles tri-hybrid triangles (Bard, Weapon Master) cleanly within budget', () => {
+      const playerSquad = makeStarterSquad(4);
+
+      for (const id of ['bard', 'weapon-master']) {
+        const enc = generatePyramidEncounter(8, id, playerSquad, 555);
+        const enemies = enc.units.filter((p) => p.unit.faction === 'ENEMY').map((p) => p.unit);
+        const budget = getStageDeploymentBudget(8) + getStageHostileBonusThreat(8);
+        const totalThreat = enemies.reduce((s, u) => s + computeUnitThreat(u), 0);
+
+        expect(totalThreat).toBeLessThanOrEqual(budget);
+        expect(enemies.length).toBeGreaterThanOrEqual(3);
+        expect(enemies.length).toBeLessThanOrEqual(MAX_PYRAMID_ENEMY_UNITS);
+
+        for (const enemy of enemies) {
+          expect(validateUnitLoadout(enemy, enemy.loadout, LOADOUT_PROVIDERS).valid).toBe(true);
+          expect(() => resolveUnitLoadout(enemy, LOADOUT_PROVIDERS)).not.toThrow();
+        }
+      }
+    });
+
+    it('creates themed Novice filler with zero off-discipline abilities', () => {
+      const mageNovice = createThemedNoviceUnit('n1', { fighter: 0, rogue: 0, mage: 2 }, createRng(1));
+      expect(mageNovice.starterAbilityIds).toHaveLength(3);
+      expect(new Set(mageNovice.starterAbilityIds).size).toBe(3);
+      for (const aid of mageNovice.starterAbilityIds) {
+        expect(MAGE_NOVICE_IDS.has(aid)).toBe(true);
+      }
+    });
+  });
+
+  describe('All 100 Living Pyramid Triangles End-to-End Playability', () => {
+    it('builds valid, playable CombatStates for all 100 catalog classes across early, mid, and late stages', () => {
+      const playerSquad = makeStarterSquad(4);
+      const testStages = [3, 6, 10];
+
+      for (const cls of CLASS_CATALOG) {
+        for (const stage of testStages) {
+          const seed = 10000 + stage * 131 + Number(cls.no) * 17;
+          const enc = generatePyramidEncounter(stage, cls.id, playerSquad, seed);
+          const targetBudget =
+            getStageDeploymentBudget(stage) + getStageHostileBonusThreat(stage);
+          const enemies = enc.units.filter((p) => p.unit.faction === 'ENEMY').map((p) => p.unit);
+          const totalThreat = enemies.reduce((s, u) => s + computeUnitThreat(u), 0);
+
+          expect(enemies.length).toBeGreaterThanOrEqual(3);
+          expect(enemies.length).toBeLessThanOrEqual(MAX_PYRAMID_ENEMY_UNITS);
+          expect(totalThreat).toBeLessThanOrEqual(targetBudget);
+
+          // Unique coordinates for all placed units
+          const coords = new Set(enc.units.map((p) => `${p.coord.q},${p.coord.r}`));
+          expect(coords.size).toBe(enc.units.length);
+
+          // Valid loadouts & zero injected shards
+          for (const enemy of enemies) {
+            expect(enemy.loadout.earnedShards ?? []).toHaveLength(0);
+            expect(Object.keys(enemy.loadout.slotAugments ?? {})).toHaveLength(0);
+            const validation = validateUnitLoadout(enemy, enemy.loadout, LOADOUT_PROVIDERS);
+            expect(validation.valid).toBe(true);
+            expect(() => resolveUnitLoadout(enemy, LOADOUT_PROVIDERS)).not.toThrow();
+          }
+
+          // Hydrates cleanly into live CombatState
+          const state = buildEncounterState(enc);
+          expect(state.outcome).toBe('IN_PROGRESS');
+          expect(state.units.size).toBe(enc.units.length);
+        }
+      }
+    });
+
+    it('rejects unknown triangle class IDs cleanly', () => {
+      expect(() =>
+        generatePyramidEncounter(1, 'non-existent-class', makeStarterSquad(4), 123)
+      ).toThrow(/Unknown Living Pyramid triangle class ID/);
+    });
+  });
+
+  describe('Determinism & Uncoupled Random Biomes', () => {
+    it('reproduces identical encounters for identical stage, triangleId, squad, and seed', () => {
+      const squad = makeStarterSquad(4);
+      const enc1 = generatePyramidEncounter(6, 'paladin', squad, 98765);
+      const enc2 = generatePyramidEncounter(6, 'paladin', squad, 98765);
+
+      expect(enc1).toEqual(enc2);
+    });
+
+    it('rolls across all four playable biomes for the same triangle across distinct seeds', () => {
+      const squad = makeStarterSquad(4);
+      const seenBiomes = new Set<string>();
+
+      for (let seed = 1; seed <= 40; seed++) {
+        const enc = generatePyramidEncounter(3, 'warrior', squad, seed * 31);
+        seenBiomes.add(enc.biome);
+      }
+
+      for (const biome of PLAYABLE_BIOMES) {
+        expect(seenBiomes.has(biome)).toBe(true);
+      }
+    });
+  });
+});

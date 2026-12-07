@@ -28,7 +28,7 @@ describe('hearthSimulation', () => {
     const campaign = createCampaign({ seed: 42 });
     const state = createInitialHearthState(campaign.roster, campaign.activeSquadIds);
 
-    expect(state.actors).toHaveLength(3);
+    expect(state.actors).toHaveLength(4);
     const spotIds = new Set<string>();
 
     for (const actor of state.actors) {
@@ -40,7 +40,7 @@ describe('hearthSimulation', () => {
     }
 
     // All spots are distinct (zero overlap)
-    expect(spotIds.size).toBe(3);
+    expect(spotIds.size).toBe(4);
   });
 
   it('caps visible Wayfarers at MAX_HEARTH_VISIBLE while prioritizing staged and Ascension-ready companions', () => {
@@ -48,7 +48,7 @@ describe('hearthSimulation', () => {
     for (let i = 0; i < 10; i++) {
       campaign = recruitNovice(campaign, { rng: () => 0.5 });
     }
-    expect(campaign.roster.length).toBe(13);
+    expect(campaign.roster.length).toBe(14);
 
     // Make the very last reserve unit Ascension-ready so it must be prioritized ahead of other reserves
     const lastUnit = campaign.roster[campaign.roster.length - 1];
@@ -142,12 +142,12 @@ describe('hearthSimulation', () => {
   it('reconciles newly recruited Novices into the hearth as arriving actors', () => {
     let campaign = createCampaign({ seed: 55 });
     const initial = createInitialHearthState(campaign.roster, campaign.activeSquadIds);
-    expect(initial.actors).toHaveLength(3);
+    expect(initial.actors).toHaveLength(4);
 
     campaign = recruitNovice(campaign, { rng: () => 0.5 });
     const synced = syncHearthRoster(initial, campaign.roster, campaign.activeSquadIds, () => 0);
 
-    expect(synced.actors).toHaveLength(4);
+    expect(synced.actors).toHaveLength(5);
     const newcomer = synced.actors.find((a) => a.phase === 'arriving');
     expect(newcomer).toBeDefined();
     expect(newcomer!.isStaged).toBe(false);

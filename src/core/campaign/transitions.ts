@@ -14,7 +14,8 @@ import { CLASS_REGISTRY } from '../../data/classes';
 import { getClassPackage, getAbilityById } from '../../data/packages';
 import { CampaignState } from './types';
 import { EncounterDefinition } from '../combat/encounter';
-import { generateStageEncounter, getDeploymentZones, placeSquadTactically } from './encounterGenerator';
+import { getDeploymentZones, placeSquadTactically } from './encounterGenerator';
+import { generatePyramidEncounter } from './pyramidEncounter';
 import { generateProceduralRecruit } from './campaignFactory';
 import {
   derivePyramidEncounterSeed,
@@ -433,7 +434,12 @@ export function stagePyramidTriangle(
     triangleId
   );
   const activeSquad = state.roster.filter((u) => state.activeSquadIds.includes(u.id));
-  const encounter = generateStageEncounter(state.stage, activeSquad, encounterSeed);
+  const encounter = generatePyramidEncounter(
+    state.stage,
+    triangleId,
+    activeSquad,
+    encounterSeed
+  );
 
   return {
     ...state,
