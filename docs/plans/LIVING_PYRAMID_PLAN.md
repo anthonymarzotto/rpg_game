@@ -49,7 +49,7 @@ Each subpoint below is scoped to roughly **a few hours of focused work**, delive
   * Integrate cleanly into `CampaignState` (no backward compatibility—invalidate existing saves) with full Vitest unit tests.
   * *Standalone Value*: Verified, deterministic 100-triangle board engine ready to power UI and AI.
 
-* [ ] **2A.2 — Interactive Living Pyramid Dialog UI (`src/ui/camp/LivingPyramidModal.tsx`)**
+* [X] **2A.2 — Interactive Living Pyramid Full-Page View & Twin-View Camp Hub (`src/ui/camp/LivingPyramidView.tsx`)**
   * Open the 100-triangle SVG Pyramid as a dedicated full-size **dialog** launched from Camp (rather than cramping it inside the Expedition War Room panel), clearly distinguishing Dormant (`0★`), Open/Reachable, Kindled/Radiant (`1★ / 2★`), and Locked (`3★`) states.
   * Add hover/pin node preview showing class name, tier, `(Force, Finesse, Focus)` recipe, current Star Rank, and First-Clear status; clicking an open triangle stages an encounter using the existing `generateStageEncounter` (deterministically seeded per triangle) back in Camp/War Room so the player can review recon and adjust their squad before embarking.
   * *Standalone Value*: Immediately playable 100-triangle selection end-to-end using existing encounter generation, while preserving full Camp customization before embarking.

@@ -15,48 +15,56 @@
   position: relative;
 }
 
+/* ==========================================================================
+   Tier 1: Thin Utility Top Bar
+   ========================================================================== */
+
 .camp-hub-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.85rem 1.75rem;
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--surface-panel);
-  backdrop-filter: var(--blur-panel);
-  -webkit-backdrop-filter: var(--blur-panel);
-  z-index: 20;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding: 0.55rem 1.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(12, 13, 30, 0.92);
+  z-index: 30;
   flex-shrink: 0;
 }
 
 .camp-header-left {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.85rem;
 }
 
 .camp-brand {
-  font-size: 1.25rem;
+  font-size: 1.05rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   color: var(--color-player-active);
-  text-shadow: 0 0 16px rgba(245, 158, 11, 0.4);
+  text-shadow: 0 0 14px rgba(245, 158, 11, 0.38);
+  white-space: nowrap;
 }
 
 .camp-stage-badge {
-  padding: 0.25rem 0.75rem;
+  padding: 0.18rem 0.55rem;
   background: var(--surface-panel-elevated);
   border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  font-size: 0.82rem;
+  border-radius: 5px;
+  font-size: 0.76rem;
   color: var(--color-player-ally);
+  white-space: nowrap;
 }
 
 .camp-header-stats {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
-  font-size: 0.88rem;
+  gap: 0.85rem;
+  font-size: 0.78rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .camp-stat-win {
@@ -70,28 +78,37 @@
 .camp-header-actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
+}
+
+.camp-codex-btn,
+.camp-save-btn,
+.camp-exit-btn {
+  height: 30px;
+  padding: 0 0.72rem;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  box-sizing: border-box;
+  transition: all 0.18s ease;
 }
 
 .camp-codex-btn {
   background: rgba(246, 196, 120, 0.1);
   border: 1px solid rgba(246, 196, 120, 0.32);
   color: var(--color-lantern-warm);
-  padding: 0.35rem 0.85rem;
-  border-radius: 6px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
 }
 
 .camp-codex-btn:hover {
   background: rgba(246, 196, 120, 0.2);
   border-color: var(--color-lantern-warm);
-  box-shadow: 0 0 12px rgba(246, 196, 120, 0.22);
+  box-shadow: 0 0 10px rgba(246, 196, 120, 0.22);
   color: #fff;
 }
 
@@ -99,21 +116,12 @@
   background: rgba(14, 165, 233, 0.15);
   border: 1px solid rgba(14, 165, 233, 0.4);
   color: #38bdf8;
-  padding: 0.35rem 0.85rem;
-  border-radius: 6px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.25s ease;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
 }
 
 .camp-save-btn:hover:not(:disabled) {
   background: rgba(14, 165, 233, 0.3);
   border-color: #38bdf8;
-  box-shadow: 0 0 12px rgba(14, 165, 233, 0.35);
+  box-shadow: 0 0 10px rgba(14, 165, 233, 0.32);
   color: #f0f9ff;
 }
 
@@ -126,19 +134,13 @@
   background: rgba(16, 185, 129, 0.2);
   border-color: rgba(16, 185, 129, 0.6);
   color: #34d399;
-  box-shadow: 0 0 14px rgba(16, 185, 129, 0.4);
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.35);
 }
 
 .camp-exit-btn {
   background: var(--surface-panel-soft);
   border: 1px solid var(--border-subtle);
   color: var(--color-text-muted);
-  padding: 0.35rem 0.85rem;
-  border-radius: 6px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
 }
 
 .camp-exit-btn:hover {
@@ -147,12 +149,374 @@
   border-color: var(--border-highlight);
 }
 
+/* ==========================================================================
+   Tier 2: Connected Underline Workspace Tab Rail + Right-Anchored Embark CTA
+   ========================================================================== */
+
+.camp-tab-rail {
+  width: 100%;
+  background: rgba(17, 18, 42, 0.86);
+  border-bottom: 1px solid var(--border-subtle);
+  position: relative;
+  z-index: 40;
+  flex-shrink: 0;
+}
+
+.camp-tab-rail-inner {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 1.75rem;
+  box-sizing: border-box;
+  min-height: 46px;
+}
+
+.camp-view-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+
+.camp-view-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 1.05rem;
+  background: transparent;
+  border: none;
+  border-bottom: 2.5px solid transparent;
+  margin-bottom: -1px;
+  color: var(--color-text-muted);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.camp-view-tab:hover:not(.active) {
+  color: var(--color-text-main);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.camp-view-tab.active {
+  color: #f8fafc;
+  border-bottom-color: #38bdf8;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(56, 189, 248, 0.1) 100%
+  );
+  text-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+}
+
+.camp-tab-attention-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.9);
+  display: inline-block;
+  animation: campAttentionPulse 1.8s infinite ease-in-out;
+}
+
+@keyframes campAttentionPulse {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+/* Right-Anchored Enter Bout & Slide-Out / Slide-In Left Recon Trigger */
+.camp-embark-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0.42rem 0;
+}
+
+.camp-recon-trigger-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  z-index: 1;
+}
+
+.camp-recon-cap-clip {
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  width: 34px;
+  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.camp-recon-trigger-wrap.is-collapsed {
+  pointer-events: none;
+}
+
+.camp-recon-trigger-wrap.is-collapsed .camp-recon-cap-clip {
+  width: 0;
+}
+
+.camp-recon-trigger-btn {
+  height: 32px;
+  width: 34px;
+  min-width: 34px;
+  padding: 0;
+  border-radius: 6px 0 0 6px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-right: none;
+  background: rgba(14, 165, 233, 0.16);
+  color: #7dd3fc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: help;
+  box-sizing: border-box;
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity 0.18s ease,
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.camp-recon-trigger-wrap.is-collapsed .camp-recon-trigger-btn {
+  opacity: 0;
+  transform: translateX(10px);
+}
+
+.camp-recon-trigger-wrap.is-expanded:hover .camp-recon-trigger-btn,
+.camp-recon-trigger-wrap.is-expanded:focus-within .camp-recon-trigger-btn {
+  background: rgba(14, 165, 233, 0.28);
+  border-color: #38bdf8;
+  color: #f0f9ff;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
+}
+
+.camp-recon-eye-icon {
+  display: block;
+}
+
+.camp-enter-bout-btn {
+  position: relative;
+  z-index: 2;
+  height: 32px;
+  padding: 0 1rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  box-sizing: border-box;
+  color: #0b1120;
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  border: 1px solid #fde68a;
+  box-shadow: 0 2px 12px rgba(245, 158, 11, 0.32);
+  transition:
+    border-radius 0.2s ease,
+    transform 0.14s ease,
+    box-shadow 0.14s ease,
+    filter 0.14s ease;
+}
+
+.camp-enter-bout-btn.has-recon-cap {
+  border-radius: 0 6px 6px 0;
+}
+
+.camp-enter-bout-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.5);
+  filter: brightness(1.06);
+}
+
+.camp-enter-bout-btn:disabled {
+  cursor: not-allowed;
+  color: rgba(148, 163, 184, 0.72);
+  background: rgba(30, 41, 59, 0.72);
+  border-color: rgba(148, 163, 184, 0.25);
+  box-shadow: none;
+}
+
+.camp-enter-bout-sep {
+  opacity: 0.65;
+}
+
+.camp-enter-bout-target {
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
+/* Hover Staged Recon Popover (Triggered only by the left Recon icon on Campfire) */
+.camp-recon-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 310px;
+  padding: 0.95rem 1rem;
+  border-radius: 10px;
+  background: rgba(15, 18, 42, 0.97);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  box-shadow: 0 18px 42px rgba(4, 6, 18, 0.85), 0 0 20px rgba(56, 189, 248, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  z-index: 120;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+}
+
+.camp-recon-trigger-wrap:hover .camp-recon-popover,
+.camp-recon-trigger-wrap:focus-within .camp-recon-popover {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.camp-recon-popover-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.camp-recon-popover-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.camp-recon-popover-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #38bdf8;
+}
+
+.camp-recon-popover-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--color-text-main);
+}
+
+.camp-recon-popover-budget {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.18rem 0.48rem;
+  border-radius: 4px;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: var(--color-hostile);
+  white-space: nowrap;
+}
+
+.camp-recon-popover-sub {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+}
+
+.camp-recon-popover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.camp-recon-popover-enemy {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.38rem 0.52rem;
+  border-radius: 7px;
+  background: rgba(10, 14, 30, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.camp-recon-popover-avatar-wrap {
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.camp-recon-popover-avatar {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.camp-recon-popover-fallback {
+  font-weight: 800;
+  font-size: 0.78rem;
+  color: var(--color-hostile);
+}
+
+.camp-recon-popover-enemy-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.camp-recon-popover-enemy-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.camp-recon-popover-enemy-class {
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+  text-transform: capitalize;
+}
+
+/* ==========================================================================
+   Main Twin-View Workspace
+   ========================================================================== */
+
 .camp-hub-content {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-  padding: 1.5rem 1.75rem 2rem 1.75rem;
+  padding: 1.25rem 1.75rem 2rem 1.75rem;
   box-sizing: border-box;
   overflow-y: auto;
   max-width: 1440px;
@@ -160,24 +524,15 @@
   width: 100%;
 }
 
-.camp-upper-section {
-  display: grid;
-  grid-template-columns: 1fr 360px;
-  gap: 1.5rem;
-  align-items: start;
+.camp-hub-content--pyramid {
+  padding-bottom: 1.25rem;
 }
 
-.camp-left-column {
+.camp-campfire-view {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
-  min-width: 0;
-}
-
-@media (max-width: 1100px) {
-  .camp-upper-section {
-    grid-template-columns: 1fr;
-  }
+  gap: 1.35rem;
+  width: 100%;
 }
 
 .camp-reserve-section {

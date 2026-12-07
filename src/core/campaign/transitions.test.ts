@@ -8,7 +8,7 @@ import {
   allocateCampArchetypePoint,
   updateCampUnitLoadout,
   setCampActiveSquad,
-  regenerateCurrentStageEncounter,
+  stagePyramidTriangle,
   recruitNovice,
   CampaignBattleResult
 } from './transitions';
@@ -24,8 +24,8 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
     expect(defeatRetained).toEqual({ fighter: 2, rogue: 2, mage: 0 });
   });
 
-  it('resolves campaign victory: banks XP, advances stage, logs history, pre-generates next battle', () => {
-    const initial = createCampaign({ seed: 100 });
+  it('resolves campaign victory: banks XP, records 1★ claim on 0★ staged triangle, advances stage, clears staged selection', () => {
+    const initial = stagePyramidTriangle(createCampaign({ seed: 100 }), 'warrior');
     const hero1 = initial.roster[0];
 
     const battleResult = {
@@ -56,15 +56,18 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
       mage: 0
     });
 
-    expect(nextState.currentEncounter).toBeDefined();
-    expect(nextState.currentEncounter!.id).toContain('stage-2');
+    // Basic 1★ claim recorded and staged ground cleared for explicit next pick
+    expect(nextState.pyramidBoard.tiles['warrior'].claims).toEqual([
+      { starRank: 1, ownerId: 'player', round: 1 }
+    ]);
+    expect(nextState.pyramidBoard.stagedTriangleId).toBeNull();
+    expect(nextState.currentEncounter).toBeUndefined();
   });
 
-  it('generates next stage encounter using projected squad threat when victory awards pending ascensions', () => {
-    const initial = createCampaign({ seed: 150 });
-    // Award 6 Fighter XP to each of the 3 active squad members (qualifying them for Level 1 ascension, threshold 5)
+  it('preserves existing 1★ claim on victory and clears staged selection even when units have pending ascensions', () => {
+    const stagedStage1 = stagePyramidTriangle(createCampaign({ seed: 150 }), 'warrior');
     const unitXpGains: Record<string, InBattleXp> = {};
-    for (const id of initial.activeSquadIds) {
+    for (const id of stagedStage1.activeSquadIds) {
       unitXpGains[id] = { fighter: 6, rogue: 0, mage: 0 };
     }
 
@@ -75,23 +78,31 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
       unitXpGains
     };
 
-    const nextState = resolveCampaignVictory(initial, victoryResult);
-    expect(nextState.currentEncounter).toBeDefined();
+    const afterStage1 = resolveCampaignVictory(stagedStage1, victoryResult);
+    expect(afterStage1.currentEncounter).toBeUndefined();
+    expect(afterStage1.pyramidBoard.stagedTriangleId).toBeNull();
+    expect(afterStage1.pyramidBoard.tiles['warrior'].claims).toEqual([
+      { starRank: 1, ownerId: 'player', round: 1 }
+    ]);
 
-    // Projected threat for 3 Level 1 units = 3 * 25 = 75 threat (stage 2 multiplier 1.1 -> ~83 threat)
-    // Contrast with unprojected threat of 3 Level 0 units = 30 threat (stage 2 multiplier 1.1 -> 33 threat)
-    const enemyUnits = nextState.currentEncounter!.units.filter((u) => u.unit.faction === 'ENEMY');
-    const totalEnemyThreat = enemyUnits.reduce(
-      (sum, u) => sum + (u.unit.progression.currentLevel === 0 ? 10 : 25),
-      0
-    );
-    // Enemy threat budget should reflect the projected promoted squad (> 33 threat)
-    expect(totalEnemyThreat).toBeGreaterThan(33);
+    // Re-staging and winning on an already-1★ triangle does not escalate to 2★ yet (reserved for 2A.4)
+    const restagedStage2 = stagePyramidTriangle(afterStage1, 'warrior');
+    expect(restagedStage2.currentEncounter).toBeDefined();
+    const afterStage2 = resolveCampaignVictory(restagedStage2, {
+      ...victoryResult,
+      encounterId: 'stage-2-battle',
+      encounterName: 'Trial 2'
+    });
+    expect(afterStage2.pyramidBoard.tiles['warrior'].claims).toEqual([
+      { starRank: 1, ownerId: 'player', round: 1 }
+    ]);
+    expect(afterStage2.pyramidBoard.stagedTriangleId).toBeNull();
+    expect(afterStage2.currentEncounter).toBeUndefined();
   });
 
 
-  it('resolves campaign defeat: preserves stage, credits distributed 50% retained XP, logs history', () => {
-    const initial = createCampaign({ seed: 200 });
+  it('resolves campaign defeat: preserves stage, staged triangle, encounter, and claims while crediting 50% retained XP', () => {
+    const initial = stagePyramidTriangle(createCampaign({ seed: 200 }), 'warrior');
     const hero1 = initial.roster[0];
     const rawPool = { fighter: 6, rogue: 3, mage: 0 };
     const retainedPool = calculateRetainedPartyXp(rawPool, 'DEFEAT'); // { fighter: 3, rogue: 1, mage: 0 }
@@ -108,6 +119,9 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
     const nextState = resolveCampaignDefeat(initial, battleResult);
 
     expect(nextState.stage).toBe(1);
+    expect(nextState.pyramidBoard.stagedTriangleId).toBe('warrior');
+    expect(nextState.pyramidBoard.tiles['warrior'].claims).toEqual([]);
+    expect(nextState.currentEncounter).toEqual(initial.currentEncounter);
     expect(nextState.history.victories).toBe(0);
     expect(nextState.history.defeats).toBe(1);
     expect(nextState.history.records).toHaveLength(1);
@@ -123,7 +137,7 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
   });
 
   it('allocates archetype points in Camp: advances level, unlocks class, preserves excess and cross-archetype XP', () => {
-    const initial = createCampaign({ seed: 300 });
+    const initial = stagePyramidTriangle(createCampaign({ seed: 300 }), 'warrior');
     const hero1 = initial.roster[0];
 
     // Seed hero with 7 Fighter XP and 5 Rogue XP
@@ -191,7 +205,7 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
   });
 
   it('supports updating equipped loadout with unlocked class and valid wildcards in Camp', () => {
-    const initial = createCampaign({ seed: 500 });
+    const initial = stagePyramidTriangle(createCampaign({ seed: 500 }), 'warrior');
     const hero1 = initial.roster[0];
 
     // Give hero warrior unlocked with starter abilities
@@ -227,20 +241,61 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
     expect(placedInEncounter?.unit.loadout.wildcardAbilityIds).toEqual(['quick_thrust', 'spark']);
   });
 
-  it('re-rolls the encounter for the current stage with a new seed', () => {
+  it('stages reachable Living Pyramid triangles deterministically and rejects unreachable or 3★ locked tiles', () => {
     const initial = createCampaign({ seed: 600 });
-    const enc1 = initial.currentEncounter;
+    expect(initial.pyramidBoard.stagedTriangleId).toBeNull();
+    expect(initial.currentEncounter).toBeUndefined();
 
-    const rerolledState = regenerateCurrentStageEncounter(initial, 777);
-    const enc2 = rerolledState.currentEncounter;
+    const stagedWarrior1 = stagePyramidTriangle(initial, 'warrior');
+    expect(stagedWarrior1.pyramidBoard.stagedTriangleId).toBe('warrior');
+    expect(stagedWarrior1.currentEncounter).toBeDefined();
 
-    expect(rerolledState.currentSeed).toBe(777);
-    expect(enc2).toBeDefined();
-    expect(enc2!.id).not.toBe(enc1?.id);
+    const stagedWizard = stagePyramidTriangle(stagedWarrior1, 'wizard');
+    expect(stagedWizard.pyramidBoard.stagedTriangleId).toBe('wizard');
+    expect(stagedWizard.currentEncounter!.id).not.toBe(stagedWarrior1.currentEncounter!.id);
+
+    // Re-staging warrior in the same stage reproduces the identical deterministic encounter
+    const stagedWarrior2 = stagePyramidTriangle(stagedWizard, 'warrior');
+    expect(stagedWarrior2.pyramidBoard.stagedTriangleId).toBe('warrior');
+    expect(stagedWarrior2.currentEncounter).toEqual(stagedWarrior1.currentEncounter);
+
+    // Rejects Beyond Reach triangle for all-Novice company
+    expect(() => stagePyramidTriangle(initial, 'knight')).toThrow(/not currently open and reachable/);
+
+    // Rejects 3★ locked Ascendant Sanctuary triangle
+    const withLockedWarrior = {
+      ...initial,
+      pyramidBoard: {
+        ...initial.pyramidBoard,
+        tiles: {
+          ...initial.pyramidBoard.tiles,
+          warrior: {
+            claims: [
+              { starRank: 1 as const, ownerId: 'player', round: 1 },
+              { starRank: 2 as const, ownerId: 'rival-1', round: 2 },
+              { starRank: 3 as const, ownerId: 'player', round: 3 }
+            ]
+          }
+        }
+      }
+    };
+    expect(() => stagePyramidTriangle(withLockedWarrior, 'warrior')).toThrow(
+      /not currently open and reachable/
+    );
+  });
+
+  it('keeps currentEncounter undefined when configuring active squad before staging a triangle', () => {
+    const initial = createCampaign({ seed: 650, initialSquadSize: 4 });
+    const squad3 = [initial.roster[0].id, initial.roster[1].id, initial.roster[2].id];
+    const updated = setCampActiveSquad(initial, squad3);
+
+    expect(updated.activeSquadIds).toEqual(squad3);
+    expect(updated.currentEncounter).toBeUndefined();
+    expect(updated.pyramidBoard.stagedTriangleId).toBeNull();
   });
 
   it('configures active combat squad within stage deployment budget and preserves enemy incursion', () => {
-    const initial = createCampaign({ seed: 700, initialSquadSize: 4 });
+    const initial = stagePyramidTriangle(createCampaign({ seed: 700, initialSquadSize: 4 }), 'warrior');
     expect(initial.roster).toHaveLength(4);
 
     const initialEnemies = initial.currentEncounter!.units.filter((u) => u.unit.faction === 'ENEMY');
@@ -260,7 +315,7 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
   it('allows configuring an over-budget squad in camp while synchronizing placed units', () => {
     // Stage 1 budget is 30 points.
     // 2 Level 1 units = 2 * 25 = 50 points > 30 points
-    const initial = createCampaign({ seed: 750, initialSquadSize: 4 });
+    const initial = stagePyramidTriangle(createCampaign({ seed: 750, initialSquadSize: 4 }), 'warrior');
     const promotedRoster = initial.roster.map((u) => ({
       ...u,
       progression: { ...u.progression, currentLevel: 1 }
@@ -277,7 +332,7 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
   it('allows deploying more than 3 units if within stage deployment budget', () => {
     // In Stage 2, budget is 80 points. 4 Level-0 Novices = 40 points <= 80 points
     const initial = createCampaign({ seed: 760, initialSquadSize: 4 });
-    const stage2State = { ...initial, stage: 2 };
+    const stage2State = stagePyramidTriangle({ ...initial, stage: 2 }, 'warrior');
 
     const squad4 = initial.roster.map((u) => u.id); // 4 * 10 = 40 pts
     const stateSquad = setCampActiveSquad(stage2State, squad4);

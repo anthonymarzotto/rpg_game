@@ -2,7 +2,6 @@ import { Unit, UnitGender } from '../types/unit';
 import { createRecruit } from '../units/unitFactory';
 import { CampaignState, CreateCampaignOptions } from './types';
 import { createRng } from '../prng';
-import { generateStageEncounter } from './encounterGenerator';
 import { createInitialPyramidBoard } from './pyramidBoard';
 
 import { generateProceduralRecruitName, generateCompanyName, MALE_FIRST_NAMES } from '../../data/names';
@@ -62,8 +61,6 @@ export function createCampaign(options?: CreateCampaignOptions): CampaignState {
   }
 
   const now = Date.now();
-  const activeSquad = roster.filter((u) => activeSquadIds.includes(u.id));
-  const currentEncounter = generateStageEncounter(1, activeSquad, seed);
 
   return {
     id: campaignId,
@@ -78,7 +75,7 @@ export function createCampaign(options?: CreateCampaignOptions): CampaignState {
       defeats: 0,
       records: []
     },
-    currentEncounter,
+    currentEncounter: undefined,
     currentSeed: seed,
     pyramidBoard: createInitialPyramidBoard()
   };

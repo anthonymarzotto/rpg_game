@@ -2,6 +2,14 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.32.0] - 2026-12-05
+
+### Interactive Living Pyramid Board & Full-Width Campfire Hub
+- **Full-Page Living Pyramid View**: Explore all 100 constellation trial grounds across The Firmament in a dedicated full-screen board view alongside **Campfire**. Hover any triangle to preview its class tier, discipline recipe, Star Rank, and reachability; click to pin any star (including beyond-reach constellations to see which adjacent classes open the way) and stage open grounds for your next bout.
+- **Twin-View Nexus & Top-Bar Embarkation**: Switch seamlessly between **Campfire** and **Living Pyramid** from the persistent Nexus header. Your staged trial ground and **Enter Bout** action now live right in the top bar—accessible from either view—while detailed enemy scouting appears beside the Pyramid board once a ground is staged.
+- **Full-Width Campfire Sanctuary**: Removed the old side war-room panel from Campfire, giving the glowing hearth, The Staging Dais, and Campfire Commons full room to breathe.
+- **Explicit Trial Selection & First-Star Kindling**: Starting a new Company or returning from victory now invites you to choose your next open constellation ground on the Living Pyramid before embarking (replacing random trial re-rolling). Winning a bout on a Dormant ground kindles it to **1★** for your Company, while falling in a trial leaves your staged ground ready for a rematch or a different choice.
+
 ## [0.31.0] - 2026-12-04
 
 ### Living Pyramid Foundations & Save Format Update

@@ -29,6 +29,27 @@ import './App.css';
 
 export type AppView = 'START' | 'CAMP' | 'ARENA' | 'DEV_SANDBOX';
 
+/**
+ * Validates whether a campaign is eligible to embark into the Combat Arena:
+ * requires a staged Living Pyramid triangle with generated encounter, at least 1 active unit,
+ * and active squad threat within the stage budget (unless overridden in localhost dev mode).
+ */
+export function canDeployCampaignSquad(
+  campaignState: CampaignState | null,
+  isDevEnvironment: boolean
+): boolean {
+  if (!campaignState) return false;
+  if (!campaignState.pyramidBoard.stagedTriangleId || !campaignState.currentEncounter) {
+    return false;
+  }
+  const activeSquad = campaignState.roster.filter((u) =>
+    campaignState.activeSquadIds.includes(u.id)
+  );
+  const budget = getStageDeploymentBudget(campaignState.stage);
+  const threat = computeSquadThreat(activeSquad);
+  return activeSquad.length >= 1 && (isDevEnvironment || threat <= budget);
+}
+
 export function App() {
   const [currentView, setCurrentView] = useState<AppView>('START');
   const [campaignState, setCampaignState] = useState<CampaignState | null>(null);
@@ -147,11 +168,7 @@ export function App() {
 
   // Camp Hub Actions
   const handleDeploySquad = useCallback(() => {
-    if (!campaignState) return;
-    const activeSquad = campaignState.roster.filter((u) => campaignState.activeSquadIds.includes(u.id));
-    const budget = getStageDeploymentBudget(campaignState.stage);
-    const threat = computeSquadThreat(activeSquad);
-    if (activeSquad.length < 1 || (!isDevEnvironment && threat > budget)) {
+    if (!canDeployCampaignSquad(campaignState, isDevEnvironment)) {
       return;
     }
     setCurrentView('ARENA');

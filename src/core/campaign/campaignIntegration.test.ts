@@ -7,7 +7,7 @@ import {
   calculateRetainedPartyXp,
   allocateCampArchetypePoint,
   updateCampUnitLoadout,
-  regenerateCurrentStageEncounter
+  stagePyramidTriangle
 } from './transitions';
 
 describe('Campaign End-to-End Headless Integration Flow', () => {
@@ -23,7 +23,13 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
     expect(recruitB.progression.currentLevel).toBe(0);
     expect(recruitC.progression.currentLevel).toBe(0);
 
-    // Initial encounter pre-generated
+    // New campaign starts unstaged until player explicitly picks an open triangle
+    expect(campaign.pyramidBoard.stagedTriangleId).toBeNull();
+    expect(campaign.currentEncounter).toBeUndefined();
+
+    // Stage Warrior corner ground for Stage 1
+    campaign = stagePyramidTriangle(campaign, 'warrior');
+    expect(campaign.pyramidBoard.stagedTriangleId).toBe('warrior');
     expect(campaign.currentEncounter).toBeDefined();
     const stage1CombatState = buildEncounterState(campaign.currentEncounter!);
     expect(stage1CombatState.outcome).toBe('IN_PROGRESS');
@@ -44,6 +50,11 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
     expect(campaign.stage).toBe(2);
     expect(campaign.history.victories).toBe(1);
     expect(campaign.history.defeats).toBe(0);
+    expect(campaign.pyramidBoard.tiles['warrior'].claims).toEqual([
+      { starRank: 1, ownerId: 'player', round: 1 }
+    ]);
+    expect(campaign.pyramidBoard.stagedTriangleId).toBeNull();
+    expect(campaign.currentEncounter).toBeUndefined();
 
     // 3. Camp Progression Phase 1
     // Hero A levels up to Warrior (Fighter 5 XP spent)
@@ -80,9 +91,11 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
       wildcardPassiveIds: ['momentum']
     });
 
-    // 4. Stage 2 Encounter: Battle Defeat Scenario
+    // 4. Stage 2 Encounter: Unlocking Warrior opened Knight; stage Knight and test Defeat Scenario
+    campaign = stagePyramidTriangle(campaign, 'knight');
     const stage2Encounter = campaign.currentEncounter!;
     expect(stage2Encounter.id).toContain('stage-2');
+    expect(campaign.pyramidBoard.stagedTriangleId).toBe('knight');
 
     // Party earned 2 Mage XP before falling; 50% (1 XP) is salvaged and allocated to recruitC
     const retainedPool = calculateRetainedPartyXp({ fighter: 0, rogue: 0, mage: 2 }, 'DEFEAT');
@@ -97,6 +110,9 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
 
     campaign = resolveCampaignDefeat(campaign, stage2DefeatResult);
     expect(campaign.stage).toBe(2); // Preserves stage
+    expect(campaign.pyramidBoard.stagedTriangleId).toBe('knight'); // Preserves staged triangle
+    expect(campaign.pyramidBoard.tiles['knight'].claims).toEqual([]); // No claim on defeat
+    expect(campaign.currentEncounter).toEqual(stage2Encounter);
     expect(campaign.history.victories).toBe(1);
     expect(campaign.history.defeats).toBe(1);
 
@@ -104,8 +120,9 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
     const cAfterDefeat = campaign.roster.find((u) => u.id === recruitC.id)!;
     expect(cAfterDefeat.progression.accumulatedXp!.mage).toBe(4);
 
-    // 5. Retry Stage 2 (or Reroll with New Battle)
-    campaign = regenerateCurrentStageEncounter(campaign, 2024);
+    // 5. Switch to a different open triangle (Wizard) and win Stage 2
+    campaign = stagePyramidTriangle(campaign, 'wizard');
+    expect(campaign.pyramidBoard.stagedTriangleId).toBe('wizard');
     expect(campaign.currentEncounter!.id).not.toBe(stage2Encounter.id);
 
     const stage2VictoryResult = {
@@ -121,6 +138,11 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
     expect(campaign.stage).toBe(3);
     expect(campaign.history.victories).toBe(2);
     expect(campaign.history.defeats).toBe(1);
+    expect(campaign.pyramidBoard.tiles['wizard'].claims).toEqual([
+      { starRank: 1, ownerId: 'player', round: 2 }
+    ]);
+    expect(campaign.pyramidBoard.stagedTriangleId).toBeNull();
+    expect(campaign.currentEncounter).toBeUndefined();
 
     // 6. Camp Progression Phase 2: Hero C Promotes to Wizard!
     const cBeforePromote = campaign.roster.find((u) => u.id === recruitC.id)!;

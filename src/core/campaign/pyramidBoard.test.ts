@@ -19,6 +19,8 @@ import {
   getCompanyFrontier,
   getReachableTriangles,
   isTriangleReachable,
+  derivePyramidEncounterSeed,
+  recordFirstStarClaim,
   PyramidStarClaim,
   PyramidBoardState
 } from './pyramidBoard';
@@ -340,5 +342,67 @@ describe('pyramidBoard — additive company-wide reachability engine', () => {
     expect(isTriangleReachable(board, unlocked, 'cavalier')).toBe(true);
     expect(isTriangleReachable(board, unlocked, 'berserker')).toBe(true);
     expect(isTriangleReachable(board, unlocked, 'unknown-id')).toBe(false);
+  });
+});
+
+describe('pyramidBoard — deterministic encounter seeding & basic 1★ victory claims', () => {
+  it('derives deterministic, distinct seeds across (campaignSeed, stage, triangleId)', () => {
+    const s1 = derivePyramidEncounterSeed(100, 1, 'warrior');
+    const s1Repeat = derivePyramidEncounterSeed(100, 1, 'warrior');
+    const s2 = derivePyramidEncounterSeed(100, 1, 'wizard');
+    const s3 = derivePyramidEncounterSeed(100, 1, 'thief');
+    const sStage2 = derivePyramidEncounterSeed(100, 2, 'warrior');
+    const sOtherSeed = derivePyramidEncounterSeed(101, 1, 'warrior');
+
+    expect(s1).toBe(s1Repeat);
+    expect(s1).toBeGreaterThan(0);
+    expect(new Set([s1, s2, s3, sStage2, sOtherSeed]).size).toBe(5);
+    expect(() => derivePyramidEncounterSeed(100, 1, 'not-a-class')).toThrow(
+      /Unknown Living Pyramid triangle ID/
+    );
+  });
+
+  it('appends a 1★ claim on a 0★ Dormant triangle and clears stagedTriangleId', () => {
+    const initial: PyramidBoardState = {
+      ...createInitialPyramidBoard(),
+      stagedTriangleId: 'warrior'
+    };
+
+    const updated = recordFirstStarClaim(initial, 'warrior', 'player', 1);
+
+    expect(updated.stagedTriangleId).toBeNull();
+    expect(updated.tiles['warrior'].claims).toEqual([
+      { starRank: 1, ownerId: 'player', round: 1 }
+    ]);
+    expect(getTileStarRank(updated.tiles['warrior'])).toBe(1);
+    expect(getTileOwner(updated.tiles['warrior'])).toBe('player');
+    // Original board remains untouched (immutability)
+    expect(initial.tiles['warrior'].claims).toEqual([]);
+    expect(initial.stagedTriangleId).toBe('warrior');
+  });
+
+  it('preserves existing 1★+ claims unchanged while clearing stagedTriangleId', () => {
+    const initial = createInitialPyramidBoard();
+    const withExistingClaim: PyramidBoardState = {
+      tiles: {
+        ...initial.tiles,
+        warrior: { claims: [{ starRank: 1, ownerId: 'player', round: 1 }] }
+      },
+      stagedTriangleId: 'warrior'
+    };
+
+    const updated = recordFirstStarClaim(withExistingClaim, 'warrior', 'player', 3);
+
+    expect(updated.stagedTriangleId).toBeNull();
+    expect(updated.tiles['warrior'].claims).toEqual([
+      { starRank: 1, ownerId: 'player', round: 1 }
+    ]);
+
+    // Safely clears stagedTriangleId when triangleId is null
+    const clearedNull = recordFirstStarClaim(withExistingClaim, null, 'player', 3);
+    expect(clearedNull.stagedTriangleId).toBeNull();
+    expect(clearedNull.tiles['warrior'].claims).toEqual([
+      { starRank: 1, ownerId: 'player', round: 1 }
+    ]);
   });
 });

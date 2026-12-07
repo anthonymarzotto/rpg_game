@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { App } from './App';
+import { App, canDeployCampaignSquad } from './App';
 import { CombatArena } from './ui/combat/CombatArena';
 import { HeroProgressionDrawer } from './ui/camp/HeroProgressionDrawer';
 import { createNoviceSandboxEncounter } from './data/encounters/noviceSandbox';
 import { createCampaign } from './core/campaign/campaignFactory';
+import { stagePyramidTriangle } from './core/campaign/transitions';
 import { Unit } from './core/types/unit';
 import { CampaignState } from './core/campaign/types';
 
@@ -92,5 +93,37 @@ describe('Localhost Dev-Mode Restrictions (Task 2.2)', () => {
 
     expect(html).not.toContain('data-testid="hero-drawer-dev-xp-btn"');
     expect(html).not.toContain('+10 XP (Dev)');
+  });
+});
+
+describe('Campaign Embarkation Guard (canDeployCampaignSquad)', () => {
+  it('blocks embarkation until a Living Pyramid triangle is staged with an encounter', () => {
+    const unstaged = createCampaign({ seed: 42 });
+    expect(canDeployCampaignSquad(null, true)).toBe(false);
+    expect(canDeployCampaignSquad(unstaged, true)).toBe(false);
+    expect(canDeployCampaignSquad(unstaged, false)).toBe(false);
+
+    const staged = stagePyramidTriangle(unstaged, 'warrior');
+    expect(canDeployCampaignSquad(staged, false)).toBe(true);
+    expect(canDeployCampaignSquad(staged, true)).toBe(true);
+
+    // Blocks if currentEncounter is missing despite stagedTriangleId
+    expect(
+      canDeployCampaignSquad({ ...staged, currentEncounter: undefined }, true)
+    ).toBe(false);
+  });
+
+  it('enforces stage threat budget on production while permitting localhost override', () => {
+    const base = stagePyramidTriangle(createCampaign({ seed: 88 }), 'warrior');
+    const promoted = {
+      ...base,
+      roster: base.roster.map((u) => ({
+        ...u,
+        progression: { ...u.progression, currentLevel: 1 }
+      }))
+    };
+    // 3 Level-1 units = 75 pts > Stage 1 budget (30 pts)
+    expect(canDeployCampaignSquad(promoted, false)).toBe(false);
+    expect(canDeployCampaignSquad(promoted, true)).toBe(true);
   });
 });

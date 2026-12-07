@@ -1,15 +1,28 @@
 import { useState, useMemo, useCallback } from 'react';
 import { CampaignState } from '../../core/campaign/types';
 import { Unit } from '../../core/types/unit';
-import { setCampActiveSquad, recruitNovice, regenerateCurrentStageEncounter } from '../../core/campaign/transitions';
-import { computeSquadThreat, getStageDeploymentBudget } from '../../core/campaign/threatBudget';
+import {
+  setCampActiveSquad,
+  recruitNovice,
+  stagePyramidTriangle
+} from '../../core/campaign/transitions';
+import {
+  computeSquadThreat,
+  computeUnitThreat,
+  getStageDeploymentBudget
+} from '../../core/campaign/threatBudget';
+import { isLocalhost } from '../../core/config/environment';
+import { CLASSES_BY_ID } from '../../data/classes';
+import { resolveTokenAssetPath } from '../combat/tokenAssets';
 import { ActiveSquadDock } from './ActiveSquadDock';
-import { ExpeditionWarRoom } from './ExpeditionWarRoom';
 import { ReserveBarracksTray } from './ReserveBarracksTray';
 import { HeroProgressionDrawer } from './HeroProgressionDrawer';
 import { NexusHearth } from './NexusHearth';
+import { LivingPyramidView } from './LivingPyramidView';
 import { AstralCodexModal } from '../common/AstralCodexModal';
 import './CampHub.css';
+
+export type CampHubTab = 'camp' | 'pyramid';
 
 export interface CampHubProps {
   readonly campaign: CampaignState;
@@ -17,6 +30,7 @@ export interface CampHubProps {
   readonly onUpdateCampaign: (nextState: CampaignState) => void;
   readonly onExitToTitle?: () => void;
   readonly onSaveCampaign?: () => Promise<void> | void;
+  readonly initialTab?: CampHubTab;
 }
 
 export function CampHub({
@@ -24,8 +38,10 @@ export function CampHub({
   onDeploySquad,
   onUpdateCampaign,
   onExitToTitle,
-  onSaveCampaign
+  onSaveCampaign,
+  initialTab = 'camp'
 }: CampHubProps) {
+  const [activeTab, setActiveTab] = useState<CampHubTab>(initialTab);
   const [swappingHeroId, setSwappingHeroId] = useState<string | null>(null);
   const [inspectingHeroId, setInspectingHeroId] = useState<string | null>(null);
   const [hoveredHeroId, setHoveredHeroId] = useState<string | null>(null);
@@ -66,6 +82,36 @@ export function CampHub({
   const activeSquadThreat = useMemo(() => {
     return computeSquadThreat(activeSquad);
   }, [activeSquad]);
+
+  const stagedTriangleId = campaign.pyramidBoard.stagedTriangleId;
+  const stagedClassName = stagedTriangleId
+    ? CLASSES_BY_ID[stagedTriangleId]?.name ?? stagedTriangleId
+    : null;
+  const hasStagedBout = Boolean(stagedTriangleId && campaign.currentEncounter);
+  const isOverBudget = activeSquadThreat > deploymentBudget;
+  const isDevEnvironment = isLocalhost();
+  const isBudgetValid = !isOverBudget || isDevEnvironment;
+  const canEnterBout = hasStagedBout && activeSquad.length >= 1 && isBudgetValid;
+
+  const stagedEnemies = useMemo(() => {
+    if (!hasStagedBout || !campaign.currentEncounter) return [];
+    return campaign.currentEncounter.units.filter((u) => u.unit.faction === 'ENEMY');
+  }, [hasStagedBout, campaign.currentEncounter]);
+
+  const stagedEnemyThreat = useMemo(
+    () => stagedEnemies.reduce((sum, u) => sum + computeUnitThreat(u.unit), 0),
+    [stagedEnemies]
+  );
+
+  const deployButtonTitle = !hasStagedBout
+    ? 'Select a Trial Ground on the Living Pyramid before entering the bout.'
+    : activeSquad.length < 1
+    ? 'Stage at least 1 wayfarer on The Staging Dais before entering the bout.'
+    : !isBudgetValid
+    ? `Staged weight (${activeSquadThreat} pts) exceeds Trial Budget (${deploymentBudget} pts)`
+    : isOverBudget && isDevEnvironment
+    ? `Enter the tournament bout (Dev Mode: Staged weight ${activeSquadThreat} pts exceeds ${deploymentBudget} pts Trial Budget)`
+    : `Step onto the Celestial Trial Grounds (${stagedClassName})`;
 
   // Swapping hero name for guidance banner
   const swappingHeroName = swappingHeroId
@@ -119,24 +165,25 @@ export function CampHub({
     onUpdateCampaign(updated);
   }, [campaign, onUpdateCampaign]);
 
-  // Re-roll the encounter for the current stage
-  const handleRerollEncounter = useCallback(() => {
-    const updated = regenerateCurrentStageEncounter(campaign);
+  // Stage an open Living Pyramid triangle for the upcoming bout
+  const handleStageTriangle = useCallback((triangleId: string) => {
+    const updated = stagePyramidTriangle(campaign, triangleId);
     onUpdateCampaign(updated);
   }, [campaign, onUpdateCampaign]);
 
   return (
     <div className="camp-hub-root" data-testid="camp-hub">
-      {/* Header */}
+      {/* Tier 1: Thin Utility Top Bar */}
       <header className="camp-hub-header">
         <div className="camp-header-left">
           <span className="camp-brand font-display">✦ THE NEXUS</span>
           <span className="camp-stage-badge font-mono">Trial {campaign.stage}</span>
+          <div className="camp-header-stats font-mono">
+            <span className="camp-stat-win">Triumphs: {campaign.history.victories}</span>
+            <span className="camp-stat-loss">Yields: {campaign.history.defeats}</span>
+          </div>
         </div>
-        <div className="camp-header-stats font-mono">
-          <span className="camp-stat-win">Triumphs: {campaign.history.victories}</span>
-          <span className="camp-stat-loss">Yields: {campaign.history.defeats}</span>
-        </div>
+
         <div className="camp-header-actions">
           <button
             type="button"
@@ -145,7 +192,7 @@ export function CampHub({
             title="Open Astral Codex"
             data-testid="camp-codex-btn"
           >
-            📖 Astral Codex
+            📖 Codex
           </button>
           {onSaveCampaign && (
             <button
@@ -160,7 +207,7 @@ export function CampHub({
                 ? '✦ Saving...'
                 : saveStatus === 'saved'
                 ? '✦ Saved!'
-                : '✦ Save Journey'}
+                : '✦ Save'}
             </button>
           )}
           {onExitToTitle && (
@@ -171,17 +218,177 @@ export function CampHub({
               title="Return to Portal"
               data-testid="camp-exit-title-btn"
             >
-              Return to Portal
+              Portal
             </button>
           )}
         </div>
       </header>
 
-      {/* Main Camp Hub Content */}
-      <main className="camp-hub-content">
-        <div className="camp-upper-section">
-          <div className="camp-left-column">
-            {/* Living Campfire Hearth & Cosmic Sprite */}
+      {/* Tier 2: Connected Underline Workspace Tab Rail + Right-Anchored Embark Action */}
+      <div className="camp-tab-rail" data-testid="camp-tab-rail">
+        <div className="camp-tab-rail-inner">
+          <nav
+            className="camp-view-tabs"
+            role="tablist"
+            aria-label="Camp Hub views"
+            data-testid="camp-view-switcher"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'camp'}
+              className={`camp-view-tab font-ui ${activeTab === 'camp' ? 'active' : ''}`}
+              onClick={() => setActiveTab('camp')}
+              data-testid="camp-tab-camp"
+            >
+              Campfire
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'pyramid'}
+              className={`camp-view-tab font-ui ${activeTab === 'pyramid' ? 'active' : ''}`}
+              onClick={() => setActiveTab('pyramid')}
+              data-testid="camp-tab-pyramid"
+            >
+              <span>Living Pyramid</span>
+              {!hasStagedBout && (
+                <span
+                  className="camp-tab-attention-dot"
+                  aria-label="Select trial ground"
+                  data-testid="camp-pyramid-attention-dot"
+                />
+              )}
+            </button>
+          </nav>
+
+          {/* Right-Anchored Embark Control (with left slide-out/slide-in Recon hover cap on Campfire) */}
+          <div className="camp-embark-wrap">
+            {hasStagedBout && stagedClassName && (
+              <div
+                className={`camp-recon-trigger-wrap ${activeTab === 'camp' ? 'is-expanded' : 'is-collapsed'}`}
+                data-testid="camp-recon-trigger-wrap"
+                data-expanded={activeTab === 'camp' ? 'true' : 'false'}
+              >
+                <div className="camp-recon-cap-clip">
+                  <button
+                    type="button"
+                    className="camp-recon-trigger-btn"
+                    tabIndex={activeTab === 'camp' ? 0 : -1}
+                    aria-hidden={activeTab !== 'camp'}
+                    aria-label={`Preview staged contenders for ${stagedClassName}`}
+                    title="Preview staged contenders"
+                    data-testid="camp-recon-trigger-btn"
+                  >
+                    <svg
+                      className="camp-recon-eye-icon"
+                      viewBox="0 0 20 20"
+                      width="15"
+                      height="15"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M1.75 10s3-5.25 8.25-5.25S18.25 10 18.25 10s-3 5.25-8.25 5.25S1.75 10 1.75 10z" />
+                      <circle cx="10" cy="10" r="2.4" />
+                    </svg>
+                  </button>
+                </div>
+
+                {activeTab === 'camp' && (
+                  <div
+                    className="camp-recon-popover"
+                    role="region"
+                    aria-label={`Staged Recon for ${stagedClassName}`}
+                    data-testid="camp-recon-popover"
+                  >
+                    <div className="camp-recon-popover-header">
+                      <div className="camp-recon-popover-title-group">
+                        <span className="camp-recon-popover-badge font-mono">
+                          Staged Ground · Trial {campaign.stage}
+                        </span>
+                        <span className="camp-recon-popover-title font-display">
+                          {stagedClassName}
+                        </span>
+                      </div>
+                      <span className="camp-recon-popover-budget font-mono">
+                        Budget: {stagedEnemyThreat || 30} pts
+                      </span>
+                    </div>
+
+                    <div className="camp-recon-popover-sub font-ui">
+                      Contenders ({stagedEnemies.length})
+                    </div>
+
+                    <div className="camp-recon-popover-list">
+                      {stagedEnemies.map(({ unit }) => {
+                        const tokenSrc = resolveTokenAssetPath(unit);
+                        return (
+                          <div
+                            key={unit.id}
+                            className="camp-recon-popover-enemy"
+                            data-testid={`header-recon-enemy-${unit.id}`}
+                          >
+                            <div className="camp-recon-popover-avatar-wrap">
+                              {tokenSrc ? (
+                                <img
+                                  src={tokenSrc}
+                                  alt={unit.name}
+                                  className="camp-recon-popover-avatar pixel-art"
+                                />
+                              ) : (
+                                <span className="camp-recon-popover-fallback">
+                                  {unit.name.charAt(0)}
+                                </span>
+                              )}
+                            </div>
+                            <div className="camp-recon-popover-enemy-info">
+                              <span className="camp-recon-popover-enemy-name font-ui">
+                                {unit.name}
+                              </span>
+                              <span className="camp-recon-popover-enemy-class font-mono">
+                                Lv {unit.progression.currentLevel} {unit.loadout.activeClassId}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <button
+              type="button"
+              className={`camp-enter-bout-btn font-ui ${activeTab === 'camp' && hasStagedBout ? 'has-recon-cap' : ''}`}
+              onClick={onDeploySquad}
+              disabled={!canEnterBout}
+              title={deployButtonTitle}
+              data-testid="deploy-squad-btn"
+            >
+              <span>✦ ENTER BOUT</span>
+              {stagedClassName && (
+                <>
+                  <span className="camp-enter-bout-sep" aria-hidden="true">·</span>
+                  <span className="camp-enter-bout-target" data-testid="camp-enter-bout-target">
+                    {stagedClassName}
+                  </span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Twin-View Workspace */}
+      <main className={`camp-hub-content ${activeTab === 'pyramid' ? 'camp-hub-content--pyramid' : ''}`}>
+        {activeTab === 'camp' ? (
+          <div className="camp-campfire-view" data-testid="camp-campfire-view">
+            {/* Full-Width Living Campfire Hearth & Cosmic Sprite */}
             <NexusHearth
               roster={campaign.roster}
               activeSquadIds={campaign.activeSquadIds}
@@ -191,7 +398,7 @@ export function CampHub({
               onHoverHero={setHoveredHeroId}
             />
 
-            {/* Active Staging Dais */}
+            {/* Full-Width Active Staging Dais */}
             <ActiveSquadDock
               activeSquad={activeSquad}
               stage={campaign.stage}
@@ -202,36 +409,30 @@ export function CampHub({
               onHoverHero={setHoveredHeroId}
               swappingHeroId={swappingHeroId}
             />
+
+            {/* Full-Width Reserve Barracks Tray */}
+            <div className="camp-reserve-section">
+              <ReserveBarracksTray
+                reserveHeroes={reserveHeroes}
+                onInspectHero={(unit) => setInspectingHeroId(unit.id)}
+                onDeployHero={handleDeployHero}
+                onSelectForSwap={handleSelectForSwap}
+                onRecruitNovice={handleRecruitNovice}
+                onCancelSwap={() => setSwappingHeroId(null)}
+                canDeploy={true}
+                swappingHeroName={swappingHeroName}
+              />
+            </div>
           </div>
-
-          {/* Expedition War Room */}
-          <ExpeditionWarRoom
-            stage={campaign.stage}
-            encounter={campaign.currentEncounter}
-            activeSquadCount={activeSquad.length}
-            activeSquadThreat={activeSquadThreat}
-            deploymentBudget={deploymentBudget}
-            onDeploySquad={onDeploySquad}
-            onRerollEncounter={handleRerollEncounter}
+        ) : (
+          <LivingPyramidView
+            campaign={campaign}
+            onStageTriangle={handleStageTriangle}
           />
-        </div>
-
-        {/* Reserve Barracks Tray */}
-        <div className="camp-reserve-section">
-          <ReserveBarracksTray
-            reserveHeroes={reserveHeroes}
-            onInspectHero={(unit) => setInspectingHeroId(unit.id)}
-            onDeployHero={handleDeployHero}
-            onSelectForSwap={handleSelectForSwap}
-            onRecruitNovice={handleRecruitNovice}
-            onCancelSwap={() => setSwappingHeroId(null)}
-            canDeploy={true}
-            swappingHeroName={swappingHeroName}
-          />
-        </div>
+        )}
       </main>
 
-      {/* Deep Progression Drawer (Tasks 4.1 - 4.3) */}
+      {/* Deep Progression Drawer */}
       {inspectingHero && (
         <HeroProgressionDrawer
           hero={inspectingHero}

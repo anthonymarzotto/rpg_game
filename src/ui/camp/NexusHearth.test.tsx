@@ -17,7 +17,7 @@ describe('NexusHearth', () => {
 
     expect(html).toContain('data-testid="nexus-hearth"');
     expect(html).toContain('The Nexus Hearth');
-    expect(html).toContain('3 Wayfarers in Company');
+    expect(html).not.toContain('Wayfarers in Company');
     expect(html).toContain('data-testid="nexus-hearth-campfire"');
     expect(html).toContain(CAMPFIRE_ASSET_URL);
     expect(html).toContain('data-testid="hearth-cosmic-sprite"');
@@ -56,7 +56,7 @@ describe('NexusHearth', () => {
       />
     );
 
-    expect(html).toContain('4 Wayfarers in Company');
+    expect(html).not.toContain('Wayfarers in Company');
     expect(html).toContain(`data-testid="hearth-ascension-spark-${readyHero.id}"`);
     expect(html).toContain(`data-testid="hearth-wayfarer-${restingHero.id}"`);
     expect(html).toContain('data-staged="false"');

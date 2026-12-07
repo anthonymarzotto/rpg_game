@@ -255,3 +255,80 @@ export function isTriangleReachable(
   const frontier = getCompanyFrontier(resolveUnlockedIds(rosterOrUnlocked));
   return frontier.has(classId);
 }
+
+/**
+ * Deterministically derives a positive 32-bit encounter seed from the campaign seed,
+ * current stage index, and selected triangle class ID so re-staging the same triangle
+ * within a stage reproduces the exact same encounter while distinct triangles vary.
+ */
+export function derivePyramidEncounterSeed(
+  campaignSeed: number,
+  stage: number,
+  triangleId: string
+): number {
+  const tile = PYRAMID_TILES_BY_ID.get(triangleId);
+  if (!tile) {
+    throw new Error(`Unknown Living Pyramid triangle ID: ${triangleId}`);
+  }
+
+  let hash = 0x811c9dc5;
+  const inputs = [
+    Math.trunc(campaignSeed) >>> 0,
+    Math.trunc(stage) >>> 0,
+    (tile.index + 1) >>> 0
+  ];
+
+  for (const val of inputs) {
+    hash ^= val;
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  hash ^= hash >>> 16;
+  hash = Math.imul(hash, 0x85ebca6b) >>> 0;
+  hash ^= hash >>> 13;
+
+  const positive = hash >>> 0;
+  return positive === 0 ? 1 : positive;
+}
+
+/**
+ * Records a basic 1★ player/company claim when winning on a 0★ Dormant triangle
+ * and clears `stagedTriangleId` to `null`. Existing 1★+ claims are preserved
+ * unchanged (2★/3★ escalation and lockout land in Phase 2A.4).
+ */
+export function recordFirstStarClaim(
+  board: PyramidBoardState,
+  triangleId: string | null,
+  ownerId: string,
+  round: number
+): PyramidBoardState {
+  if (!triangleId) {
+    return {
+      ...board,
+      stagedTriangleId: null
+    };
+  }
+
+  const tile = board.tiles[triangleId];
+  if (!tile || tile.claims.length > 0) {
+    return {
+      ...board,
+      stagedTriangleId: null
+    };
+  }
+
+  return {
+    tiles: {
+      ...board.tiles,
+      [triangleId]: {
+        claims: [
+          {
+            starRank: 1,
+            ownerId,
+            round
+          }
+        ]
+      }
+    },
+    stagedTriangleId: null
+  };
+}

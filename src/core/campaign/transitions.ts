@@ -16,6 +16,11 @@ import { CampaignState } from './types';
 import { EncounterDefinition } from '../combat/encounter';
 import { generateStageEncounter, getDeploymentZones, placeSquadTactically } from './encounterGenerator';
 import { generateProceduralRecruit } from './campaignFactory';
+import {
+  derivePyramidEncounterSeed,
+  isTriangleReachable,
+  recordFirstStarClaim
+} from './pyramidBoard';
 
 export interface CampaignBattleResult {
   readonly encounterId: string;
@@ -28,9 +33,10 @@ export interface CampaignBattleResult {
  * Reconciles campaign state following a victorious battle:
  * - Restores all squad members to full HP
  * - Credits in-battle XP directly into each unit's accumulatedXp
+ * - Records a basic 1★ player claim if the staged triangle is 0★ Dormant
+ * - Clears stagedTriangleId and currentEncounter for explicit next-ground selection
  * - Increments stage index by 1
  * - Records victory in campaign history
- * - Pre-generates the encounter for the next stage
  */
 export function resolveCampaignVictory(
   state: CampaignState,
@@ -56,8 +62,12 @@ export function resolveCampaignVictory(
 
   const nextStage = state.stage + 1;
   const nextSeed = state.currentSeed + 1;
-  const activeSquad = updatedRoster.filter((u) => state.activeSquadIds.includes(u.id));
-  const nextEncounter = generateStageEncounter(nextStage, activeSquad, nextSeed, { useProjectedThreat: true });
+  const updatedBoard = recordFirstStarClaim(
+    state.pyramidBoard,
+    state.pyramidBoard.stagedTriangleId,
+    'player',
+    state.stage
+  );
 
   const now = Date.now();
 
@@ -67,7 +77,8 @@ export function resolveCampaignVictory(
     roster: updatedRoster,
     updatedAt: now,
     currentSeed: nextSeed,
-    currentEncounter: nextEncounter,
+    currentEncounter: undefined,
+    pyramidBoard: updatedBoard,
     history: {
       victories: state.history.victories + 1,
       defeats: state.history.defeats,
@@ -403,19 +414,33 @@ export function setCampActiveSquad(
 
 
 /**
- * Re-rolls the encounter for the current stage with a fresh seed.
+ * Stages an open, reachable Living Pyramid triangle for the upcoming bout and
+ * deterministically generates its stage encounter from (currentSeed, stage, triangleId).
  */
-export function regenerateCurrentStageEncounter(
+export function stagePyramidTriangle(
   state: CampaignState,
-  newSeed?: number
+  triangleId: string
 ): CampaignState {
-  const seed = newSeed ?? (state.currentSeed + 101);
+  if (!isTriangleReachable(state.pyramidBoard, state.roster, triangleId)) {
+    throw new Error(
+      `Triangle "${triangleId}" is not currently open and reachable on the Living Pyramid.`
+    );
+  }
+
+  const encounterSeed = derivePyramidEncounterSeed(
+    state.currentSeed,
+    state.stage,
+    triangleId
+  );
   const activeSquad = state.roster.filter((u) => state.activeSquadIds.includes(u.id));
-  const encounter = generateStageEncounter(state.stage, activeSquad, seed);
+  const encounter = generateStageEncounter(state.stage, activeSquad, encounterSeed);
 
   return {
     ...state,
-    currentSeed: seed,
+    pyramidBoard: {
+      ...state.pyramidBoard,
+      stagedTriangleId: triangleId
+    },
     currentEncounter: encounter,
     updatedAt: Date.now()
   };

@@ -1,0 +1,471 @@
+/* ==========================================================================
+   Living Pyramid Full-Page Board View Styles
+   (Deliberately avoids nested backdrop-filter for smooth 60fps SVG hover)
+   ========================================================================== */
+
+.living-pyramid-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 1.25rem;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+  align-items: stretch;
+}
+
+.lp-board-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 0;
+  background: rgba(15, 17, 40, 0.78);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 0.9rem 1.1rem;
+  box-sizing: border-box;
+}
+
+.lp-board-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.lp-summary-metrics {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.lp-metric-pill {
+  padding: 0.25rem 0.65rem;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.lp-metric-kindled {
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #fcd34d;
+}
+
+.lp-metric-open {
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #7dd3fc;
+}
+
+.lp-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+}
+
+.lp-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.lp-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.lp-swatch--open {
+  background: rgba(139, 92, 246, 0.45);
+  border: 1.5px dashed rgba(226, 232, 240, 0.9);
+}
+
+.lp-swatch--unlocked {
+  background: rgba(139, 92, 246, 0.55);
+  border: 1.8px solid #fde68a;
+}
+
+.lp-swatch--kindled {
+  background: #d97706;
+  border: 1px solid #fbbf24;
+}
+
+.lp-swatch--locked {
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+}
+
+.lp-swatch--staged {
+  background: rgba(56, 189, 248, 0.28);
+  border: 1.5px solid #38bdf8;
+}
+
+.lp-svg-stage {
+  flex: 1;
+  min-height: 440px;
+  max-height: calc(100vh - 235px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Sidebar */
+.lp-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.lp-inspector-card,
+.lp-recon-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  background: rgba(20, 22, 50, 0.88);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 1.15rem 1.2rem;
+  box-sizing: border-box;
+}
+
+.lp-inspector-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 0.7rem;
+}
+
+.lp-inspector-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lp-tier-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
+}
+
+.lp-unlocked-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fcd34d;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.lp-inspector-name {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--color-text-main);
+  letter-spacing: 0.03em;
+}
+
+.lp-recipe-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.lp-recipe-chip {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.22rem 0.55rem;
+  border-radius: 5px;
+  border: 1px solid transparent;
+}
+
+.lp-recipe-force {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.lp-recipe-finesse {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.lp-recipe-focus {
+  color: #c4b5fd;
+  background: rgba(139, 92, 246, 0.16);
+  border-color: rgba(139, 92, 246, 0.38);
+}
+
+.lp-status-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.lp-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.lp-status-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+}
+
+.lp-star-rank-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 5px;
+}
+
+.lp-star-rank--0 {
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.lp-star-rank--1,
+.lp-star-rank--2 {
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+}
+
+.lp-star-rank--3 {
+  color: #451a03;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+}
+
+.lp-claim-meta {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.lp-action-block {
+  padding-top: 0.25rem;
+}
+
+.lp-stage-btn {
+  width: 100%;
+  padding: 0.72rem 1rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  color: #082f49;
+  background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+  border: 1px solid #7dd3fc;
+  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.3);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+}
+
+.lp-stage-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(56, 189, 248, 0.45);
+  filter: brightness(1.06);
+}
+
+.lp-stage-btn--staged,
+.lp-stage-btn:disabled {
+  cursor: default;
+  color: #7dd3fc;
+  background: rgba(14, 165, 233, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  box-shadow: none;
+}
+
+.lp-reach-note {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
+}
+
+.lp-reach-note--beyond {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: var(--color-text-muted);
+}
+
+.lp-reach-note--locked {
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(252, 211, 77, 0.4);
+  color: #fde68a;
+  font-weight: 600;
+}
+
+.lp-reach-heading {
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.lp-reach-prereqs {
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.lp-inspector-empty {
+  font-size: 0.88rem;
+  color: var(--color-text-muted);
+  text-align: center;
+  padding: 0.85rem 0.5rem;
+}
+
+/* Staged Recon Card */
+.lp-recon-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 0.65rem;
+}
+
+.lp-recon-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.lp-recon-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #38bdf8;
+}
+
+.lp-recon-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--color-text-main);
+}
+
+.lp-recon-budget-pill {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.2rem 0.5rem;
+  border-radius: 5px;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: var(--color-hostile);
+  white-space: nowrap;
+}
+
+.lp-recon-subheader {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+}
+
+.lp-enemy-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 0.2rem;
+}
+
+.lp-enemy-card {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.lp-enemy-avatar-wrap {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.lp-enemy-avatar {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.lp-enemy-fallback {
+  font-weight: 800;
+  font-size: 0.85rem;
+  color: var(--color-hostile);
+}
+
+.lp-enemy-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lp-enemy-name {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lp-enemy-class {
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+  text-transform: capitalize;
+}
+
+@media (max-width: 1050px) {
+  .living-pyramid-view {
+    grid-template-columns: 1fr;
+  }
+
+  .lp-svg-stage {
+    min-height: 380px;
+    max-height: 60vh;
+  }
+}

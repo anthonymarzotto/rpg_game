@@ -175,12 +175,9 @@ export function NexusHearth({
       aria-label="The Nexus Hearth"
       data-testid="nexus-hearth"
     >
-      {/* Subtle ambient labels */}
+      {/* Subtle ambient label */}
       <div className="nexus-hearth-overlay-bar">
         <span className="nexus-hearth-label font-display">✦ The Nexus Hearth</span>
-        <span className="nexus-hearth-count font-mono">
-          {roster.length} {roster.length === 1 ? 'Wayfarer' : 'Wayfarers'} in Company
-        </span>
       </div>
 
       {/* Twilight stone plaza backdrop */}

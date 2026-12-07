@@ -22,6 +22,7 @@ describe('Campaign Factory', () => {
     expect(Object.keys(campaign.pyramidBoard.tiles)).toHaveLength(100);
     expect(campaign.pyramidBoard.tiles['warrior']).toEqual({ claims: [] });
     expect(campaign.pyramidBoard.stagedTriangleId).toBeNull();
+    expect(campaign.currentEncounter).toBeUndefined();
 
     // Each recruit has valid blank slate stats and zeroed accumulated XP
     for (const unit of campaign.roster) {
