@@ -213,9 +213,9 @@ describe('DiceTumblerTray Component', () => {
     expect(html).toContain('CRITICAL HIT!');
   });
 
-  it('renders directional combatant tokens and transitions target HP / DEFEATED state on STAGE2_SETTLE (UX.20)', () => {
-    const attacker = createRecruit('att', 'Garrick');
-    const target = createRecruit('def', 'Goblin');
+  it('renders Shining Force player-anchored diorama rotations and transitions target HP / DEFEATED state on STAGE2_SETTLE', () => {
+    const attacker = createRecruit('att', 'Garrick', { faction: 'PLAYER' });
+    const target = createRecruit('def', 'Goblin', { faction: 'ENEMY' });
 
     const rollingHtml = renderToStaticMarkup(
       <DiceTumblerTray
@@ -225,6 +225,8 @@ describe('DiceTumblerTray Component', () => {
         diceBreakdown={baseBreakdown}
         attackerUnit={attacker}
         targetUnit={target}
+        attackerHp={16}
+        attackerMaxHp={20}
         targetHpBefore={6}
         targetHpAfter={0}
         targetMaxHp={14}
@@ -233,10 +235,13 @@ describe('DiceTumblerTray Component', () => {
       />
     );
 
+    expect(rollingHtml).toContain('data-attack-direction="FG_TO_BG"');
+    expect(rollingHtml).toContain('north-west.png');
     expect(rollingHtml).toContain('south-east.png');
-    expect(rollingHtml).toContain('south-west.png');
+    expect(rollingHtml).toContain('16/20');
     expect(rollingHtml).toContain('6/14');
     expect(rollingHtml).not.toContain('clash-defeated-skull-overlay');
+    expect(rollingHtml).not.toContain('diorama-callout');
 
     const settledHtml = renderToStaticMarkup(
       <DiceTumblerTray
@@ -246,6 +251,8 @@ describe('DiceTumblerTray Component', () => {
         diceBreakdown={baseBreakdown}
         attackerUnit={attacker}
         targetUnit={target}
+        attackerHp={16}
+        attackerMaxHp={20}
         targetHpBefore={6}
         targetHpAfter={0}
         targetMaxHp={14}
@@ -258,6 +265,9 @@ describe('DiceTumblerTray Component', () => {
     expect(settledHtml).toContain('clash-defeated-skull-overlay');
     expect(settledHtml).toContain('🏳️');
     expect(settledHtml).toContain('clash-defeated');
+    expect(settledHtml).toContain('data-testid="vfx-melee-slash"');
+    expect(settledHtml).toContain('data-testid="diorama-callout"');
+    expect(settledHtml).toContain('-6');
   });
 
   it('renders SvgD20 component correctly', () => {
@@ -350,7 +360,7 @@ describe('DiceTumblerTray Component', () => {
     expect(html).toContain('Target Armor');
   });
 
-  it('places both unit tokens in the center around versus and applies faction border classes', () => {
+  it('keeps defending player anchored in foreground-right on hostile attacks and applies faction classes', () => {
     const enemyAttacker = { ...createRecruit('enemy-1', 'Ash Bandit'), faction: 'ENEMY' as const };
     const playerTarget = { ...createRecruit('player-1', 'Garrick'), faction: 'PLAYER' as const };
 
@@ -362,20 +372,121 @@ describe('DiceTumblerTray Component', () => {
         diceBreakdown={{ ...baseBreakdown, damageModifier: 0, mitigation: 0 }}
         attackerUnit={enemyAttacker}
         targetUnit={playerTarget}
+        attackerHp={12}
+        attackerMaxHp={15}
+        targetHpBefore={20}
+        targetHpAfter={14}
+        targetMaxHp={20}
         onComplete={vi.fn()}
         initialStage="STAGE2_SETTLE"
       />
     );
 
-    // Attacker meta appears before attacker token; target token appears before target meta
-    expect(html.indexOf('attacker-meta')).toBeLessThan(html.indexOf('attacker-token'));
-    expect(html.indexOf('target-token')).toBeLessThan(html.indexOf('target-meta'));
-
-    // Faction border classes match unit factions rather than left/right side
-    expect(html).toContain('attacker-token faction-enemy');
-    expect(html).toContain('target-token faction-player');
+    // Hostile attack keeps player in foreground-right (north-west) and enemy in background-left (south-east)
+    expect(html).toContain('data-attack-direction="BG_TO_FG"');
+    expect(html).toContain('sprite-bg attacker-token faction-enemy');
+    expect(html).toContain('sprite-fg target-token faction-player');
+    expect(html).toContain('south-east.png');
+    expect(html).toContain('north-west.png');
 
     // Zero damage modifier (+0) is omitted from Stage 2 equation
     expect(html).not.toContain('>+0<');
+  });
+
+  it('falls back to attacker foreground on same-faction clashes and renders elevation, biome, and delivery VFX', () => {
+    const charmedA = createRecruit('p1', 'Aria', { faction: 'PLAYER' });
+    const charmedB = createRecruit('p2', 'Bram', { faction: 'PLAYER' });
+
+    const rangedTumbleHtml = renderToStaticMarkup(
+      <DiceTumblerTray
+        attackerName="Aria"
+        targetName="Bram"
+        abilityName="Longshot"
+        diceBreakdown={baseBreakdown}
+        attackerUnit={charmedA}
+        targetUnit={charmedB}
+        attackDelivery="RANGED"
+        biome="glacier"
+        attackerSurface="ice"
+        targetSurface="rock"
+        attackerElevation={2}
+        targetElevation={0}
+        backgroundConfig={{
+          image: './assets/backgrounds/background2.webp',
+          scale: 1.15,
+          translateX: 0,
+          translateY: 0,
+          flipX: false
+        }}
+        onComplete={vi.fn()}
+        initialStage="STAGE1_SETTLE"
+      />
+    );
+
+    expect(rangedTumbleHtml).toContain('data-attack-direction="FG_TO_BG"');
+    expect(rangedTumbleHtml).toContain('data-attack-delivery="RANGED"');
+    expect(rangedTumbleHtml).toContain('data-testid="vfx-ranged-projectile"');
+    expect(rangedTumbleHtml).toContain('data-surface="ice"');
+    expect(rangedTumbleHtml).toContain('data-surface="rock"');
+    expect(rangedTumbleHtml).toContain('data-elevation-offset="-18"');
+    expect(rangedTumbleHtml).toContain('data-testid="diorama-fg-hex-pedestal"');
+    expect(rangedTumbleHtml).toContain('data-testid="diorama-bg-hex-pedestal"');
+    expect(rangedTumbleHtml).not.toContain('HIGH GROUND');
+    expect(rangedTumbleHtml).toContain('background2.webp');
+
+    const magicTumbleHtml = renderToStaticMarkup(
+      <DiceTumblerTray
+        attackerName="Aria"
+        targetName="Bram"
+        abilityName="Arcane Bolt"
+        diceBreakdown={baseBreakdown}
+        attackerUnit={charmedA}
+        targetUnit={charmedB}
+        attackDelivery="MAGIC"
+        onComplete={vi.fn()}
+        initialStage="STAGE1_TUMBLE"
+      />
+    );
+    expect(magicTumbleHtml).toContain('data-testid="diorama-magic-sigil"');
+
+    const magicImpactHtml = renderToStaticMarkup(
+      <DiceTumblerTray
+        attackerName="Aria"
+        targetName="Bram"
+        abilityName="Arcane Bolt"
+        diceBreakdown={baseBreakdown}
+        attackerUnit={charmedA}
+        targetUnit={charmedB}
+        attackDelivery="MAGIC"
+        onComplete={vi.fn()}
+        initialStage="STAGE2_SETTLE"
+      />
+    );
+    expect(magicImpactHtml).toContain('data-testid="vfx-magic-impact"');
+  });
+
+  it('renders in-stage MISS callout on STAGE1_SETTLE miss', () => {
+    const missBreakdown: DiceRollBreakdown = {
+      ...baseBreakdown,
+      d20Rolls: [3],
+      keptD20: 3,
+      totalScore: 6,
+      hitOutcome: 'MISS',
+      totalDamage: 0
+    };
+
+    const html = renderToStaticMarkup(
+      <DiceTumblerTray
+        attackerName="Rogue"
+        targetName="Target"
+        abilityName="Strike"
+        diceBreakdown={missBreakdown}
+        onComplete={vi.fn()}
+        initialStage="STAGE1_SETTLE"
+      />
+    );
+
+    expect(html).toContain('data-testid="diorama-callout"');
+    expect(html).toContain('MISS!');
   });
 });

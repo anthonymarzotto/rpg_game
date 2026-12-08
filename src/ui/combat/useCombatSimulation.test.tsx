@@ -553,6 +553,14 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
     expect(capturedHook!.activeDiceRoll!.diceBreakdown.keptD20).toBeGreaterThanOrEqual(1);
     expect(capturedHook!.activeDiceRoll!.diceBreakdown.hitOutcome).toBeDefined();
     expect(capturedHook!.activeDiceRoll!.diceBreakdown.damageDice).toBeDefined();
+    expect(capturedHook!.activeDiceRoll!.attackerHp).toBe(player.effectiveVitals.maxHp);
+    expect(capturedHook!.activeDiceRoll!.attackerMaxHp).toBe(player.effectiveVitals.maxHp);
+    expect(capturedHook!.activeDiceRoll!.attackDelivery).toBe('MELEE');
+    expect(capturedHook!.activeDiceRoll!.biome).toBe('meadow');
+    expect(capturedHook!.activeDiceRoll!.attackerSurface).toBe('grass');
+    expect(capturedHook!.activeDiceRoll!.targetSurface).toBe('grass');
+    expect(capturedHook!.activeDiceRoll!.attackerElevation).toBe(0);
+    expect(capturedHook!.activeDiceRoll!.targetElevation).toBe(0);
 
     // Clicking any tile fast-forwards / completes the active dice roll
     capturedHook!.handleTileClick({ q: 0, r: 0 });

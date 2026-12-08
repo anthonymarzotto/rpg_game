@@ -55,10 +55,10 @@ Nothing in progress.
    - Something about using "50 for a new character, but I'm not sure how to get a new character". This might refer to Threat. On the next Trial he could use units up to 50 more threat?
    - "Distribute evenly" is really not an optimal way to spread XP in this game. Ideally its dump as much in to one stat per unit to get them to their next level.
    - He didn't know to click "Move" to take a Move action. "Its typically a default."
-- [ ] **I.5**: Shining Force style attack/defense view in the Dice Tray.
 - [ ] **I.6**: Only use unlocked classes in Bouts. Use the same Levelling Up methodology as the Tier 5-9 classes.
 - [ ] **I.7**: On Welcoming a new wayfarer, pop up a dialog that presents them along with their wish.
 - [ ] **I.8**: `3★` Ascendant Boss Battles: Elevate `3★` Sanctuary bouts into distinct boss encounters featuring multi-hex bosses and bespoke arena/encounter mechanics (hooking into `2A.4`'s `challengeStarRank` encounter context).
+- [ ] **I.9**: Shining Force Clash View Polish (follow-up after `I.5` playtest): critical-hit speed-lines/flash-frame cut-ins, in-diorama status/knockback callouts (e.g. `POISONED`, `KNOCKBACK`), and multi-target AoE silhouettes.
 
 ---
 

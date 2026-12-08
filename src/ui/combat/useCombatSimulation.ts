@@ -1,5 +1,6 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { HexCoord, HexDirection, HEX_DIRECTIONS, toHexKey } from '../../core/grid/hex';
+import { TerrainBiome, TerrainSurface, resolveTileSurface } from '../../core/grid/terrain';
 import { Ability } from '../../core/types/ability';
 import { Unit } from '../../core/types/unit';
 import { UnitLoadout } from '../../core/types/loadout';
@@ -24,6 +25,7 @@ import {
 import { TargetPreview, computeTargetPreview } from '../../core/combat/targetPreview';
 import { SeededDiceRoller } from '../../core/combat/dice';
 import { DiceMode, DevDiceRoller } from './devDice';
+import { AttackDeliveryStyle, classifyAttackDelivery } from './clashDiorama';
 import {
   useFloatingCombatText,
   collectInitiativeFloatingTexts,
@@ -210,9 +212,17 @@ export interface ActiveDiceRollState {
   readonly diceBreakdown: DiceRollBreakdown;
   readonly attackerUnit?: Unit;
   readonly targetUnit?: Unit;
+  readonly attackerHp?: number;
+  readonly attackerMaxHp?: number;
   readonly targetHpBefore?: number;
   readonly targetHpAfter?: number;
   readonly targetMaxHp?: number;
+  readonly attackDelivery?: AttackDeliveryStyle;
+  readonly biome?: TerrainBiome;
+  readonly attackerSurface?: TerrainSurface;
+  readonly targetSurface?: TerrainSurface;
+  readonly attackerElevation?: number;
+  readonly targetElevation?: number;
   readonly onComplete: () => void;
 }
 
@@ -678,6 +688,7 @@ export function useCombatSimulation({
     let preActionTargetId: string | undefined;
     let preActionTargetCoord: HexCoord | undefined;
     let preActionTargetHp: number | undefined;
+    let preActionActorCoord: HexCoord | undefined;
 
     const observer: CombatExecutionObserver = {
       onTurnTransitionStart: () => {
@@ -686,7 +697,12 @@ export function useCombatSimulation({
       onClockAdvancing: () => {
         setHostileActionStatus('Advancing initiative...');
       },
-      onActionStart: (_actor, action, description) => {
+      onActionStart: (actor, action, description) => {
+        if (action.type === 'ABILITY') {
+          preActionActorCoord = state.arena.getUnitPosition(actor.unit.id);
+        } else {
+          preActionActorCoord = undefined;
+        }
         if (action.type === 'ABILITY' && action.target.targetUnitId) {
           preActionTargetId = action.target.targetUnitId;
           preActionTargetCoord = state.arena.getUnitPosition(preActionTargetId);
@@ -811,6 +827,11 @@ export function useCombatSimulation({
 
               controller.signal.addEventListener('abort', onAbort, { once: true });
 
+              const biome = state.arena.getBiome();
+              const clashActorCoord = preActionActorCoord ?? actorCoord;
+              const attackerTile = clashActorCoord ? state.arena.getTile(clashActorCoord) : undefined;
+              const targetTile = targetCoordBefore ? state.arena.getTile(targetCoordBefore) : undefined;
+
               setActiveDiceRoll({
                 attackerName: actor.unit.name,
                 targetName: targetCu?.unit.name ?? 'Target Hex',
@@ -818,9 +839,17 @@ export function useCombatSimulation({
                 diceBreakdown: hostileDiceBreakdown,
                 attackerUnit: actor.unit,
                 targetUnit: targetCu?.unit,
+                attackerHp: actor.currentHp,
+                attackerMaxHp: actor.unit.effectiveVitals.maxHp,
                 targetHpBefore,
                 targetHpAfter,
                 targetMaxHp,
+                attackDelivery: classifyAttackDelivery(result.ability),
+                biome,
+                attackerSurface: attackerTile ? resolveTileSurface(attackerTile, biome) : undefined,
+                targetSurface: targetTile ? resolveTileSurface(targetTile, biome) : undefined,
+                attackerElevation: attackerTile?.elevation ?? 0,
+                targetElevation: targetTile?.elevation ?? 0,
                 onComplete: finalizeHostileAttack
               });
             });
@@ -1154,6 +1183,9 @@ export function useCombatSimulation({
           if (shouldShowPlayerTray && resolution.type === 'ATTACK' && resolution.details.diceBreakdown) {
             const attackerName = activeCu.unit.name;
             const targetName = targetCu?.unit.name ?? 'Target Hex';
+            const biome = state.arena.getBiome();
+            const attackerTile = activeCoord ? state.arena.getTile(activeCoord) : undefined;
+            const targetTile = targetCoordBefore ? state.arena.getTile(targetCoordBefore) : undefined;
 
             setActiveDiceRoll({
               attackerName,
@@ -1162,9 +1194,17 @@ export function useCombatSimulation({
               diceBreakdown: resolution.details.diceBreakdown,
               attackerUnit: activeCu.unit,
               targetUnit: targetCu?.unit,
+              attackerHp: activeCu.currentHp,
+              attackerMaxHp: activeCu.unit.effectiveVitals.maxHp,
               targetHpBefore,
               targetHpAfter,
               targetMaxHp,
+              attackDelivery: classifyAttackDelivery(selectedAbility),
+              biome,
+              attackerSurface: attackerTile ? resolveTileSurface(attackerTile, biome) : undefined,
+              targetSurface: targetTile ? resolveTileSurface(targetTile, biome) : undefined,
+              attackerElevation: attackerTile?.elevation ?? 0,
+              targetElevation: targetTile?.elevation ?? 0,
               onComplete: applyFeedbackAndProgress
             });
           } else {

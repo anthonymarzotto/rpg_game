@@ -568,9 +568,19 @@ export function CombatArena({
                 diceBreakdown={activeDiceRoll.diceBreakdown}
                 attackerUnit={activeDiceRoll.attackerUnit}
                 targetUnit={activeDiceRoll.targetUnit}
+                attackerHp={activeDiceRoll.attackerHp}
+                attackerMaxHp={activeDiceRoll.attackerMaxHp}
                 targetHpBefore={activeDiceRoll.targetHpBefore}
                 targetHpAfter={activeDiceRoll.targetHpAfter}
                 targetMaxHp={activeDiceRoll.targetMaxHp}
+                attackDelivery={activeDiceRoll.attackDelivery}
+                biome={activeDiceRoll.biome}
+                attackerSurface={activeDiceRoll.attackerSurface}
+                targetSurface={activeDiceRoll.targetSurface}
+                attackerElevation={activeDiceRoll.attackerElevation}
+                targetElevation={activeDiceRoll.targetElevation}
+                backgroundConfig={bgConfig}
+                terrainSeed={terrainSeed}
                 onComplete={activeDiceRoll.onComplete}
               />
             )}

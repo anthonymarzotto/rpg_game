@@ -1,8 +1,24 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { DiceRollBreakdown, DamageDieRoll } from '../../core/combat/types';
 import { Unit } from '../../core/types/unit';
-import { HEX_DIRECTIONS } from '../../core/grid/hex';
-import { resolveTokenAssetPath } from './tokenAssets';
+import { DEFAULT_TERRAIN_BIOME, TerrainBiome, TerrainSurface } from '../../core/grid/terrain';
+import { ArenaBackgroundConfig } from './arenaBackground';
+import { resolvePixelRotationPath } from './tokenAssets';
+import {
+  DEFAULT_TERRAIN_SEED,
+  TERRAIN_PATTERN_SIZE,
+  TERRAIN_SURFACE_STYLES,
+  getElevationTier,
+  getFallbackSurfaceColors,
+  getTerrainTextureBundle
+} from './terrainTextures';
+import {
+  AttackDeliveryStyle,
+  ClashSlotRole,
+  computeElevationOffsets,
+  resolveClashPerspective,
+  resolvePlatformPalette
+} from './clashDiorama';
 import { AttackRollTooltip } from './AttackRollTooltip';
 import { DamageRollTooltip } from './DamageRollTooltip';
 import './DiceTumblerTray.css';
@@ -15,9 +31,19 @@ export interface DiceTumblerTrayProps {
   readonly onComplete: () => void;
   readonly attackerUnit?: Unit;
   readonly targetUnit?: Unit;
+  readonly attackerHp?: number;
+  readonly attackerMaxHp?: number;
   readonly targetHpBefore?: number;
   readonly targetHpAfter?: number;
   readonly targetMaxHp?: number;
+  readonly attackDelivery?: AttackDeliveryStyle;
+  readonly biome?: TerrainBiome;
+  readonly attackerSurface?: TerrainSurface;
+  readonly targetSurface?: TerrainSurface;
+  readonly attackerElevation?: number;
+  readonly targetElevation?: number;
+  readonly backgroundConfig?: ArenaBackgroundConfig;
+  readonly terrainSeed?: number;
   /** Instant completion without animation for unit testing */
   readonly instant?: boolean;
   /** Initial stage override (useful for testing settle states) */
@@ -200,6 +226,206 @@ export const DICE_TRAY_TIMINGS = {
 } as const;
 
 /**
+ * Foreshortened 2.5D extruded pixel-art hex platform matching the battlefield's
+ * procedural terrain textures, rock-strata cliff walls, overhang lip, and bevels.
+ */
+const HexPedestalSvg: React.FC<{
+  readonly idPrefix: string;
+  readonly surface: TerrainSurface;
+  readonly elevation: number;
+  readonly cliffHeight: number;
+  readonly isForeground: boolean;
+  readonly terrainSeed: number;
+}> = ({ idPrefix, surface, elevation, cliffHeight, isForeground, terrainSeed }) => {
+  const bundle = useMemo(
+    () => getTerrainTextureBundle(surface, terrainSeed),
+    [surface, terrainSeed]
+  );
+  const surfaceStyle = TERRAIN_SURFACE_STYLES[surface] ?? TERRAIN_SURFACE_STYLES.grass;
+  const { tierIndex, tier } = getElevationTier(surface, elevation);
+  const fallback = getFallbackSurfaceColors(surface, elevation);
+
+  const width = isForeground ? 176 : 132;
+  const rx = isForeground ? 74 : 55;
+  const ry = isForeground ? 26 : 20;
+  const cx = width / 2;
+  const cy = ry + 4;
+  const wallDrop = Math.max(8, cliffHeight);
+  const height = Math.ceil(cy + ry + wallDrop + 6);
+
+  // Pointy-topped foreshortened hex vertices (North -> NE -> SE -> South -> SW -> NW)
+  const v0 = { x: cx, y: cy - ry };
+  const v1 = { x: cx + rx, y: cy - ry * 0.5 };
+  const v2 = { x: cx + rx, y: cy + ry * 0.5 };
+  const v3 = { x: cx, y: cy + ry };
+  const v4 = { x: cx - rx, y: cy + ry * 0.5 };
+  const v5 = { x: cx - rx, y: cy - ry * 0.5 };
+
+  const fmt = (pts: ReadonlyArray<{ x: number; y: number }>) =>
+    pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+
+  const topPoints = fmt([v0, v1, v2, v3, v4, v5]);
+  const swWallPoints = fmt([
+    v4,
+    v3,
+    { x: v3.x, y: v3.y + wallDrop },
+    { x: v4.x, y: v4.y + wallDrop }
+  ]);
+  const seWallPoints = fmt([
+    v3,
+    v2,
+    { x: v2.x, y: v2.y + wallDrop },
+    { x: v3.x, y: v3.y + wallDrop }
+  ]);
+  const lipDrop = 3.5;
+  const swLipPoints = fmt([
+    v4,
+    v3,
+    { x: v3.x, y: v3.y + lipDrop },
+    { x: v4.x, y: v4.y + lipDrop }
+  ]);
+  const seLipPoints = fmt([
+    v3,
+    v2,
+    { x: v2.x, y: v2.y + lipDrop },
+    { x: v3.x, y: v3.y + lipDrop }
+  ]);
+
+  const topUrl = bundle.tiers[tierIndex]?.[0] ?? null;
+  const topPatternId = `${idPrefix}-top-${surface}-${tierIndex}`;
+  const wallSwPatternId = `${idPrefix}-wall-sw-${surface}`;
+  const wallSePatternId = `${idPrefix}-wall-se-${surface}`;
+
+  const topFill = topUrl ? `url(#${topPatternId})` : fallback.top;
+  const wallSwFill = bundle.wallSw ? `url(#${wallSwPatternId})` : fallback.wallSw;
+  const wallSeFill = bundle.wallSe ? `url(#${wallSePatternId})` : fallback.wallSe;
+
+  const borderStroke =
+    elevation >= 2
+      ? 'rgba(245, 158, 11, 0.62)'
+      : elevation === 1
+      ? 'rgba(56, 189, 248, 0.48)'
+      : 'rgba(7, 10, 18, 0.58)';
+  const borderWidth = elevation >= 2 ? 1.6 : elevation === 1 ? 1.35 : 1.1;
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className="diorama-hex-svg"
+      aria-hidden="true"
+      data-testid={`${idPrefix}-hex-pedestal`}
+    >
+      <defs>
+        {topUrl && (
+          <pattern
+            id={topPatternId}
+            patternUnits="userSpaceOnUse"
+            width={TERRAIN_PATTERN_SIZE}
+            height={TERRAIN_PATTERN_SIZE}
+          >
+            <image
+              href={topUrl}
+              width={TERRAIN_PATTERN_SIZE}
+              height={TERRAIN_PATTERN_SIZE}
+              className="pixel-art"
+              style={{ imageRendering: 'pixelated' }}
+              preserveAspectRatio="none"
+            />
+          </pattern>
+        )}
+        {bundle.wallSw && (
+          <pattern
+            id={wallSwPatternId}
+            patternUnits="userSpaceOnUse"
+            width={TERRAIN_PATTERN_SIZE}
+            height={TERRAIN_PATTERN_SIZE}
+          >
+            <image
+              href={bundle.wallSw}
+              width={TERRAIN_PATTERN_SIZE}
+              height={TERRAIN_PATTERN_SIZE}
+              className="pixel-art"
+              style={{ imageRendering: 'pixelated' }}
+              preserveAspectRatio="none"
+            />
+          </pattern>
+        )}
+        {bundle.wallSe && (
+          <pattern
+            id={wallSePatternId}
+            patternUnits="userSpaceOnUse"
+            width={TERRAIN_PATTERN_SIZE}
+            height={TERRAIN_PATTERN_SIZE}
+          >
+            <image
+              href={bundle.wallSe}
+              width={TERRAIN_PATTERN_SIZE}
+              height={TERRAIN_PATTERN_SIZE}
+              className="pixel-art"
+              style={{ imageRendering: 'pixelated' }}
+              preserveAspectRatio="none"
+            />
+          </pattern>
+        )}
+        <radialGradient id={`${idPrefix}-shadow`} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="rgba(2, 6, 23, 0.72)" />
+          <stop offset="75%" stopColor="rgba(2, 6, 23, 0.25)" />
+          <stop offset="100%" stopColor="rgba(2, 6, 23, 0)" />
+        </radialGradient>
+      </defs>
+
+      {/* Extruded SW (shadowed) & SE (lit) rock-strata cliff walls */}
+      <polygon points={swWallPoints} fill={wallSwFill} stroke="rgba(8, 12, 20, 0.75)" strokeWidth="1.1" />
+      <polygon points={seWallPoints} fill={wallSeFill} stroke="rgba(8, 12, 20, 0.75)" strokeWidth="1.1" />
+
+      {/* Overhang Lip & Under-Lip Crease */}
+      <polygon points={swLipPoints} fill={tier.lip} opacity="0.94" />
+      <polygon points={seLipPoints} fill={tier.lip} opacity="0.94" />
+      <line
+        x1={v4.x}
+        y1={v4.y + lipDrop}
+        x2={v3.x}
+        y2={v3.y + lipDrop}
+        stroke="rgba(0, 0, 0, 0.48)"
+        strokeWidth="1"
+      />
+      <line
+        x1={v3.x}
+        y1={v3.y + lipDrop}
+        x2={v2.x}
+        y2={v2.y + lipDrop}
+        stroke="rgba(0, 0, 0, 0.48)"
+        strokeWidth="1"
+      />
+
+      {/* Hex Top Surface */}
+      <polygon points={topPoints} fill={topFill} stroke={borderStroke} strokeWidth={borderWidth} />
+
+      {/* Sunlit Top Bevel Highlight & South Bevel Shadow */}
+      <polyline
+        points={fmt([v5, v0, v1])}
+        fill="none"
+        stroke={surfaceStyle.bevelHi}
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <polyline
+        points={fmt([v4, v3, v2])}
+        fill="none"
+        stroke={surfaceStyle.bevelLo}
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Contact Ground Shadow under Combatant */}
+      <ellipse cx={cx} cy={cy + 2} rx={rx * 0.42} ry={ry * 0.4} fill={`url(#${idPrefix}-shadow)`} />
+    </svg>
+  );
+};
+
+/**
  * Visual Dice Tumbler Tray: Top-center celestial clash banner providing
  * physical 2.5D tumbling dice and combatant token clash animations.
  */
@@ -211,9 +437,19 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
   onComplete,
   attackerUnit,
   targetUnit,
+  attackerHp,
+  attackerMaxHp,
   targetHpBefore,
   targetHpAfter,
   targetMaxHp,
+  attackDelivery = 'MELEE',
+  biome = DEFAULT_TERRAIN_BIOME,
+  attackerSurface,
+  targetSurface,
+  attackerElevation = 0,
+  targetElevation = 0,
+  backgroundConfig,
+  terrainSeed = DEFAULT_TERRAIN_SEED,
   instant = false,
   initialStage
 }) => {
@@ -347,35 +583,119 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
   const sign = diceBreakdown.netModifier >= 0 ? `+${diceBreakdown.netModifier}` : `${diceBreakdown.netModifier}`;
   const dmgModSign = diceBreakdown.damageModifier >= 0 ? `+${diceBreakdown.damageModifier}` : `${diceBreakdown.damageModifier}`;
 
-  const attackerTokenSrc = attackerUnit
-    ? resolveTokenAssetPath(attackerUnit, HEX_DIRECTIONS.SOUTHEAST)
-    : null;
-  const targetTokenSrc = targetUnit
-    ? resolveTokenAssetPath(targetUnit, HEX_DIRECTIONS.SOUTHWEST)
-    : null;
-  const attackerFaction = (attackerUnit?.faction ?? 'PLAYER').toLowerCase();
-  const targetFaction = (targetUnit?.faction ?? 'ENEMY').toLowerCase();
-
   const isDamageSettled = stage === 'STAGE2_SETTLE';
   const displayedTargetHp = isDamageSettled
     ? (targetHpAfter ?? targetHpBefore)
     : (targetHpBefore ?? targetHpAfter);
+  const resolvedTargetMaxHp = targetMaxHp ?? targetUnit?.effectiveVitals.maxHp;
+  const resolvedAttackerMaxHp = attackerMaxHp ?? attackerUnit?.effectiveVitals.maxHp;
+  const resolvedAttackerHp = attackerHp ?? resolvedAttackerMaxHp;
   const isTargetDefeatedVisible =
     isDamageSettled && targetHpAfter !== undefined && targetHpAfter <= 0;
 
-  const attackerAnimClass =
-    stage === 'STAGE1_TUMBLE'
-      ? 'clash-windup'
-      : stage === 'STAGE1_SETTLE'
-      ? 'clash-lunge'
-      : 'clash-followthrough';
+  const perspective = resolveClashPerspective(attackerUnit, targetUnit);
+  const fgIsAttacker = perspective.foregroundRole === 'ATTACKER';
+  const attackDirClass = perspective.attackDirection === 'FG_TO_BG' ? 'dir-fg-to-bg' : 'dir-bg-to-fg';
+  const deliveryClass = `delivery-${attackDelivery.toLowerCase()}`;
 
-  const targetAnimClass =
-    stage === 'STAGE1_SETTLE' && isMiss
-      ? 'clash-evade'
-      : isDamageSettled && !isMiss
-      ? `${isCrit ? 'clash-crit-hit' : 'clash-hit'} ${isTargetDefeatedVisible ? 'clash-defeated' : ''}`.trim()
+  const buildSlot = (role: ClashSlotRole, isForeground: boolean) => {
+    const isAttacker = role === 'ATTACKER';
+    const unit = isAttacker ? attackerUnit : targetUnit;
+    const name = isAttacker ? attackerName : targetName;
+    const faction = (unit?.faction ?? (isAttacker ? 'PLAYER' : 'ENEMY')).toLowerCase();
+    const rotation = isForeground ? perspective.foregroundRotation : perspective.backgroundRotation;
+    const spriteSrc = unit ? resolvePixelRotationPath(unit, rotation) : null;
+    const hp = isAttacker ? resolvedAttackerHp : displayedTargetHp;
+    const maxHp = isAttacker ? resolvedAttackerMaxHp : resolvedTargetMaxHp;
+    const hpPct =
+      hp !== undefined && maxHp !== undefined && maxHp > 0
+        ? Math.max(0, Math.min(100, Math.round((hp / maxHp) * 100)))
+        : undefined;
+    const surface = isAttacker ? attackerSurface : targetSurface;
+    const elevation = isAttacker ? attackerElevation : targetElevation;
+    const palette = resolvePlatformPalette(surface, elevation, biome);
+    const isDefeated = !isAttacker && isTargetDefeatedVisible;
+    const isDamaged = !isAttacker && isDamageSettled && !isMiss;
+
+    let animClass = 'diorama-idle';
+    const slotKey = isForeground ? 'fg' : 'bg';
+    if (isAttacker) {
+      if (stage === 'STAGE1_TUMBLE') {
+        animClass = attackDelivery === 'MAGIC' ? `diorama-cast-charge-${slotKey}` : `diorama-windup-${slotKey}`;
+      } else if (stage === 'STAGE1_SETTLE') {
+        if (attackDelivery === 'MELEE') {
+          animClass = isMiss ? `diorama-melee-whiff-${slotKey}` : `diorama-melee-dash-${slotKey}`;
+        } else if (attackDelivery === 'RANGED') {
+          animClass = `diorama-ranged-fire-${slotKey}`;
+        } else {
+          animClass = `diorama-magic-release-${slotKey}`;
+        }
+      } else if (stage === 'STAGE2_TUMBLE') {
+        animClass =
+          attackDelivery === 'MELEE'
+            ? `diorama-melee-poise-${slotKey}`
+            : `diorama-followthrough-${slotKey}`;
+      } else if (stage === 'STAGE2_SETTLE') {
+        animClass =
+          attackDelivery === 'MELEE'
+            ? `diorama-melee-strike-${slotKey}`
+            : `diorama-followthrough-${slotKey}`;
+      }
+    } else {
+      if (stage === 'STAGE1_SETTLE' && isMiss) {
+        animClass = `diorama-evade-${slotKey}`;
+      } else if (isDamageSettled && !isMiss) {
+        animClass = `${isCrit ? `diorama-crit-hit-${slotKey}` : `diorama-hit-${slotKey}`} ${
+          isDefeated ? 'clash-defeated' : ''
+        }`.trim();
+      }
+    }
+
+    return {
+      role,
+      isAttacker,
+      isForeground,
+      name,
+      unit,
+      faction,
+      spriteSrc,
+      hp,
+      maxHp,
+      hpPct,
+      elevation,
+      palette,
+      isDefeated,
+      isDamaged,
+      animClass
+    };
+  };
+
+  const fgSlot = buildSlot(perspective.foregroundRole, true);
+  const bgSlot = buildSlot(perspective.backgroundRole, false);
+  const elevationOffsets = computeElevationOffsets(fgSlot.elevation, bgSlot.elevation);
+
+  const stageShakeClass =
+    isDamageSettled && !isMiss
+      ? isCrit
+        ? 'stage-impact-crit'
+        : 'stage-impact-hit'
       : '';
+
+  const showMagicCastSigil =
+    attackDelivery === 'MAGIC' &&
+    (stage === 'STAGE1_TUMBLE' || stage === 'STAGE1_SETTLE' || stage === 'STAGE2_TUMBLE');
+  const showProjectileVfx =
+    (attackDelivery === 'RANGED' || attackDelivery === 'MAGIC') &&
+    (stage === 'STAGE1_SETTLE' || stage === 'STAGE2_TUMBLE');
+  const showImpactVfx = isDamageSettled && !isMiss;
+  const showMissCallout = stage === 'STAGE1_SETTLE' && isMiss;
+  const showDamageCallout = isDamageSettled && !isMiss;
+
+  const targetIsFg = !fgIsAttacker;
+  const targetPoint = targetIsFg ? { x: 382, y: 132 } : { x: 162, y: 90 };
+  const attackerPoint = fgIsAttacker ? { x: 382, y: 132 } : { x: 162, y: 90 };
+
+  const deliveryIcon = attackDelivery === 'MAGIC' ? '✨' : attackDelivery === 'RANGED' ? '🏹' : '⚔️';
 
   const rolledDiceSum = diceBreakdown.damageDice.reduce((sum, d) => sum + d.roll, 0);
   const critMaxBonus = diceBreakdown.critMaxBonus ?? 0;
@@ -384,6 +704,127 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
   const hasDamageTooltip = Boolean(
     diceBreakdown.damageBreakdownComponents && diceBreakdown.damageBreakdownComponents.length > 0
   );
+
+  const renderHudPlate = (slot: ReturnType<typeof buildSlot>, placementClass: string) => {
+    const hpStateClass =
+      slot.hpPct !== undefined && slot.hpPct <= 25
+        ? 'hp-critical'
+        : slot.hpPct !== undefined && slot.hpPct <= 55
+        ? 'hp-warning'
+        : 'hp-healthy';
+
+    return (
+      <div
+        className={`diorama-hud-plate ${placementClass} faction-${slot.faction} ${
+          slot.isAttacker ? 'is-attacker' : 'is-target'
+        }`}
+        data-testid={slot.isAttacker ? 'diorama-attacker-hud' : 'diorama-target-hud'}
+      >
+        <div className="diorama-hud-top">
+          <span className="unit-name">{slot.name}</span>
+          {!slot.isAttacker && (
+            <span className="defense-badge">
+              {diceBreakdown.defenseType} {diceBreakdown.targetDefense}
+            </span>
+          )}
+        </div>
+        {slot.hp !== undefined && slot.maxHp !== undefined && (
+          <div className="diorama-hp-row">
+            <div className="diorama-hp-track" aria-hidden="true">
+              <div
+                className={`diorama-hp-fill ${hpStateClass} ${slot.isDamaged ? 'hp-draining' : ''}`}
+                style={{ width: `${slot.hpPct ?? 100}%` }}
+              />
+            </div>
+            <span
+              className={`diorama-hp-text ${slot.isDamaged ? 'hp-damaged' : ''} ${
+                slot.isDefeated ? 'hp-zero' : ''
+              }`}
+              data-testid={slot.isAttacker ? 'clash-attacker-hp' : 'clash-target-hp'}
+            >
+              {slot.hp}/{slot.maxHp}
+            </span>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderCombatantSlot = (
+    slot: ReturnType<typeof buildSlot>,
+    offsetY: number,
+    cliffHeight: number
+  ) => {
+    const posClass = slot.isForeground ? 'slot-foreground' : 'slot-background';
+    const idPrefix = slot.isForeground ? 'diorama-fg' : 'diorama-bg';
+    const hexRy = slot.isForeground ? 26 : 20;
+    const wallDrop = Math.max(8, cliffHeight);
+    const hexCenterFromBottom = hexRy + wallDrop + 6;
+    const spriteFootInset = slot.isForeground ? 20 : 14;
+    const spriteMarginBottom = Math.max(8, hexCenterFromBottom - spriteFootInset);
+
+    return (
+      <div
+        className={`diorama-slot ${posClass}`}
+        style={{ transform: `translateY(${offsetY}px)` }}
+        data-testid={slot.isForeground ? 'diorama-foreground-slot' : 'diorama-background-slot'}
+        data-elevation-offset={offsetY}
+        data-surface={slot.palette.surface}
+      >
+        {/* 2.5D Procedural Pixel-Art Hex Platform */}
+        <div className="diorama-platform">
+          <HexPedestalSvg
+            idPrefix={idPrefix}
+            surface={slot.palette.surface}
+            elevation={slot.elevation}
+            cliffHeight={cliffHeight}
+            isForeground={slot.isForeground}
+            terrainSeed={terrainSeed}
+          />
+          {showMagicCastSigil && slot.isAttacker && (
+            <div
+              className="diorama-magic-sigil"
+              style={{ bottom: `${hexCenterFromBottom}px` }}
+              data-testid="diorama-magic-sigil"
+              aria-hidden="true"
+            />
+          )}
+        </div>
+
+        {/* Combatant Pixel Sprite */}
+        <div
+          className={`diorama-sprite-wrap ${
+            slot.isForeground ? 'sprite-fg' : 'sprite-bg'
+          } ${slot.isAttacker ? 'attacker-token' : 'target-token'} faction-${slot.faction} ${
+            slot.animClass
+          }`}
+          style={{ marginBottom: `${spriteMarginBottom}px` }}
+          data-testid={slot.isAttacker ? 'clash-attacker-token' : 'clash-target-token'}
+        >
+          {slot.spriteSrc ? (
+            <img
+              src={slot.spriteSrc}
+              alt={slot.name}
+              className="diorama-sprite-img pixel-art"
+            />
+          ) : (
+            <div className={`diorama-sprite-fallback faction-${slot.faction}`} aria-hidden="true">
+              {slot.isAttacker ? '⚔️' : '🛡️'}
+            </div>
+          )}
+          {slot.isDefeated && (
+            <span
+              className="clash-defeated-skull-overlay"
+              data-testid="clash-defeated-badge"
+              aria-label="Yielded"
+            >
+              🏳️
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div
@@ -398,76 +839,203 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
           finish();
         }}
       >
-        {/* Header Ribbon: Clash Duel Stage (Attacker -> Ability -> Target) */}
-        <div className="tray-header-ribbon clash-duel-stage">
-          <div className="tray-combatant attacker">
-            <div className="combatant-meta attacker-meta">
-              <span className="unit-name">{attackerName}</span>
-              <span className="ability-badge">{abilityName}</span>
-            </div>
-            <div
-              className={`clash-token-frame attacker-token faction-${attackerFaction} ${attackerAnimClass}`}
-              data-testid="clash-attacker-token"
-            >
-              {attackerTokenSrc ? (
-                <img
-                  src={attackerTokenSrc}
-                  alt={attackerName}
-                  className="clash-token-img pixel-art"
-                />
-              ) : (
-                <span className="clash-token-fallback" aria-hidden="true">⚔️</span>
-              )}
-            </div>
+        {/* Shining Force Style 2.5D Over-the-Shoulder Clash Diorama */}
+        <div
+          className={`clash-diorama-stage ${attackDirClass} ${deliveryClass} ${stageShakeClass}`}
+          data-testid="clash-diorama-stage"
+          data-attack-direction={perspective.attackDirection}
+          data-attack-delivery={attackDelivery}
+        >
+          {/* Cosmic Arena Backdrop */}
+          <div
+            className="diorama-sky-backdrop"
+            style={
+              backgroundConfig
+                ? {
+                    backgroundImage: `url(${backgroundConfig.image})`,
+                    filter: backgroundConfig.filter
+                  }
+                : undefined
+            }
+            aria-hidden="true"
+          />
+          <div className="diorama-atmosphere-overlay" aria-hidden="true" />
+
+          {/* Active Ability Banner (Top-Right) */}
+          <div className="diorama-ability-banner" data-testid="diorama-ability-banner">
+            <span className="ability-badge">
+              <span className="ability-delivery-icon" aria-hidden="true">{deliveryIcon}</span>
+              {abilityName}
+            </span>
           </div>
 
-          <div className={`tray-versus ${stage !== 'STAGE1_TUMBLE' ? 'clash-active' : ''}`}>
-            ⚔️
-          </div>
+          {/* Background-Left Combatant (South-East) */}
+          {renderCombatantSlot(bgSlot, elevationOffsets.bgOffsetY, elevationOffsets.bgCliffHeight)}
 
-          <div className="tray-combatant target">
-            <div
-              className={`clash-token-frame target-token faction-${targetFaction} ${targetAnimClass}`}
-              data-testid="clash-target-token"
-            >
-              {targetTokenSrc ? (
-                <img
-                  src={targetTokenSrc}
-                  alt={targetName}
-                  className="clash-token-img pixel-art"
+          {/* Diagonal Delivery & Impact SVG VFX Layer */}
+          <svg
+            viewBox="0 0 520 210"
+            className="diorama-vfx-layer"
+            aria-hidden="true"
+            data-testid="diorama-vfx-layer"
+          >
+            <defs>
+              <linearGradient id="vfxBoltGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#fde68a" stopOpacity="0" />
+                <stop offset="55%" stopColor="#fbbf24" stopOpacity="0.95" />
+                <stop offset="100%" stopColor="#ffffff" stopOpacity="1" />
+              </linearGradient>
+              <radialGradient id="vfxMagicOrb" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+                <stop offset="45%" stopColor="#c084fc" stopOpacity="0.95" />
+                <stop offset="100%" stopColor="#6366f1" stopOpacity="0" />
+              </radialGradient>
+              <linearGradient id="vfxSlashSteel" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor={isCrit ? '#fef08a' : '#e0f2fe'} stopOpacity="0.1" />
+                <stop offset="45%" stopColor="#ffffff" stopOpacity="1" />
+                <stop offset="100%" stopColor={isCrit ? '#f59e0b' : '#38bdf8'} stopOpacity="0.15" />
+              </linearGradient>
+            </defs>
+
+            {/* RANGED Projectile Streak */}
+            {showProjectileVfx && attackDelivery === 'RANGED' && (
+              <g className={`vfx-ranged-projectile ${attackDirClass}`} data-testid="vfx-ranged-projectile">
+                <line
+                  x1={attackerPoint.x}
+                  y1={attackerPoint.y}
+                  x2={targetPoint.x}
+                  y2={targetPoint.y}
+                  stroke="url(#vfxBoltGrad)"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  strokeDasharray="52 260"
                 />
-              ) : (
-                <span className="clash-token-fallback" aria-hidden="true">🛡️</span>
-              )}
-              {isTargetDefeatedVisible && (
-                <span
-                  className="clash-defeated-skull-overlay"
-                  data-testid="clash-defeated-badge"
-                  aria-label="Yielded"
-                >
-                  🏳️
-                </span>
-              )}
+                <circle
+                  cx={targetPoint.x}
+                  cy={targetPoint.y}
+                  r="4"
+                  fill="#fef08a"
+                  className="vfx-projectile-tip"
+                />
+              </g>
+            )}
+
+            {/* MAGIC Arcane Surge / Bolt */}
+            {showProjectileVfx && attackDelivery === 'MAGIC' && (
+              <g className={`vfx-magic-bolt ${attackDirClass}`} data-testid="vfx-magic-bolt">
+                <line
+                  x1={attackerPoint.x}
+                  y1={attackerPoint.y}
+                  x2={targetPoint.x}
+                  y2={targetPoint.y}
+                  stroke="#a855f7"
+                  strokeOpacity="0.55"
+                  strokeWidth="7"
+                  strokeLinecap="round"
+                  strokeDasharray="64 260"
+                />
+                <circle
+                  cx={(attackerPoint.x + targetPoint.x) / 2}
+                  cy={(attackerPoint.y + targetPoint.y) / 2}
+                  r="18"
+                  fill="url(#vfxMagicOrb)"
+                  className="vfx-magic-orb-pulse"
+                />
+              </g>
+            )}
+
+            {/* STAGE2_SETTLE Impact Effects */}
+            {showImpactVfx && attackDelivery === 'MELEE' && (
+              <g
+                className={`vfx-melee-slash ${isCrit ? 'vfx-crit' : ''}`}
+                transform={`translate(${targetPoint.x}, ${targetPoint.y})`}
+                data-testid="vfx-melee-slash"
+              >
+                <path
+                  d="M -42 -28 Q 2 -10 42 32 Q 6 6 -42 -28 Z"
+                  fill="url(#vfxSlashSteel)"
+                />
+                <path
+                  d="M -30 22 Q 4 -4 34 -24"
+                  fill="none"
+                  stroke={isCrit ? '#fbbf24' : '#7dd3fc'}
+                  strokeWidth={isCrit ? '4' : '2.5'}
+                  strokeLinecap="round"
+                  opacity="0.85"
+                />
+              </g>
+            )}
+
+            {showImpactVfx && attackDelivery === 'RANGED' && (
+              <g
+                className={`vfx-ranged-impact ${isCrit ? 'vfx-crit' : ''}`}
+                transform={`translate(${targetPoint.x}, ${targetPoint.y})`}
+                data-testid="vfx-ranged-impact"
+              >
+                <circle cx="0" cy="0" r={isCrit ? '26' : '18'} fill="none" stroke="#fbbf24" strokeWidth="3" />
+                <path
+                  d="M -22 -14 L 22 14 M -14 22 L 14 -22 M -26 0 L 26 0"
+                  stroke="#fef08a"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
+              </g>
+            )}
+
+            {showImpactVfx && attackDelivery === 'MAGIC' && (
+              <g
+                className={`vfx-magic-impact ${isCrit ? 'vfx-crit' : ''}`}
+                transform={`translate(${targetPoint.x}, ${targetPoint.y})`}
+                data-testid="vfx-magic-impact"
+              >
+                <circle cx="0" cy="0" r={isCrit ? '36' : '28'} fill="url(#vfxMagicOrb)" />
+                <circle
+                  cx="0"
+                  cy="0"
+                  r={isCrit ? '34' : '24'}
+                  fill="none"
+                  stroke={isCrit ? '#fbbf24' : '#e879f9'}
+                  strokeWidth="2.5"
+                />
+                <path
+                  d="M 0 -34 L 6 -6 L 34 0 L 6 6 L 0 34 L -6 6 L -34 0 L -6 -6 Z"
+                  fill="#ffffff"
+                  opacity="0.9"
+                />
+              </g>
+            )}
+          </svg>
+
+          {/* Foreground-Right Combatant (North-West) */}
+          {renderCombatantSlot(fgSlot, elevationOffsets.fgOffsetY, elevationOffsets.fgCliffHeight)}
+
+          {/* In-Stage Floating Callout (MISS / Damage) */}
+          {(showMissCallout || showDamageCallout) && (
+            <div
+              className={`diorama-callout ${targetIsFg ? 'callout-fg' : 'callout-bg'} ${
+                showMissCallout
+                  ? 'callout-miss'
+                  : isCrit
+                  ? 'callout-crit'
+                  : isGraze
+                  ? 'callout-graze'
+                  : 'callout-hit'
+              }`}
+              data-testid="diorama-callout"
+            >
+              {showMissCallout
+                ? 'MISS!'
+                : isCrit
+                ? `CRIT -${diceBreakdown.totalDamage}!`
+                : isGraze
+                ? `GRAZE -${diceBreakdown.totalDamage}`
+                : `-${diceBreakdown.totalDamage}`}
             </div>
-            <div className="combatant-meta target-meta">
-              <span className="unit-name">{targetName}</span>
-              <div className="target-badges-row">
-                <span className="defense-badge">
-                  {diceBreakdown.defenseType} {diceBreakdown.targetDefense}
-                </span>
-                {displayedTargetHp !== undefined && targetMaxHp !== undefined && (
-                  <span
-                    className={`target-hp-pill ${isDamageSettled && !isMiss ? 'hp-damaged' : ''} ${
-                      isTargetDefeatedVisible ? 'hp-zero' : ''
-                    }`}
-                    data-testid="clash-target-hp"
-                  >
-                    ❤️ {displayedTargetHp}/{targetMaxHp}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
+          )}
+
+          {/* Dual Shining Force Style HUD Plates */}
+          {renderHudPlate(bgSlot, 'hud-bg')}
+          {renderHudPlate(fgSlot, 'hud-fg')}
         </div>
 
         {/* Roll Stages Grid */}

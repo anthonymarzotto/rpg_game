@@ -2,6 +2,13 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.35.0] - 2026-12-08
+
+### Shining Force Style Battle View in the Dice Tray
+- **Cinematic Over-the-Shoulder Clash View**: Attack and defense rolls in the Dice Tray now play out on a 2.5D over-the-shoulder battle stage above the rolling dice, framing your Wayfarer in the foreground facing opposing fighters across the arena's cosmic sky—whether you are launching an attack or weathering an enemy strike.
+- **Biome & Elevation Ground Platforms**: Both combatants stand on terrain platforms matched to their battlefield biome and tile surface, visually rising or lowering to reflect high-ground and low-ground elevation advantages.
+- **Classic Dual HP Bars & Delivery Animations**: Both combatants display classic HP bars alongside the active ability banner and target defense. Melee lunges with steel slash arcs, ranged projectile streaks, and arcane casting sigils with energy bursts now synchronize directly with your attack and damage rolls, complete with evasive sidesteps on misses, impact shake and floating damage callouts on hits, and smooth HP bar drain without adding any extra wait time.
+
 ## [0.34.0] - 2026-12-07
 
 ### Escalating Living Pyramid Star Ranks, Sanctuary Lockouts & Territory Expansion
