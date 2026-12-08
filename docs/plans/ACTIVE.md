@@ -10,6 +10,10 @@ Nothing in progress.
 ---
 
 ## 🎯 Next Up/Chores
+- [ ] **Horizon 2 — Phase 2B: Rival Companies & Territory League** *(see [`LIVING_PYRAMID_PLAN.md`](LIVING_PYRAMID_PLAN.md#phase-2b--rival-companies--territory-league-core-4-company-competition))*
+   - [ ] **2B.1**: Rival Company Model & Headless AI Camp Phase (`src/core/campaign/rivalCompany.ts`) — 3 free-roaming AI Rival Companies with distinct identities/personality leans, persistent `Unit[]` rosters, unlocked constellations, and pure-TS AI Camp progression.
+   - [ ] **2B.2**: Telegraphed Intent Banners, Rival-vs-Rival Lockouts & Pyramid Lens Toggle — round-start colored Intent Banners on open triangles, 2-rival lockout indicators (`"Rival Bout: A vs. B"`), and a compact Lens Toggle (`Territory` | `My Reach` | `Rival A` | `Rival B` | `Rival C`).
+   - [ ] **2B.3**: Head-to-Head Face-Offs, Territory Flipping, `3★` Locks & Additive League Scoring — live Rival Face-Offs against staged rival rosters, off-screen Rival bout resolution, Shared Global Round Clock (advancing on Victory & Defeat), strictly additive depth/Star-Rank League Points, `3★` lockouts, and a compact League Standings bar.
 - [ ] Tier 5 Classes
    - [ ] **C5.1**: Pugilist
    - [ ] **C5.2**: Weapon Master
@@ -42,7 +46,6 @@ Nothing in progress.
 
 ## 🐛 Bugs
 - [ ] **B.23**: Making raised hexes translucent for seeing behind them is not consistent, seems like sometimes random ones will dim. Need a bout export to provide details.
-- [ ] **B.24**: Look at why a unit got a 35 initiative.
 - [ ] **B.26**: Units on the AI team should not override existing CHALLENGE status from other units. I.e. If Knight 1 challenges Lucien, Knight 2 should not come in and re-challenge Lucien.
 - [ ] **B.27**: "Unyielding Stance" is listed as a generic "Roll penalty" in the Attack Roll tooltip.
 

@@ -2,6 +2,11 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.35.1] - 2026-12-08
+
+### Initiative Roll Balance Fix
+- **Accurate Opening Initiative Rolls**: Fixed an issue where opening turn-order protection could display impossible initiative rolls above 20 in the combat log and battlefield roll badges. Opening initiative adjustments now stay strictly within the 1–20 dice range, favor the fastest eligible combatant for smaller adjustments, and keep pre-battle readiness bonuses separate from your roll.
+
 ## [0.35.0] - 2026-12-08
 
 ### Shining Force Style Battle View in the Dice Tray

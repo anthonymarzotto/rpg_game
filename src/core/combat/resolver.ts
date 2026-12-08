@@ -268,9 +268,12 @@ export function applyPreEncounterSetup(state: CombatState): void {
   }
 }
 
+const MAX_INITIATIVE_ROLL = 20;
+
 /**
- * Applies an anti-alpha-strike guardrail ensuring that no single faction
- * takes more than Math.ceil(squadSize / 2) consecutive opening turns at encounter start.
+ * Applies a best-effort anti-alpha-strike guardrail limiting consecutive opening turns
+ * to Math.ceil(squadSize / 2) by boosting the opposing unit needing the smallest
+ * roll increase (accounting for effective Speed), capped so initialInitiativeRoll <= 20.
  */
 export function applyInitiativeGuardrail(state: CombatState, maxConsecutive?: number): void {
   const livingUnits = Array.from(state.units.values()).filter((cu) => !cu.isDefeated);
@@ -299,28 +302,38 @@ export function applyInitiativeGuardrail(state: CombatState, maxConsecutive?: nu
     const streakingCu = state.units.get(streakingUnitId);
     if (!streakingCu) return;
 
-    const opposingCandidates = (opposingFaction === 'PLAYER' ? playerUnits : enemyUnits)
-      .slice()
-      .sort((a, b) => b.initiativeGauge - a.initiativeGauge);
+    const speedStreak = getEffectiveSpeed(streakingCu);
+    const ticks = Math.max(
+      1,
+      Math.ceil((ACTION_ECONOMY_CONFIG.gaugeTurnThreshold - streakingCu.initiativeGauge) / speedStreak)
+    );
+    const streakFinalGauge = streakingCu.initiativeGauge + ticks * speedStreak;
 
-    if (opposingCandidates.length > 0) {
-      const bestOpposing = opposingCandidates[0];
-      const speedOpp = getEffectiveSpeed(bestOpposing);
-      const speedStreak = getEffectiveSpeed(streakingCu);
+    const scoredCandidates = (opposingFaction === 'PLAYER' ? playerUnits : enemyUnits)
+      .map((cu) => {
+        const speedOpp = getEffectiveSpeed(cu);
+        const currentRoll = cu.initialInitiativeRoll ?? cu.initiativeGauge;
+        const neededGauge = streakFinalGauge + 1 - ticks * speedOpp;
+        const neededDelta = Math.max(0, neededGauge - cu.initiativeGauge);
+        const maxAllowedDelta = Math.max(0, MAX_INITIATIVE_ROLL - currentRoll);
+        const appliedDelta = Math.min(neededDelta, maxAllowedDelta);
+        const shortfall = Math.max(0, neededDelta - maxAllowedDelta);
+        return { cu, neededDelta, appliedDelta, shortfall };
+      })
+      .sort((a, b) => {
+        if (a.shortfall !== b.shortfall) return a.shortfall - b.shortfall;
+        if (a.neededDelta !== b.neededDelta) return a.neededDelta - b.neededDelta;
+        return b.cu.initiativeGauge - a.cu.initiativeGauge;
+      });
 
-      const ticks = Math.max(
-        1,
-        Math.ceil((ACTION_ECONOMY_CONFIG.gaugeTurnThreshold - streakingCu.initiativeGauge) / speedStreak)
-      );
-      const streakFinalGauge = streakingCu.initiativeGauge + ticks * speedStreak;
-
-      const neededGauge = Math.max(
-        bestOpposing.initiativeGauge,
-        streakFinalGauge + 1 - ticks * speedOpp
-      );
-
-      bestOpposing.initiativeGauge = neededGauge;
-      bestOpposing.initialInitiativeRoll = neededGauge;
+    if (scoredCandidates.length > 0) {
+      const { cu: bestOpposing, appliedDelta } = scoredCandidates[0];
+      if (appliedDelta > 0) {
+        bestOpposing.initiativeGauge += appliedDelta;
+        if (bestOpposing.initialInitiativeRoll !== undefined) {
+          bestOpposing.initialInitiativeRoll += appliedDelta;
+        }
+      }
     }
   }
 }

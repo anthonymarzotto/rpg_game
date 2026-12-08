@@ -138,6 +138,139 @@ describe('createCombatState Initiative Seeding', () => {
     // Turn 1 and 2 are Player, but Turn 3 MUST be Enemy!
     expect(openingFactions).toEqual(['PLAYER', 'PLAYER', 'ENEMY']);
   });
+
+  it('selects the opposing unit needing the smallest boost based on Speed instead of boosting a slower unit above 20', async () => {
+    const { predictTurnOrder } = await import('./turnClock');
+    const arena = createRadialArena(3);
+
+    const davor = createRecruit('campaign-p1', 'Davor Gale', { faction: 'PLAYER' });
+    const ronan = createRecruit('campaign-p2', 'Ronan Spellweaver', { faction: 'PLAYER' });
+    (ronan as any).effectiveVitals = { ...ronan.effectiveVitals, speed: 13 };
+    const maren = createRecruit('campaign-p3', 'Maren Finch', { faction: 'PLAYER' });
+
+    const rowan = createRecruit('enemy-1', 'Rowan Infiltrator', { faction: 'ENEMY' });
+    (rowan as any).effectiveVitals = { ...rowan.effectiveVitals, speed: 14 };
+    const vesper = createRecruit('enemy-2', 'Vesper Thief', { faction: 'ENEMY' });
+    (vesper as any).effectiveVitals = { ...vesper.effectiveVitals, speed: 13 };
+    const watch = createRecruit('enemy-3', 'Watch Infiltrator', { faction: 'ENEMY' });
+    (watch as any).effectiveVitals = { ...watch.effectiveVitals, speed: 14 };
+
+    // Exact B.24 rolls: Davor=3, Ronan=4, Maren=14, Rowan=6, Vesper=15, Watch=16
+    const mockRoller = new MockDiceRoller({ d20Rolls: [3, 4, 14, 6, 15, 16] });
+
+    const state = createCombatState(
+      arena,
+      [davor, ronan, maren, rowan, vesper, watch],
+      undefined,
+      undefined,
+      undefined,
+      mockRoller
+    );
+
+    const openingTurns = predictTurnOrder(state, 3);
+    expect(openingTurns.map((t) => t.faction)).toEqual(['ENEMY', 'ENEMY', 'PLAYER']);
+    expect(openingTurns[2].unitId).toBe('campaign-p2');
+
+    // Ronan (Speed 13) receives +10 (4 -> 14) instead of Maren (Speed 10) jumping to 35
+    expect(state.units.get('campaign-p2')!.initialInitiativeRoll).toBe(14);
+    expect(state.units.get('campaign-p3')!.initialInitiativeRoll).toBe(14);
+    for (const cu of state.units.values()) {
+      expect(cu.initialInitiativeRoll).toBeGreaterThanOrEqual(1);
+      expect(cu.initialInitiativeRoll).toBeLessThanOrEqual(20);
+    }
+  });
+
+  it('caps the boosted roll at 20 and accepts the opening streak when a speed gap is unbreakable', async () => {
+    const { predictTurnOrder } = await import('./turnClock');
+    const arena = createRadialArena(3);
+
+    const p1 = createRecruit('campaign-p1', 'Slow 1', { faction: 'PLAYER' });
+    const p2 = createRecruit('campaign-p2', 'Slow 2', { faction: 'PLAYER' });
+    const p3 = createRecruit('campaign-p3', 'Slow 3', { faction: 'PLAYER' });
+
+    const e1 = createRecruit('enemy-1', 'Fast 1', { faction: 'ENEMY' });
+    const e2 = createRecruit('enemy-2', 'Fast 2', { faction: 'ENEMY' });
+    const e3 = createRecruit('enemy-3', 'Fast 3', { faction: 'ENEMY' });
+    (e1 as any).effectiveVitals = { ...e1.effectiveVitals, speed: 14 };
+    (e2 as any).effectiveVitals = { ...e2.effectiveVitals, speed: 14 };
+    (e3 as any).effectiveVitals = { ...e3.effectiveVitals, speed: 14 };
+
+    // Players (Speed 10) roll [14, 10, 5]; Enemies (Speed 14) roll [16, 15, 14]
+    const mockRoller = new MockDiceRoller({ d20Rolls: [14, 10, 5, 16, 15, 14] });
+
+    const state = createCombatState(
+      arena,
+      [p1, p2, p3, e1, e2, e3],
+      undefined,
+      undefined,
+      undefined,
+      mockRoller
+    );
+
+    // Best opposing unit is capped at 20, and no reported roll ever exceeds 20
+    expect(state.units.get('campaign-p1')!.initialInitiativeRoll).toBe(20);
+    for (const cu of state.units.values()) {
+      expect(cu.initialInitiativeRoll).toBeGreaterThanOrEqual(1);
+      expect(cu.initialInitiativeRoll).toBeLessThanOrEqual(20);
+    }
+
+    const initLog = state.combatLog.find((entry) => entry.actionId === 'initiative');
+    expect(initLog?.metadata.type).toBe('INITIATIVE');
+    if (initLog?.metadata.type === 'INITIATIVE') {
+      for (const r of initLog.metadata.rolls) {
+        expect(r.roll).toBeGreaterThanOrEqual(1);
+        expect(r.roll).toBeLessThanOrEqual(20);
+      }
+    }
+
+    // Even with Slow 1 capped at 20, the Speed 14 enemies still take the first 3 turns
+    const openingTurns = predictTurnOrder(state, 3);
+    expect(openingTurns.map((t) => t.faction)).toEqual(['ENEMY', 'ENEMY', 'ENEMY']);
+  });
+
+  it('preserves BATTLE_START passive gauge bonuses without inflating initialInitiativeRoll above 20', async () => {
+    const { predictTurnOrder } = await import('./turnClock');
+    const arena = createRadialArena(3);
+
+    const knight = createRecruit('campaign-p1', 'Knight', { faction: 'PLAYER' });
+    (knight as any).loadout = {
+      activeClassId: 'knight',
+      wildcardAbilityIds: [],
+      wildcardPassiveIds: [],
+      earnedShards: [],
+      slotAugments: {}
+    };
+    const p2 = createRecruit('campaign-p2', 'Ally 2', { faction: 'PLAYER' });
+    const p3 = createRecruit('campaign-p3', 'Ally 3', { faction: 'PLAYER' });
+
+    const e1 = createRecruit('enemy-1', 'Fast 1', { faction: 'ENEMY' });
+    const e2 = createRecruit('enemy-2', 'Fast 2', { faction: 'ENEMY' });
+    const e3 = createRecruit('enemy-3', 'Fast 3', { faction: 'ENEMY' });
+    (e1 as any).effectiveVitals = { ...e1.effectiveVitals, speed: 16 };
+    (e2 as any).effectiveVitals = { ...e2.effectiveVitals, speed: 16 };
+    (e3 as any).effectiveVitals = { ...e3.effectiveVitals, speed: 16 };
+
+    // Knight rolls 10 (+25 Tactical Vanguard -> 35 gauge); enemies (Speed 16) roll [12, 10, 5] -> [108, 106, 101] at tick 6
+    // Knight needs gauge 42 (+7 delta), raising initialInitiativeRoll from 10 to 17 while keeping the +25 passive intact
+    const mockRoller = new MockDiceRoller({ d20Rolls: [10, 4, 3, 12, 10, 5] });
+
+    const state = createCombatState(
+      arena,
+      [knight, p2, p3, e1, e2, e3],
+      undefined,
+      undefined,
+      undefined,
+      mockRoller
+    );
+
+    const knightCu = state.units.get('campaign-p1')!;
+    expect(knightCu.initialInitiativeRoll).toBe(17);
+    expect(knightCu.initiativeGauge).toBe(102); // 10 (roll) + 25 (Tactical Vanguard) + 7 (guardrail delta) + 6*10 (ticks)
+
+    const openingTurns = predictTurnOrder(state, 3);
+    expect(openingTurns.map((t) => t.faction)).toEqual(['ENEMY', 'ENEMY', 'PLAYER']);
+    expect(openingTurns[2].unitId).toBe('campaign-p1');
+  });
 });
 
 describe('Attack Roll Modifier Breakdown (B.13)', () => {
