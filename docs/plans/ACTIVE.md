@@ -10,11 +10,6 @@ Nothing in progress.
 ---
 
 ## 🎯 Next Up/Chores
-- [X] **Horizon 2 — Phase 2A: The Living Pyramid Board** *(see [`LIVING_PYRAMID_PLAN.md`](LIVING_PYRAMID_PLAN.md#phase-2a--the-living-pyramid-board-core-solo-board))*
-   - [X] **2A.1**: Pyramid Adjacency Graph & Reachability Engine (`src/core/campaign/pyramidBoard.ts`)
-   - [X] **2A.2**: Interactive Living Pyramid Full-Page View & Twin-View Camp Hub (`src/ui/camp/LivingPyramidView.tsx`)
-   - [X] **2A.3**: Class-Themed Encounters & Normalized T5–9 Scaling (`src/core/campaign/pyramidEncounter.ts`) *(First-Clear Bonus deferred to Phase 2E)*
-   - [X] **2A.4**: Global Escalating Star Ranks (`0★ -> 1★ -> 2★ -> 3★`), Complete `3★` Lockout & Company-Cleared Territory Reach *(promotes `2E.8`, fixes `B.25`)*
 - [ ] Tier 5 Classes
    - [ ] **C5.1**: Pugilist
    - [ ] **C5.2**: Weapon Master
@@ -30,7 +25,6 @@ Nothing in progress.
 ---
 
 ## 🎨 UX Updates
-- [X] **UX.7**: Dice Tray: Maybe we change it to click to close instead of auto close (re-assess after pacing & clash stage update).
 - [ ] **UX.15**: Make Vanguard Squad area in Post Trial XP distribution dialog scrollable.
 - [ ] **UX.27**: Most Character Cards don't show the most relevant information.
    - In the Vanguard I want to see important stats like Force/Finesse/Focus, Armor, Ward, Evasion, etc. The HP bar is much too prominent given that all units are full HP here. XP is not too important.
@@ -39,7 +33,6 @@ Nothing in progress.
    - None of the Unit detail cards inside a Trial seem to show Force/Focus/Finesse.
    - Need a general pass over all the places that we show unit stats and assess what really is important to see there.
 - [ ] **UX.29**: Gender-Aware Class Sprite Preview: When inspecting unlocked or upcoming class nodes in the Hero Progression Drawer's Constellation Chart, preview the pixel sprite rendered with that Wayfarer's gender so players can see what their hero will look like before ascending.
-- [X] **UX.30**: Procedural Pixel-Art Terrain & Biome Rendering (`meadow`, `volcanic`, `desert`, `glacier` with `+0/+1/+2` elevation tiers, stratified 2.5D cliffs & overhang lips, crisp bevels/micro-props, layered tactical overlays, and dormant `water`/`lava` texture generators).
 - [ ] **UX.31**: Remove the pin details card in a bout. Replace with launching the full Unit Details dialog.
 - [ ] **UX.32**: Consolidate Attack Roll/Damage tooltips in Combat Log to one tooltip.
 - [ ] **UX.33**: In the "Room on the Dais" square in the Staging Dais, maybe we can show some recommended units that would fit.
@@ -50,7 +43,6 @@ Nothing in progress.
 ## 🐛 Bugs
 - [ ] **B.23**: Making raised hexes translucent for seeing behind them is not consistent, seems like sometimes random ones will dim. Need a bout export to provide details.
 - [ ] **B.24**: Look at why a unit got a 35 initiative.
-- [X] **B.25**: I am on Trial 4. I have claimed Thief and just won Infiltrator. I have no Infiltrator but Highwayman and Cat-Burglar are still not accessible. Shouldn't I be able to challenge them because I claimed Infiltrator? *(Resolved in `2A.4` via Company-Cleared Territory Reach)*
 - [ ] **B.26**: Units on the AI team should not override existing CHALLENGE status from other units. I.e. If Knight 1 challenges Lucien, Knight 2 should not come in and re-challenge Lucien.
 - [ ] **B.27**: "Unyielding Stance" is listed as a generic "Roll penalty" in the Attack Roll tooltip.
 
