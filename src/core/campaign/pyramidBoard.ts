@@ -16,10 +16,19 @@ export interface PyramidTileNode extends PyramidGridPosition {
 
 export type PyramidStarRank = 0 | 1 | 2 | 3;
 
+export type PyramidChallengeStarRank = 1 | 2 | 3;
+
 export interface PyramidStarClaim {
-  readonly starRank: 1 | 2 | 3;
+  readonly starRank: PyramidChallengeStarRank;
   readonly ownerId: string;
   readonly round: number;
+}
+
+export interface PyramidBoardStats {
+  readonly kindledCount: number;
+  readonly lockedCount: number;
+  readonly totalStars: number;
+  readonly totalTiles: number;
 }
 
 export interface PyramidTileState {
@@ -144,6 +153,41 @@ export function getTileStarRank(tile: PyramidTileState): PyramidStarRank {
 }
 
 /**
+ * Returns the next challenge Star Rank (1..3) for a triangle, or null when permanently locked at 3★.
+ */
+export function getNextChallengeStarRank(
+  tile: PyramidTileState
+): PyramidChallengeStarRank | null {
+  const rank = getTileStarRank(tile);
+  return rank < 3 ? ((rank + 1) as PyramidChallengeStarRank) : null;
+}
+
+/**
+ * Summarizes global kindled, 3★ Ascendant Sanctuary locked, and total star counts across the board.
+ */
+export function getPyramidBoardStats(board: PyramidBoardState): PyramidBoardStats {
+  let kindledCount = 0;
+  let lockedCount = 0;
+  let totalStars = 0;
+
+  for (const node of PYRAMID_TILES) {
+    const tile = board.tiles[node.classId];
+    if (!tile) continue;
+    const rank = getTileStarRank(tile);
+    if (rank >= 1) kindledCount += 1;
+    if (rank >= 3) lockedCount += 1;
+    totalStars += rank;
+  }
+
+  return {
+    kindledCount,
+    lockedCount,
+    totalStars,
+    totalTiles: PYRAMID_TILE_COUNT
+  };
+}
+
+/**
  * Derives a triangle's current owning company ID, or null if Dormant (0★).
  */
 export function getTileOwner(tile: PyramidTileState): string | null {
@@ -182,22 +226,39 @@ export function getCompanyUnlockedClasses(
 }
 
 /**
- * Returns the full Living Pyramid frontier opened by a company's permanent Novice origin
- * (the 3 foundational corners) plus every unlocked class and its physical edge-neighbors,
- * before applying 3★ Ascendant Sanctuary lockouts.
+ * Returns the full Living Pyramid frontier opened strictly additively by:
+ * 1. A company's permanent Novice origin (the 3 foundational corners),
+ * 2. Every permanently unlocked class in its roster constellation plus its physical edge-neighbors, and
+ * 3. Every triangle the company has ever cleared on `board` (`hasCompanyClearedTile`) plus its
+ *    physical edge-neighbors, before applying 3★ Ascendant Sanctuary lockouts.
  */
 export function getCompanyFrontier(
-  unlockedClassIds: ReadonlySet<string> | readonly string[]
+  unlockedClassIds: ReadonlySet<string> | readonly string[],
+  board?: PyramidBoardState,
+  ownerId = 'player'
 ): ReadonlySet<string> {
   const frontier = new Set<string>(PYRAMID_CORNER_IDS);
 
-  for (const classId of unlockedClassIds) {
+  const addWithNeighbors = (classId: string) => {
     if (!PYRAMID_TILES_BY_ID.has(classId)) {
-      continue;
+      return;
     }
     frontier.add(classId);
     for (const neighborId of getPyramidNeighbors(classId)) {
       frontier.add(neighborId);
+    }
+  };
+
+  for (const classId of unlockedClassIds) {
+    addWithNeighbors(classId);
+  }
+
+  if (board) {
+    for (const node of PYRAMID_TILES) {
+      const tile = board.tiles[node.classId];
+      if (tile && hasCompanyClearedTile(tile, ownerId)) {
+        addWithNeighbors(node.classId);
+      }
     }
   }
 
@@ -219,9 +280,10 @@ function resolveUnlockedIds(
  */
 export function getReachableTriangles(
   board: PyramidBoardState,
-  rosterOrUnlocked: readonly Unit[] | ReadonlySet<string>
+  rosterOrUnlocked: readonly Unit[] | ReadonlySet<string>,
+  ownerId = 'player'
 ): readonly string[] {
-  const frontier = getCompanyFrontier(resolveUnlockedIds(rosterOrUnlocked));
+  const frontier = getCompanyFrontier(resolveUnlockedIds(rosterOrUnlocked), board, ownerId);
   const reachable: string[] = [];
 
   for (const node of PYRAMID_TILES) {
@@ -243,7 +305,8 @@ export function getReachableTriangles(
 export function isTriangleReachable(
   board: PyramidBoardState,
   rosterOrUnlocked: readonly Unit[] | ReadonlySet<string>,
-  classId: string
+  classId: string,
+  ownerId = 'player'
 ): boolean {
   if (!PYRAMID_TILES_BY_ID.has(classId)) {
     return false;
@@ -252,7 +315,7 @@ export function isTriangleReachable(
   if (tile && getTileStarRank(tile) >= 3) {
     return false;
   }
-  const frontier = getCompanyFrontier(resolveUnlockedIds(rosterOrUnlocked));
+  const frontier = getCompanyFrontier(resolveUnlockedIds(rosterOrUnlocked), board, ownerId);
   return frontier.has(classId);
 }
 
@@ -291,11 +354,12 @@ export function derivePyramidEncounterSeed(
 }
 
 /**
- * Records a basic 1★ player/company claim when winning on a 0★ Dormant triangle
- * and clears `stagedTriangleId` to `null`. Existing 1★+ claims are preserved
- * unchanged (2★/3★ escalation and lockout land in Phase 2A.4).
+ * Appends the next escalating Star Rank claim (`currentStarRank + 1`: 1★ -> 2★ -> 3★)
+ * for `ownerId` on `triangleId` and clears `stagedTriangleId` to `null`.
+ * Once a triangle reaches 3★ Ascendant Sanctuary, its ownership is permanently locked
+ * and further claim attempts leave `claims` untouched while clearing `stagedTriangleId`.
  */
-export function recordFirstStarClaim(
+export function recordStarClaim(
   board: PyramidBoardState,
   triangleId: string | null,
   ownerId: string,
@@ -309,7 +373,15 @@ export function recordFirstStarClaim(
   }
 
   const tile = board.tiles[triangleId];
-  if (!tile || tile.claims.length > 0) {
+  if (!tile) {
+    return {
+      ...board,
+      stagedTriangleId: null
+    };
+  }
+
+  const nextRank = getNextChallengeStarRank(tile);
+  if (nextRank === null) {
     return {
       ...board,
       stagedTriangleId: null
@@ -321,8 +393,9 @@ export function recordFirstStarClaim(
       ...board.tiles,
       [triangleId]: {
         claims: [
+          ...tile.claims,
           {
-            starRank: 1,
+            starRank: nextRank,
             ownerId,
             round
           }

@@ -27,6 +27,7 @@ import {
   createThemedNoviceUnit,
   assemblePyramidEnemySquad,
   generatePyramidEncounter,
+  getPyramidStarThreatBudget,
   MAX_PYRAMID_ENEMY_UNITS
 } from './pyramidEncounter';
 import { ClassPackage } from '../types/classPackage';
@@ -150,6 +151,7 @@ describe('Living Pyramid Class-Themed Encounters (2A.3)', () => {
           .map((p) => p.unit);
 
         expect(encounter.arenaRadius).toBe(5);
+        expect(encounter.pyramidContext).toEqual({ triangleId, starRank: 1 });
         expect(enemies).toHaveLength(3);
 
         const totalThreat = enemies.reduce((sum, u) => sum + computeUnitThreat(u), 0);
@@ -351,6 +353,86 @@ describe('Living Pyramid Class-Themed Encounters (2A.3)', () => {
       for (const biome of PLAYABLE_BIOMES) {
         expect(seenBiomes.has(biome)).toBe(true);
       }
+    });
+  });
+
+  describe('Star-Rank Difficulty Escalation (2A.4)', () => {
+    it('scales target enemy budgets by 1.00x / 1.15x / 1.30x rounded to 5-pt steps', () => {
+      // Stage 2 (base = 80 + 25 = 105)
+      expect(getPyramidStarThreatBudget(2, 1)).toBe(105);
+      expect(getPyramidStarThreatBudget(2, 2)).toBe(120);
+      expect(getPyramidStarThreatBudget(2, 3)).toBe(135);
+
+      // Stage 5 (base = 200 + 55 = 255)
+      expect(getPyramidStarThreatBudget(5, 1)).toBe(255);
+      expect(getPyramidStarThreatBudget(5, 2)).toBe(295);
+      expect(getPyramidStarThreatBudget(5, 3)).toBe(330);
+
+      // Stage 10 (base = 300 + 70 = 370)
+      expect(getPyramidStarThreatBudget(10, 1)).toBe(370);
+      expect(getPyramidStarThreatBudget(10, 2)).toBe(425);
+      expect(getPyramidStarThreatBudget(10, 3)).toBe(480);
+    });
+
+    it('generates valid, strictly discipline-pure squads with matching pyramidContext across 1★, 2★, and 3★', () => {
+      const playerSquad = makeStarterSquad(4);
+      const knightDef = CLASSES_BY_ID['knight'];
+
+      for (const starRank of [1, 2, 3] as const) {
+        const enc = generatePyramidEncounter(5, 'knight', playerSquad, 4040, {
+          challengeStarRank: starRank
+        });
+        const enemies = enc.units.filter((p) => p.unit.faction === 'ENEMY').map((p) => p.unit);
+        const totalThreat = enemies.reduce((s, u) => s + computeUnitThreat(u), 0);
+        const expectedBudget = getPyramidStarThreatBudget(5, starRank);
+
+        expect(enc.pyramidContext).toEqual({ triangleId: 'knight', starRank });
+        expect(totalThreat).toBeLessThanOrEqual(expectedBudget);
+        expect(totalThreat).toBeGreaterThanOrEqual(expectedBudget - 15);
+        expect(enemies.length).toBeLessThanOrEqual(MAX_PYRAMID_ENEMY_UNITS);
+
+        for (const enemy of enemies) {
+          if (enemy.loadout.activeClassId === 'novice') {
+            for (const aid of enemy.starterAbilityIds) {
+              expect(FIGHTER_NOVICE_IDS.has(aid)).toBe(true);
+            }
+          } else {
+            const def = CLASSES_BY_ID[enemy.loadout.activeClassId];
+            expect(isClassStrictlyAligned(def.requirements, knightDef.requirements)).toBe(true);
+          }
+          expect(validateUnitLoadout(enemy, enemy.loadout, LOADOUT_PROVIDERS).valid).toBe(true);
+        }
+      }
+    });
+
+    it('biases 3★ Ascendant squads toward higher total threat and equal or higher average enemy tier than 1★', () => {
+      const playerSquad = makeStarterSquad(4);
+      let sumThreat1 = 0;
+      let sumThreat3 = 0;
+      let sumAvgLevel1 = 0;
+      let sumAvgLevel3 = 0;
+      const seeds = [101, 202, 303, 404, 505, 606, 707, 808];
+
+      for (const seed of seeds) {
+        const enc1 = generatePyramidEncounter(5, 'warrior', playerSquad, seed, {
+          challengeStarRank: 1
+        });
+        const enc3 = generatePyramidEncounter(5, 'warrior', playerSquad, seed, {
+          challengeStarRank: 3
+        });
+
+        const e1 = enc1.units.filter((p) => p.unit.faction === 'ENEMY').map((p) => p.unit);
+        const e3 = enc3.units.filter((p) => p.unit.faction === 'ENEMY').map((p) => p.unit);
+
+        expect(e3.length).toBeLessThanOrEqual(MAX_PYRAMID_ENEMY_UNITS);
+        sumThreat1 += e1.reduce((s, u) => s + computeUnitThreat(u), 0);
+        sumThreat3 += e3.reduce((s, u) => s + computeUnitThreat(u), 0);
+        sumAvgLevel1 += e1.reduce((s, u) => s + u.progression.currentLevel, 0) / e1.length;
+        sumAvgLevel3 += e3.reduce((s, u) => s + u.progression.currentLevel, 0) / e3.length;
+      }
+
+      expect(sumThreat3).toBeGreaterThan(sumThreat1);
+      expect(sumAvgLevel3).toBeGreaterThanOrEqual(sumAvgLevel1);
     });
   });
 });

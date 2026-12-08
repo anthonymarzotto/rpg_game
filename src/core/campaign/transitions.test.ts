@@ -64,8 +64,13 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
     expect(nextState.currentEncounter).toBeUndefined();
   });
 
-  it('preserves existing 1★ claim on victory and clears staged selection even when units have pending ascensions', () => {
+  it('escalates 0★ -> 1★ -> 2★ -> 3★ Ascendant Sanctuary across victories, unlocks adjacent grounds, and locks at 3★', () => {
     const stagedStage1 = stagePyramidTriangle(createCampaign({ seed: 150 }), 'warrior');
+    expect(stagedStage1.currentEncounter?.pyramidContext).toEqual({
+      triangleId: 'warrior',
+      starRank: 1
+    });
+
     const unitXpGains: Record<string, InBattleXp> = {};
     for (const id of stagedStage1.activeSquadIds) {
       unitXpGains[id] = { fighter: 6, rogue: 0, mage: 0 };
@@ -85,19 +90,55 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
       { starRank: 1, ownerId: 'player', round: 1 }
     ]);
 
-    // Re-staging and winning on an already-1★ triangle does not escalate to 2★ yet (reserved for 2A.4)
+    // Company-cleared adjacency: winning Warrior opened Knight even before any unit spends XP
+    const stagedKnight = stagePyramidTriangle(afterStage1, 'knight');
+    expect(stagedKnight.pyramidBoard.stagedTriangleId).toBe('knight');
+    expect(stagedKnight.currentEncounter?.pyramidContext).toEqual({
+      triangleId: 'knight',
+      starRank: 1
+    });
+
+    // Re-staging Warrior now targets 2★ Radiant
     const restagedStage2 = stagePyramidTriangle(afterStage1, 'warrior');
-    expect(restagedStage2.currentEncounter).toBeDefined();
+    expect(restagedStage2.currentEncounter?.pyramidContext).toEqual({
+      triangleId: 'warrior',
+      starRank: 2
+    });
     const afterStage2 = resolveCampaignVictory(restagedStage2, {
       ...victoryResult,
       encounterId: 'stage-2-battle',
       encounterName: 'Trial 2'
     });
     expect(afterStage2.pyramidBoard.tiles['warrior'].claims).toEqual([
-      { starRank: 1, ownerId: 'player', round: 1 }
+      { starRank: 1, ownerId: 'player', round: 1 },
+      { starRank: 2, ownerId: 'player', round: 2 }
     ]);
     expect(afterStage2.pyramidBoard.stagedTriangleId).toBeNull();
     expect(afterStage2.currentEncounter).toBeUndefined();
+
+    // Re-staging Warrior now targets 3★ Ascendant and locks permanently on victory
+    const restagedStage3 = stagePyramidTriangle(afterStage2, 'warrior');
+    expect(restagedStage3.currentEncounter?.pyramidContext).toEqual({
+      triangleId: 'warrior',
+      starRank: 3
+    });
+    const afterStage3 = resolveCampaignVictory(restagedStage3, {
+      ...victoryResult,
+      encounterId: 'stage-3-battle',
+      encounterName: 'Trial 3'
+    });
+    expect(afterStage3.pyramidBoard.tiles['warrior'].claims).toEqual([
+      { starRank: 1, ownerId: 'player', round: 1 },
+      { starRank: 2, ownerId: 'player', round: 2 },
+      { starRank: 3, ownerId: 'player', round: 3 }
+    ]);
+    expect(afterStage3.pyramidBoard.stagedTriangleId).toBeNull();
+    expect(afterStage3.currentEncounter).toBeUndefined();
+
+    // Warrior is now permanently locked as a 3★ Ascendant Sanctuary
+    expect(() => stagePyramidTriangle(afterStage3, 'warrior')).toThrow(
+      /not currently open and reachable/
+    );
   });
 
 

@@ -19,8 +19,9 @@ import { generatePyramidEncounter } from './pyramidEncounter';
 import { generateProceduralRecruit } from './campaignFactory';
 import {
   derivePyramidEncounterSeed,
+  getNextChallengeStarRank,
   isTriangleReachable,
-  recordFirstStarClaim
+  recordStarClaim
 } from './pyramidBoard';
 
 export interface CampaignBattleResult {
@@ -63,7 +64,7 @@ export function resolveCampaignVictory(
 
   const nextStage = state.stage + 1;
   const nextSeed = state.currentSeed + 1;
-  const updatedBoard = recordFirstStarClaim(
+  const updatedBoard = recordStarClaim(
     state.pyramidBoard,
     state.pyramidBoard.stagedTriangleId,
     'player',
@@ -428,6 +429,14 @@ export function stagePyramidTriangle(
     );
   }
 
+  const tile = state.pyramidBoard.tiles[triangleId] ?? { claims: [] };
+  const challengeStarRank = getNextChallengeStarRank(tile);
+  if (challengeStarRank === null) {
+    throw new Error(
+      `Triangle "${triangleId}" is permanently locked as a 3★ Ascendant Sanctuary.`
+    );
+  }
+
   const encounterSeed = derivePyramidEncounterSeed(
     state.currentSeed,
     state.stage,
@@ -438,7 +447,8 @@ export function stagePyramidTriangle(
     state.stage,
     triangleId,
     activeSquad,
-    encounterSeed
+    encounterSeed,
+    { challengeStarRank }
   );
 
   return {

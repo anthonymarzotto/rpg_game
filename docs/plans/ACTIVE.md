@@ -10,11 +10,11 @@ Nothing in progress.
 ---
 
 ## 🎯 Next Up/Chores
-- [ ] **Horizon 2 — Phase 2A: The Living Pyramid Board** *(see [`LIVING_PYRAMID_PLAN.md`](LIVING_PYRAMID_PLAN.md#phase-2a--the-living-pyramid-board-core-solo-board))*
+- [X] **Horizon 2 — Phase 2A: The Living Pyramid Board** *(see [`LIVING_PYRAMID_PLAN.md`](LIVING_PYRAMID_PLAN.md#phase-2a--the-living-pyramid-board-core-solo-board))*
    - [X] **2A.1**: Pyramid Adjacency Graph & Reachability Engine (`src/core/campaign/pyramidBoard.ts`)
    - [X] **2A.2**: Interactive Living Pyramid Full-Page View & Twin-View Camp Hub (`src/ui/camp/LivingPyramidView.tsx`)
    - [X] **2A.3**: Class-Themed Encounters & Normalized T5–9 Scaling (`src/core/campaign/pyramidEncounter.ts`) *(First-Clear Bonus deferred to Phase 2E)*
-   - [ ] **2A.4**: Global Escalating Star Ranks (`0★ -> 1★ -> 2★ -> 3★`) & Complete `3★` Lockout
+   - [X] **2A.4**: Global Escalating Star Ranks (`0★ -> 1★ -> 2★ -> 3★`), Complete `3★` Lockout & Company-Cleared Territory Reach *(promotes `2E.8`, fixes `B.25`)*
 - [ ] Tier 5 Classes
    - [ ] **C5.1**: Pugilist
    - [ ] **C5.2**: Weapon Master
@@ -50,7 +50,7 @@ Nothing in progress.
 ## 🐛 Bugs
 - [ ] **B.23**: Making raised hexes translucent for seeing behind them is not consistent, seems like sometimes random ones will dim. Need a bout export to provide details.
 - [ ] **B.24**: Look at why a unit got a 35 initiative.
-- [ ] **B.25**: I am on Trial 4. I have claimed Thief and just won Infiltrator. I have no Infiltrator but Highwayman and Cat-Burglar are still not accessible. Shouldn't I be able to challenge them because I claimed Infiltrator?
+- [X] **B.25**: I am on Trial 4. I have claimed Thief and just won Infiltrator. I have no Infiltrator but Highwayman and Cat-Burglar are still not accessible. Shouldn't I be able to challenge them because I claimed Infiltrator? *(Resolved in `2A.4` via Company-Cleared Territory Reach)*
 - [ ] **B.26**: Units on the AI team should not override existing CHALLENGE status from other units. I.e. If Knight 1 challenges Lucien, Knight 2 should not come in and re-challenge Lucien.
 - [ ] **B.27**: "Unyielding Stance" is listed as a generic "Roll penalty" in the Attack Roll tooltip.
 
@@ -65,6 +65,8 @@ Nothing in progress.
    - He didn't know to click "Move" to take a Move action. "Its typically a default."
 - [ ] **I.5**: Shining Force style attack/defense view in the Dice Tray.
 - [ ] **I.6**: Only use unlocked classes in Bouts. Use the same Levelling Up methodology as the Tier 5-9 classes.
+- [ ] **I.7**: On Welcoming a new wayfarer, pop up a dialog that presents them along with their wish.
+- [ ] **I.8**: `3★` Ascendant Boss Battles: Elevate `3★` Sanctuary bouts into distinct boss encounters featuring multi-hex bosses and bespoke arena/encounter mechanics (hooking into `2A.4`'s `challengeStarRank` encounter context).
 
 ---
 
@@ -79,4 +81,3 @@ Nothing in progress.
   - Warlock is good but weird. Eldritch Blast is so-so for 2AP and Hellfire Brand is strictly worse than Ignite.
 7. **Knight**:
    - Lead the Charge is crazy good, scaling up with how many units it can buff. Might need to temper it by moving Speed/Move to +1 or just taking out Move entirely. As is, it makes the first turn a mad rush by whichever team has the knight (Amazing flavour, very difficult to counter without having your own Knight).
-

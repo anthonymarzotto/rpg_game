@@ -31,6 +31,10 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
     campaign = stagePyramidTriangle(campaign, 'warrior');
     expect(campaign.pyramidBoard.stagedTriangleId).toBe('warrior');
     expect(campaign.currentEncounter).toBeDefined();
+    expect(campaign.currentEncounter!.pyramidContext).toEqual({
+      triangleId: 'warrior',
+      starRank: 1
+    });
     const stage1CombatState = buildEncounterState(campaign.currentEncounter!);
     expect(stage1CombatState.outcome).toBe('IN_PROGRESS');
 
@@ -164,6 +168,34 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
         .filter((u) => promotedIds.has(u.id))
         .every((u) => u.progression.currentLevel === 1)
     ).toBe(true);
-    expect(campaign.history.records).toHaveLength(3);
+    // 7. Escalate Warrior to 2★ Radiant and 3★ Ascendant Sanctuary lockout
+    campaign = stagePyramidTriangle(campaign, 'warrior');
+    expect(campaign.currentEncounter!.pyramidContext).toEqual({
+      triangleId: 'warrior',
+      starRank: 2
+    });
+    campaign = resolveCampaignVictory(campaign, {
+      encounterId: campaign.currentEncounter!.id,
+      encounterName: campaign.currentEncounter!.name,
+      outcome: 'VICTORY',
+      unitXpGains: {}
+    });
+    expect(campaign.pyramidBoard.tiles['warrior'].claims).toHaveLength(2);
+
+    campaign = stagePyramidTriangle(campaign, 'warrior');
+    expect(campaign.currentEncounter!.pyramidContext).toEqual({
+      triangleId: 'warrior',
+      starRank: 3
+    });
+    campaign = resolveCampaignVictory(campaign, {
+      encounterId: campaign.currentEncounter!.id,
+      encounterName: campaign.currentEncounter!.name,
+      outcome: 'VICTORY',
+      unitXpGains: {}
+    });
+    expect(campaign.pyramidBoard.tiles['warrior'].claims).toHaveLength(3);
+    expect(() => stagePyramidTriangle(campaign, 'warrior')).toThrow(
+      /not currently open and reachable/
+    );
   });
 });

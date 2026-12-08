@@ -13,6 +13,8 @@ import {
   getPyramidNeighbors,
   createInitialPyramidBoard,
   getTileStarRank,
+  getNextChallengeStarRank,
+  getPyramidBoardStats,
   getTileOwner,
   hasCompanyClearedTile,
   getCompanyUnlockedClasses,
@@ -20,7 +22,7 @@ import {
   getReachableTriangles,
   isTriangleReachable,
   derivePyramidEncounterSeed,
-  recordFirstStarClaim,
+  recordStarClaim,
   PyramidStarClaim,
   PyramidBoardState
 } from './pyramidBoard';
@@ -223,6 +225,7 @@ describe('pyramidBoard — board state initialization & claim history derivation
     };
 
     expect(getTileStarRank(tile)).toBe(2);
+    expect(getNextChallengeStarRank(tile)).toBe(3);
     expect(getTileOwner(tile)).toBe('rival-1');
     expect(hasCompanyClearedTile(tile, 'player')).toBe(true);
     expect(hasCompanyClearedTile(tile, 'rival-1')).toBe(true);
@@ -235,7 +238,34 @@ describe('pyramidBoard — board state initialization & claim history derivation
       ]
     };
     expect(getTileStarRank(lockedTile)).toBe(3);
+    expect(getNextChallengeStarRank(lockedTile)).toBeNull();
     expect(getTileOwner(lockedTile)).toBe('player');
+  });
+
+  it('computes board summary stats for kindled, 3★ locked, and total stars', () => {
+    const initial = createInitialPyramidBoard();
+    expect(getPyramidBoardStats(initial)).toEqual({
+      kindledCount: 0,
+      lockedCount: 0,
+      totalStars: 0,
+      totalTiles: 100
+    });
+
+    const board: PyramidBoardState = {
+      ...initial,
+      tiles: {
+        ...initial.tiles,
+        warrior: { claims: makeClaims(['player']) },
+        thief: { claims: makeClaims(['player', 'rival-1']) },
+        wizard: { claims: makeClaims(['player', 'player', 'player']) }
+      }
+    };
+    expect(getPyramidBoardStats(board)).toEqual({
+      kindledCount: 3,
+      lockedCount: 1,
+      totalStars: 6,
+      totalTiles: 100
+    });
   });
 });
 
@@ -319,12 +349,12 @@ describe('pyramidBoard — additive company-wide reachability engine', () => {
         ...initial.tiles,
         warrior: { claims: makeClaims(['player', 'rival-1', 'player']) },
         knight: { claims: makeClaims(['rival-1', 'player', 'rival-2']) },
-        cavalier: { claims: makeClaims(['player', 'rival-1']) } // 2★ — still open!
+        cavalier: { claims: makeClaims(['rival-1', 'rival-2']) } // 2★ rival-held — still open!
       }
     };
 
     const unlocked = new Set(['warrior', 'knight']);
-    const frontier = getCompanyFrontier(unlocked);
+    const frontier = getCompanyFrontier(unlocked, board, 'player');
 
     // Locked 3★ tiles remain in the underlying constellation frontier
     expect(frontier.has('warrior')).toBe(true);
@@ -343,9 +373,54 @@ describe('pyramidBoard — additive company-wide reachability engine', () => {
     expect(isTriangleReachable(board, unlocked, 'berserker')).toBe(true);
     expect(isTriangleReachable(board, unlocked, 'unknown-id')).toBe(false);
   });
+
+  it('opens touching edge-neighbors of triangles claimed by the company even without unlocking that class (B.25)', () => {
+    const initial = createInitialPyramidBoard();
+    // Company has unlocked Thief (opening Infiltrator), won Infiltrator at 1★, but has no Infiltrator hero yet
+    const board: PyramidBoardState = {
+      ...initial,
+      tiles: {
+        ...initial.tiles,
+        thief: { claims: makeClaims(['player']) },
+        infiltrator: { claims: makeClaims(['player']) }
+      }
+    };
+    const roster = [makeUnitWithConstellation('u1', ['thief'], 'thief')];
+
+    const reachable = getReachableTriangles(board, roster);
+    expect(reachable).toContain('infiltrator');
+    expect(reachable).toContain('highwayman');
+    expect(reachable).toContain('cat-burglar');
+    expect(isTriangleReachable(board, roster, 'highwayman')).toBe(true);
+    expect(isTriangleReachable(board, roster, 'cat-burglar')).toBe(true);
+  });
+
+  it('keeps company-cleared reach strictly additive after rival flips and isolates other companies', () => {
+    const initial = createInitialPyramidBoard();
+    const board: PyramidBoardState = {
+      ...initial,
+      tiles: {
+        ...initial.tiles,
+        // Player cleared infiltrator at 1★, then rival-1 flipped it to 2★
+        infiltrator: { claims: makeClaims(['player', 'rival-1']) }
+      }
+    };
+    const noviceRoster = [makeUnitWithConstellation('u1', [])];
+
+    // Player retains reach to infiltrator's neighbors because player previously cleared infiltrator
+    expect(isTriangleReachable(board, noviceRoster, 'highwayman', 'player')).toBe(true);
+    expect(isTriangleReachable(board, noviceRoster, 'cat-burglar', 'player')).toBe(true);
+
+    // rival-1 also cleared infiltrator, so rival-1 gains its neighbors
+    expect(isTriangleReachable(board, noviceRoster, 'highwayman', 'rival-1')).toBe(true);
+
+    // rival-2 neither unlocked nor cleared infiltrator, so rival-2 stays restricted to Novice corners
+    expect(getReachableTriangles(board, noviceRoster, 'rival-2')).toEqual(PYRAMID_CORNER_IDS);
+    expect(isTriangleReachable(board, noviceRoster, 'highwayman', 'rival-2')).toBe(false);
+  });
 });
 
-describe('pyramidBoard — deterministic encounter seeding & basic 1★ victory claims', () => {
+describe('pyramidBoard — deterministic encounter seeding & escalating 1★->2★->3★ claims', () => {
   it('derives deterministic, distinct seeds across (campaignSeed, stage, triangleId)', () => {
     const s1 = derivePyramidEncounterSeed(100, 1, 'warrior');
     const s1Repeat = derivePyramidEncounterSeed(100, 1, 'warrior');
@@ -362,47 +437,82 @@ describe('pyramidBoard — deterministic encounter seeding & basic 1★ victory 
     );
   });
 
-  it('appends a 1★ claim on a 0★ Dormant triangle and clears stagedTriangleId', () => {
+  it('escalates a triangle from 0★ -> 1★ -> 2★ -> 3★ Ascendant Sanctuary and locks against 4th claims', () => {
     const initial: PyramidBoardState = {
       ...createInitialPyramidBoard(),
       stagedTriangleId: 'warrior'
     };
 
-    const updated = recordFirstStarClaim(initial, 'warrior', 'player', 1);
-
-    expect(updated.stagedTriangleId).toBeNull();
-    expect(updated.tiles['warrior'].claims).toEqual([
+    const rank1 = recordStarClaim(initial, 'warrior', 'player', 1);
+    expect(rank1.stagedTriangleId).toBeNull();
+    expect(rank1.tiles['warrior'].claims).toEqual([
       { starRank: 1, ownerId: 'player', round: 1 }
     ]);
-    expect(getTileStarRank(updated.tiles['warrior'])).toBe(1);
-    expect(getTileOwner(updated.tiles['warrior'])).toBe('player');
+    expect(getTileStarRank(rank1.tiles['warrior'])).toBe(1);
+    expect(getNextChallengeStarRank(rank1.tiles['warrior'])).toBe(2);
     // Original board remains untouched (immutability)
     expect(initial.tiles['warrior'].claims).toEqual([]);
     expect(initial.stagedTriangleId).toBe('warrior');
+
+    const rank2 = recordStarClaim({ ...rank1, stagedTriangleId: 'warrior' }, 'warrior', 'player', 4);
+    expect(rank2.stagedTriangleId).toBeNull();
+    expect(rank2.tiles['warrior'].claims).toEqual([
+      { starRank: 1, ownerId: 'player', round: 1 },
+      { starRank: 2, ownerId: 'player', round: 4 }
+    ]);
+    expect(getTileStarRank(rank2.tiles['warrior'])).toBe(2);
+    expect(getNextChallengeStarRank(rank2.tiles['warrior'])).toBe(3);
+
+    const rank3 = recordStarClaim({ ...rank2, stagedTriangleId: 'warrior' }, 'warrior', 'player', 7);
+    expect(rank3.stagedTriangleId).toBeNull();
+    expect(rank3.tiles['warrior'].claims).toEqual([
+      { starRank: 1, ownerId: 'player', round: 1 },
+      { starRank: 2, ownerId: 'player', round: 4 },
+      { starRank: 3, ownerId: 'player', round: 7 }
+    ]);
+    expect(getTileStarRank(rank3.tiles['warrior'])).toBe(3);
+    expect(getNextChallengeStarRank(rank3.tiles['warrior'])).toBeNull();
+    expect(isTriangleReachable(rank3, [], 'warrior')).toBe(false);
+
+    // Attempting a 4th claim on a 3★ Ascendant Sanctuary leaves claims locked and clears stagedTriangleId
+    const afterLockAttempt = recordStarClaim(
+      { ...rank3, stagedTriangleId: 'warrior' },
+      'warrior',
+      'rival-1',
+      10
+    );
+    expect(afterLockAttempt.stagedTriangleId).toBeNull();
+    expect(afterLockAttempt.tiles['warrior'].claims).toEqual(rank3.tiles['warrior'].claims);
+    expect(getTileOwner(afterLockAttempt.tiles['warrior'])).toBe('player');
   });
 
-  it('preserves existing 1★+ claims unchanged while clearing stagedTriangleId', () => {
+  it('flips and upgrades a rival-held triangle atomically and handles null/unknown IDs safely', () => {
     const initial = createInitialPyramidBoard();
-    const withExistingClaim: PyramidBoardState = {
+    const rivalHeld: PyramidBoardState = {
       tiles: {
         ...initial.tiles,
-        warrior: { claims: [{ starRank: 1, ownerId: 'player', round: 1 }] }
+        knight: { claims: [{ starRank: 1, ownerId: 'rival-1', round: 2 }] }
       },
-      stagedTriangleId: 'warrior'
+      stagedTriangleId: 'knight'
     };
 
-    const updated = recordFirstStarClaim(withExistingClaim, 'warrior', 'player', 3);
-
-    expect(updated.stagedTriangleId).toBeNull();
-    expect(updated.tiles['warrior'].claims).toEqual([
-      { starRank: 1, ownerId: 'player', round: 1 }
+    const flipped = recordStarClaim(rivalHeld, 'knight', 'player', 5);
+    expect(flipped.stagedTriangleId).toBeNull();
+    expect(flipped.tiles['knight'].claims).toEqual([
+      { starRank: 1, ownerId: 'rival-1', round: 2 },
+      { starRank: 2, ownerId: 'player', round: 5 }
     ]);
+    expect(getTileStarRank(flipped.tiles['knight'])).toBe(2);
+    expect(getTileOwner(flipped.tiles['knight'])).toBe('player');
+    expect(hasCompanyClearedTile(flipped.tiles['knight'], 'rival-1')).toBe(true);
+    expect(hasCompanyClearedTile(flipped.tiles['knight'], 'player')).toBe(true);
 
-    // Safely clears stagedTriangleId when triangleId is null
-    const clearedNull = recordFirstStarClaim(withExistingClaim, null, 'player', 3);
+    // Safely clears stagedTriangleId when triangleId is null or unknown
+    const clearedNull = recordStarClaim(rivalHeld, null, 'player', 3);
     expect(clearedNull.stagedTriangleId).toBeNull();
-    expect(clearedNull.tiles['warrior'].claims).toEqual([
-      { starRank: 1, ownerId: 'player', round: 1 }
-    ]);
+    expect(clearedNull.tiles['knight'].claims).toEqual(rivalHeld.tiles['knight'].claims);
+
+    const clearedUnknown = recordStarClaim(rivalHeld, 'nonexistent', 'player', 3);
+    expect(clearedUnknown.stagedTriangleId).toBeNull();
   });
 });

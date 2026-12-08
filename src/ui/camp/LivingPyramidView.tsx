@@ -1,12 +1,13 @@
 import { useState, useMemo, useCallback } from 'react';
 import { CampaignState } from '../../core/campaign/types';
 import {
-  PYRAMID_TILE_COUNT,
+  PyramidChallengeStarRank,
   PyramidStarRank,
   getCompanyUnlockedClasses,
+  getNextChallengeStarRank,
+  getPyramidBoardStats,
   getPyramidNeighbors,
   getReachableTriangles,
-  getTileOwner,
   getTileStarRank
 } from '../../core/campaign/pyramidBoard';
 import { computeUnitThreat } from '../../core/campaign/threatBudget';
@@ -32,6 +33,39 @@ export function formatStarRankLabel(rank: PyramidStarRank): string {
       return '2★ Radiant';
     case 3:
       return '3★ Ascendant Sanctuary';
+  }
+}
+
+export function formatChallengeStarRankLabel(rank: PyramidChallengeStarRank): string {
+  switch (rank) {
+    case 1:
+      return '1★ Kindled';
+    case 2:
+      return '2★ Radiant';
+    case 3:
+      return '3★ Ascendant';
+  }
+}
+
+export function formatChallengeEscalationNote(rank: PyramidChallengeStarRank): string {
+  switch (rank) {
+    case 1:
+      return 'Standard stage threat';
+    case 2:
+      return '+15% Enemy Threat';
+    case 3:
+      return '+30% Enemy Threat · Locks Sanctuary';
+  }
+}
+
+export function formatStageButtonLabel(rank: PyramidChallengeStarRank): string {
+  switch (rank) {
+    case 1:
+      return '✦ Stage 1★ Trial Ground';
+    case 2:
+      return '✦ Stage 2★ Radiant Ground';
+    case 3:
+      return '✦ Stage 3★ Ascendant Ground';
   }
 }
 
@@ -69,15 +103,11 @@ export function LivingPyramidView({
     [pyramidBoard, companyUnlockedIds]
   );
 
-  const kindledCount = useMemo(() => {
-    let count = 0;
-    for (const tile of Object.values(pyramidBoard.tiles)) {
-      if (getTileStarRank(tile) >= 1) {
-        count += 1;
-      }
-    }
-    return count;
-  }, [pyramidBoard.tiles]);
+  const boardStats = useMemo(
+    () => getPyramidBoardStats(pyramidBoard),
+    [pyramidBoard]
+  );
+  const isAllSanctuariesLocked = boardStats.lockedCount >= boardStats.totalTiles;
 
   const handlePinTile = useCallback((classId: string) => {
     setPinnedClassId(classId);
@@ -95,11 +125,9 @@ export function LivingPyramidView({
   const inspectedStarRank: PyramidStarRank = inspectedTile
     ? getTileStarRank(inspectedTile)
     : 0;
-  const inspectedOwner = inspectedTile ? getTileOwner(inspectedTile) : null;
-  const inspectedLatestClaim =
-    inspectedTile && inspectedTile.claims.length > 0
-      ? inspectedTile.claims[inspectedTile.claims.length - 1]
-      : null;
+  const inspectedNextRank: PyramidChallengeStarRank | null = inspectedTile
+    ? getNextChallengeStarRank(inspectedTile)
+    : null;
   const isInspectedLocked = inspectedStarRank >= 3;
   const isInspectedReachable = inspectedClassId ? reachableIds.has(inspectedClassId) : false;
   const isInspectedStaged = inspectedClassId !== null && stagedTriangleId === inspectedClassId;
@@ -116,6 +144,13 @@ export function LivingPyramidView({
   }, [inspectedClassId, isInspectedReachable, isInspectedLocked]);
 
   const stagedClass = stagedTriangleId ? CLASSES_BY_ID[stagedTriangleId] : undefined;
+  const stagedTile = stagedTriangleId
+    ? pyramidBoard.tiles[stagedTriangleId] ?? { claims: [] }
+    : null;
+  const stagedChallengeRank: PyramidChallengeStarRank =
+    currentEncounter?.pyramidContext?.starRank ??
+    (stagedTile ? getNextChallengeStarRank(stagedTile) : null) ??
+    1;
   const enemyUnits = useMemo(() => {
     if (!stagedTriangleId || !currentEncounter) return [];
     return currentEncounter.units.filter((u) => u.unit.faction === 'ENEMY');
@@ -133,11 +168,19 @@ export function LivingPyramidView({
         <div className="lp-board-summary-bar font-mono" data-testid="lp-board-summary">
           <div className="lp-summary-metrics">
             <span className="lp-metric-pill lp-metric-kindled" data-testid="lp-kindled-count">
-              ★ Kindled: {kindledCount} / {PYRAMID_TILE_COUNT}
+              ★ Kindled: {boardStats.kindledCount} / {boardStats.totalTiles}
+            </span>
+            <span className="lp-metric-pill lp-metric-locked" data-testid="lp-locked-count">
+              ✦ Locked: {boardStats.lockedCount} / {boardStats.totalTiles}
             </span>
             <span className="lp-metric-pill lp-metric-open" data-testid="lp-open-count">
               ◇ Open Reach: {reachableIds.size}
             </span>
+            {isAllSanctuariesLocked && (
+              <span className="lp-metric-pill lp-metric-complete" data-testid="lp-all-locked-badge">
+                ✦ All 100 Sanctuaries Locked
+              </span>
+            )}
           </div>
           <div className="lp-legend font-ui" aria-label="Pyramid legend">
             <span className="lp-legend-item">
@@ -210,7 +253,7 @@ export function LivingPyramidView({
                 </span>
               </div>
 
-              {/* Star Rank & Claim Summary */}
+              {/* Star Rank & Claim History */}
               <div className="lp-status-block">
                 <div className="lp-status-row">
                   <span className="lp-status-label font-ui">Star Rank</span>
@@ -221,10 +264,29 @@ export function LivingPyramidView({
                     {formatStarRankLabel(inspectedStarRank)}
                   </span>
                 </div>
-                {inspectedOwner && inspectedLatestClaim && (
-                  <div className="lp-claim-meta font-ui" data-testid="lp-inspector-claim-meta">
-                    Held by {formatClaimOwnerLabel(inspectedOwner)} (Trial {inspectedLatestClaim.round})
-                  </div>
+                {inspectedTile && inspectedTile.claims.length > 0 && (
+                  <ul
+                    className="lp-claim-history font-ui"
+                    data-testid="lp-inspector-claim-history"
+                  >
+                    {inspectedTile.claims.map((claim) => (
+                      <li
+                        key={`${claim.starRank}-${claim.round}-${claim.ownerId}`}
+                        className="lp-claim-row"
+                        data-testid={`lp-claim-row-${claim.starRank}`}
+                      >
+                        <span className="lp-claim-stars font-mono">
+                          {'★'.repeat(claim.starRank)}
+                        </span>
+                        <span className="lp-claim-owner">
+                          {formatClaimOwnerLabel(claim.ownerId)}
+                        </span>
+                        <span className="lp-claim-round font-mono">
+                          Trial {claim.round}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </div>
 
@@ -234,32 +296,49 @@ export function LivingPyramidView({
                   <div className="lp-reach-note lp-reach-note--locked font-ui" data-testid="lp-inspector-locked">
                     Ascendant Sanctuary — permanently locked
                   </div>
-                ) : isInspectedReachable ? (
-                  isInspectedStaged ? (
-                    <button
-                      type="button"
-                      className="lp-stage-btn lp-stage-btn--staged font-ui"
-                      disabled
-                      data-testid="stage-trial-ground-btn"
+                ) : isInspectedReachable && inspectedNextRank ? (
+                  <div className="lp-stage-stack">
+                    <div
+                      className={`lp-next-challenge lp-next-challenge--${inspectedNextRank} font-ui`}
+                      data-testid="lp-inspector-next-challenge"
                     >
-                      ✓ Staged for Trial {stage}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="lp-stage-btn font-ui"
-                      onClick={() => onStageTriangle(inspectedClassId)}
-                      data-testid="stage-trial-ground-btn"
-                    >
-                      ✦ Stage Trial Ground
-                    </button>
-                  )
+                      <div className="lp-next-challenge-header">
+                        <span className="lp-next-challenge-label">Next Challenge</span>
+                        <span className="lp-next-challenge-rank font-mono">
+                          {formatChallengeStarRankLabel(inspectedNextRank)}
+                        </span>
+                      </div>
+                      <span className="lp-next-challenge-note font-mono">
+                        {formatChallengeEscalationNote(inspectedNextRank)}
+                      </span>
+                    </div>
+
+                    {isInspectedStaged ? (
+                      <button
+                        type="button"
+                        className="lp-stage-btn lp-stage-btn--staged font-ui"
+                        disabled
+                        data-testid="stage-trial-ground-btn"
+                      >
+                        ✓ Staged ({inspectedNextRank}★) for Trial {stage}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="lp-stage-btn font-ui"
+                        onClick={() => onStageTriangle(inspectedClassId)}
+                        data-testid="stage-trial-ground-btn"
+                      >
+                        {formatStageButtonLabel(inspectedNextRank)}
+                      </button>
+                    )}
+                  </div>
                 ) : (
                   <div className="lp-reach-note lp-reach-note--beyond font-ui" data-testid="lp-inspector-beyond-reach">
                     <span className="lp-reach-heading">Beyond Reach</span>
                     {prerequisiteNeighborNames.length > 0 && (
                       <span className="lp-reach-prereqs">
-                        Unlock adjacent constellation: {prerequisiteNeighborNames.join(', ')}
+                        Unlock or claim adjacent: {prerequisiteNeighborNames.join(', ')}
                       </span>
                     )}
                   </div>
@@ -278,8 +357,8 @@ export function LivingPyramidView({
           <section className="lp-recon-card" data-testid="lp-staged-recon">
             <header className="lp-recon-header">
               <div className="lp-recon-title-group">
-                <span className="lp-recon-badge font-mono">
-                  Staged Ground · Trial {stage}
+                <span className="lp-recon-badge font-mono" data-testid="lp-recon-star-rank">
+                  Staged · {formatChallengeStarRankLabel(stagedChallengeRank)} · Trial {stage}
                 </span>
                 <h3 className="lp-recon-title font-display" data-testid="lp-recon-ground-name">
                   {stagedClass?.name ?? stagedTriangleId}

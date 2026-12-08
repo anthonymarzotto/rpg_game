@@ -2,6 +2,14 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.34.0] - 2026-12-07
+
+### Escalating Living Pyramid Star Ranks, Sanctuary Lockouts & Territory Expansion
+- **Escalating 1★ to 3★ Trial Grounds**: Open constellation triangles below 3★ now escalate automatically on every return visit—advancing from **0★ Dormant** to **1★ Kindled**, **2★ Radiant**, and **3★ Ascendant**. Higher Star Ranks field stronger enemy forces (**+15% enemy threat** at 2★ Radiant and **+30% enemy threat** at 3★ Ascendant) led by tougher higher-tier champions rather than extra Novice filler.
+- **Permanent 3★ Ascendant Sanctuary Lockout**: Winning a triangle at **3★ Ascendant** permanently seals it as an **Ascendant Sanctuary**, locking ownership and removing it from future bouts for the remainder of the Conjunction.
+- **Claimed Territory Opens Neighboring Grounds**: Winning and claiming any trial ground now immediately opens its touching neighboring constellations for your Company, even if none of your Wayfarers have unlocked that class yet—letting your victories carve a living path across all 100 stars alongside your heroes' unlocked constellations.
+- **Clearer Star Rank Scouting & History**: The Living Pyramid summary bar now tracks permanently locked **3★ Sanctuaries**, the node inspector lists each triangle's full chronological **1★–3★ claim history** alongside next-challenge threat previews, and both the Staged Recon sidebar and Campfire scouting popover show the exact Star Rank you are about to challenge.
+
 ## [0.33.0] - 2026-12-06
 
 ### Class-Themed Living Pyramid Trials & Four-Wayfarer Opening Squad

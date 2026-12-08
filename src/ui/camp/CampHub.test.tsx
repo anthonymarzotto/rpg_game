@@ -223,11 +223,52 @@ describe('CampHub Integration Test Suite', () => {
     expect(html).toContain('data-testid="camp-recon-trigger-wrap" data-expanded="true"');
     expect(html).toContain('data-testid="camp-recon-trigger-btn"');
     expect(html).toContain('data-testid="camp-recon-popover"');
+    expect(html).toContain('data-testid="camp-recon-star-rank"');
+    expect(html).toContain('Staged · 1★ Kindled · Trial 1');
     expect(html).toContain('Budget:');
     const enemies = campaign.currentEncounter!.units.filter((u) => u.unit.faction === 'ENEMY');
     for (const enemy of enemies) {
       expect(html).toContain(`data-testid="header-recon-enemy-${enemy.unit.id}"`);
     }
+
+    // Escalated 2★ staged ground shows 2★ Radiant in popover, including graceful fallback when pyramidContext is absent
+    const base2Star = createCampaign({ seed: 556 });
+    const with1StarWarrior = {
+      ...base2Star,
+      stage: 3,
+      pyramidBoard: {
+        ...base2Star.pyramidBoard,
+        tiles: {
+          ...base2Star.pyramidBoard.tiles,
+          warrior: { claims: [{ starRank: 1 as const, ownerId: 'player', round: 1 }] }
+        }
+      }
+    };
+    const staged2Star = stagePyramidTriangle(with1StarWarrior, 'warrior');
+    const html2Star = renderToStaticMarkup(
+      <CampHub
+        campaign={staged2Star}
+        onDeploySquad={vi.fn()}
+        onUpdateCampaign={vi.fn()}
+      />
+    );
+    expect(html2Star).toContain('Staged · 2★ Radiant · Trial 3');
+
+    const legacyWithoutContext = {
+      ...staged2Star,
+      currentEncounter: {
+        ...staged2Star.currentEncounter!,
+        pyramidContext: undefined
+      }
+    };
+    const htmlLegacyFallback = renderToStaticMarkup(
+      <CampHub
+        campaign={legacyWithoutContext}
+        onDeploySquad={vi.fn()}
+        onUpdateCampaign={vi.fn()}
+      />
+    );
+    expect(htmlLegacyFallback).toContain('Staged · 2★ Radiant · Trial 3');
   });
 
   it('renders save button when onSaveCampaign is provided and omits when not provided', () => {

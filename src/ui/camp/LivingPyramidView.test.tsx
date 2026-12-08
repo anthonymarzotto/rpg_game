@@ -6,6 +6,9 @@ import { CLASS_CATALOG } from '../../data/classes';
 import {
   LivingPyramidView,
   formatStarRankLabel,
+  formatChallengeStarRankLabel,
+  formatChallengeEscalationNote,
+  formatStageButtonLabel,
   resolveInspectedClassId
 } from './LivingPyramidView';
 
@@ -24,7 +27,9 @@ describe('LivingPyramidView', () => {
 
     // Summary metrics for fresh board
     expect(html).toContain('Kindled: 0 / 100');
+    expect(html).toContain('Locked: 0 / 100');
     expect(html).toContain('Open Reach: 3');
+    expect(html).not.toContain('data-testid="lp-all-locked-badge"');
 
     // Corners are Open, interior tiles are Beyond Reach
     expect(html).toContain('data-testid="pyramid-tile-warrior" data-tile-state="open"');
@@ -78,8 +83,9 @@ describe('LivingPyramidView', () => {
     );
 
     expect(html).toContain('Kindled: 3 / 100');
-    // Frontier is {warrior, knight, thief, wizard}; wizard is 3★ locked -> 3 open grounds
-    expect(html).toContain('Open Reach: 3');
+    expect(html).toContain('Locked: 1 / 100');
+    // Frontier includes unlocked warrior (+knight) plus player-cleared thief (+infiltrator) and wizard (+sorcerer); wizard is 3★ locked -> 5 open grounds
+    expect(html).toContain('Open Reach: 5');
     // Unlocked classes use a crisp solid border without a competing dot; open non-unlocked use dashed border
     expect(html).not.toContain('pyramid-unlocked-pip-');
     expect(html).toContain('data-testid="pyramid-tile-warrior"');
@@ -110,9 +116,83 @@ describe('LivingPyramidView', () => {
     expect(html).toContain('Focus 0');
     expect(html).toContain('0★ Dormant');
     expect(html).toContain('Beyond Reach');
-    expect(html).toContain('Warrior');
+    expect(html).toContain('Unlock or claim adjacent: Warrior');
     expect(html).not.toContain('data-testid="stage-trial-ground-btn"');
     expect(html).not.toContain('First-Clear');
+  });
+
+  it('displays chronological claim history and escalated 2★/3★ challenge previews in the Node Inspector', () => {
+    const base = createCampaign({ seed: 111 });
+    const withRadiantWarrior = {
+      ...base,
+      stage: 5,
+      pyramidBoard: {
+        ...base.pyramidBoard,
+        tiles: {
+          ...base.pyramidBoard.tiles,
+          warrior: {
+            claims: [
+              { starRank: 1 as const, ownerId: 'player', round: 1 },
+              { starRank: 2 as const, ownerId: 'rival-1', round: 4 }
+            ]
+          }
+        }
+      }
+    };
+
+    const htmlRadiant = renderToStaticMarkup(
+      <LivingPyramidView
+        campaign={withRadiantWarrior}
+        onStageTriangle={vi.fn()}
+        initialPinnedClassId="warrior"
+      />
+    );
+
+    expect(htmlRadiant).toContain('2★ Radiant');
+    expect(htmlRadiant).toContain('data-testid="lp-inspector-claim-history"');
+    expect(htmlRadiant).toContain('data-testid="lp-claim-row-1"');
+    expect(htmlRadiant).toContain('data-testid="lp-claim-row-2"');
+    expect(htmlRadiant).toContain('Your Company');
+    expect(htmlRadiant).toContain('Trial 1');
+    expect(htmlRadiant).toContain('rival-1');
+    expect(htmlRadiant).toContain('Trial 4');
+    expect(htmlRadiant).toContain('data-testid="lp-inspector-next-challenge"');
+    expect(htmlRadiant).toContain('3★ Ascendant');
+    expect(htmlRadiant).toContain('+30% Enemy Threat · Locks Sanctuary');
+    expect(htmlRadiant).toContain('Stage 3★ Ascendant Ground');
+  });
+
+  it('displays all-sanctuaries-locked completion indicator when all 100 triangles reach 3★', () => {
+    const base = createCampaign({ seed: 121 });
+    const lockedTiles = Object.fromEntries(
+      CLASS_CATALOG.map((cls) => [
+        cls.id,
+        {
+          claims: [
+            { starRank: 1 as const, ownerId: 'player', round: 1 },
+            { starRank: 2 as const, ownerId: 'player', round: 2 },
+            { starRank: 3 as const, ownerId: 'player', round: 3 }
+          ]
+        }
+      ])
+    );
+    const completed = {
+      ...base,
+      pyramidBoard: {
+        stagedTriangleId: null,
+        tiles: lockedTiles
+      }
+    };
+
+    const html = renderToStaticMarkup(
+      <LivingPyramidView campaign={completed} onStageTriangle={vi.fn()} />
+    );
+
+    expect(html).toContain('Kindled: 100 / 100');
+    expect(html).toContain('Locked: 100 / 100');
+    expect(html).toContain('Open Reach: 0');
+    expect(html).toContain('data-testid="lp-all-locked-badge"');
+    expect(html).toContain('All 100 Sanctuaries Locked');
   });
 
   it('inspects an open triangle with Stage Trial Ground button and displays Staged Recon once staged', () => {
@@ -125,7 +205,8 @@ describe('LivingPyramidView', () => {
       />
     );
     expect(htmlOpen).toContain('data-testid="stage-trial-ground-btn"');
-    expect(htmlOpen).toContain('Stage Trial Ground');
+    expect(htmlOpen).toContain('Stage 1★ Trial Ground');
+    expect(htmlOpen).toContain('1★ Kindled');
     expect(htmlOpen).not.toContain('data-testid="lp-staged-recon"');
 
     const staged = stagePyramidTriangle(unstaged, 'warrior');
@@ -136,8 +217,10 @@ describe('LivingPyramidView', () => {
         initialPinnedClassId="warrior"
       />
     );
-    expect(htmlStaged).toContain('Staged for Trial 1');
+    expect(htmlStaged).toContain('Staged (1★) for Trial 1');
     expect(htmlStaged).toContain('data-testid="lp-staged-recon"');
+    expect(htmlStaged).toContain('data-testid="lp-recon-star-rank"');
+    expect(htmlStaged).toContain('1★ Kindled');
     expect(htmlStaged).toContain('data-testid="lp-recon-ground-name">Warrior<');
     expect(htmlStaged).toContain('data-testid="lp-recon-budget"');
     const enemies = staged.currentEncounter!.units.filter((u) => u.unit.faction === 'ENEMY');
@@ -145,6 +228,29 @@ describe('LivingPyramidView', () => {
     for (const enemy of enemies) {
       expect(htmlStaged).toContain(`data-testid="enemy-intel-${enemy.unit.id}"`);
     }
+
+    // Staging an already-1★ tile shows 2★ Radiant badge in Staged Recon
+    const kindled = {
+      ...unstaged,
+      stage: 3,
+      pyramidBoard: {
+        ...unstaged.pyramidBoard,
+        tiles: {
+          ...unstaged.pyramidBoard.tiles,
+          warrior: { claims: [{ starRank: 1 as const, ownerId: 'player', round: 1 }] }
+        }
+      }
+    };
+    const staged2Star = stagePyramidTriangle(kindled, 'warrior');
+    const htmlStaged2 = renderToStaticMarkup(
+      <LivingPyramidView
+        campaign={staged2Star}
+        onStageTriangle={vi.fn()}
+        initialPinnedClassId="warrior"
+      />
+    );
+    expect(htmlStaged2).toContain('Staged (2★) for Trial 3');
+    expect(htmlStaged2).toContain('Staged · 2★ Radiant · Trial 3');
   });
 
   it('resolves hover preview precedence over pinned and staged triangles, and formats Star Rank labels', () => {
@@ -157,5 +263,14 @@ describe('LivingPyramidView', () => {
     expect(formatStarRankLabel(1)).toBe('1★ Kindled');
     expect(formatStarRankLabel(2)).toBe('2★ Radiant');
     expect(formatStarRankLabel(3)).toBe('3★ Ascendant Sanctuary');
+
+    expect(formatChallengeStarRankLabel(1)).toBe('1★ Kindled');
+    expect(formatChallengeStarRankLabel(2)).toBe('2★ Radiant');
+    expect(formatChallengeStarRankLabel(3)).toBe('3★ Ascendant');
+    expect(formatChallengeEscalationNote(2)).toBe('+15% Enemy Threat');
+    expect(formatChallengeEscalationNote(3)).toBe('+30% Enemy Threat · Locks Sanctuary');
+    expect(formatStageButtonLabel(1)).toBe('✦ Stage 1★ Trial Ground');
+    expect(formatStageButtonLabel(2)).toBe('✦ Stage 2★ Radiant Ground');
+    expect(formatStageButtonLabel(3)).toBe('✦ Stage 3★ Ascendant Ground');
   });
 });

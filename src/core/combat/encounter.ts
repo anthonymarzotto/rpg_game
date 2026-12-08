@@ -33,6 +33,14 @@ export interface EncounterTileOverride {
 }
 
 /**
+ * Living Pyramid challenge metadata attached to pyramid-generated encounters.
+ */
+export interface EncounterPyramidContext {
+  readonly triangleId: string;
+  readonly starRank: 1 | 2 | 3;
+}
+
+/**
  * Declarative definition of a combat encounter map, participant roster, and objectives.
  */
 export interface EncounterDefinition {
@@ -45,6 +53,7 @@ export interface EncounterDefinition {
   readonly initialActiveUnitId?: string;
   readonly objectives?: readonly EncounterObjective[];
   readonly background?: string;
+  readonly pyramidContext?: EncounterPyramidContext;
 }
 
 /**

@@ -18,7 +18,14 @@ import { ActiveSquadDock } from './ActiveSquadDock';
 import { ReserveBarracksTray } from './ReserveBarracksTray';
 import { HeroProgressionDrawer } from './HeroProgressionDrawer';
 import { NexusHearth } from './NexusHearth';
-import { LivingPyramidView } from './LivingPyramidView';
+import {
+  PyramidChallengeStarRank,
+  getNextChallengeStarRank
+} from '../../core/campaign/pyramidBoard';
+import {
+  LivingPyramidView,
+  formatChallengeStarRankLabel
+} from './LivingPyramidView';
 import { AstralCodexModal } from '../common/AstralCodexModal';
 import './CampHub.css';
 
@@ -87,6 +94,13 @@ export function CampHub({
   const stagedClassName = stagedTriangleId
     ? CLASSES_BY_ID[stagedTriangleId]?.name ?? stagedTriangleId
     : null;
+  const stagedTile = stagedTriangleId
+    ? campaign.pyramidBoard.tiles[stagedTriangleId] ?? { claims: [] }
+    : null;
+  const stagedChallengeRank: PyramidChallengeStarRank =
+    campaign.currentEncounter?.pyramidContext?.starRank ??
+    (stagedTile ? getNextChallengeStarRank(stagedTile) : null) ??
+    1;
   const hasStagedBout = Boolean(stagedTriangleId && campaign.currentEncounter);
   const isOverBudget = activeSquadThreat > deploymentBudget;
   const isDevEnvironment = isLocalhost();
@@ -307,8 +321,11 @@ export function CampHub({
                   >
                     <div className="camp-recon-popover-header">
                       <div className="camp-recon-popover-title-group">
-                        <span className="camp-recon-popover-badge font-mono">
-                          Staged Ground · Trial {campaign.stage}
+                        <span
+                          className="camp-recon-popover-badge font-mono"
+                          data-testid="camp-recon-star-rank"
+                        >
+                          Staged · {formatChallengeStarRankLabel(stagedChallengeRank)} · Trial {campaign.stage}
                         </span>
                         <span className="camp-recon-popover-title font-display">
                           {stagedClassName}

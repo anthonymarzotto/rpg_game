@@ -24,9 +24,9 @@
    * *`1★` -> `2★` Radiant / `2★` -> `3★` Ascendant*: Higher-difficulty bout to upgrade your own triangle or **flip and upgrade** a rival's triangle. Whoever wins a triangle at **`3★`** locks it permanently as an **Ascendant Sanctuary**—**locked out completely** from all further challenges for the rest of the Conjunction.
    * *Single Rival's Intent Banner*: Clicking an open triangle bearing one rival's Intent Banner launches a **Head-to-Head Rival Face-Off** against that rival's persistent leveled roster for bonus League Points (with optional **Handicap Dare** once Phase 2D lands).
 4. **Bout, League Points & Usage-Based Harvest XP**:
-   * **On Victory**: Claim/flip/upgrade the triangle, earn **additive League Points** (scaled by triangle depth, Star Rank, and any Face-Off/Dare bonuses), and distribute **100% of usage-based Harvest XP** (`partyXpPool` from abilities cast in combat) plus any **bonus/scaled XP** (higher Star Ranks, First Clears, or Phase 2D/2E modifiers).
+   * **On Victory**: Claim/flip/upgrade the triangle, earn **additive League Points** (scaled by triangle depth, Star Rank, and any Face-Off/Dare bonuses—serving as the primary strategic payoff for tougher `2★` / `3★` challenges), and distribute **100% of usage-based Harvest XP** (`partyXpPool` from abilities cast in combat, which naturally grows in tougher `2★` / `3★` bouts) plus any future Phase `2D`/`2E` modifiers.
    * **On Defeat**: Earn `0` League Points (no points lost), triangle state does not change, and retain **50% of usage-based Harvest XP**.
-5. **World Advances**: Uncontested and locked rival bouts resolve off-screen; rival rosters run their AI Camp Phase; Milestone Bylaws (Phase 2D) and Drifting Surges / Lamarckian adaptation (Phase 2E) update as those layers come online.
+5. **World Advances (Shared Global Round Clock)**: Whether the player won or yielded, the tournament advances to the next shared **Round** (`Round N -> Round N+1`), bumping Readiness and Pyramid Guardian scaling uniformly for all 4 companies (preventing yield-farming time freezes and keeping Rival Face-Off budgets equal); uncontested and locked rival bouts resolve off-screen, rival rosters run their AI Camp Phase, and Milestone Bylaws (Phase 2D) / Drifting Surges & Lamarckian adaptation (Phase 2E) update as those layers come online. *(Solo Phase 2A keeps `Trial N` static on defeat for easy retries until Phase 2B rivals arrive; re-evaluate feel during 2B playtesting.)*
 
 ---
 
@@ -60,10 +60,11 @@ Each subpoint below is scoped to roughly **a few hours of focused work**, delive
   * *(First-Clear Star Bonus deferred to Phase 2E.)*
   * *Standalone Value*: Choosing *which* triangle to challenge meaningfully changes opponent composition without breaking the existing usage-based XP model.
 
-* [ ] **2A.4 — Global Escalating Star Ranks (`0★ -> 1★ -> 2★ -> 3★`) & Complete `3★` Lockout**
-  * Any reachable triangle below `3★` (dormant, player-owned, or rival-owned) is always challenged at **`currentStarRank + 1`** scaled to current Stage Budget (preventing trivial Lv.1 farming), escalating difficulty and **scaling bonus Harvest XP** upward for `2★` Radiant and `3★` Ascendant wins.
+* [X] **2A.4 — Global Escalating Star Ranks (`0★ -> 1★ -> 2★ -> 3★`), Complete `3★` Lockout & Company-Cleared Territory Reach**
+  * Any reachable triangle below `3★` (dormant, player-owned, or rival-owned) is always challenged at **`currentStarRank + 1`** scaled to current Stage Budget (preventing trivial Lv.1 farming), escalating difficulty via `+15%` (`2★` Radiant) and `+30%` (`3★` Ascendant) enemy threat plus stronger elite-tier weighting. No artificial Harvest XP multiplier is added—tougher bouts naturally generate more usage-based combat XP, while the explicit reward payoff for `2★` / `3★` wins lives in Phase `2B.3` League Points.
+  * Expand company reachability with strictly additive **Company-Cleared Adjacency** *(promoted from `2E.8` after playtesting)*: any triangle your company has ever cleared (`hasCompanyClearedTile`) also opens its touching edge-neighbors alongside your roster's unlocked constellations.
   * Reaching **`3★` (Ascendant Sanctuary)** permanently locks ownership and **locks the triangle out completely** from any further bouts for the rest of the Conjunction (100 triangles x 3 stars = up to 300 possible bouts per board).
-  * *Standalone Value*: Unifies upgrading and flipping into one crisp escalating rule with zero ping-pong loops.
+  * *Standalone Value*: Unifies upgrading, flipping, and territory expansion into one crisp escalating rule with zero ping-pong loops.
 
 ---
 
@@ -85,7 +86,8 @@ Each subpoint below is scoped to roughly **a few hours of focused work**, delive
 * [ ] **2B.3 — Head-to-Head Face-Offs, Territory Flipping, `3★` Locks & Additive League Scoring**
   * Clicking a triangle bearing a single Rival's Intent Banner launches a **Rival Face-Off** against that rival's actual staged roster at `currentStarRank + 1` for bonus League Points and territory claiming/flipping.
   * Resolve uncontested and locked Rival-vs-Rival bouts off-screen (fast headless sim or calibrated rating roll) awarding XP, claims, and star upgrades.
-  * Implement **strictly additive** depth-weighted League Points (higher points deeper toward the center and at higher Star Ranks; previous owners keep points already earned when flipped, losses award `0` points with no point deductions), **`3★` Ascendant Sanctuary** complete lockouts, and a compact League Standings bar.
+  * Transition from solo `Trial N` (which holds on defeat in `2A`) to a **Shared Global Round Clock** advancing on both Victory and Defeat so all 4 companies share the same Readiness cap and Pyramid Guardian baseline each Round (preventing yield-farming and keeping Face-Offs equal-cap; re-evaluate feel in `2B` playtesting).
+  * Implement **strictly additive** depth-weighted League Points—the primary strategic payoff for conquering tougher `2★` Radiant and `3★` Ascendant bouts (higher points deeper toward the center and substantially higher at `2★` / `3★` Star Ranks; previous owners keep points already earned when flipped, losses award `0` points with no point deductions), **`3★` Ascendant Sanctuary** complete lockouts, and a compact League Standings bar.
   * *Standalone Value*: Full 4-company competitive territory race with dramatic inner-triangle swings.
 
 ---
@@ -166,9 +168,8 @@ Each subpoint below is scoped to roughly **a few hours of focused work**, delive
   * At bout end, run one fast headless AI replay on the completed encounter's exact seed and squads to compare turns elapsed and surviving HP against AI par, surfacing a **"Sprite's Insight" Grade** (plus small Style Bonus when outplaying AI par).
   * *Standalone Value*: Lightweight tactical feedback loop for players and a continuous benchmark for AI heuristics.
 
-* [ ] **2E.8 — Kindled-Territory Reach Expansion *(Post-Playtest Evaluation)***
-  * If playtesting shows mono-archetype companies feel too constrained under pure Constellation + 1-Step reach (`2A.1`), layer on the additive hybrid rule where **kindling a triangle also opens its touching edge-neighbors** (even if no unit in the company has unlocked that class yet).
-  * *Standalone Value*: Optional safety valve for wider exploration freedom after real playtesting.
+* [X] **2E.8 — Kindled-Territory Reach Expansion *(Promoted into `2A.4`)***
+  * Promoted into `2A.4` following playtesting (`B.25`) as strictly additive **Company-Cleared Adjacency** (`hasCompanyClearedTile`), so clearing a triangle opens its touching edge-neighbors for that company even if no hero has unlocked that class yet.
 
 ---
 
@@ -176,12 +177,15 @@ Each subpoint below is scoped to roughly **a few hours of focused work**, delive
 
 * **Camp & Pyramid Navigation Polish (`2A.2`)**: First pass opens the Living Pyramid as a dedicated full-size dialog from Camp so the 100-triangle SVG has breathing room and Camp customization stays freely accessible before embarking; revisit later whether to keep as a dialog or elevate to a dedicated top-level view.
 * **Conjunction End Condition (`2C.1`)**: Decide what closes a Conjunction—e.g., all 100 triangles kindled to at least `1★`, all 100 triangles locked at `3★`, a fixed round limit (e.g., 30–40 rounds), or a target League Point threshold.
-* **Bonus Harvest XP Scaling (`2A.3` / `2A.4` / `2D.3` / `2E.4`)**: Tune exact XP multipliers/bonuses layered onto usage-based `partyXpPool` for `2★` / `3★` challenges, First Clears, Handicap Dares, and Drifting Surges.
-* **League Point Curve (`2B.3`)**: Tune depth weights (Tier 1..9) and Star Rank multipliers (`1★`, `2★`, `3★`) plus Face-Off bonuses so inner-triangle comebacks stay exciting without making early outer clears irrelevant.
+* **Bonus Harvest XP Scaling (`2D.3` / `2E.4`)**: `2A.4` intentionally keeps usage-based `partyXpPool` unmultiplied (tougher `2★`/`3★` fights already generate more organic combat XP); reserve explicit Harvest XP modifiers for optional Handicap Dares (`2D.3`) and Drifting Surges (`2E.4`).
+* **Shared Global Round Clock on Defeat (`2B.3`)**: Initial `2B` design advances the shared Round clock (Readiness + Pyramid Guardian scaling + Rival turns) on both Victory and Defeat so Face-Offs stay equal-cap and players cannot yield-farm while freezing rivals; playtest in `2B` to confirm recovering after 1–2 early losses feels fair.
+* **League Point Curve (`2B.3`)**: Tune depth weights (Tier 1..9) and Star Rank multipliers (`1★`, `2★`, `3★`) plus Face-Off bonuses so escalating to `2★` Radiant and locking `3★` Ascendant Sanctuaries serves as the primary risk/reward payoff and inner-triangle comebacks stay exciting without making early outer clears irrelevant.
 
 ---
 
 ## 5. Related Parallel & Future Tracks
+
+* **`3★` Ascendant Multi-Hex Boss Battles**: Long-term elevation of `3★` Sanctuary bouts into bespoke boss encounters featuring multi-hex enemies and unique boss/arena mechanics (hooking directly into `2A.4`'s parameterized `challengeStarRank` encounter context).
 
 * **Tactical Terrain Hexes & Environmental Hazards**: Tracked in [`ROADMAP.md`](ROADMAP.md) Horizon 2; plugs directly into `2A.3` themed triangle arenas and `2D.4` Festival Bylaws.
 * **Tall vs. Wide Action Economy Tuning**: Evaluate tier-scaled AP/tempo, outnumbered bonuses, or soft squad-size caps alongside Readiness once `2A`/`2B` playtesting begins (see archived notes in [`archive/GAME_LOOP_OPTIONS.md`](archive/GAME_LOOP_OPTIONS.md)).

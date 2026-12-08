@@ -13,6 +13,7 @@ import {
   getStageDeploymentBudget,
   getStageHostileBonusThreat
 } from './threatBudget';
+import { PyramidChallengeStarRank } from './pyramidBoard';
 import {
   getDeploymentZones,
   generateArenaTerrain,
@@ -34,6 +35,33 @@ export type ClassPackageProvider = (classId: string) => ClassPackage | undefined
 export interface PyramidEncounterOptions {
   readonly packageProvider?: ClassPackageProvider;
   readonly maxUnits?: number;
+  readonly challengeStarRank?: PyramidChallengeStarRank;
+}
+
+/**
+ * Threat budget multipliers applied on top of the stage baseline for escalating Star Ranks.
+ * 1★ Kindled = 1.00x, 2★ Radiant = 1.15x (+15%), 3★ Ascendant = 1.30x (+30%).
+ */
+export const STAR_RANK_THREAT_MULTIPLIERS: Readonly<Record<PyramidChallengeStarRank, number>> = {
+  1: 1.0,
+  2: 1.15,
+  3: 1.3
+};
+
+/**
+ * Computes the target enemy threat budget for a Living Pyramid encounter at `(stage, challengeStarRank)`.
+ * Scales the stage baseline (`stageBudget + hostileBonus`) by Star Rank multiplier, rounded to 5-pt steps.
+ */
+export function getPyramidStarThreatBudget(
+  stage: number,
+  challengeStarRank: PyramidChallengeStarRank = 1
+): number {
+  const baseBudget = getStageDeploymentBudget(stage) + getStageHostileBonusThreat(stage);
+  if (challengeStarRank <= 1) {
+    return baseBudget;
+  }
+  const multiplier = STAR_RANK_THREAT_MULTIPLIERS[challengeStarRank] ?? 1.0;
+  return Math.round((baseBudget * multiplier) / 5) * 5;
 }
 
 const ALL_DISCIPLINES: readonly DisciplineKey[] = ['fighter', 'rogue', 'mage'];
@@ -521,9 +549,30 @@ export function assemblePyramidEnemySquad(
 ): readonly Unit[] {
   const packageProvider = options?.packageProvider ?? getClassPackage;
   const maxUnits = Math.min(MAX_PYRAMID_ENEMY_UNITS, options?.maxUnits ?? MAX_PYRAMID_ENEMY_UNITS);
+  const challengeStarRank: PyramidChallengeStarRank = options?.challengeStarRank ?? 1;
   const targetReq = triangleDef.requirements;
   const strictAuthored = getStrictEligibleAuthoredClasses(targetReq, packageProvider);
   const strictHighTier = getStrictEligibleHighTierClasses(targetReq);
+
+  // Higher Star Ranks concentrate extra threat into tougher champions & elites rather than Novice filler
+  const secondAnchorBudgetThreshold =
+    challengeStarRank === 3 ? 160 : challengeStarRank === 2 ? 200 : 240;
+  const secondAnchorMinRemaining =
+    challengeStarRank === 3 ? 85 : challengeStarRank === 2 ? 100 : 120;
+  const t1RevisitEliteBudgetThreshold =
+    challengeStarRank === 3 ? 140 : challengeStarRank === 2 ? 170 : 200;
+  const t1RevisitHighTierThreshold =
+    challengeStarRank === 3 ? 210 : challengeStarRank === 2 ? 245 : 280;
+  const retinueHighTierBudgetThreshold =
+    challengeStarRank === 3 ? 200 : challengeStarRank === 2 ? 240 : 280;
+  const preferTier2BudgetThreshold =
+    challengeStarRank === 3 ? 115 : challengeStarRank === 2 ? 135 : 160;
+  const preferTier3RemainingThreshold =
+    challengeStarRank === 3 ? 120 : challengeStarRank === 2 ? 150 : 180;
+  const tierBiasHighExponent =
+    challengeStarRank === 3 ? 1.85 : challengeStarRank === 2 ? 1.6 : 1.35;
+  const tierBiasLowExponent =
+    challengeStarRank === 3 ? 1.4 : challengeStarRank === 2 ? 1.2 : 1.0;
 
   const squad: Unit[] = [];
   const activeClassCounts = new Map<string, number>();
@@ -575,10 +624,10 @@ export function assemblePyramidEnemySquad(
     }
   }
 
-  // On large budgets (>= 240), draft a second high-impact anchor to keep squad sizes snappy
+  // On large budgets (or escalated 2★/3★ bouts), draft a second high-impact anchor to keep squad sizes snappy
   if (
-    targetBudget >= 240 &&
-    remaining >= 120 &&
+    targetBudget >= secondAnchorBudgetThreshold &&
+    remaining >= secondAnchorMinRemaining &&
     squad.length < maxUnits
   ) {
     const secondMaxThreat = remaining - 40;
@@ -604,11 +653,11 @@ export function assemblePyramidEnemySquad(
         const scaledReq = scaleRequirementToLevel(targetReq, desiredLevel);
         remaining -= pushScaledUnit(scaledReq);
       }
-    } else if (triangleDef.totalPoints <= 2 && targetBudget >= 200) {
-      // High-stage revisit of a T1-T2 outer tile: promote a strict high-tier branch elite
+    } else if (triangleDef.totalPoints <= 2 && targetBudget >= t1RevisitEliteBudgetThreshold) {
+      // High-stage revisit (or escalated 2★/3★ bout) of a T1-T2 outer tile: promote a strict high-tier branch elite
       const elitePool: ClassDefinition[] = [
         ...strictAuthored.filter((c) => c.totalPoints >= 3 && getThreatCostForLevel(c.totalPoints) <= secondMaxThreat),
-        ...(targetBudget >= 280
+        ...(targetBudget >= t1RevisitHighTierThreshold
           ? strictHighTier.filter((c) => c.totalPoints <= Math.min(7, secondMaxLevel))
           : [])
       ];
@@ -641,7 +690,7 @@ export function assemblePyramidEnemySquad(
       break;
     }
 
-    const allowHighTierElites = targetBudget >= 280 && remaining >= 115;
+    const allowHighTierElites = targetBudget >= retinueHighTierBudgetThreshold && remaining >= 115;
     const highTierCap = Math.min(
       MAX_LEVEL,
       Math.max(5, Math.min(8, Math.floor((maxSpend - BASE_RECRUIT_THREAT) / THREAT_PER_LEVEL)))
@@ -663,14 +712,14 @@ export function assemblePyramidEnemySquad(
     }
 
     // Avoid filling mid/late-stage squads with T1 units while plenty of budget remains
-    const preferTier2Plus = targetBudget >= 160 && maxSpend >= 40;
+    const preferTier2Plus = targetBudget >= preferTier2BudgetThreshold && maxSpend >= 40;
     const filteredCandidates =
       preferTier2Plus && candidateDefs.some((c) => c.totalPoints >= 2)
         ? candidateDefs.filter((c) => c.totalPoints >= 2)
         : candidateDefs;
 
     // On very large remaining budgets, strongly prefer T3+ to avoid low-tier unit swarms
-    const preferTier3Plus = remaining >= 180 && filteredCandidates.some((c) => c.totalPoints >= 3);
+    const preferTier3Plus = remaining >= preferTier3RemainingThreshold && filteredCandidates.some((c) => c.totalPoints >= 3);
     const pool = preferTier3Plus
       ? filteredCandidates.filter((c) => c.totalPoints >= 3)
       : filteredCandidates;
@@ -687,8 +736,11 @@ export function assemblePyramidEnemySquad(
       const existingCount = activeClassCounts.get(resolvedActiveId) ?? 0;
       const varietyMult = existingCount === 0 ? 1.0 : existingCount === 1 ? 0.45 : 0.2;
 
-      // Favor higher tiers when lots of budget remains so squad stays concise
-      const tierBias = remaining >= 150 ? Math.pow(cls.totalPoints, 1.35) : cls.totalPoints;
+      // Favor higher tiers when lots of budget remains or on escalated 2★/3★ bouts
+      const tierBias =
+        remaining >= 150
+          ? Math.pow(cls.totalPoints, tierBiasHighExponent)
+          : Math.pow(cls.totalPoints, tierBiasLowExponent);
 
       return {
         classDef: cls,
@@ -758,12 +810,14 @@ export function generatePyramidEncounter(
 
   const effectiveSeed = seed ?? (1000 + stage * 37);
   const rng = createRng(effectiveSeed);
+  const challengeStarRank: PyramidChallengeStarRank = options?.challengeStarRank ?? 1;
 
-  const stageBudget = getStageDeploymentBudget(stage);
-  const hostileBonus = getStageHostileBonusThreat(stage);
-  const targetBudget = stageBudget + hostileBonus;
+  const targetBudget = getPyramidStarThreatBudget(stage, challengeStarRank);
 
-  const enemies = assemblePyramidEnemySquad(triangleDef, targetBudget, rng, options);
+  const enemies = assemblePyramidEnemySquad(triangleDef, targetBudget, rng, {
+    ...options,
+    challengeStarRank
+  });
   const totalUnits = playerSquad.length + enemies.length;
   const radius = totalUnits >= 7 ? 5 : (stage === 1 ? 3 : 4);
   const { playerCoords, enemyCoords } = getDeploymentZones(radius);
@@ -790,13 +844,22 @@ export function generatePyramidEncounter(
   const biome: TerrainBiome =
     PLAYABLE_BIOMES[Math.floor(rng() * PLAYABLE_BIOMES.length)] ?? 'meadow';
 
+  const encounterId =
+    challengeStarRank > 1
+      ? `pyramid-${triangleId}-s${challengeStarRank}-stage-${stage}-${effectiveSeed}`
+      : `pyramid-${triangleId}-stage-${stage}-${effectiveSeed}`;
+
   return {
-    id: `pyramid-${triangleId}-stage-${stage}-${effectiveSeed}`,
+    id: encounterId,
     name: boutTitle,
     biome,
     arenaRadius: radius,
     tileOverrides,
     units: placedUnits,
+    pyramidContext: {
+      triangleId,
+      starRank: challengeStarRank
+    },
     objectives: [
       {
         id: 'rout_enemies',
