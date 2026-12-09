@@ -1,15 +1,11 @@
 schema: spec-driven
+skillsScope: project
 
 # Project context (optional)
 # This is shown to AI when creating artifacts.
-# Add your tech stack, conventions, style guides, domain knowledge, etc.
-# Example:
-#   context: |
-#     Tech stack: TypeScript, React, Node.js
-#     We use conventional commits
-#     Domain: e-commerce platform
-
 context: |
+  Tech stack: TypeScript, React 19, Vite, Vitest.
+  Architecture: Keep core combat, campaign, board, and storage logic pure and deterministic (seeded RNG) under `src/core/`, separated from React UI under `src/ui/` (with `*.test.tsx` component tests).
   CHANGELOG.md is rendered directly in-game to players via the Release Notes modal. All changelog entries must be strictly end-user facing, focusing only on the broad strokes of gameplay, visual UI, and balance changes players will notice. Never include technical implementation details, object/script/file names, CSS rules, internal task IDs, or developer-only test benchmarks.
   When working on an item (explore, propose) from docs/plans/ACTIVE.md, move the item to the "In Progress" section in docs/plans/ACTIVE.md so that the active board stays up to date.
 
@@ -19,9 +15,13 @@ rules:
   proposal:
     - Assess whether a version bump (major, minor, or patch) is required according to Semantic Versioning and explicitly state the target version and rationale in the proposal.
     - When working on an item from docs/plans/ACTIVE.md (explore, propose), ensure the item is moved to the "In Progress" section in docs/plans/ACTIVE.md.
+  specs:
+    - Keep each `### Requirement:` concise (under 500 characters, stating one clear behavior); move numeric tables, examples, and edge cases into `#### Scenario:` blocks.
+  design:
+    - If the change modifies `CampaignState` or persisted storage structures, explicitly specify whether `SAVE_VERSION` must bump and what validation and test updates are needed in `importCampaignJson` and storage tests.
   tasks:
-    - Include a specific task to update CHANGELOG.md and bump the version in package.json when a version bump is required. Ensure CHANGELOG entries are strictly end-user facing (broad strokes, gameplay/UI impact) with no technical implementation details, script/file names, or internal task IDs.
-    - Include a specific task to run `npm run build`.
+    - Include a specific task to update CHANGELOG.md (strictly end-user facing per project context) and bump the version in package.json when a version bump is required.
+    - Include a specific task to run `npm test` and `npm run build` (plus `npm run sim`, `npm run sim:matrix`, or `npm run sim:support` when changing class kits, abilities, or combat formulas).
 
 # Per-operation guidance (optional)
 # Add advisory guidance for how apply and archive work should be conducted.
@@ -29,8 +29,25 @@ operations:
   apply:
     guidance:
       - Keep test summaries concise.
-      - Update CHANGELOG.md with end-user facing descriptions of implemented changes. Strictly avoid technical implementation details, file/script names, CSS properties, internal task IDs, or developer benchmarks; focus only on broad-stroke gameplay, UI, and balance changes players will notice.
+      - Update CHANGELOG.md following the strictly end-user facing rules in project context.
   archive:
     guidance:
-      - Verify that CHANGELOG.md has an entry documenting the change under the corresponding version and date before finishing, ensuring notes are strictly end-user facing without technical or script details.
-      - Ensure package.json version reflects the assessed version bump.
+      - Run `openspec validate "<change>"` before syncing specs or archiving.
+      - Verify that CHANGELOG.md has an end-user facing entry under the corresponding version and date (per project context) and that package.json reflects the assessed version bump.
+      - Remove completed items from docs/plans/ACTIVE.md and check off completed milestones in any active plan docs (e.g., docs/plans/LIVING_PYRAMID_PLAN.md).
+
+# Lifecycle hooks (optional)
+# Advisory actions surfaced at workflow checkpoints.
+lifecycle:
+  actions:
+    verify-change:
+      title: Verify change implementation
+      description: Run openspec-verify-change to check completeness, correctness, and design coherence against change artifacts.
+      instructions: Run the openspec-verify-change workflow for this change if it has not already been verified after the latest code edits. Report any CRITICAL or WARNING findings before moving on to archive.
+  triggers:
+    - on: change.apply.completed
+      action: verify-change
+      mode: suggest
+    - on: change.archive.before
+      action: verify-change
+      mode: suggest
