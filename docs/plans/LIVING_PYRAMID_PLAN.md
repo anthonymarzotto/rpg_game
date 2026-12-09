@@ -72,7 +72,7 @@ Each subpoint below is scoped to roughly **a few hours of focused work**, delive
 
 *Phase Goal: Introduce 3 free-roaming AI Rival Companies with persistent leveled rosters, telegraphed Intent Banners, voluntary Face-Offs, Rival-vs-Rival lockouts, and strictly additive League Points.*
 
-* [ ] **2B.1 — Rival Company Model & Headless AI Camp Phase (`src/core/campaign/rivalCompany.ts`)**
+* [X] **2B.1 — Rival Company Model & Headless AI Camp Phase (`src/core/campaign/rivalCompany.ts`)**
   * Model 3 free-roaming mixed Rival Companies with distinct identities, personality leans (wide/tall & archetype preferences), persistent `Unit[]` rosters, unlocked constellations, and League Points.
   * Build a pure-TS AI Camp Phase reusing existing progression primitives (`recruitNovice`, Stage Budget squad packing, maximum-dump Harvest XP, `allocateCampArchetypePoint`, auto-loadouts) with full headless simulation tests.
   * *Standalone Value*: Computer-controlled companies authentically grow real Wayfarers from Novices across a Conjunction.

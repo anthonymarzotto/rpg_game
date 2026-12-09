@@ -18,7 +18,7 @@ describe('exportImport', () => {
     expect(parsed.campaign.roster).toHaveLength(campaign.roster.length);
   });
 
-  it('successfully imports a valid exported JSON string preserving pyramidBoard', () => {
+  it('successfully imports a valid exported JSON string preserving pyramidBoard and rivalCompanies', () => {
     const base = createCampaign({ name: 'Round-Trip Run' });
     const campaign = {
       ...base,
@@ -46,6 +46,7 @@ describe('exportImport', () => {
       expect(result.envelope.campaign.pyramidBoard.tiles['thief']).toEqual({
         claims: [{ starRank: 1, ownerId: 'player', round: 2 }]
       });
+      expect(result.envelope.campaign.rivalCompanies).toEqual(campaign.rivalCompanies);
     }
   });
 
@@ -70,9 +71,9 @@ describe('exportImport', () => {
     }
   });
 
-  it('rejects save files with incompatible version (including legacy v4 saves)', () => {
+  it('rejects save files with incompatible version (including legacy v5 and v4 saves)', () => {
     const campaign = createCampaign();
-    for (const badVersion of [3, 4, 999]) {
+    for (const badVersion of [3, 4, 5, 999]) {
       const legacyEnvelope = {
         version: badVersion,
         slotId: 'slot-1',
@@ -88,14 +89,18 @@ describe('exportImport', () => {
     }
   });
 
-  it('rejects save files missing essential campaign fields or pyramidBoard', () => {
+  it('rejects save files missing essential campaign fields, pyramidBoard, or rivalCompanies', () => {
     const base = createCampaign();
     const { pyramidBoard: _omitted, ...withoutPyramidBoard } = base;
+    const { rivalCompanies: _omittedRivals, ...withoutRivals } = base;
 
     for (const brokenCampaign of [
       { name: 'Broken Run' },
       withoutPyramidBoard,
-      { ...withoutPyramidBoard, pyramidBoard: { tiles: {} } }
+      { ...withoutPyramidBoard, pyramidBoard: { tiles: {} } },
+      withoutRivals,
+      { ...withoutRivals, rivalCompanies: [] },
+      { ...withoutRivals, rivalCompanies: [{ id: 'rival-1' }] }
     ]) {
       const invalidSave = {
         version: SAVE_VERSION,

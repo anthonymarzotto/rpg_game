@@ -203,6 +203,82 @@ export interface AllocateCampArchetypeOptions {
 }
 
 /**
+ * Pure unit-level archetype ascension helper shared by Player Camp and Rival AI Camp:
+ * - Deducts threshold cost strictly from the chosen archetype's accumulated XP
+ * - Retains all excess XP and non-chosen archetype XP
+ * - Increments level, unlocks new class node (or off-node milestone), and recalculates derived vitals
+ * - Applies any chosen Wayfarer Attunement bonuses and adds earned shards to loadout
+ */
+export function advanceUnitArchetypeLevel(
+  unit: Unit,
+  archetype: Archetype,
+  options?: AllocateCampArchetypeOptions,
+  registry: ClassRegistry = CLASS_REGISTRY
+): Unit {
+  const currentLevel = unit.progression.currentLevel;
+
+  if (currentLevel >= MAX_LEVEL) {
+    throw new Error(`Unit ${unit.id} has already reached the maximum level cap of ${MAX_LEVEL}.`);
+  }
+
+  const threshold = LEVEL_XP_THRESHOLDS[currentLevel] ?? 5;
+  const currentXp = unit.progression.accumulatedXp ?? { fighter: 0, rogue: 0, mage: 0 };
+  const archKey = archetype.toLowerCase() as keyof ArchetypePoints;
+
+  if (currentXp[archKey] < threshold) {
+    throw new Error(
+      `Unit ${unit.id} does not have enough ${archetype} XP to level up (${currentXp[archKey]} < ${threshold}).`
+    );
+  }
+
+  const advancedProg = advanceArchetypeLevel(unit.progression, archetype, registry, {
+    attunementId: options?.attunementId,
+    unlockedAbilityId: options?.unlockedAbilityId,
+    earnedShardId: options?.earnedShardId
+  });
+
+  const updatedAccumulatedXp: ArchetypePoints = {
+    ...currentXp,
+    [archKey]: currentXp[archKey] - threshold
+  };
+
+  const finalProgression: UnitProgression = {
+    ...advancedProg,
+    accumulatedXp: updatedAccumulatedXp
+  };
+
+  const attrKey = archKey === 'fighter' ? 'force' : archKey === 'rogue' ? 'finesse' : 'focus';
+  const updatedAttributes = {
+    ...unit.baseAttributes,
+    [attrKey]: unit.baseAttributes[attrKey] + 1
+  };
+
+  let updatedVitals = computeDerivedVitals(updatedAttributes, finalProgression.currentLevel);
+  if (finalProgression.earnedAttunements) {
+    for (const attunementId of finalProgression.earnedAttunements) {
+      updatedVitals = applyWayfarerAttunement(updatedVitals, attunementId as WayfarerAttunementId);
+    }
+  }
+
+  let updatedLoadout = unit.loadout;
+  if (options?.earnedShardId) {
+    const existingShards = unit.loadout?.earnedShards ?? [];
+    updatedLoadout = {
+      ...unit.loadout,
+      earnedShards: [...existingShards, options.earnedShardId]
+    };
+  }
+
+  return {
+    ...unit,
+    progression: finalProgression,
+    baseAttributes: updatedAttributes,
+    effectiveVitals: updatedVitals,
+    loadout: updatedLoadout
+  };
+}
+
+/**
  * Levels up a unit in Camp by spending threshold XP on the chosen archetype:
  * - Deducts threshold cost strictly from the chosen archetype's accumulated XP
  * - Retains all excess XP and non-chosen archetype XP
@@ -232,73 +308,8 @@ export function allocateCampArchetypePoint(
   if (!unit) {
     throw new Error(`Unit ${unitId} not found in campaign roster.`);
   }
-  const currentLevel = unit.progression.currentLevel;
 
-  if (currentLevel >= MAX_LEVEL) {
-    throw new Error(`Unit ${unit.id} has already reached the maximum level cap of ${MAX_LEVEL}.`);
-  }
-
-  const threshold = LEVEL_XP_THRESHOLDS[currentLevel] ?? 5;
-  const currentXp = unit.progression.accumulatedXp ?? { fighter: 0, rogue: 0, mage: 0 };
-  const archKey = archetype.toLowerCase() as keyof ArchetypePoints;
-
-  if (currentXp[archKey] < threshold) {
-    throw new Error(
-      `Unit ${unit.id} does not have enough ${archetype} XP to level up (${currentXp[archKey]} < ${threshold}).`
-    );
-  }
-
-  // Advance level and constellation via pyramid
-  const advancedProg = advanceArchetypeLevel(unit.progression, archetype, registry, {
-    attunementId: options?.attunementId,
-    unlockedAbilityId: options?.unlockedAbilityId,
-    earnedShardId: options?.earnedShardId
-  });
-
-  // Deduct threshold XP from the chosen archetype while preserving remaining XP
-  const updatedAccumulatedXp: ArchetypePoints = {
-    ...currentXp,
-    [archKey]: currentXp[archKey] - threshold
-  };
-
-  const finalProgression: UnitProgression = {
-    ...advancedProg,
-    accumulatedXp: updatedAccumulatedXp
-  };
-
-  // Update base attributes
-  const attrKey = archKey === 'fighter' ? 'force' : archKey === 'rogue' ? 'finesse' : 'focus';
-  const updatedAttributes = {
-    ...unit.baseAttributes,
-    [attrKey]: unit.baseAttributes[attrKey] + 1
-  };
-
-  // Recalculate derived vitals
-  let updatedVitals = computeDerivedVitals(updatedAttributes, finalProgression.currentLevel);
-  if (finalProgression.earnedAttunements) {
-    for (const attunementId of finalProgression.earnedAttunements) {
-      updatedVitals = applyWayfarerAttunement(updatedVitals, attunementId as WayfarerAttunementId);
-    }
-  }
-
-  // Update loadout if a shard was earned
-  let updatedLoadout = unit.loadout;
-  if (options?.earnedShardId) {
-    const existingShards = unit.loadout?.earnedShards ?? [];
-    updatedLoadout = {
-      ...unit.loadout,
-      earnedShards: [...existingShards, options.earnedShardId]
-    };
-  }
-
-  const updatedUnit: Unit = {
-    ...unit,
-    progression: finalProgression,
-    baseAttributes: updatedAttributes,
-    effectiveVitals: updatedVitals,
-    loadout: updatedLoadout
-  };
-
+  const updatedUnit = advanceUnitArchetypeLevel(unit, archetype, options, registry);
   const updatedRoster = state.roster.map((u) => (u.id === unitId ? updatedUnit : u));
   const updatedEncounter = state.currentEncounter
     ? syncEncounterPlayerUnits(state.currentEncounter, updatedRoster)
@@ -309,6 +320,34 @@ export function allocateCampArchetypePoint(
     roster: updatedRoster,
     currentEncounter: updatedEncounter,
     updatedAt: Date.now()
+  };
+}
+
+/**
+ * Pure unit-level validated loadout application helper shared by Player Camp and Rival AI Camp.
+ */
+export function applyValidatedUnitLoadout(
+  unit: Unit,
+  loadout: UnitLoadout,
+  packageProvider: (classId: string) => ClassPackage | undefined = getClassPackage,
+  abilityProvider: (abilityId: string) => Ability | undefined = getAbilityById
+): Unit {
+  const providers = { getPackage: packageProvider, getAbility: abilityProvider };
+  const normalizedLoadout: UnitLoadout = loadout.slotAugments
+    ? {
+        ...loadout,
+        slotAugments: pruneIncompatibleSlotAugments(unit, loadout, providers).slotAugments
+      }
+    : loadout;
+
+  const validation = validateUnitLoadout(unit, normalizedLoadout, providers);
+  if (!validation.valid) {
+    throw new Error(`Invalid loadout for unit ${unit.id}: ${validation.reason}`);
+  }
+
+  return {
+    ...unit,
+    loadout: { ...normalizedLoadout }
   };
 }
 
@@ -327,24 +366,7 @@ export function updateCampUnitLoadout(
     throw new Error(`Unit ${unitId} not found in campaign roster.`);
   }
 
-  const providers = { getPackage: packageProvider, getAbility: abilityProvider };
-  const normalizedLoadout: UnitLoadout = loadout.slotAugments
-    ? {
-        ...loadout,
-        slotAugments: pruneIncompatibleSlotAugments(unit, loadout, providers).slotAugments
-      }
-    : loadout;
-
-  const validation = validateUnitLoadout(unit, normalizedLoadout, providers);
-  if (!validation.valid) {
-    throw new Error(`Invalid loadout for unit ${unitId}: ${validation.reason}`);
-  }
-
-  const updatedUnit: Unit = {
-    ...unit,
-    loadout: { ...normalizedLoadout }
-  };
-
+  const updatedUnit = applyValidatedUnitLoadout(unit, loadout, packageProvider, abilityProvider);
   const updatedRoster = state.roster.map((u) => (u.id === unitId ? updatedUnit : u));
   const updatedEncounter = state.currentEncounter
     ? syncEncounterPlayerUnits(state.currentEncounter, updatedRoster)

@@ -17,6 +17,7 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
 
     expect(campaign.stage).toBe(1);
     expect(campaign.roster).toHaveLength(4);
+    expect(campaign.rivalCompanies).toHaveLength(3);
     const [recruitA, recruitB, recruitC] = campaign.roster;
 
     expect(recruitA.progression.currentLevel).toBe(0);

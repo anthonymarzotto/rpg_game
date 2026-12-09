@@ -1,8 +1,9 @@
-import { Unit, UnitGender } from '../types/unit';
+import { Unit, Faction, UnitGender } from '../types/unit';
 import { createRecruit } from '../units/unitFactory';
 import { CampaignState, CreateCampaignOptions } from './types';
 import { createRng } from '../prng';
 import { createInitialPyramidBoard } from './pyramidBoard';
+import { draftRivalCompanies } from './rivalCompany';
 
 import { generateProceduralRecruitName, generateCompanyName, MALE_FIRST_NAMES } from '../../data/names';
 
@@ -16,14 +17,15 @@ export function generateProceduralRecruit(
   id: string,
   rng: () => number,
   usedNames: Set<string>,
-  genderOverride?: UnitGender
+  genderOverride?: UnitGender,
+  factionOverride: Faction | null = 'PLAYER'
 ): Unit {
   const gender: UnitGender = genderOverride ?? (rng() < 0.5 ? 'male' : 'female');
   const chosenName = generateProceduralRecruitName(rng, usedNames, gender);
   usedNames.add(chosenName);
 
   return createRecruit(id, chosenName, {
-    faction: 'PLAYER',
+    faction: factionOverride ?? undefined,
     gender,
     rng
   });
@@ -60,6 +62,12 @@ export function createCampaign(options?: CreateCampaignOptions): CampaignState {
     activeSquadIds.push(recruit.id);
   }
 
+  const rivalCompanies = draftRivalCompanies(seed, {
+    playerCompanyName: campaignName,
+    existingUnitNames: Array.from(usedNames),
+    rng
+  });
+
   const now = Date.now();
 
   return {
@@ -77,6 +85,7 @@ export function createCampaign(options?: CreateCampaignOptions): CampaignState {
     },
     currentEncounter: undefined,
     currentSeed: seed,
-    pyramidBoard: createInitialPyramidBoard()
+    pyramidBoard: createInitialPyramidBoard(),
+    rivalCompanies
   };
 }

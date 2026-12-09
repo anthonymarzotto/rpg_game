@@ -2,6 +2,13 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.36.0] - 2026-12-08
+
+### Traveling Rival Companies & League Foundations
+- **Drafted Rival Companies Each Conjunction**: Every new Conjunction now drafts three traveling Rival Companies from across The Firmament—drawn from distinct Crimson, Teal, and Violet guild banners so every rival keeps its signature identity while standing apart from your golden company banner.
+- **Persistent, Evolving Rival Rosters**: Rival Companies now begin alongside you with four Level-0 Novices and carry distinct roster strategies—from tight elite vanguards to broad multi-class fellowships—with Force, Finesse, and Focus leans that can shift from Conjunction to Conjunction. Between rounds, rivals follow the same progression rules as your company, advancing Wayfarers, unlocking new constellations, equipping classes and augment shards, and filling Readiness for upcoming league competition.
+- **Save Format Update**: To support persistent Rival Companies in each Conjunction, older pre-update campaign saves are retired on launch and can be cleared cleanly from the Company Chronicles drawer before starting a fresh Company.
+
 ## [0.35.1] - 2026-12-08
 
 ### Initiative Roll Balance Fix

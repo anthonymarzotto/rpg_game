@@ -65,6 +65,18 @@ describe('Localhost Dev-Mode Restrictions (Task 2.2)', () => {
     expect(html).not.toContain('app-dev-controls');
   });
 
+  it('renders Rival Camp Lab and dev banner on localhost when DEV_RIVAL_LAB view is active, and blocks it on production hostnames', () => {
+    const localHtml = renderToStaticMarkup(<App initialView="DEV_RIVAL_LAB" />);
+    expect(localHtml).toContain('Developer Mode: Rival Camp Lab');
+    expect(localHtml).toContain('data-testid="rival-camp-lab"');
+    expect(localHtml).toContain('Exit Dev Mode');
+
+    (globalThis as unknown as { window?: { location: { hostname: string } } }).window!.location.hostname = 'astral-tactics.com';
+    const prodHtml = renderToStaticMarkup(<App initialView="DEV_RIVAL_LAB" />);
+    expect(prodHtml).not.toContain('data-testid="rival-camp-lab"');
+    expect(prodHtml).not.toContain('Developer Mode: Rival Camp Lab');
+  });
+
   it('hides dev dice controls in CombatArena when deployed on production hostnames', () => {
     (globalThis as unknown as { window?: { location: { hostname: string } } }).window!.location.hostname = 'astral-tactics.com';
 

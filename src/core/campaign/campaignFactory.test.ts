@@ -24,6 +24,17 @@ describe('Campaign Factory', () => {
     expect(campaign.pyramidBoard.stagedTriangleId).toBeNull();
     expect(campaign.currentEncounter).toBeUndefined();
 
+    // 3 Rival Companies are deterministically drafted with distinct banner families and 4 Novices each
+    expect(campaign.rivalCompanies).toHaveLength(3);
+    expect(new Set(campaign.rivalCompanies.map((r) => r.colorFamily)).size).toBe(3);
+    expect(campaign.rivalCompanies.map((r) => r.name)).not.toContain('Iron Vanguard');
+    for (const rival of campaign.rivalCompanies) {
+      expect(rival.roster).toHaveLength(4);
+      expect(rival.activeSquadIds).toHaveLength(4);
+      expect(rival.leaguePoints).toBe(0);
+      expect(rival.roster.every((u) => u.faction === undefined)).toBe(true);
+    }
+
     // Each recruit has valid blank slate stats and zeroed accumulated XP
     for (const unit of campaign.roster) {
       expect(unit.progression.currentLevel).toBe(0);
@@ -54,6 +65,7 @@ describe('Campaign Factory', () => {
     expect(run1.roster.map((u) => u.name)).toEqual(run2.roster.map((u) => u.name));
     expect(run1.roster.map((u) => u.starterAbilityIds)).toEqual(run2.roster.map((u) => u.starterAbilityIds));
     expect(run1.roster.map((u) => u.gender)).toEqual(run2.roster.map((u) => u.gender));
+    expect(run1.rivalCompanies).toEqual(run2.rivalCompanies);
   });
 
   it('allows customizing initial squad size', () => {

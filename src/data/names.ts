@@ -89,18 +89,135 @@ export const COMPANY_NAMES: readonly string[] = [
   'Twilight Striders'
 ];
 
-export const RIVAL_COMPANY_NAMES: readonly string[] = [
-  'Riverbend Watch',
-  'Oakhaven Scholars',
-  'Lantern Guild',
-  'Suncrest Patrol',
-  'Bellflower Circle',
-  'Highland Artisans',
-  'Silverleaf Wardens',
-  'Harbor Freeblades',
-  'Cedar Crest Academy',
-  'Millfield Bannerguard'
-];
+export type RivalBannerColorFamily = 'crimson' | 'teal' | 'violet';
+
+export const RIVAL_BANNER_COLOR_FAMILIES: readonly RivalBannerColorFamily[] = Object.freeze([
+  'crimson',
+  'teal',
+  'violet'
+]);
+
+export interface RivalBannerColor {
+  readonly family: RivalBannerColorFamily;
+  readonly label: string;
+  readonly primaryHex: string;
+  readonly lightHex: string;
+  readonly darkHex: string;
+}
+
+export const RIVAL_BANNER_PALETTES: Readonly<Record<RivalBannerColorFamily, RivalBannerColor>> =
+  Object.freeze({
+    crimson: Object.freeze({
+      family: 'crimson',
+      label: 'Crimson',
+      primaryHex: '#e11d48',
+      lightHex: '#fda4af',
+      darkHex: '#881337'
+    }),
+    teal: Object.freeze({
+      family: 'teal',
+      label: 'Teal',
+      primaryHex: '#0d9488',
+      lightHex: '#5eead4',
+      darkHex: '#134e4a'
+    }),
+    violet: Object.freeze({
+      family: 'violet',
+      label: 'Violet',
+      primaryHex: '#7c3aed',
+      lightHex: '#c4b5fd',
+      darkHex: '#4c1d95'
+    })
+  });
+
+export interface RivalCompanyCatalogEntry {
+  readonly catalogId: string;
+  readonly name: string;
+  readonly colorFamily: RivalBannerColorFamily;
+  readonly bannerColor: RivalBannerColor;
+}
+
+export const RIVAL_COMPANY_CATALOG: readonly RivalCompanyCatalogEntry[] = Object.freeze([
+  // Crimson family (4)
+  {
+    catalogId: 'riverbend-watch',
+    name: 'Riverbend Watch',
+    colorFamily: 'crimson',
+    bannerColor: RIVAL_BANNER_PALETTES.crimson
+  },
+  {
+    catalogId: 'suncrest-patrol',
+    name: 'Suncrest Patrol',
+    colorFamily: 'crimson',
+    bannerColor: RIVAL_BANNER_PALETTES.crimson
+  },
+  {
+    catalogId: 'harbor-freeblades',
+    name: 'Harbor Freeblades',
+    colorFamily: 'crimson',
+    bannerColor: RIVAL_BANNER_PALETTES.crimson
+  },
+  {
+    catalogId: 'millfield-bannerguard',
+    name: 'Millfield Bannerguard',
+    colorFamily: 'crimson',
+    bannerColor: RIVAL_BANNER_PALETTES.crimson
+  },
+  // Teal family (4)
+  {
+    catalogId: 'lantern-guild',
+    name: 'Lantern Guild',
+    colorFamily: 'teal',
+    bannerColor: RIVAL_BANNER_PALETTES.teal
+  },
+  {
+    catalogId: 'silverleaf-wardens',
+    name: 'Silverleaf Wardens',
+    colorFamily: 'teal',
+    bannerColor: RIVAL_BANNER_PALETTES.teal
+  },
+  {
+    catalogId: 'highland-artisans',
+    name: 'Highland Artisans',
+    colorFamily: 'teal',
+    bannerColor: RIVAL_BANNER_PALETTES.teal
+  },
+  {
+    catalogId: 'tidewater-voyagers',
+    name: 'Tidewater Voyagers',
+    colorFamily: 'teal',
+    bannerColor: RIVAL_BANNER_PALETTES.teal
+  },
+  // Violet family (4)
+  {
+    catalogId: 'oakhaven-scholars',
+    name: 'Oakhaven Scholars',
+    colorFamily: 'violet',
+    bannerColor: RIVAL_BANNER_PALETTES.violet
+  },
+  {
+    catalogId: 'bellflower-circle',
+    name: 'Bellflower Circle',
+    colorFamily: 'violet',
+    bannerColor: RIVAL_BANNER_PALETTES.violet
+  },
+  {
+    catalogId: 'cedar-crest-academy',
+    name: 'Cedar Crest Academy',
+    colorFamily: 'violet',
+    bannerColor: RIVAL_BANNER_PALETTES.violet
+  },
+  {
+    catalogId: 'vesper-conclave',
+    name: 'Vesper Conclave',
+    colorFamily: 'violet',
+    bannerColor: RIVAL_BANNER_PALETTES.violet
+  }
+]);
+
+export const RIVAL_COMPANY_NAMES: readonly string[] = Object.freeze(
+  RIVAL_COMPANY_CATALOG.map((entry) => entry.name)
+);
 
 export const ARENA_GROUNDS: readonly string[] = [
   'Slate Amphitheater',

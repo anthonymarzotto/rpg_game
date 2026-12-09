@@ -1,6 +1,7 @@
 import { Unit } from '../types/unit';
 import { EncounterDefinition } from '../combat/encounter';
 import { PyramidBoardState } from './pyramidBoard';
+import { RivalCompany } from './rivalCompany';
 
 /**
  * Historical record of an individual combat encounter completed in the campaign.
@@ -49,6 +50,8 @@ export interface CampaignState {
   readonly currentSeed: number;
   /** 100-triangle Living Pyramid board progress and staged triangle selection */
   readonly pyramidBoard: PyramidBoardState;
+  /** Persistent free-roaming AI Rival Companies drafted for this Conjunction */
+  readonly rivalCompanies: readonly RivalCompany[];
 }
 
 /**

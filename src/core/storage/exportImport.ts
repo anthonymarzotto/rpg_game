@@ -103,11 +103,26 @@ export function importCampaignJson(
     !Array.isArray(board.tiles) &&
     (board.stagedTriangleId === null || typeof board.stagedTriangleId === 'string');
 
+  const hasValidRivalCompanies =
+    Array.isArray(campaign.rivalCompanies) &&
+    campaign.rivalCompanies.length > 0 &&
+    campaign.rivalCompanies.every((rival) => {
+      if (!rival || typeof rival !== 'object') return false;
+      const r = rival as Record<string, unknown>;
+      return (
+        typeof r.id === 'string' &&
+        typeof r.name === 'string' &&
+        Array.isArray(r.roster) &&
+        Array.isArray(r.activeSquadIds)
+      );
+    });
+
   if (
     typeof campaign.id !== 'string' ||
     typeof campaign.stage !== 'number' ||
     !Array.isArray(campaign.roster) ||
-    !hasValidPyramidBoard
+    !hasValidPyramidBoard ||
+    !hasValidRivalCompanies
   ) {
     return {
       success: false,

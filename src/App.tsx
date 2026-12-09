@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { CombatArena } from './ui/combat/CombatArena';
 import { StartScreen } from './ui/start/StartScreen';
 import { CampHub } from './ui/camp/CampHub';
+import { RivalCampLab } from './ui/dev/RivalCampLab';
 import { createCampaign } from './core/campaign/campaignFactory';
 import {
   resolveCampaignVictory,
@@ -27,7 +28,7 @@ import { SaveSlotId, SlotSummary } from './core/storage/types';
 import { isLocalhost } from './core/config/environment';
 import './App.css';
 
-export type AppView = 'START' | 'CAMP' | 'ARENA' | 'DEV_SANDBOX';
+export type AppView = 'START' | 'CAMP' | 'ARENA' | 'DEV_SANDBOX' | 'DEV_RIVAL_LAB';
 
 /**
  * Validates whether a campaign is eligible to embark into the Combat Arena:
@@ -50,8 +51,8 @@ export function canDeployCampaignSquad(
   return activeSquad.length >= 1 && (isDevEnvironment || threat <= budget);
 }
 
-export function App() {
-  const [currentView, setCurrentView] = useState<AppView>('START');
+export function App({ initialView = 'START' }: { readonly initialView?: AppView } = {}) {
+  const [currentView, setCurrentView] = useState<AppView>(initialView);
   const [campaignState, setCampaignState] = useState<CampaignState | null>(null);
   const [activeSlotId, setActiveSlotId] = useState<SaveSlotId | null>(null);
   const [slotSummaries, setSlotSummaries] = useState<readonly SlotSummary[]>([]);
@@ -289,15 +290,29 @@ export function App() {
               >
                 🔔 Standalone Bout
               </button>
+              <button
+                type="button"
+                className={`app-dev-menu-item ${currentView === 'DEV_RIVAL_LAB' ? 'active' : ''}`}
+                onClick={() => {
+                  setCurrentView('DEV_RIVAL_LAB');
+                  setIsDevMenuOpen(false);
+                }}
+                data-testid="app-dev-rival-lab-btn"
+              >
+                🧪 Rival Camp Lab
+              </button>
             </div>
           )}
         </div>
       )}
 
       {/* Dev Mode Banner when in isolated sandbox views (Localhost only) */}
-      {isDevEnvironment && currentView === 'DEV_SANDBOX' && (
+      {isDevEnvironment && (currentView === 'DEV_SANDBOX' || currentView === 'DEV_RIVAL_LAB') && (
         <div className="app-dev-banner font-ui">
-          <span>🛠️ Developer Mode: Standalone Bout</span>
+          <span>
+            🛠️ Developer Mode:{' '}
+            {currentView === 'DEV_RIVAL_LAB' ? 'Rival Camp Lab' : 'Standalone Bout'}
+          </span>
           <button
             type="button"
             className="app-dev-back-btn"
@@ -354,6 +369,8 @@ export function App() {
             onExit={() => setCurrentView(campaignState ? 'CAMP' : 'START')}
           />
         )}
+
+        {isDevEnvironment && currentView === 'DEV_RIVAL_LAB' && <RivalCampLab />}
       </div>
     </div>
   );

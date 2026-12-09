@@ -1,0 +1,441 @@
+/* Localhost-Only Rival Camp Lab Debug Workbench */
+
+.rival-lab {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem 1rem;
+  background: var(--surface-app-bg);
+  color: var(--color-text-main);
+  overflow: hidden;
+}
+
+.rival-lab-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 8px;
+  background: var(--surface-panel);
+  border: 1px solid var(--border-subtle);
+}
+
+.rival-lab-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rival-lab-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.72rem;
+  color: var(--color-text-dim);
+}
+
+.rival-lab-field--compact {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.rival-lab-input,
+.rival-lab-select {
+  padding: 0.28rem 0.45rem;
+  border-radius: 5px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(15, 23, 42, 0.75);
+  color: var(--color-text-main);
+  font-size: 0.78rem;
+}
+
+.rival-lab-input--seed {
+  width: 5.5rem;
+}
+
+.rival-lab-input--num {
+  width: 3.6rem;
+}
+
+.rival-lab-btn {
+  padding: 0.35rem 0.7rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel-elevated);
+  color: var(--color-text-main);
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.rival-lab-btn:hover {
+  border-color: var(--border-highlight);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.rival-lab-btn--primary {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #fef3c7;
+  font-weight: 600;
+}
+
+.rival-lab-btn--primary:hover {
+  background: rgba(245, 158, 11, 0.35);
+}
+
+.rival-lab-stage-pill {
+  padding: 0.28rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fde68a;
+  font-size: 0.76rem;
+}
+
+.rival-lab-xp-modes {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.rival-lab-pill-btn {
+  padding: 0.25rem 0.55rem;
+  border-radius: 5px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--color-text-dim);
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.rival-lab-pill-btn.active {
+  background: rgba(99, 102, 241, 0.25);
+  border-color: rgba(129, 140, 248, 0.6);
+  color: #e0e7ff;
+  font-weight: 600;
+}
+
+.rival-lab-custom-xp {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.rival-lab-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.rival-lab-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-panel);
+  color: var(--color-text-main);
+  text-align: left;
+  cursor: pointer;
+}
+
+.rival-lab-tab.active {
+  background: var(--surface-panel-elevated);
+  border-width: 2px;
+}
+
+.rival-lab-color-dot {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.rival-lab-tab-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.rival-lab-tab-meta {
+  font-size: 0.7rem;
+  color: var(--color-text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rival-lab-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  flex: 1;
+  min-height: 0;
+}
+
+.rival-lab-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: var(--surface-panel);
+  border: 1px solid var(--border-subtle);
+}
+
+.rival-lab-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.rival-lab-panel-header h2,
+.rival-lab-panel-header h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.rival-lab-readiness-summary,
+.rival-lab-reach-meta {
+  font-size: 0.74rem;
+  color: var(--color-text-dim);
+}
+
+.rival-lab-levers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.75rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid var(--border-subtle);
+}
+
+.rival-lab-unlocked-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.4);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.74rem;
+}
+
+.rival-lab-unlocked-empty {
+  color: var(--color-text-dim);
+  font-style: italic;
+}
+
+.rival-lab-unlocked-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.rival-lab-class-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.14rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fef3c7;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.rival-lab-class-chip:hover,
+.rival-lab-class-chip.pinned {
+  border-color: rgba(251, 191, 36, 0.8);
+  background: rgba(245, 158, 11, 0.25);
+}
+
+.rival-lab-class-chip.unauthored {
+  border-color: rgba(167, 139, 250, 0.45);
+  background: rgba(139, 92, 246, 0.16);
+  color: #ede9fe;
+}
+
+.rival-lab-class-chip span {
+  font-size: 0.64rem;
+  opacity: 0.8;
+}
+
+.rival-lab-roster-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  padding-right: 0.25rem;
+}
+
+.rival-lab-unit-card {
+  padding: 0.5rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(15, 23, 42, 0.5);
+  font-size: 0.76rem;
+}
+
+.rival-lab-unit-card.is-active {
+  border-left: 3px solid #f59e0b;
+}
+
+.rival-lab-unit-card.is-bench {
+  opacity: 0.78;
+}
+
+.rival-lab-unit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.25rem;
+}
+
+.rival-lab-status-tag {
+  padding: 0.08rem 0.35rem;
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.rival-lab-status-tag.active {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fde68a;
+}
+
+.rival-lab-status-tag.bench {
+  background: rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
+}
+
+.rival-lab-unit-lv,
+.rival-lab-unit-attrs {
+  font-size: 0.72rem;
+  color: var(--color-text-dim);
+}
+
+.rival-lab-unit-attrs {
+  margin-left: auto;
+}
+
+.rival-lab-unit-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+  color: var(--color-text-muted);
+}
+
+.rival-lab-detail-label {
+  color: var(--color-text-dim);
+}
+
+.rival-lab-detail-sep {
+  margin: 0 0.35rem;
+  opacity: 0.45;
+}
+
+.rival-lab-fallback-pill {
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: 4px;
+  background: rgba(139, 92, 246, 0.25);
+  color: #ddd6fe;
+  font-size: 0.66rem;
+}
+
+.rival-lab-right-panel {
+  gap: 0.75rem;
+}
+
+.rival-lab-pyramid-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1.1;
+  min-height: 220px;
+}
+
+.rival-lab-pyramid-svg-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 10, 24, 0.55);
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.rival-lab-inspected-tile {
+  font-size: 0.72rem;
+  color: #fde68a;
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.6);
+}
+
+.rival-lab-log-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 0.9;
+  min-height: 160px;
+}
+
+.rival-lab-log-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.5rem;
+  border-radius: 6px;
+  background: rgba(7, 10, 24, 0.65);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.71rem;
+}
+
+.rival-lab-log-empty {
+  margin: 0;
+  color: var(--color-text-dim);
+}
+
+.rival-lab-log-round {
+  margin-bottom: 0.6rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.rival-lab-log-round-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: #fde68a;
+  margin-bottom: 0.25rem;
+}
+
+.rival-lab-log-round ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--color-text-muted);
+}
+
+.rival-lab-log-round li {
+  margin-bottom: 0.12rem;
+}

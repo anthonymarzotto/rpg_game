@@ -6,6 +6,9 @@ import {
   ASTRAL_EPITHETS,
   ENEMY_ASTRAL_ADJECTIVES,
   RIVAL_COMPANY_NAMES,
+  RIVAL_COMPANY_CATALOG,
+  RIVAL_BANNER_COLOR_FAMILIES,
+  RIVAL_BANNER_PALETTES,
   getPrimaryFirstName,
   generateProceduralRecruitName,
   assignEnemyTitles
@@ -117,6 +120,28 @@ describe('Centralized Name Catalog (src/data/names.ts)', () => {
         expect(titled[i].name).toContain(rawSquad[i].className);
         const prefix = titled[i].name.split(' ')[0];
         expect(ENEMY_ASTRAL_ADJECTIVES).toContain(prefix);
+      }
+    });
+  });
+
+  describe('RIVAL_COMPANY_CATALOG', () => {
+    it('groups at least 3 distinct named companies into each of the 3 banner color families with consistent tokens', () => {
+      expect(RIVAL_BANNER_COLOR_FAMILIES).toEqual(['crimson', 'teal', 'violet']);
+      expect(RIVAL_COMPANY_CATALOG.length).toBeGreaterThanOrEqual(12);
+      expect(RIVAL_COMPANY_NAMES).toEqual(RIVAL_COMPANY_CATALOG.map((c) => c.name));
+
+      const uniqueIds = new Set(RIVAL_COMPANY_CATALOG.map((c) => c.catalogId));
+      const uniqueNames = new Set(RIVAL_COMPANY_CATALOG.map((c) => c.name));
+      expect(uniqueIds.size).toBe(RIVAL_COMPANY_CATALOG.length);
+      expect(uniqueNames.size).toBe(RIVAL_COMPANY_CATALOG.length);
+
+      for (const family of RIVAL_BANNER_COLOR_FAMILIES) {
+        const members = RIVAL_COMPANY_CATALOG.filter((c) => c.colorFamily === family);
+        expect(members.length).toBeGreaterThanOrEqual(3);
+        for (const member of members) {
+          expect(member.bannerColor).toEqual(RIVAL_BANNER_PALETTES[family]);
+          expect(member.bannerColor.primaryHex).toMatch(/^#[0-9a-f]{6}$/i);
+        }
       }
     });
   });
