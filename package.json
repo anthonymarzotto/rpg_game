@@ -1,7 +1,7 @@
 {
   "name": "astral-tactics",
   "private": true,
-  "version": "0.36.0",
+  "version": "0.37.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,8 +11,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "sim": "vitest run src/core/combat/simulation.test.ts",
-    "sim:matrix": "vitest run src/core/combat/crossClassMatchups.test.ts",
-    "sim:support": "vitest run src/core/combat/supportSynergy.test.ts"
+    "sim:matrix": "vitest run -c vite.config.ts src/core/combat/crossClassMatchups.test.ts",
+    "sim:support": "vitest run -c vite.config.ts src/core/combat/supportSynergy.test.ts",
+    "sim:benchmarks": "vitest run -c vite.config.ts src/core/combat/tierPeerBenchmarks.test.ts src/core/combat/squadBenchmarks.test.ts src/core/combat/squadNormalizedBenchmarks.test.ts"
   },
   "dependencies": {
     "idb-keyval": "^6.2.1",

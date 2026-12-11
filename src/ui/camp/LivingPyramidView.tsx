@@ -8,12 +8,15 @@ import {
   getPyramidBoardStats,
   getPyramidNeighbors,
   getReachableTriangles,
-  getTileStarRank
+  getTileOwner,
+  getTileStarRank,
+  getTriangleRivalIntentIds
 } from '../../core/campaign/pyramidBoard';
-import { computeUnitThreat } from '../../core/campaign/threatBudget';
+import { RivalCompany } from '../../core/campaign/rivalCompany';
+import { computeSquadThreat, computeUnitThreat } from '../../core/campaign/threatBudget';
 import { CLASSES_BY_ID } from '../../data/classes';
 import { resolveTokenAssetPath } from '../combat/tokenAssets';
-import { LivingPyramidSvg } from '../pyramid/LivingPyramidSvg';
+import { LivingPyramidSvg, PyramidLens } from '../pyramid/LivingPyramidSvg';
 import './LivingPyramidView.css';
 
 export interface LivingPyramidViewProps {
@@ -21,6 +24,7 @@ export interface LivingPyramidViewProps {
   readonly onStageTriangle: (triangleId: string) => void;
   readonly initialPinnedClassId?: string | null;
   readonly initialHoveredClassId?: string | null;
+  readonly initialLens?: PyramidLens;
 }
 
 export function formatStarRankLabel(rank: PyramidStarRank): string {
@@ -69,8 +73,15 @@ export function formatStageButtonLabel(rank: PyramidChallengeStarRank): string {
   }
 }
 
-export function formatClaimOwnerLabel(ownerId: string): string {
-  return ownerId === 'player' ? 'Your Company' : ownerId;
+export function formatClaimOwnerLabel(
+  ownerId: string,
+  rivalCompanies?: readonly RivalCompany[]
+): string {
+  if (ownerId === 'player') {
+    return 'Your Company';
+  }
+  const rival = rivalCompanies?.find((r) => r.id === ownerId);
+  return rival ? rival.name : ownerId;
 }
 
 export function resolveInspectedClassId(
@@ -85,13 +96,20 @@ export function LivingPyramidView({
   campaign,
   onStageTriangle,
   initialPinnedClassId = null,
-  initialHoveredClassId = null
+  initialHoveredClassId = null,
+  initialLens = 'territory'
 }: LivingPyramidViewProps) {
   const [hoveredClassId, setHoveredClassId] = useState<string | null>(initialHoveredClassId);
   const [pinnedClassId, setPinnedClassId] = useState<string | null>(initialPinnedClassId);
+  const [activeLens, setActiveLens] = useState<PyramidLens>(initialLens);
 
-  const { pyramidBoard, roster, currentEncounter, stage } = campaign;
+  const { pyramidBoard, roster, currentEncounter, stage, rivalCompanies } = campaign;
   const stagedTriangleId = pyramidBoard.stagedTriangleId;
+
+  const rivalsById = useMemo(
+    () => new Map(rivalCompanies.map((rival) => [rival.id, rival])),
+    [rivalCompanies]
+  );
 
   const companyUnlockedIds = useMemo(
     () => getCompanyUnlockedClasses(roster),
@@ -102,6 +120,55 @@ export function LivingPyramidView({
     () => new Set(getReachableTriangles(pyramidBoard, companyUnlockedIds)),
     [pyramidBoard, companyUnlockedIds]
   );
+
+  const activeRival = useMemo(() => {
+    if (activeLens === 'territory' || activeLens === 'my-reach') {
+      return null;
+    }
+    return rivalsById.get(activeLens) ?? null;
+  }, [activeLens, rivalsById]);
+
+  const activeRivalUnlockedIds = useMemo(
+    () => (activeRival ? getCompanyUnlockedClasses(activeRival.roster) : undefined),
+    [activeRival]
+  );
+
+  const activeRivalReachableIds = useMemo(
+    () =>
+      activeRival && activeRivalUnlockedIds
+        ? new Set(getReachableTriangles(pyramidBoard, activeRivalUnlockedIds, activeRival.id))
+        : undefined,
+    [activeRival, activeRivalUnlockedIds, pyramidBoard]
+  );
+
+  const activeRivalClaimedCount = useMemo(() => {
+    if (!activeRival) return 0;
+    let count = 0;
+    for (const tile of Object.values(pyramidBoard.tiles)) {
+      if (getTileOwner(tile) === activeRival.id) {
+        count += 1;
+      }
+    }
+    return count;
+  }, [activeRival, pyramidBoard.tiles]);
+
+  const activeRivalTargetId = useMemo(() => {
+    if (!activeRival) return null;
+    const intent = pyramidBoard.rivalIntents.find((i) => i.rivalId === activeRival.id);
+    return intent?.triangleId ?? null;
+  }, [activeRival, pyramidBoard.rivalIntents]);
+
+  const activeRivalSquad = useMemo(() => {
+    if (!activeRival) return [];
+    const squadSet = new Set(activeRival.activeSquadIds);
+    return activeRival.roster.filter((u) => squadSet.has(u.id));
+  }, [activeRival]);
+
+  const activeRivalReserves = useMemo(() => {
+    if (!activeRival) return [];
+    const squadSet = new Set(activeRival.activeSquadIds);
+    return activeRival.roster.filter((u) => !squadSet.has(u.id));
+  }, [activeRival]);
 
   const boardStats = useMemo(
     () => getPyramidBoardStats(pyramidBoard),
@@ -135,12 +202,22 @@ export function LivingPyramidView({
     ? companyUnlockedIds.has(inspectedClassId)
     : false;
 
+  const inspectedIntentRivals = useMemo(() => {
+    if (!inspectedClassId) return [];
+    return getTriangleRivalIntentIds(pyramidBoard, inspectedClassId)
+      .map((id) => rivalsById.get(id))
+      .filter((r): r is RivalCompany => Boolean(r));
+  }, [inspectedClassId, pyramidBoard, rivalsById]);
+
+  const isInspectedRivalLocked = inspectedIntentRivals.length >= 2;
+
   const prerequisiteNeighborNames = useMemo(() => {
     if (!inspectedClassId || isInspectedReachable || isInspectedLocked) {
       return [];
     }
-    return getPyramidNeighbors(inspectedClassId)
-      .map((id) => CLASSES_BY_ID[id]?.name ?? id);
+    return getPyramidNeighbors(inspectedClassId).map(
+      (id) => CLASSES_BY_ID[id]?.name ?? id
+    );
   }, [inspectedClassId, isInspectedReachable, isInspectedLocked]);
 
   const stagedClass = stagedTriangleId ? CLASSES_BY_ID[stagedTriangleId] : undefined;
@@ -151,6 +228,13 @@ export function LivingPyramidView({
     currentEncounter?.pyramidContext?.starRank ??
     (stagedTile ? getNextChallengeStarRank(stagedTile) : null) ??
     1;
+  const stagedIntentRival = useMemo(() => {
+    if (!stagedTriangleId) return null;
+    const ids = getTriangleRivalIntentIds(pyramidBoard, stagedTriangleId);
+    if (ids.length !== 1) return null;
+    return rivalsById.get(ids[0]) ?? null;
+  }, [stagedTriangleId, pyramidBoard, rivalsById]);
+
   const enemyUnits = useMemo(() => {
     if (!stagedTriangleId || !currentEncounter) return [];
     return currentEncounter.units.filter((u) => u.unit.faction === 'ENEMY');
@@ -160,6 +244,10 @@ export function LivingPyramidView({
     () => enemyUnits.reduce((sum, u) => sum + computeUnitThreat(u.unit), 0),
     [enemyUnits]
   );
+
+  const activeRivalTargetRivalCount = activeRivalTargetId
+    ? getTriangleRivalIntentIds(pyramidBoard, activeRivalTargetId).length
+    : 0;
 
   return (
     <div className="living-pyramid-view" data-testid="living-pyramid-view">
@@ -203,6 +291,68 @@ export function LivingPyramidView({
               <span className="lp-swatch lp-swatch--staged" />
               Staged
             </span>
+            <span className="lp-legend-item">
+              <span className="lp-swatch lp-swatch--rival-bout">⚔</span>
+              Rival Bout
+            </span>
+          </div>
+        </div>
+
+        {/* Compact 5-Mode Pyramid Lens Toggle */}
+        <div
+          className="lp-lens-bar font-ui"
+          role="group"
+          aria-label="Pyramid lens toggle"
+          data-testid="lp-lens-toggle"
+        >
+          <span className="lp-lens-label font-mono">Lens</span>
+          <div className="lp-lens-pills">
+            <button
+              type="button"
+              className={`lp-lens-btn ${activeLens === 'territory' ? 'lp-lens-btn--active' : ''}`}
+              aria-pressed={activeLens === 'territory'}
+              onClick={() => setActiveLens('territory')}
+              data-testid="lp-lens-territory"
+            >
+              Territory
+            </button>
+            <button
+              type="button"
+              className={`lp-lens-btn ${activeLens === 'my-reach' ? 'lp-lens-btn--active' : ''}`}
+              aria-pressed={activeLens === 'my-reach'}
+              onClick={() => setActiveLens('my-reach')}
+              data-testid="lp-lens-my-reach"
+            >
+              My Reach
+            </button>
+            {rivalCompanies.map((rival) => {
+              const isSelected = activeLens === rival.id;
+              return (
+                <button
+                  key={rival.id}
+                  type="button"
+                  className={`lp-lens-btn lp-lens-btn--rival ${isSelected ? 'lp-lens-btn--active' : ''}`}
+                  aria-pressed={isSelected}
+                  style={
+                    isSelected
+                      ? {
+                          borderColor: rival.bannerColor.lightHex,
+                          backgroundColor: `${rival.bannerColor.primaryHex}33`,
+                          color: '#f8fafc'
+                        }
+                      : undefined
+                  }
+                  onClick={() => setActiveLens(rival.id)}
+                  data-testid={`lp-lens-${rival.id}`}
+                >
+                  <span
+                    className="lp-lens-dot"
+                    style={{ backgroundColor: rival.bannerColor.primaryHex }}
+                  />
+                  {rival.name}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -211,6 +361,10 @@ export function LivingPyramidView({
             board={pyramidBoard}
             companyUnlockedIds={companyUnlockedIds}
             reachableIds={reachableIds}
+            rivalCompanies={rivalCompanies}
+            activeLens={activeLens}
+            activeRivalUnlockedIds={activeRivalUnlockedIds}
+            activeRivalReachableIds={activeRivalReachableIds}
             hoveredClassId={hoveredClassId}
             pinnedClassId={pinnedClassId}
             onHoverTile={setHoveredClassId}
@@ -219,7 +373,7 @@ export function LivingPyramidView({
         </div>
       </section>
 
-      {/* Right Sidebar: Node Inspector + Staged Recon */}
+      {/* Right Sidebar: Node Inspector + (Rival Scouting Card OR Staged Recon) */}
       <aside className="lp-sidebar">
         <section className="lp-inspector-card" data-testid="lp-node-inspector">
           {inspectedClass && inspectedClassId ? (
@@ -279,7 +433,7 @@ export function LivingPyramidView({
                           {'★'.repeat(claim.starRank)}
                         </span>
                         <span className="lp-claim-owner">
-                          {formatClaimOwnerLabel(claim.ownerId)}
+                          {formatClaimOwnerLabel(claim.ownerId, rivalCompanies)}
                         </span>
                         <span className="lp-claim-round font-mono">
                           Trial {claim.round}
@@ -290,11 +444,49 @@ export function LivingPyramidView({
                 )}
               </div>
 
-              {/* Reachability & Stage Action */}
+              {/* Single-Rival Intent Indicator */}
+              {inspectedIntentRivals.length === 1 && (
+                <div
+                  className="lp-intent-notice font-ui"
+                  data-testid="lp-inspector-rival-intent"
+                >
+                  <span className="lp-intent-notice-label">Rival Intent</span>
+                  <button
+                    type="button"
+                    className="lp-intent-chip"
+                    style={{
+                      borderColor: inspectedIntentRivals[0].bannerColor.primaryHex,
+                      backgroundColor: `${inspectedIntentRivals[0].bannerColor.primaryHex}24`
+                    }}
+                    onClick={() => setActiveLens(inspectedIntentRivals[0].id)}
+                    data-testid={`lp-intent-jump-${inspectedIntentRivals[0].id}`}
+                  >
+                    <span
+                      className="lp-lens-dot"
+                      style={{ backgroundColor: inspectedIntentRivals[0].bannerColor.primaryHex }}
+                    />
+                    <span>{inspectedIntentRivals[0].name}</span>
+                  </button>
+                </div>
+              )}
+
+              {/* Reachability, Rival Lockout & Stage Action */}
               <div className="lp-action-block">
                 {isInspectedLocked ? (
                   <div className="lp-reach-note lp-reach-note--locked font-ui" data-testid="lp-inspector-locked">
                     Ascendant Sanctuary — permanently locked
+                  </div>
+                ) : isInspectedRivalLocked ? (
+                  <div
+                    className="lp-reach-note lp-reach-note--rival-locked font-ui"
+                    data-testid="lp-inspector-rival-lockout"
+                  >
+                    <span className="lp-rival-lockout-heading">
+                      ⚔ Rival Bout: {inspectedIntentRivals[0].name} vs. {inspectedIntentRivals[1].name}
+                    </span>
+                    <span className="lp-rival-lockout-sub">
+                      Locked for this round while rival companies contend.
+                    </span>
                   </div>
                 ) : isInspectedReachable && inspectedNextRank ? (
                   <div className="lp-stage-stack">
@@ -352,37 +544,69 @@ export function LivingPyramidView({
           )}
         </section>
 
-        {/* Staged Recon Card (rendered only when a ground is staged) */}
-        {stagedTriangleId && currentEncounter && (
-          <section className="lp-recon-card" data-testid="lp-staged-recon">
-            <header className="lp-recon-header">
-              <div className="lp-recon-title-group">
-                <span className="lp-recon-badge font-mono" data-testid="lp-recon-star-rank">
-                  Staged · {formatChallengeStarRankLabel(stagedChallengeRank)} · Trial {stage}
+        {/* Lower Sidebar Slot: Mutually Exclusive Rival Scouting Card OR Staged Recon */}
+        {activeRival ? (
+          <section
+            className="lp-scouting-card"
+            style={{ borderTopColor: activeRival.bannerColor.primaryHex }}
+            data-testid="lp-rival-scouting-card"
+          >
+            <header className="lp-scouting-header">
+              <div className="lp-scouting-title-row">
+                <span
+                  className="lp-scouting-banner-pill font-mono"
+                  style={{
+                    backgroundColor: `${activeRival.bannerColor.primaryHex}30`,
+                    borderColor: activeRival.bannerColor.primaryHex,
+                    color: activeRival.bannerColor.lightHex
+                  }}
+                >
+                  {activeRival.bannerColor.label} Banner
                 </span>
-                <h3 className="lp-recon-title font-display" data-testid="lp-recon-ground-name">
-                  {stagedClass?.name ?? stagedTriangleId}
-                </h3>
+                <span className="lp-scouting-stats font-mono">
+                  ★ {activeRivalClaimedCount} · ✦ {activeRivalUnlockedIds?.size ?? 0} · ◇ {activeRivalReachableIds?.size ?? 0}
+                </span>
               </div>
-              <span className="lp-recon-budget-pill font-mono" data-testid="lp-recon-budget">
-                Budget: {estimatedEnemyThreat || 30} pts
-              </span>
+              <h3 className="lp-scouting-name font-display" data-testid="lp-scouting-company-name">
+                {activeRival.name}
+              </h3>
             </header>
 
-            <div className="lp-recon-subheader font-ui">
-              <span>Contenders ({enemyUnits.length})</span>
+            <div className="lp-scouting-target-row font-ui" data-testid="lp-scouting-target">
+              <span className="lp-status-label">Round Intent</span>
+              {activeRivalTargetId ? (
+                <button
+                  type="button"
+                  className="lp-scouting-target-btn font-mono"
+                  onClick={() => handlePinTile(activeRivalTargetId)}
+                  data-testid="lp-scouting-target-btn"
+                >
+                  {activeRivalTargetRivalCount >= 2 ? '⚔ ' : '⚑ '}
+                  {CLASSES_BY_ID[activeRivalTargetId]?.name ?? activeRivalTargetId}
+                </button>
+              ) : (
+                <span className="lp-scouting-target-none font-mono">None</span>
+              )}
             </div>
 
-            <div className="lp-enemy-list">
-              {enemyUnits.map(({ unit }) => {
+            <div className="lp-recon-subheader font-ui">
+              <span>Active Squad ({activeRivalSquad.length})</span>
+              <span className="font-mono">{computeSquadThreat(activeRivalSquad)} pts</span>
+            </div>
+
+            <div className="lp-enemy-list" data-testid="lp-scouting-active-squad">
+              {activeRivalSquad.map((unit) => {
                 const tokenSrc = resolveTokenAssetPath(unit);
                 return (
                   <div
                     key={unit.id}
                     className="lp-enemy-card"
-                    data-testid={`enemy-intel-${unit.id}`}
+                    data-testid={`rival-unit-${unit.id}`}
                   >
-                    <div className="lp-enemy-avatar-wrap">
+                    <div
+                      className="lp-enemy-avatar-wrap"
+                      style={{ borderColor: `${activeRival.bannerColor.primaryHex}66` }}
+                    >
                       {tokenSrc ? (
                         <img
                           src={tokenSrc}
@@ -399,11 +623,96 @@ export function LivingPyramidView({
                         Lv {unit.progression.currentLevel} {unit.loadout.activeClassId}
                       </div>
                     </div>
+                    <span className="lp-scouting-unit-threat font-mono">
+                      {computeUnitThreat(unit)} pts
+                    </span>
                   </div>
                 );
               })}
             </div>
+
+            {activeRivalReserves.length > 0 && (
+              <>
+                <div className="lp-recon-subheader font-ui">
+                  <span>Reserves ({activeRivalReserves.length})</span>
+                </div>
+                <div className="lp-scouting-reserves" data-testid="lp-scouting-reserves">
+                  {activeRivalReserves.map((unit) => (
+                    <div key={unit.id} className="lp-reserve-row font-mono" data-testid={`rival-reserve-${unit.id}`}>
+                      <span className="lp-reserve-name font-ui">{unit.name}</span>
+                      <span className="lp-reserve-meta">
+                        Lv {unit.progression.currentLevel} {unit.loadout.activeClassId} · {computeUnitThreat(unit)} pts
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </section>
+        ) : (
+          stagedTriangleId &&
+          currentEncounter && (
+            <section className="lp-recon-card" data-testid="lp-staged-recon">
+              <header className="lp-recon-header">
+                <div className="lp-recon-title-group">
+                  <span className="lp-recon-badge font-mono" data-testid="lp-recon-star-rank">
+                    Staged · {formatChallengeStarRankLabel(stagedChallengeRank)} · Trial {stage}
+                  </span>
+                  <h3 className="lp-recon-title font-display" data-testid="lp-recon-ground-name">
+                    {stagedClass?.name ?? stagedTriangleId}
+                  </h3>
+                </div>
+                <span className="lp-recon-budget-pill font-mono" data-testid="lp-recon-budget">
+                  Budget: {estimatedEnemyThreat || 30} pts
+                </span>
+              </header>
+
+              {stagedIntentRival && (
+                <div className="lp-recon-intent-note font-ui" data-testid="lp-recon-rival-intent-note">
+                  <span
+                    className="lp-lens-dot"
+                    style={{ backgroundColor: stagedIntentRival.bannerColor.primaryHex }}
+                  />
+                  <span>{stagedIntentRival.name} also holds an Intent Banner here.</span>
+                </div>
+              )}
+
+              <div className="lp-recon-subheader font-ui">
+                <span>Contenders ({enemyUnits.length})</span>
+              </div>
+
+              <div className="lp-enemy-list">
+                {enemyUnits.map(({ unit }) => {
+                  const tokenSrc = resolveTokenAssetPath(unit);
+                  return (
+                    <div
+                      key={unit.id}
+                      className="lp-enemy-card"
+                      data-testid={`enemy-intel-${unit.id}`}
+                    >
+                      <div className="lp-enemy-avatar-wrap">
+                        {tokenSrc ? (
+                          <img
+                            src={tokenSrc}
+                            alt={unit.name}
+                            className="lp-enemy-avatar pixel-art"
+                          />
+                        ) : (
+                          <span className="lp-enemy-fallback">{unit.name.charAt(0)}</span>
+                        )}
+                      </div>
+                      <div className="lp-enemy-info">
+                        <div className="lp-enemy-name font-ui">{unit.name}</div>
+                        <div className="lp-enemy-class font-mono">
+                          Lv {unit.progression.currentLevel} {unit.loadout.activeClassId}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )
         )}
       </aside>
     </div>

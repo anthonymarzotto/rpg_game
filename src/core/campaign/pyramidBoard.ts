@@ -35,10 +35,18 @@ export interface PyramidTileState {
   readonly claims: readonly PyramidStarClaim[];
 }
 
+export interface RivalRoundIntent {
+  readonly rivalId: string;
+  readonly triangleId: string | null;
+}
+
 export interface PyramidBoardState {
   readonly tiles: Readonly<Record<string, PyramidTileState>>;
   readonly stagedTriangleId: string | null;
+  readonly rivalIntents: readonly RivalRoundIntent[];
 }
+
+export const MAX_RIVALS_PER_TRIANGLE = 2;
 
 export const PYRAMID_ROWS = 10;
 export const PYRAMID_TILE_COUNT = PYRAMID_ROWS * PYRAMID_ROWS;
@@ -141,7 +149,8 @@ export function createInitialPyramidBoard(): PyramidBoardState {
   }
   return {
     tiles,
-    stagedTriangleId: null
+    stagedTriangleId: null,
+    rivalIntents: []
   };
 }
 
@@ -389,6 +398,7 @@ export function recordStarClaim(
   }
 
   return {
+    ...board,
     tiles: {
       ...board.tiles,
       [triangleId]: {
@@ -404,4 +414,51 @@ export function recordStarClaim(
     },
     stagedTriangleId: null
   };
+}
+
+/**
+ * Returns all Rival Company IDs currently targeting `triangleId` this round.
+ */
+export function getTriangleRivalIntentIds(
+  board: PyramidBoardState,
+  triangleId: string
+): readonly string[] {
+  const rivalIds: string[] = [];
+  for (const intent of board.rivalIntents) {
+    if (intent.triangleId === triangleId) {
+      rivalIds.push(intent.rivalId);
+    }
+  }
+  return rivalIds;
+}
+
+/**
+ * Returns true if 2 or more Rival Companies target `triangleId` this round,
+ * locking it out to the player as a Rival-vs-Rival bout.
+ */
+export function isTriangleRivalLocked(
+  board: PyramidBoardState,
+  triangleId: string
+): boolean {
+  return getTriangleRivalIntentIds(board, triangleId).length >= MAX_RIVALS_PER_TRIANGLE;
+}
+
+/**
+ * Returns the set of all triangle class IDs currently locked by Rival-vs-Rival bouts.
+ */
+export function getRivalLockedTriangleIds(
+  board: PyramidBoardState
+): ReadonlySet<string> {
+  const counts = new Map<string, number>();
+  for (const intent of board.rivalIntents) {
+    if (!intent.triangleId) continue;
+    counts.set(intent.triangleId, (counts.get(intent.triangleId) ?? 0) + 1);
+  }
+  const locked = new Set<string>();
+  for (const [triangleId, count] of counts.entries()) {
+    if (count >= MAX_RIVALS_PER_TRIANGLE) {
+      locked.add(triangleId);
+    }
+  }
+  return locked;
 }

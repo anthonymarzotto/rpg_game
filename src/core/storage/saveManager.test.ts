@@ -47,6 +47,7 @@ describe('saveManager', () => {
     expect(loaded1?.pyramidBoard.tiles['warrior']).toEqual({
       claims: [{ starRank: 1, ownerId: 'player', round: 1 }]
     });
+    expect(loaded1?.pyramidBoard.rivalIntents).toEqual(campaign1.pyramidBoard.rivalIntents);
     expect(loaded1?.rivalCompanies).toEqual(campaign1.rivalCompanies);
 
     expect(loaded2).not.toBeNull();
@@ -104,9 +105,9 @@ describe('saveManager', () => {
     expect(await getFirstOpenSlot()).toBeNull();
   });
 
-  it('strictly invalidates saves with incompatible versions (including legacy v5 and v4 saves)', async () => {
+  it('strictly invalidates saves with incompatible versions (including legacy v6, v5, and v4 saves)', async () => {
     const campaign = createCampaign();
-    for (const badVersion of [4, 5, 999]) {
+    for (const badVersion of [4, 5, 6, 999]) {
       const invalidEnvelope: SaveEnvelope = {
         version: badVersion,
         slotId: 'slot-1',

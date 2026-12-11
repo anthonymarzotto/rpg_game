@@ -23,6 +23,9 @@ import {
   isTriangleReachable,
   derivePyramidEncounterSeed,
   recordStarClaim,
+  getTriangleRivalIntentIds,
+  isTriangleRivalLocked,
+  getRivalLockedTriangleIds,
   PyramidStarClaim,
   PyramidBoardState
 } from './pyramidBoard';
@@ -206,6 +209,7 @@ describe('pyramidBoard — board state initialization & claim history derivation
 
     expect(Object.keys(board.tiles)).toHaveLength(100);
     expect(board.stagedTriangleId).toBeNull();
+    expect(board.rivalIntents).toEqual([]);
 
     for (const cls of CLASS_CATALOG) {
       const tile = board.tiles[cls.id];
@@ -489,6 +493,7 @@ describe('pyramidBoard — deterministic encounter seeding & escalating 1★->2�
   it('flips and upgrades a rival-held triangle atomically and handles null/unknown IDs safely', () => {
     const initial = createInitialPyramidBoard();
     const rivalHeld: PyramidBoardState = {
+      ...initial,
       tiles: {
         ...initial.tiles,
         knight: { claims: [{ starRank: 1, ownerId: 'rival-1', round: 2 }] }
@@ -514,5 +519,50 @@ describe('pyramidBoard — deterministic encounter seeding & escalating 1★->2�
 
     const clearedUnknown = recordStarClaim(rivalHeld, 'nonexistent', 'player', 3);
     expect(clearedUnknown.stagedTriangleId).toBeNull();
+  });
+});
+
+describe('pyramidBoard — rival intent & lockout query helpers', () => {
+  it('identifies single-rival intents, 2-rival lockouts, uncontested tiles, and preserves intents on claim', () => {
+    const initial = createInitialPyramidBoard();
+    const board: PyramidBoardState = {
+      ...initial,
+      stagedTriangleId: 'wizard',
+      rivalIntents: [
+        { rivalId: 'rival-1', triangleId: 'warrior' },
+        { rivalId: 'rival-2', triangleId: 'warrior' },
+        { rivalId: 'rival-3', triangleId: 'wizard' }
+      ]
+    };
+
+    expect(getTriangleRivalIntentIds(board, 'warrior')).toEqual(['rival-1', 'rival-2']);
+    expect(isTriangleRivalLocked(board, 'warrior')).toBe(true);
+
+    expect(getTriangleRivalIntentIds(board, 'wizard')).toEqual(['rival-3']);
+    expect(isTriangleRivalLocked(board, 'wizard')).toBe(false);
+
+    expect(getTriangleRivalIntentIds(board, 'thief')).toEqual([]);
+    expect(isTriangleRivalLocked(board, 'thief')).toBe(false);
+
+    expect(getRivalLockedTriangleIds(board)).toEqual(new Set(['warrior']));
+
+    // recordStarClaim preserves existing rivalIntents immutably
+    const claimed = recordStarClaim(board, 'wizard', 'player', 1);
+    expect(claimed.rivalIntents).toEqual(board.rivalIntents);
+  });
+
+  it('ignores null rival intents when computing lockouts', () => {
+    const board: PyramidBoardState = {
+      ...createInitialPyramidBoard(),
+      rivalIntents: [
+        { rivalId: 'rival-1', triangleId: null },
+        { rivalId: 'rival-2', triangleId: null },
+        { rivalId: 'rival-3', triangleId: 'thief' }
+      ]
+    };
+
+    expect(getRivalLockedTriangleIds(board).size).toBe(0);
+    expect(isTriangleRivalLocked(board, 'thief')).toBe(false);
+    expect(getTriangleRivalIntentIds(board, 'thief')).toEqual(['rival-3']);
   });
 });

@@ -5,6 +5,7 @@ import { stagePyramidTriangle } from '../../core/campaign/transitions';
 import { CLASS_CATALOG } from '../../data/classes';
 import {
   LivingPyramidView,
+  formatClaimOwnerLabel,
   formatStarRankLabel,
   formatChallengeStarRankLabel,
   formatChallengeEscalationNote,
@@ -58,6 +59,7 @@ describe('LivingPyramidView', () => {
       roster: [heroWithWarrior, ...base.roster.slice(1)],
       pyramidBoard: {
         stagedTriangleId: 'knight',
+        rivalIntents: [],
         tiles: {
           ...base.pyramidBoard.tiles,
           warrior: { claims: [{ starRank: 1 as const, ownerId: 'player', round: 1 }] },
@@ -154,12 +156,15 @@ describe('LivingPyramidView', () => {
     expect(htmlRadiant).toContain('data-testid="lp-claim-row-2"');
     expect(htmlRadiant).toContain('Your Company');
     expect(htmlRadiant).toContain('Trial 1');
-    expect(htmlRadiant).toContain('rival-1');
+    expect(htmlRadiant).toContain(withRadiantWarrior.rivalCompanies[0].name);
     expect(htmlRadiant).toContain('Trial 4');
     expect(htmlRadiant).toContain('data-testid="lp-inspector-next-challenge"');
     expect(htmlRadiant).toContain('3★ Ascendant');
     expect(htmlRadiant).toContain('+30% Enemy Threat · Locks Sanctuary');
     expect(htmlRadiant).toContain('Stage 3★ Ascendant Ground');
+    expect(formatClaimOwnerLabel('rival-1', withRadiantWarrior.rivalCompanies)).toBe(
+      withRadiantWarrior.rivalCompanies[0].name
+    );
   });
 
   it('displays all-sanctuaries-locked completion indicator when all 100 triangles reach 3★', () => {
@@ -180,6 +185,7 @@ describe('LivingPyramidView', () => {
       ...base,
       pyramidBoard: {
         stagedTriangleId: null,
+        rivalIntents: [],
         tiles: lockedTiles
       }
     };
@@ -196,7 +202,11 @@ describe('LivingPyramidView', () => {
   });
 
   it('inspects an open triangle with Stage Trial Ground button and displays Staged Recon once staged', () => {
-    const unstaged = createCampaign({ seed: 202 });
+    const raw = createCampaign({ seed: 202 });
+    const unstaged = {
+      ...raw,
+      pyramidBoard: { ...raw.pyramidBoard, rivalIntents: [] }
+    };
     const htmlOpen = renderToStaticMarkup(
       <LivingPyramidView
         campaign={unstaged}
@@ -272,5 +282,143 @@ describe('LivingPyramidView', () => {
     expect(formatStageButtonLabel(1)).toBe('✦ Stage 1★ Trial Ground');
     expect(formatStageButtonLabel(2)).toBe('✦ Stage 2★ Radiant Ground');
     expect(formatStageButtonLabel(3)).toBe('✦ Stage 3★ Ascendant Ground');
+  });
+
+  it('renders company-colored Territory tiles, single-rival Intent Banners, and 2-rival lockout indicators', () => {
+    const base = createCampaign({ seed: 303 });
+    const [rival1, rival2, rival3] = base.rivalCompanies;
+
+    const withTerritoryAndIntents = {
+      ...base,
+      pyramidBoard: {
+        ...base.pyramidBoard,
+        tiles: {
+          ...base.pyramidBoard.tiles,
+          warrior: { claims: [{ starRank: 1 as const, ownerId: 'player', round: 1 }] },
+          thief: {
+            claims: [
+              { starRank: 1 as const, ownerId: rival1.id, round: 1 },
+              { starRank: 2 as const, ownerId: rival1.id, round: 2 }
+            ]
+          },
+          wizard: {
+            claims: [
+              { starRank: 1 as const, ownerId: rival2.id, round: 1 },
+              { starRank: 2 as const, ownerId: rival2.id, round: 2 },
+              { starRank: 3 as const, ownerId: rival2.id, round: 3 }
+            ]
+          }
+        },
+        rivalIntents: [
+          { rivalId: rival1.id, triangleId: 'warrior' },
+          { rivalId: rival2.id, triangleId: 'warrior' },
+          { rivalId: rival3.id, triangleId: 'thief' }
+        ]
+      }
+    };
+
+    const htmlLockedInspect = renderToStaticMarkup(
+      <LivingPyramidView
+        campaign={withTerritoryAndIntents}
+        onStageTriangle={vi.fn()}
+        initialPinnedClassId="warrior"
+      />
+    );
+
+    // Default lens is Territory
+    expect(htmlLockedInspect).toContain('data-lens="territory"');
+    expect(htmlLockedInspect).toContain('data-testid="lp-lens-territory"');
+    expect(htmlLockedInspect).toContain('aria-pressed="true" data-testid="lp-lens-territory"');
+
+    // Territory owner fills reflect rival banner palettes (2★ primaryHex for rival1, 3★ lightHex for rival2)
+    expect(htmlLockedInspect).toContain(`fill="${rival1.bannerColor.primaryHex}"`);
+    expect(htmlLockedInspect).toContain(`fill="${rival2.bannerColor.lightHex}"`);
+
+    // 2-rival lockout on warrior & single-rival banner on thief
+    expect(htmlLockedInspect).toContain('data-testid="pyramid-rival-lockout-warrior"');
+    expect(htmlLockedInspect).toContain(`data-rival-pair="${rival1.id},${rival2.id}"`);
+    expect(htmlLockedInspect).toContain('data-testid="pyramid-intent-banner-thief"');
+    expect(htmlLockedInspect).toContain(`data-rival-id="${rival3.id}"`);
+    expect(htmlLockedInspect).toContain('data-rival-locked="true"');
+
+    // Node Inspector displays Rival Bout lockout and omits enabled stage button
+    expect(htmlLockedInspect).toContain('data-testid="lp-inspector-rival-lockout"');
+    expect(htmlLockedInspect).toContain(`Rival Bout: ${rival1.name} vs. ${rival2.name}`);
+    expect(htmlLockedInspect).not.toContain('data-testid="stage-trial-ground-btn"');
+
+    // Inspecting single-rival tile shows clickable intent chip AND keeps stage button enabled
+    const htmlSingleIntent = renderToStaticMarkup(
+      <LivingPyramidView
+        campaign={withTerritoryAndIntents}
+        onStageTriangle={vi.fn()}
+        initialPinnedClassId="thief"
+      />
+    );
+    expect(htmlSingleIntent).toContain('data-testid="lp-inspector-rival-intent"');
+    expect(htmlSingleIntent).toContain(`data-testid="lp-intent-jump-${rival3.id}"`);
+    expect(htmlSingleIntent).toContain(rival3.name);
+    expect(htmlSingleIntent).toContain('data-testid="stage-trial-ground-btn"');
+  });
+
+  it('switches to My Reach and Rival lenses cleanly and renders mutually exclusive Rival Scouting Card without internal AI tags', () => {
+    const raw = createCampaign({ seed: 404 });
+    const [rival1, rival2, rival3] = raw.rivalCompanies;
+
+    // Add a reserve unit to rival1 so both Active Squad and Reserves are exercised
+    const extraReserve = { ...rival1.roster[0], id: 'rival-1-reserve-99', name: 'Bram Reserve' };
+    const rival1WithReserve = {
+      ...rival1,
+      roster: [...rival1.roster, extraReserve]
+    };
+
+    const uncontested = {
+      ...raw,
+      rivalCompanies: [rival1WithReserve, rival2, rival3],
+      pyramidBoard: {
+        ...raw.pyramidBoard,
+        rivalIntents: [
+          { rivalId: rival1.id, triangleId: 'warrior' },
+          { rivalId: rival2.id, triangleId: 'thief' },
+          { rivalId: rival3.id, triangleId: 'wizard' }
+        ]
+      }
+    };
+
+    const staged = stagePyramidTriangle(uncontested, 'wizard');
+
+    // Territory lens shows Staged Recon and hides Rival Scouting Card
+    const htmlTerritory = renderToStaticMarkup(
+      <LivingPyramidView campaign={staged} onStageTriangle={vi.fn()} initialLens="territory" />
+    );
+    expect(htmlTerritory).toContain('data-testid="lp-staged-recon"');
+    expect(htmlTerritory).not.toContain('data-testid="lp-rival-scouting-card"');
+    expect(htmlTerritory).toContain('data-testid="lp-recon-rival-intent-note"');
+    expect(htmlTerritory).toContain(rival3.name);
+
+    // My Reach lens keeps Staged Recon visible and updates SVG data-lens
+    const htmlMyReach = renderToStaticMarkup(
+      <LivingPyramidView campaign={staged} onStageTriangle={vi.fn()} initialLens="my-reach" />
+    );
+    expect(htmlMyReach).toContain('data-lens="my-reach"');
+    expect(htmlMyReach).toContain('data-testid="lp-staged-recon"');
+    expect(htmlMyReach).not.toContain('data-testid="lp-rival-scouting-card"');
+
+    // Rival lens replaces Staged Recon with Compact Rival Scouting Card (never both stacked)
+    const htmlRivalLens = renderToStaticMarkup(
+      <LivingPyramidView campaign={staged} onStageTriangle={vi.fn()} initialLens={rival1.id} />
+    );
+    expect(htmlRivalLens).toContain(`data-lens="${rival1.id}"`);
+    expect(htmlRivalLens).toContain('data-testid="lp-rival-scouting-card"');
+    expect(htmlRivalLens).not.toContain('data-testid="lp-staged-recon"');
+    expect(htmlRivalLens).toContain(`data-testid="lp-scouting-company-name">${rival1.name}<`);
+    expect(htmlRivalLens).toContain('data-testid="lp-scouting-active-squad"');
+    expect(htmlRivalLens).toContain('data-testid="lp-scouting-reserves"');
+    expect(htmlRivalLens).toContain('Bram Reserve');
+    expect(htmlRivalLens).toContain('data-testid="lp-scouting-target-btn"');
+
+    // Extract just the scouting card markup and ensure zero internal AI personality tags leak
+    const scoutingStart = htmlRivalLens.indexOf('data-testid="lp-rival-scouting-card"');
+    const scoutingMarkup = htmlRivalLens.slice(scoutingStart);
+    expect(scoutingMarkup).not.toMatch(/\b(TALL|BALANCED|WIDE|FORCE|FINESSE|FOCUS)\b/);
   });
 });

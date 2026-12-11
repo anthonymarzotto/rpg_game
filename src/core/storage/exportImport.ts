@@ -92,8 +92,22 @@ export function importCampaignJson(
 
   const campaign = envelope.campaign as Partial<CampaignState>;
   const board = campaign.pyramidBoard as
-    | { readonly tiles?: unknown; readonly stagedTriangleId?: unknown }
+    | {
+        readonly tiles?: unknown;
+        readonly stagedTriangleId?: unknown;
+        readonly rivalIntents?: unknown;
+      }
     | undefined;
+  const hasValidRivalIntents =
+    Array.isArray(board?.rivalIntents) &&
+    board.rivalIntents.every((intent) => {
+      if (!intent || typeof intent !== 'object') return false;
+      const entry = intent as Record<string, unknown>;
+      return (
+        typeof entry.rivalId === 'string' &&
+        (entry.triangleId === null || typeof entry.triangleId === 'string')
+      );
+    });
   const hasValidPyramidBoard =
     Boolean(board) &&
     typeof board === 'object' &&
@@ -101,7 +115,8 @@ export function importCampaignJson(
     Boolean(board.tiles) &&
     typeof board.tiles === 'object' &&
     !Array.isArray(board.tiles) &&
-    (board.stagedTriangleId === null || typeof board.stagedTriangleId === 'string');
+    (board.stagedTriangleId === null || typeof board.stagedTriangleId === 'string') &&
+    hasValidRivalIntents;
 
   const hasValidRivalCompanies =
     Array.isArray(campaign.rivalCompanies) &&

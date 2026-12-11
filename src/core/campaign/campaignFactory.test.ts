@@ -18,10 +18,14 @@ describe('Campaign Factory', () => {
     expect(campaign.history.defeats).toBe(0);
     expect(campaign.history.records).toHaveLength(0);
 
-    // Living Pyramid board is initialized with 100 Dormant tiles and no staged triangle
+    // Living Pyramid board is initialized with 100 Dormant tiles, no staged triangle, and 3 rival intents
     expect(Object.keys(campaign.pyramidBoard.tiles)).toHaveLength(100);
     expect(campaign.pyramidBoard.tiles['warrior']).toEqual({ claims: [] });
     expect(campaign.pyramidBoard.stagedTriangleId).toBeNull();
+    expect(campaign.pyramidBoard.rivalIntents).toHaveLength(3);
+    expect(campaign.pyramidBoard.rivalIntents.map((i) => i.rivalId)).toEqual(
+      campaign.rivalCompanies.map((r) => r.id)
+    );
     expect(campaign.currentEncounter).toBeUndefined();
 
     // 3 Rival Companies are deterministically drafted with distinct banner families and 4 Novices each
@@ -66,6 +70,7 @@ describe('Campaign Factory', () => {
     expect(run1.roster.map((u) => u.starterAbilityIds)).toEqual(run2.roster.map((u) => u.starterAbilityIds));
     expect(run1.roster.map((u) => u.gender)).toEqual(run2.roster.map((u) => u.gender));
     expect(run1.rivalCompanies).toEqual(run2.rivalCompanies);
+    expect(run1.pyramidBoard.rivalIntents).toEqual(run2.pyramidBoard.rivalIntents);
   });
 
   it('allows customizing initial squad size', () => {

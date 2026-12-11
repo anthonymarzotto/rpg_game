@@ -77,7 +77,7 @@ Each subpoint below is scoped to roughly **a few hours of focused work**, delive
   * Build a pure-TS AI Camp Phase reusing existing progression primitives (`recruitNovice`, Stage Budget squad packing, maximum-dump Harvest XP, `allocateCampArchetypePoint`, auto-loadouts) with full headless simulation tests.
   * *Standalone Value*: Computer-controlled companies authentically grow real Wayfarers from Novices across a Conjunction.
 
-* [ ] **2B.2 — Telegraphed Intent Banners, Rival-vs-Rival Lockouts & Pyramid Lens Toggle**
+* [X] **2B.2 — Telegraphed Intent Banners, Rival-vs-Rival Lockouts & Pyramid Lens Toggle**
   * At round start, each Rival Company selects an open triangle and pins a visible colored **Intent Banner** onto the Pyramid SVG.
   * When two Rival Companies target the same triangle (with tunable clash rate), lock that triangle to the player for the round with a `"Rival Bout: A vs. B"` indicator.
   * Add a compact **Pyramid Lens Toggle** (`Territory` | `My Reach` | `Rival A` | `Rival B` | `Rival C`) to inspect any company's opened frontier and roster.
@@ -170,6 +170,10 @@ Each subpoint below is scoped to roughly **a few hours of focused work**, delive
 
 * [X] **2E.8 — Kindled-Territory Reach Expansion *(Promoted into `2A.4`)***
   * Promoted into `2A.4` following playtesting (`B.25`) as strictly additive **Company-Cleared Adjacency** (`hasCompanyClearedTile`), so clearing a triangle opens its touching edge-neighbors for that company even if no hero has unlocked that class yet.
+
+* [ ] **2E.9 — Multi-Company Battle Royale Bouts (3-Way / 4-Way Triangle Clashes)**
+  * Lift the Phase 2B 2-rival lockout cap so 3 or all 4 companies targeting the same contested triangle can collide in a multi-faction Battle Royale skirmish (3-way or 4-way free-for-all arena), expanding tactical chaos on high-value inner triangles.
+  * *Standalone Value*: Turns hotly contested center triangles into memorable multi-company free-for-all spectacles.
 
 ---
 

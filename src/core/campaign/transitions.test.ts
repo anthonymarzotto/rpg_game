@@ -283,7 +283,11 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
   });
 
   it('stages reachable Living Pyramid triangles deterministically and rejects unreachable or 3★ locked tiles', () => {
-    const initial = createCampaign({ seed: 600 });
+    const raw = createCampaign({ seed: 600 });
+    const initial = {
+      ...raw,
+      pyramidBoard: { ...raw.pyramidBoard, rivalIntents: [] }
+    };
     expect(initial.pyramidBoard.stagedTriangleId).toBeNull();
     expect(initial.currentEncounter).toBeUndefined();
 
@@ -390,7 +394,11 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
   });
 
   it('configures active combat squad within stage deployment budget and preserves enemy incursion', () => {
-    const initial = stagePyramidTriangle(createCampaign({ seed: 700, initialSquadSize: 4 }), 'warrior');
+    const raw = createCampaign({ seed: 700, initialSquadSize: 4 });
+    const initial = stagePyramidTriangle(
+      { ...raw, pyramidBoard: { ...raw.pyramidBoard, rivalIntents: [] } },
+      'warrior'
+    );
     expect(initial.roster).toHaveLength(4);
 
     const initialEnemies = initial.currentEncounter!.units.filter((u) => u.unit.faction === 'ENEMY');
@@ -524,6 +532,78 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
     // Level scaling: +5 HP from level 1 -> 2. So total HP increase = 5 + 6 = 11
     expect(heroL2.effectiveVitals.maxHp).toBe(baseHpL1 + 5 + 6);
     expect(heroL2.effectiveVitals.armor).toBe(baseArmorL1 + 1);
+  });
+
+  it('rejects staging a triangle locked out by 2 clashing Rival Companies while allowing single-rival tiles', () => {
+    const base = createCampaign({ seed: 101 });
+    const withLockout = {
+      ...base,
+      pyramidBoard: {
+        ...base.pyramidBoard,
+        rivalIntents: [
+          { rivalId: 'rival-1', triangleId: 'warrior' },
+          { rivalId: 'rival-2', triangleId: 'warrior' },
+          { rivalId: 'rival-3', triangleId: 'wizard' }
+        ]
+      }
+    };
+
+    expect(() => stagePyramidTriangle(withLockout, 'warrior')).toThrow(
+      /locked out by a Rival-vs-Rival bout/
+    );
+
+    // Single-rival tile remains stageable in 2B.2
+    const stagedWizard = stagePyramidTriangle(withLockout, 'wizard');
+    expect(stagedWizard.pyramidBoard.stagedTriangleId).toBe('wizard');
+    expect(stagedWizard.currentEncounter?.pyramidContext?.triangleId).toBe('wizard');
+  });
+
+  it('refreshes rivalIntents on campaign victory (excluding newly locked 3★ tiles) and preserves them on defeat', () => {
+    const base = createCampaign({ seed: 202 });
+    const withCustomIntents = {
+      ...base,
+      pyramidBoard: {
+        ...base.pyramidBoard,
+        tiles: {
+          ...base.pyramidBoard.tiles,
+          warrior: {
+            claims: [
+              { starRank: 1 as const, ownerId: 'player', round: 1 },
+              { starRank: 2 as const, ownerId: 'player', round: 2 }
+            ]
+          }
+        },
+        rivalIntents: [
+          { rivalId: 'rival-1', triangleId: 'warrior' },
+          { rivalId: 'rival-2', triangleId: 'thief' },
+          { rivalId: 'rival-3', triangleId: 'wizard' }
+        ]
+      }
+    };
+
+    const staged = stagePyramidTriangle(withCustomIntents, 'warrior');
+
+    // Defeat preserves current round's rivalIntents unchanged
+    const afterDefeat = resolveCampaignDefeat(staged, {
+      encounterId: 'stage-1-defeat',
+      encounterName: 'Trial 1',
+      outcome: 'DEFEAT',
+      unitXpGains: {}
+    });
+    expect(afterDefeat.pyramidBoard.rivalIntents).toEqual(staged.pyramidBoard.rivalIntents);
+
+    // Victory locks warrior at 3★ and refreshes rivalIntents for stage 2 excluding warrior
+    const afterVictory = resolveCampaignVictory(staged, {
+      encounterId: 'stage-1-win',
+      encounterName: 'Trial 1',
+      outcome: 'VICTORY',
+      unitXpGains: {}
+    });
+    expect(afterVictory.pyramidBoard.tiles['warrior'].claims).toHaveLength(3);
+    expect(afterVictory.pyramidBoard.rivalIntents).toHaveLength(3);
+    expect(
+      afterVictory.pyramidBoard.rivalIntents.every((intent) => intent.triangleId !== 'warrior')
+    ).toBe(true);
   });
 });
 

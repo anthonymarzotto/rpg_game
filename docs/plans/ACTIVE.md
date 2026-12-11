@@ -11,7 +11,6 @@ Nothing in progress.
 
 ## 🎯 Next Up/Chores
 - [ ] **Horizon 2 — Phase 2B: Rival Companies & Territory League** *(see [`LIVING_PYRAMID_PLAN.md`](LIVING_PYRAMID_PLAN.md#phase-2b--rival-companies--territory-league-core-4-company-competition))*
-   - [ ] **2B.2**: Telegraphed Intent Banners, Rival-vs-Rival Lockouts & Pyramid Lens Toggle — round-start colored Intent Banners on open triangles, 2-rival lockout indicators (`"Rival Bout: A vs. B"`), and a compact Lens Toggle (`Territory` | `My Reach` | `Rival A` | `Rival B` | `Rival C`).
    - [ ] **2B.3**: Head-to-Head Face-Offs, Territory Flipping, `3★` Locks & Additive League Scoring — live Rival Face-Offs against staged rival rosters, off-screen Rival bout resolution, Shared Global Round Clock (advancing on Victory & Defeat), strictly additive depth/Star-Rank League Points, `3★` lockouts, and a compact League Standings bar.
 - [ ] Tier 5 Classes
    - [ ] **C5.1**: Pugilist

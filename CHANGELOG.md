@@ -2,6 +2,15 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.37.0] - 2026-12-10
+
+### Rival Intent Banners, Rival-vs-Rival Lockouts & Pyramid Lens Toggle
+- **Telegraphed Rival Intent Banners**: At the start of each round, all three Rival Companies now pin colored banner pennants onto the open constellation triangles they plan to contest, giving you full-board visibility before staging your next bout.
+- **Rival-vs-Rival Lockouts**: Whenever two Rival Companies target the same triangle in a round, that ground displays a crossed-swords **Rival Bout** emblem and locks out to your company for the round while the two rivals contend for it.
+- **Company-Colored Territory Map**: Claimed 1★, 2★, and permanently locked 3★ Ascendant Sanctuary triangles now light up in their owning company's banner palette—your golden banner alongside each rival's Crimson, Teal, and Violet colors—with clear rival company names shown in every triangle's claim history.
+- **Pyramid Lens Toggle & Rival Scouting**: Switch effortlessly between **Territory**, **My Reach**, and any individual **Rival Company** lens above the Living Pyramid. Peeking at a rival's lens highlights their open frontier and current round target while opening a compact Rival Scouting card showing their active vanguard and reserves.
+- **Save Format Update**: To support telegraphed rival intents on the Living Pyramid board, older pre-update campaign saves are retired on launch and can be cleared cleanly from the Company Chronicles drawer before starting a fresh Company.
+
 ## [0.36.0] - 2026-12-08
 
 ### Traveling Rival Companies & League Foundations

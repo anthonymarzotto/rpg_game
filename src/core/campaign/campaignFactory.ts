@@ -4,6 +4,7 @@ import { CampaignState, CreateCampaignOptions } from './types';
 import { createRng } from '../prng';
 import { createInitialPyramidBoard } from './pyramidBoard';
 import { draftRivalCompanies } from './rivalCompany';
+import { planRivalRoundIntents } from './rivalIntent';
 
 import { generateProceduralRecruitName, generateCompanyName, MALE_FIRST_NAMES } from '../../data/names';
 
@@ -68,6 +69,13 @@ export function createCampaign(options?: CreateCampaignOptions): CampaignState {
     rng
   });
 
+  const initialBoard = createInitialPyramidBoard();
+  const rivalIntents = planRivalRoundIntents(initialBoard, rivalCompanies, 1, seed);
+  const pyramidBoard = {
+    ...initialBoard,
+    rivalIntents
+  };
+
   const now = Date.now();
 
   return {
@@ -85,7 +93,7 @@ export function createCampaign(options?: CreateCampaignOptions): CampaignState {
     },
     currentEncounter: undefined,
     currentSeed: seed,
-    pyramidBoard: createInitialPyramidBoard(),
+    pyramidBoard,
     rivalCompanies
   };
 }

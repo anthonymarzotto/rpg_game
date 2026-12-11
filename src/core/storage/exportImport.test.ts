@@ -46,6 +46,9 @@ describe('exportImport', () => {
       expect(result.envelope.campaign.pyramidBoard.tiles['thief']).toEqual({
         claims: [{ starRank: 1, ownerId: 'player', round: 2 }]
       });
+      expect(result.envelope.campaign.pyramidBoard.rivalIntents).toEqual(
+        campaign.pyramidBoard.rivalIntents
+      );
       expect(result.envelope.campaign.rivalCompanies).toEqual(campaign.rivalCompanies);
     }
   });
@@ -71,9 +74,9 @@ describe('exportImport', () => {
     }
   });
 
-  it('rejects save files with incompatible version (including legacy v5 and v4 saves)', () => {
+  it('rejects save files with incompatible version (including legacy v6, v5, and v4 saves)', () => {
     const campaign = createCampaign();
-    for (const badVersion of [3, 4, 5, 999]) {
+    for (const badVersion of [3, 4, 5, 6, 999]) {
       const legacyEnvelope = {
         version: badVersion,
         slotId: 'slot-1',
@@ -98,6 +101,14 @@ describe('exportImport', () => {
       { name: 'Broken Run' },
       withoutPyramidBoard,
       { ...withoutPyramidBoard, pyramidBoard: { tiles: {} } },
+      { ...base, pyramidBoard: { tiles: base.pyramidBoard.tiles, stagedTriangleId: null } },
+      {
+        ...base,
+        pyramidBoard: {
+          ...base.pyramidBoard,
+          rivalIntents: [{ rivalId: 'rival-1', triangleId: 123 }]
+        }
+      },
       withoutRivals,
       { ...withoutRivals, rivalCompanies: [] },
       { ...withoutRivals, rivalCompanies: [{ id: 'rival-1' }] }

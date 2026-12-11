@@ -21,8 +21,10 @@ import {
   derivePyramidEncounterSeed,
   getNextChallengeStarRank,
   isTriangleReachable,
+  isTriangleRivalLocked,
   recordStarClaim
 } from './pyramidBoard';
+import { planRivalRoundIntents } from './rivalIntent';
 
 export interface CampaignBattleResult {
   readonly encounterId: string;
@@ -64,12 +66,22 @@ export function resolveCampaignVictory(
 
   const nextStage = state.stage + 1;
   const nextSeed = state.currentSeed + 1;
-  const updatedBoard = recordStarClaim(
+  const claimedBoard = recordStarClaim(
     state.pyramidBoard,
     state.pyramidBoard.stagedTriangleId,
     'player',
     state.stage
   );
+  const nextRivalIntents = planRivalRoundIntents(
+    claimedBoard,
+    state.rivalCompanies,
+    nextStage,
+    nextSeed
+  );
+  const updatedBoard = {
+    ...claimedBoard,
+    rivalIntents: nextRivalIntents
+  };
 
   const now = Date.now();
 
@@ -448,6 +460,12 @@ export function stagePyramidTriangle(
   if (!isTriangleReachable(state.pyramidBoard, state.roster, triangleId)) {
     throw new Error(
       `Triangle "${triangleId}" is not currently open and reachable on the Living Pyramid.`
+    );
+  }
+
+  if (isTriangleRivalLocked(state.pyramidBoard, triangleId)) {
+    throw new Error(
+      `Triangle "${triangleId}" is locked out by a Rival-vs-Rival bout this round.`
     );
   }
 
