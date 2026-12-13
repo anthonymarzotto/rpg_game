@@ -14,8 +14,8 @@ The system SHALL generate Living Pyramid encounters anchored to the selected tri
 - **THEN** the generated enemy roster contains 1 real `Warrior` (`25` threat) and 2 Fighter-themed Level-0 Novices (`10` threat each) totaling 45 threat points across 3 combatants, and `pyramidContext` equals `{ triangleId: 'warrior', starRank: 1 }`
 
 #### Scenario: Escalating threat budgets for 2★ Radiant and 3★ Ascendant challenges
-- **WHEN** generating Stage 5 (`baseBudget = 255`) Living Pyramid encounters for `knight` at `1★`, `2★`, and `3★`
-- **THEN** target enemy budgets resolve to `255` (`1★`), `295` (`2★`, `+15%` rounded to `5`), and `330` (`3★`, `+30%` rounded to `5`)
+- **WHEN** generating Stage 5 (`baseBudget = 230`) and Stage 25 (`baseBudget = 750`) Living Pyramid encounters for `knight` at `1★`, `2★`, and `3★`
+- **THEN** target enemy budgets resolve to `230` (`1★`), `265` (`2★`), and `300` (`3★`) at Stage 5 and `750` (`1★`), `865` (`2★`), and `975` (`3★`) at Stage 25
 - **AND** `2★` and `3★` squads remain within their scaled budgets, preserve strict discipline purity, and record matching `pyramidContext.starRank` values (`2` and `3`)
 
 #### Scenario: Higher Star Ranks bias extra threat toward elite champions rather than Novice swarms
@@ -23,12 +23,12 @@ The system SHALL generate Living Pyramid encounters anchored to the selected tri
 - **THEN** `3★` encounters field higher total threat and equal or higher average enemy tier than `1★` encounters without exceeding the 18-unit deployment cap
 
 #### Scenario: Authored mid-tier triangle fields its exact class anchor
-- **WHEN** generating a `1★` Stage 3 Living Pyramid encounter (`160` threat budget) for the `warlock` (`(1, 0, 2)`) triangle
-- **THEN** the generated enemy roster includes at least one `Warlock` anchor alongside on-theme retinue combatants whose combined threat stays within the 160-point budget
+- **WHEN** generating a `1★` Stage 3 Living Pyramid encounter (`140` threat budget) for the `warlock` (`(1, 0, 2)`) triangle
+- **THEN** the generated enemy roster includes at least one `Warlock` anchor alongside on-theme retinue combatants whose combined threat stays within the 140-point budget
 
 #### Scenario: High-stage revisit of a Tier-1 corner scales into elite branch units
-- **WHEN** generating a Stage 10 Living Pyramid encounter (`370` threat budget at `1★`) for the `warrior` (`(1, 0, 0)`) triangle
-- **THEN** the generator drafts higher-tier Force-dominant lineage elites (such as `Shield-bearer`, `Dragoon`, `Cavalier`, `Berserker`, `Knight`, or level-scaled Force elites) rather than filling the entire 370-point budget with low-tier `Warrior` swarms, while respecting the 18-unit deployment cap
+- **WHEN** generating a Stage 10 Living Pyramid encounter (`345` threat budget at `1★`) for the `warrior` (`(1, 0, 0)`) triangle
+- **THEN** the generator drafts higher-tier Force-dominant lineage elites (such as `Shield-bearer`, `Dragoon`, `Cavalier`, `Berserker`, `Knight`, or level-scaled Force elites) rather than filling the entire 345-point budget with low-tier `Warrior` swarms, while respecting the 18-unit deployment cap
 
 #### Scenario: Dynamically adopting newly authored Tier 5+ class packages
 - **WHEN** a Tier 5+ class has an authored class package available in the package registry

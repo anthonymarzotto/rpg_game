@@ -188,4 +188,50 @@ describe('rivalIntent — deterministic per-round Rival Intent planning & 1v1 lo
     const allNullIntents = planRivalRoundIntents(allLockedBoard, rivals, 10, 88);
     expect(allNullIntents.every((i) => i.triangleId === null)).toBe(true);
   });
+
+  it('applies early-round 2★/3★ caution for Novice-heavy squads while veteran squads pursue 3★ locks', () => {
+    const rivals = draftRivalCompanies(101);
+    const noviceForceRival = rivals.find((r) => r.personality.disciplineLean === 'FORCE')!;
+
+    // Same-discipline comparison: warrior at 2★ (next = 3★) vs warrior at 0★ (next = 1★)
+    const dormantBoard = createInitialPyramidBoard();
+    const radiantBoard: PyramidBoardState = {
+      ...dormantBoard,
+      tiles: {
+        ...dormantBoard.tiles,
+        warrior: {
+          claims: [
+            { starRank: 1, ownerId: 'player', round: 1 },
+            { starRank: 2, ownerId: 'player', round: 2 }
+          ]
+        }
+      }
+    };
+
+    // All-Novice active squad (avg level 0) prefers 0★ (1★ challenge) over 2★ (3★ challenge)
+    const noviceDormantScore = scoreRivalTriangleCandidate(dormantBoard, noviceForceRival, 'warrior', 0);
+    const noviceRadiantScore = scoreRivalTriangleCandidate(radiantBoard, noviceForceRival, 'warrior', 0);
+    expect(noviceDormantScore).toBeGreaterThan(noviceRadiantScore);
+
+    // Veteran active squad (avg level 3) prefers locking the 2★ -> 3★ Sanctuary over 0★
+    const veteranForceRival: RivalCompany = {
+      ...noviceForceRival,
+      roster: noviceForceRival.roster.map((u) => ({
+        ...u,
+        progression: { ...u.progression, currentLevel: 3 }
+      }))
+    };
+    const vetDormantScore = scoreRivalTriangleCandidate(dormantBoard, veteranForceRival, 'warrior', 0);
+    const vetRadiantScore = scoreRivalTriangleCandidate(radiantBoard, veteranForceRival, 'warrior', 0);
+    expect(vetRadiantScore).toBeGreaterThan(vetDormantScore);
+
+    // Same veteran squad on a heavy losing record shifts back toward 0★ (1★ recovery) over 2★ (3★ challenge)
+    const slumpingVeteran: RivalCompany = {
+      ...veteranForceRival,
+      record: { victories: 2, defeats: 7 }
+    };
+    const slumpDormantScore = scoreRivalTriangleCandidate(dormantBoard, slumpingVeteran, 'warrior', 0);
+    const slumpRadiantScore = scoreRivalTriangleCandidate(radiantBoard, slumpingVeteran, 'warrior', 0);
+    expect(slumpDormantScore).toBeGreaterThan(slumpRadiantScore);
+  });
 });

@@ -3,6 +3,7 @@ import {
   draftRivalCompanies,
   runRivalCampPhase,
   estimateStageHarvestXp,
+  packRivalActiveSquad,
   RivalCompany,
   RIVAL_ROSTER_STYLES,
   DISCIPLINE_LEANS
@@ -416,6 +417,52 @@ describe('Rival Company Model & Headless AI Camp Phase', () => {
         );
         expect(strandedChannels.length).toBeLessThanOrEqual(1);
       }
+    });
+
+    it('slots an off-discipline wildcard on mono-archetype Tier 1-2 units and prevents WIDE Wizard/Sorcerer XP monocultures', () => {
+      const [base] = draftRivalCompanies(2026);
+      let wide: RivalCompany = {
+        ...base,
+        id: 'rival-wide-force',
+        personality: { rosterStyle: 'WIDE', disciplineLean: 'FORCE' }
+      };
+
+      // Feed heavy MAGE XP with small FIGHTER/ROGUE drips (mimicking early ranged Novice bias)
+      for (let stage = 1; stage <= 6; stage++) {
+        wide = runRivalCampPhase(wide, {
+          stage,
+          earnedPartyXp: { fighter: 5, rogue: 5, mage: 15 },
+          rng: createRng(2026 + stage)
+        }).company;
+      }
+
+      // Every mono-archetype Tier 1-2 unit (Wizard/Sorcerer/Warrior/Knight/Thief/Infiltrator)
+      // must carry at least 1 off-discipline wildcard so it can always generate splash XP in combat
+      const monoTier12Ids = new Set(['warrior', 'knight', 'thief', 'infiltrator', 'wizard', 'sorcerer']);
+      const monoUnits = wide.roster.filter((u) => monoTier12Ids.has(u.loadout.activeClassId));
+      expect(monoUnits.length).toBeGreaterThan(0);
+
+      for (const unit of monoUnits) {
+        const pkg = getClassPackage(unit.loadout.activeClassId)!;
+        const coreArch = pkg.signatureAbility.archetypeTag;
+        const wildcardArches = unit.loadout.wildcardAbilityIds
+          .map((id) => getAbilityById(id)?.archetypeTag)
+          .filter(Boolean);
+        expect(wildcardArches.some((arch) => arch !== coreArch)).toBe(true);
+        expect(validateUnitLoadout(unit, unit.loadout, LOADOUT_PROVIDERS).valid).toBe(true);
+      }
+
+      // WIDE must unlock hybrid/multi-branch classes rather than cloning duplicate Wizards/Sorcerers
+      const unlocked = getCompanyUnlockedClasses(wide.roster);
+      expect(unlocked.size).toBeGreaterThanOrEqual(6);
+
+      // Active squad packing seeds Force, Finesse, and Focus promoted units when available
+      const activeIds = packRivalActiveSquad(wide.roster, 120, 'WIDE', 'FORCE');
+      const activeUnits = wide.roster.filter((u) => activeIds.includes(u.id));
+      const hasForce = activeUnits.some((u) => u.progression.archetypePoints.fighter > 0);
+      const hasFocus = activeUnits.some((u) => u.progression.archetypePoints.mage > 0);
+      expect(hasForce).toBe(true);
+      expect(hasFocus).toBe(true);
     });
   });
 });

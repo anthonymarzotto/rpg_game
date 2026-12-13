@@ -22,7 +22,8 @@ import {
   EncounterObjective,
   HitOutcome,
   DiceRollBreakdown,
-  EffectOutcome
+  EffectOutcome,
+  InBattleXp
 } from './types';
 import { canMove, canExecuteAbility } from './validator';
 import {
@@ -725,28 +726,33 @@ export function executeAbility(
     actorCu.facing = getDirectionBetween(actorCoord, targetCoord);
   }
 
-  // Award In-Battle Archetype XP to shared party pool on player ability execution
-  const isPlayer = (actorCu.unit.faction ?? actorCu.faction ?? 'PLAYER') === 'PLAYER';
-  if (isPlayer) {
-    const xpEarned = Math.max(1, effectiveAbility.apCost ?? 1);
-    if (effectiveAbility.archetypeTag === 'FIGHTER') {
+  // Award In-Battle Archetype XP to every actor's inBattleXp, and aggregate PLAYER actions into partyXpPool
+  const trueFaction: Faction = actorCu.originalFaction ?? actorCu.unit.faction ?? actorCu.faction ?? 'PLAYER';
+  const isPlayer = trueFaction === 'PLAYER';
+  const xpEarned = Math.max(1, effectiveAbility.apCost ?? 1);
+  if (effectiveAbility.archetypeTag === 'FIGHTER') {
+    actorCu.inBattleXp.fighter += xpEarned;
+    if (isPlayer) {
       state.partyXpPool = {
         ...state.partyXpPool,
         fighter: state.partyXpPool.fighter + xpEarned
       };
-      actorCu.inBattleXp.fighter += xpEarned;
-    } else if (effectiveAbility.archetypeTag === 'ROGUE') {
+    }
+  } else if (effectiveAbility.archetypeTag === 'ROGUE') {
+    actorCu.inBattleXp.rogue += xpEarned;
+    if (isPlayer) {
       state.partyXpPool = {
         ...state.partyXpPool,
         rogue: state.partyXpPool.rogue + xpEarned
       };
-      actorCu.inBattleXp.rogue += xpEarned;
-    } else if (effectiveAbility.archetypeTag === 'MAGE') {
+    }
+  } else if (effectiveAbility.archetypeTag === 'MAGE') {
+    actorCu.inBattleXp.mage += xpEarned;
+    if (isPlayer) {
       state.partyXpPool = {
         ...state.partyXpPool,
         mage: state.partyXpPool.mage + xpEarned
       };
-      actorCu.inBattleXp.mage += xpEarned;
     }
   }
 
@@ -2135,5 +2141,30 @@ export function executeAbility(
   }
 
   return resolution;
+}
+
+/**
+ * Pure helper that aggregates authentic usage-based in-battle XP across all combatants
+ * belonging to the requested combat faction (preserving originalFaction if temporarily charmed).
+ */
+export function aggregateFactionInBattleXp(
+  state: CombatState,
+  faction: Faction
+): InBattleXp {
+  let fighter = 0;
+  let rogue = 0;
+  let mage = 0;
+
+  for (const cu of state.units.values()) {
+    const unitFaction: Faction = cu.originalFaction ?? cu.unit.faction ?? cu.faction ?? 'PLAYER';
+    if (unitFaction !== faction) {
+      continue;
+    }
+    fighter += cu.inBattleXp?.fighter ?? 0;
+    rogue += cu.inBattleXp?.rogue ?? 0;
+    mage += cu.inBattleXp?.mage ?? 0;
+  }
+
+  return { fighter, rogue, mage };
 }
 

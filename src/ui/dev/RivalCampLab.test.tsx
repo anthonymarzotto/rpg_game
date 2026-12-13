@@ -4,6 +4,7 @@ import {
   RivalCampLab,
   createInitialRivalCampLabState,
   stepRivalCampLabRounds,
+  stepRivalLeagueSimRounds,
   updateRivalLabPersonality,
   updateRivalLabTuning
 } from './RivalCampLab';
@@ -89,5 +90,34 @@ describe('RivalCampLab (Localhost Dev Workbench)', () => {
     expect(stepped.companies[0].roster.length).toBeLessThanOrEqual(6);
     expect(stepped.logsByCompanyId[targetId]).toHaveLength(4);
     expect(stepped.logsByCompanyId[state.companies[1].id]).toHaveLength(0);
+  });
+
+  it('runs Live League Sim mode with real headless bouts, telemetry, Standings, H2H matrix, and live territory board', () => {
+    const initial = createInitialRivalCampLabState(2026, 'LIVE_LEAGUE');
+    expect(initial.pyramidBoard.rivalIntents).toHaveLength(3);
+
+    const afterTwo = stepRivalLeagueSimRounds(initial, 2);
+    expect(afterTwo.stage).toBe(3);
+    expect(afterTwo.leagueTelemetry.totalBouts).toBeGreaterThanOrEqual(4);
+    expect(afterTwo.boutHistory.length).toBe(afterTwo.leagueTelemetry.totalBouts);
+    expect(afterTwo.previousRankByCompanyId).toBeDefined();
+
+    // Every rival company should have run 2 rounds of AI Camp with real combat XP
+    for (const company of afterTwo.companies) {
+      expect(afterTwo.logsByCompanyId[company.id]).toHaveLength(2);
+      expect(company.record.victories + company.record.defeats).toBe(2);
+      expect(company.roster.every((u) => u.faction === undefined)).toBe(true);
+    }
+
+    const html = renderToStaticMarkup(<RivalCampLab initialState={afterTwo} />);
+    expect(html).toContain('data-testid="rival-lab-mode-league"');
+    expect(html).toContain('data-testid="rival-lab-league-section"');
+    expect(html).toContain('data-testid="league-standings-panel"');
+    expect(html).toContain('data-testid="league-standings-table"');
+    expect(html).toContain('data-testid="league-h2h-matrix"');
+    expect(html).toContain('data-testid="rival-lab-league-telemetry"');
+    expect(html).toContain('data-testid="rival-lab-bout-log"');
+    expect(html).toContain('Round 3 · Budget 120');
+    expect(html).toContain('Bouts:');
   });
 });

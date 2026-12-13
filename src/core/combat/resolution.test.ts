@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createRadialArena } from '../grid/templates';
 import { HEX_DIRECTIONS } from '../grid/hex';
 import { createRecruit } from '../units/unitFactory';
-import { createCombatState, executeAbility, executeMove } from './resolver';
+import { createCombatState, executeAbility, executeMove, aggregateFactionInBattleXp } from './resolver';
 import { resolveAttackRoll, getAttackRollModifier, getAbilityModifier } from './attackRoll';
 import { resolveDamage } from './damageEngine';
 import { MockDiceRoller } from './dice';
@@ -1245,7 +1245,7 @@ describe('Attack & Ability Resolution Outcomes', () => {
       expect(state.partyXpPool).toEqual({ fighter: 0, rogue: 0, mage: 0 });
     });
 
-    it('awards 0 party XP when enemy units execute abilities', () => {
+    it('awards 0 party XP when enemy units execute abilities while tracking individual enemy inBattleXp', () => {
       const arena = createRadialArena(3);
       const hero = createRecruit('hero', 'Alden');
       const goblin = createRecruit('goblin', 'Goblin', { faction: 'ENEMY' });
@@ -1254,12 +1254,44 @@ describe('Attack & Ability Resolution Outcomes', () => {
       arena.setUnitPosition('goblin', { q: 1, r: 0 });
 
       const state = createCombatState(arena, [hero, goblin], 'goblin');
-      const dice = new MockDiceRoller({ d20Rolls: [15], damageRolls: [2] });
+      const dice = new MockDiceRoller({ d20Rolls: [15, 15], damageRolls: [2, 3] });
 
       expect(state.partyXpPool).toEqual({ fighter: 0, rogue: 0, mage: 0 });
 
       executeAbility(state, 'goblin', twoApRogue, { targetUnitId: 'hero' }, dice);
       expect(state.partyXpPool).toEqual({ fighter: 0, rogue: 0, mage: 0 });
+      expect(state.units.get('goblin')!.inBattleXp).toEqual({ fighter: 0, rogue: 2, mage: 0 });
+
+      state.units.get('goblin')!.currentAp = 5;
+      executeAbility(state, 'goblin', threeApMage, { targetUnitId: 'hero' }, dice);
+      expect(state.partyXpPool).toEqual({ fighter: 0, rogue: 0, mage: 0 });
+      expect(state.units.get('goblin')!.inBattleXp).toEqual({ fighter: 0, rogue: 2, mage: 3 });
+      expect(aggregateFactionInBattleXp(state, 'ENEMY')).toEqual({ fighter: 0, rogue: 2, mage: 3 });
+      expect(aggregateFactionInBattleXp(state, 'PLAYER')).toEqual({ fighter: 0, rogue: 0, mage: 0 });
+    });
+
+    it('aggregates faction inBattleXp using originalFaction when a unit is temporarily charmed', () => {
+      const arena = createRadialArena(3);
+      const hero = createRecruit('hero', 'Alden', { faction: 'PLAYER' });
+      const rival = createRecruit('rival', 'Rival', { faction: 'ENEMY' });
+      const rivalAlly = createRecruit('rival-ally', 'Rival Ally', { faction: 'ENEMY' });
+
+      arena.setUnitPosition('hero', { q: -1, r: 0 });
+      arena.setUnitPosition('rival', { q: 0, r: 0 });
+      arena.setUnitPosition('rival-ally', { q: 1, r: 0 });
+
+      const state = createCombatState(arena, [hero, rival, rivalAlly], 'rival');
+      const rivalCu = state.units.get('rival')!;
+      // Simulate CHARMED swapping active faction to PLAYER while keeping originalFaction as ENEMY
+      rivalCu.originalFaction = 'ENEMY';
+      rivalCu.faction = 'PLAYER';
+
+      const dice = new MockDiceRoller({ d20Rolls: [15], damageRolls: [2] });
+      executeAbility(state, 'rival', oneApFighter, { targetUnitId: 'rival-ally' }, dice);
+
+      expect(state.partyXpPool).toEqual({ fighter: 0, rogue: 0, mage: 0 });
+      expect(aggregateFactionInBattleXp(state, 'ENEMY')).toEqual({ fighter: 1, rogue: 0, mage: 0 });
+      expect(aggregateFactionInBattleXp(state, 'PLAYER')).toEqual({ fighter: 0, rogue: 0, mage: 0 });
     });
   });
 

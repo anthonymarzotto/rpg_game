@@ -61,7 +61,8 @@ export function getPyramidStarThreatBudget(
     return baseBudget;
   }
   const multiplier = STAR_RANK_THREAT_MULTIPLIERS[challengeStarRank] ?? 1.0;
-  return Math.round((baseBudget * multiplier) / 5) * 5;
+  const scaled = Math.round(baseBudget * multiplier * 100) / 100;
+  return Math.round(scaled / 5) * 5;
 }
 
 const ALL_DISCIPLINES: readonly DisciplineKey[] = ['fighter', 'rogue', 'mage'];
@@ -761,7 +762,12 @@ export function assemblePyramidEnemySquad(
     .map((d) => CLASSES_BY_ID[DISCIPLINE_TO_TIER1_ID[d]])
     .filter((c): c is ClassDefinition => Boolean(c && packageProvider(c.id)));
 
-  while ((remaining === 25 || remaining >= 35) && squad.length < maxUnits && fillerTier1Defs.length > 0) {
+  while (
+    (remaining === 25 || remaining >= 35) &&
+    squad.length < maxUnits &&
+    fillerTier1Defs.length > 0 &&
+    !(targetBudget >= 45 && squad.length === 1 && remaining < 35)
+  ) {
     const weightedT1 = fillerTier1Defs.map((cls) => ({
       cls,
       weight: 1 / (0.15 + computeDisciplineDistance(cls.requirements, targetReq))

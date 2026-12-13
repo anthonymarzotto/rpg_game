@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import {
   RivalCompany,
   RivalCampSummary,
@@ -15,10 +15,32 @@ import {
   runRivalCampPhase
 } from '../../core/campaign/rivalCompany';
 import {
+  PyramidBoardState,
+  PyramidChallengeStarRank,
   createInitialPyramidBoard,
   getCompanyUnlockedClasses,
-  getReachableTriangles
+  getPyramidBoardStats,
+  getReachableTriangles,
+  getTileOwner,
+  getTileStarRank
 } from '../../core/campaign/pyramidBoard';
+import {
+  DEFAULT_CLASH_BIAS,
+  planRivalRoundIntents
+} from '../../core/campaign/rivalIntent';
+import {
+  HeadToHeadLedger,
+  LeagueParticipant,
+  computeLeagueStandings,
+  createEmptyHeadToHeadLedger,
+  extractStandingsRankMap
+} from '../../core/campaign/leagueScoring';
+import {
+  OffscreenBoutOutcome,
+  finalizeOffscreenRivalCampPhases,
+  planOffscreenRivalBouts,
+  resolveSingleOffscreenBout
+} from '../../core/campaign/rivalBoutResolver';
 import {
   computeSquadThreat,
   computeUnitThreat,
@@ -29,8 +51,11 @@ import { createRng } from '../../core/prng';
 import { getShardById, WAYFARER_ATTUNEMENTS, WayfarerAttunementId } from '../../core/progression/harmonization';
 import { CLASSES_BY_ID } from '../../data/classes';
 import { getAbilityById, getClassPackage, getPassiveById } from '../../data/packages';
-import { LivingPyramidSvg } from '../pyramid/LivingPyramidSvg';
+import { LivingPyramidSvg, PyramidLens } from '../pyramid/LivingPyramidSvg';
+import { LeagueStandingsPanel } from '../camp/LeagueStandingsPanel';
 import './RivalCampLab.css';
+
+export type RivalLabMode = 'CAMP_ONLY' | 'LIVE_LEAGUE';
 
 export type RivalLabXpMode = 'AUTO_WIN' | 'AUTO_DEFEAT' | 'CUSTOM';
 
@@ -47,18 +72,99 @@ export interface RivalLabRoundLog {
   readonly summary: RivalCampSummary;
 }
 
+export interface GuardianStarWinRecord {
+  readonly wins: number;
+  readonly total: number;
+}
+
+export interface RivalLeagueTelemetry {
+  readonly totalBouts: number;
+  readonly totalElapsedMs: number;
+  readonly maxBoutMs: number;
+  readonly timeouts: number;
+  readonly rivalVsRivalBouts: number;
+  readonly guardianRecordByStar: Readonly<Record<PyramidChallengeStarRank, GuardianStarWinRecord>>;
+}
+
 export interface RivalCampLabState {
   readonly seed: number;
   readonly stage: number;
+  readonly labMode: RivalLabMode;
   readonly xpMode: RivalLabXpMode;
   readonly customXp: RivalLabCustomXp;
+  readonly clashBias: number;
   readonly companies: readonly RivalCompany[];
   readonly tuningByCompanyId: Readonly<Record<string, ResolvedRivalCampTuning>>;
   readonly selectedCompanyId: string;
   readonly logsByCompanyId: Readonly<Record<string, readonly RivalLabRoundLog[]>>;
+  readonly pyramidBoard: PyramidBoardState;
+  readonly h2hLedger: HeadToHeadLedger;
+  readonly previousRankByCompanyId?: Readonly<Record<string, number>>;
+  readonly boutHistory: readonly OffscreenBoutOutcome[];
+  readonly leagueTelemetry: RivalLeagueTelemetry;
 }
 
-export function createInitialRivalCampLabState(seed = 2026): RivalCampLabState {
+const EMPTY_TELEMETRY: RivalLeagueTelemetry = Object.freeze({
+  totalBouts: 0,
+  totalElapsedMs: 0,
+  maxBoutMs: 0,
+  timeouts: 0,
+  rivalVsRivalBouts: 0,
+  guardianRecordByStar: Object.freeze({
+    1: Object.freeze({ wins: 0, total: 0 }),
+    2: Object.freeze({ wins: 0, total: 0 }),
+    3: Object.freeze({ wins: 0, total: 0 })
+  })
+});
+
+export function buildLabLeagueParticipants(
+  companies: readonly RivalCompany[]
+): readonly LeagueParticipant[] {
+  return companies.map((company) => ({
+    id: company.id,
+    name: company.name,
+    isPlayer: false,
+    accentHex: company.bannerColor.primaryHex,
+    lightHex: company.bannerColor.lightHex,
+    leaguePoints: company.leaguePoints,
+    victories: company.record.victories,
+    defeats: company.record.defeats
+  }));
+}
+
+export function applyBoutOutcomeToTelemetry(
+  telemetry: RivalLeagueTelemetry,
+  outcome: OffscreenBoutOutcome
+): RivalLeagueTelemetry {
+  const isGuardianBout = outcome.kind === 'RIVAL_VS_GUARDIANS';
+  const prevStar = telemetry.guardianRecordByStar[outcome.starRank];
+  const nextGuardianByStar: Record<PyramidChallengeStarRank, GuardianStarWinRecord> = {
+    1: telemetry.guardianRecordByStar[1],
+    2: telemetry.guardianRecordByStar[2],
+    3: telemetry.guardianRecordByStar[3]
+  };
+
+  if (isGuardianBout) {
+    nextGuardianByStar[outcome.starRank] = {
+      wins: prevStar.wins + (outcome.guardiansWon ? 0 : 1),
+      total: prevStar.total + 1
+    };
+  }
+
+  return {
+    totalBouts: telemetry.totalBouts + 1,
+    totalElapsedMs: telemetry.totalElapsedMs + outcome.elapsedMs,
+    maxBoutMs: Math.max(telemetry.maxBoutMs, outcome.elapsedMs),
+    timeouts: telemetry.timeouts + (outcome.timedOut ? 1 : 0),
+    rivalVsRivalBouts: telemetry.rivalVsRivalBouts + (isGuardianBout ? 0 : 1),
+    guardianRecordByStar: nextGuardianByStar
+  };
+}
+
+export function createInitialRivalCampLabState(
+  seed = 2026,
+  labMode: RivalLabMode = 'CAMP_ONLY'
+): RivalCampLabState {
   const safeSeed = Number.isFinite(seed) ? Math.trunc(seed) : 2026;
   const companies = draftRivalCompanies(safeSeed);
   const tuningByCompanyId: Record<string, ResolvedRivalCampTuning> = {};
@@ -69,15 +175,31 @@ export function createInitialRivalCampLabState(seed = 2026): RivalCampLabState {
     logsByCompanyId[company.id] = [];
   }
 
+  const baseBoard = createInitialPyramidBoard();
+  const initialIntents = planRivalRoundIntents(baseBoard, companies, 1, safeSeed + 101, {
+    clashBias: DEFAULT_CLASH_BIAS
+  });
+  const pyramidBoard: PyramidBoardState = {
+    ...baseBoard,
+    rivalIntents: initialIntents
+  };
+
   return {
     seed: safeSeed,
     stage: 1,
+    labMode,
     xpMode: 'AUTO_WIN',
     customXp: { force: 12, finesse: 10, focus: 8 },
+    clashBias: DEFAULT_CLASH_BIAS,
     companies,
     tuningByCompanyId,
     selectedCompanyId: companies[0]?.id ?? 'rival-1',
-    logsByCompanyId
+    logsByCompanyId,
+    pyramidBoard,
+    h2hLedger: createEmptyHeadToHeadLedger(),
+    previousRankByCompanyId: undefined,
+    boutHistory: [],
+    leagueTelemetry: EMPTY_TELEMETRY
   };
 }
 
@@ -119,7 +241,8 @@ export function updateRivalLabTuning(
 ): RivalCampLabState {
   const company = state.companies.find((c) => c.id === companyId);
   if (!company) return state;
-  const prev = state.tuningByCompanyId[companyId] ?? resolveRivalCampTuning(company.personality.rosterStyle);
+  const prev =
+    state.tuningByCompanyId[companyId] ?? resolveRivalCampTuning(company.personality.rosterStyle);
   const merged = resolveRivalCampTuning(company.personality.rosterStyle, {
     ...prev,
     ...patch
@@ -203,11 +326,122 @@ export function stepRivalCampLabRounds(
   };
 }
 
+/**
+ * Pure synchronous multi-round Live League Sim stepper: resolves every planned off-screen
+ * Guardian & Rival-vs-Rival bout via headless tactical combat, feeds real combat XP into
+ * AI Camp Phases for `stage + 1`, updates Standings rank history, and plans next-round intents.
+ */
+export function stepRivalLeagueSimRounds(
+  state: RivalCampLabState,
+  rounds: number,
+  maxTurns?: number
+): RivalCampLabState {
+  const stepCount = Math.max(1, Math.floor(rounds));
+  let curState = state;
+
+  for (let step = 0; step < stepCount; step++) {
+    const currentStandings = computeLeagueStandings(
+      buildLabLeagueParticipants(curState.companies),
+      curState.pyramidBoard,
+      curState.h2hLedger,
+      curState.previousRankByCompanyId
+    );
+    const prevRankMap = extractStandingsRankMap(currentStandings);
+
+    const descriptors = planOffscreenRivalBouts(curState.pyramidBoard, curState.companies);
+    let board = curState.pyramidBoard;
+    let companies = curState.companies;
+    let h2hLedger = curState.h2hLedger;
+    let telemetry = curState.leagueTelemetry;
+    const roundOutcomes: OffscreenBoutOutcome[] = [];
+    const earnedXpByRival: Record<string, InBattleXp> = {};
+    const roundSeed = curState.seed + curState.stage * 101;
+
+    for (const descriptor of descriptors) {
+      const resolved = resolveSingleOffscreenBout({
+        board,
+        rivalCompanies: companies,
+        h2hLedger,
+        descriptor,
+        stage: curState.stage,
+        seed: roundSeed,
+        maxTurns
+      });
+      board = resolved.board;
+      companies = resolved.rivalCompanies;
+      h2hLedger = resolved.h2hLedger;
+      telemetry = applyBoutOutcomeToTelemetry(telemetry, resolved.outcome);
+      roundOutcomes.push(resolved.outcome);
+      for (const [rivalId, xp] of Object.entries(resolved.outcome.retainedXpByRivalId)) {
+        earnedXpByRival[rivalId] = xp;
+      }
+    }
+
+    const nextStage = curState.stage + 1;
+    const camped = finalizeOffscreenRivalCampPhases(
+      companies,
+      nextStage,
+      roundSeed,
+      earnedXpByRival,
+      curState.tuningByCompanyId
+    );
+
+    const nextLogsById: Record<string, readonly RivalLabRoundLog[]> = {
+      ...curState.logsByCompanyId
+    };
+    for (const company of camped.rivalCompanies) {
+      const campRes = camped.campResultsByRivalId[company.id];
+      const xpUsed = earnedXpByRival[company.id] ?? { fighter: 0, rogue: 0, mage: 0 };
+      const prevLogs = nextLogsById[company.id] ?? [];
+      nextLogsById[company.id] = [
+        {
+          stage: nextStage,
+          xpUsed,
+          lines: campRes.campLog,
+          summary: campRes.summary
+        },
+        ...prevLogs
+      ].slice(0, 30);
+    }
+
+    const nextIntents = planRivalRoundIntents(
+      board,
+      camped.rivalCompanies,
+      nextStage,
+      curState.seed + nextStage * 101,
+      { clashBias: curState.clashBias }
+    );
+
+    curState = {
+      ...curState,
+      stage: nextStage,
+      companies: camped.rivalCompanies,
+      logsByCompanyId: nextLogsById,
+      pyramidBoard: {
+        ...board,
+        rivalIntents: nextIntents
+      },
+      h2hLedger,
+      previousRankByCompanyId: prevRankMap,
+      boutHistory: [...roundOutcomes.reverse(), ...curState.boutHistory].slice(0, 60),
+      leagueTelemetry: telemetry
+    };
+  }
+
+  return curState;
+}
+
 export interface RivalCampLabProps {
   readonly initialState?: RivalCampLabState;
 }
 
 const EMPTY_PYRAMID_BOARD = createInitialPyramidBoard();
+const EMPTY_SET: ReadonlySet<string> = new Set<string>();
+
+function formatWinRatePct(rec: GuardianStarWinRecord): string {
+  if (rec.total === 0) return '—';
+  return `${Math.round((rec.wins / rec.total) * 100)}%`;
+}
 
 export function RivalCampLab({ initialState }: RivalCampLabProps) {
   const [labState, setLabState] = useState<RivalCampLabState>(
@@ -216,6 +450,21 @@ export function RivalCampLab({ initialState }: RivalCampLabProps) {
   const [seedInput, setSeedInput] = useState<string>(() => String(labState.seed));
   const [hoveredClassId, setHoveredClassId] = useState<string | null>(null);
   const [pinnedClassId, setPinnedClassId] = useState<string | null>(null);
+  const [leagueBoardView, setLeagueBoardView] = useState<'territory' | 'selected'>('territory');
+  const [isSimulating, setIsSimulating] = useState<boolean>(false);
+  const [simStatus, setSimStatus] = useState<string | null>(null);
+
+  const labStateRef = useRef<RivalCampLabState>(labState);
+  labStateRef.current = labState;
+  const simRunIdRef = useRef<number>(0);
+
+  useEffect(() => {
+    return () => {
+      simRunIdRef.current += 1;
+    };
+  }, []);
+
+  const isLeagueMode = labState.labMode === 'LIVE_LEAGUE';
 
   const selectedCompany =
     labState.companies.find((c) => c.id === labState.selectedCompanyId) ?? labState.companies[0];
@@ -244,16 +493,28 @@ export function RivalCampLab({ initialState }: RivalCampLabProps) {
       .filter((cls): cls is NonNullable<typeof cls> => Boolean(cls))
       .sort((a, b) => a.totalPoints - b.totalPoints || a.name.localeCompare(b.name));
   }, [companyUnlockedIds]);
+
+  const activeBoard = isLeagueMode ? labState.pyramidBoard : EMPTY_PYRAMID_BOARD;
   const reachableIds = useMemo(
+    () => new Set(getReachableTriangles(activeBoard, selectedCompany.roster, selectedCompany.id)),
+    [activeBoard, selectedCompany.roster, selectedCompany.id]
+  );
+  const boardStats = useMemo(() => getPyramidBoardStats(activeBoard), [activeBoard]);
+
+  const leagueStandings = useMemo(
     () =>
-      new Set(
-        getReachableTriangles(EMPTY_PYRAMID_BOARD, selectedCompany.roster, selectedCompany.id)
+      computeLeagueStandings(
+        buildLabLeagueParticipants(labState.companies),
+        labState.pyramidBoard,
+        labState.h2hLedger,
+        labState.previousRankByCompanyId
       ),
-    [selectedCompany.roster, selectedCompany.id]
+    [labState.companies, labState.pyramidBoard, labState.h2hLedger, labState.previousRankByCompanyId]
   );
 
   const inspectedClassId = hoveredClassId ?? pinnedClassId;
   const inspectedClass = inspectedClassId ? CLASSES_BY_ID[inspectedClassId] : undefined;
+  const inspectedTile = inspectedClassId ? activeBoard.tiles[inspectedClassId] : undefined;
 
   const sortedRoster = useMemo(() => {
     return [...selectedCompany.roster].sort((a, b) => {
@@ -267,8 +528,11 @@ export function RivalCampLab({ initialState }: RivalCampLabProps) {
     });
   }, [selectedCompany.roster, activeIdSet]);
 
-  const handleDraftWithSeed = (newSeed: number) => {
-    const fresh = createInitialRivalCampLabState(newSeed);
+  const handleDraftWithSeed = (newSeed: number, modeOverride?: RivalLabMode) => {
+    simRunIdRef.current += 1;
+    setIsSimulating(false);
+    setSimStatus(null);
+    const fresh = createInitialRivalCampLabState(newSeed, modeOverride ?? labState.labMode);
     setSeedInput(String(fresh.seed));
     setLabState(fresh);
     setHoveredClassId(null);
@@ -280,11 +544,197 @@ export function RivalCampLab({ initialState }: RivalCampLabProps) {
     handleDraftWithSeed(nextSeed);
   };
 
+  const handleSwitchMode = (nextMode: RivalLabMode) => {
+    if (nextMode === labState.labMode) return;
+    simRunIdRef.current += 1;
+    setIsSimulating(false);
+    setSimStatus(null);
+    setLabState((prev) => ({
+      ...prev,
+      labMode: nextMode
+    }));
+  };
+
+  const handleClashBiasChange = (nextBias: number) => {
+    setLabState((prev) => {
+      const replannedIntents = planRivalRoundIntents(
+        prev.pyramidBoard,
+        prev.companies,
+        prev.stage,
+        prev.seed + prev.stage * 101,
+        { clashBias: nextBias }
+      );
+      return {
+        ...prev,
+        clashBias: nextBias,
+        pyramidBoard: {
+          ...prev.pyramidBoard,
+          rivalIntents: replannedIntents
+        }
+      };
+    });
+  };
+
+  const handleStepLeagueRoundsAsync = async (rounds: number) => {
+    if (isSimulating) return;
+    const runId = ++simRunIdRef.current;
+    setIsSimulating(true);
+
+    try {
+      let curState = labStateRef.current;
+      const totalRounds = Math.max(1, Math.floor(rounds));
+
+      for (let r = 0; r < totalRounds; r++) {
+        if (simRunIdRef.current !== runId) return;
+
+        const currentStandings = computeLeagueStandings(
+          buildLabLeagueParticipants(curState.companies),
+          curState.pyramidBoard,
+          curState.h2hLedger,
+          curState.previousRankByCompanyId
+        );
+        const prevRankMap = extractStandingsRankMap(currentStandings);
+        const descriptors = planOffscreenRivalBouts(curState.pyramidBoard, curState.companies);
+        const rivalsById = new Map(curState.companies.map((c) => [c.id, c]));
+
+        let board = curState.pyramidBoard;
+        let companies = curState.companies;
+        let h2hLedger = curState.h2hLedger;
+        let telemetry = curState.leagueTelemetry;
+        const roundOutcomes: OffscreenBoutOutcome[] = [];
+        const earnedXpByRival: Record<string, InBattleXp> = {};
+        const roundSeed = curState.seed + curState.stage * 101;
+
+        for (let bIdx = 0; bIdx < descriptors.length; bIdx++) {
+          if (simRunIdRef.current !== runId) return;
+          const descriptor = descriptors[bIdx];
+          const className = CLASSES_BY_ID[descriptor.triangleId]?.name ?? descriptor.triangleId;
+          const matchupLabel =
+            descriptor.kind === 'RIVAL_VS_RIVAL'
+              ? `${rivalsById.get(descriptor.rivalAId)?.name ?? descriptor.rivalAId} vs. ${
+                  rivalsById.get(descriptor.rivalBId)?.name ?? descriptor.rivalBId
+                }`
+              : `${rivalsById.get(descriptor.rivalId)?.name ?? descriptor.rivalId} vs. Guardians`;
+
+          setSimStatus(
+            `Round ${curState.stage} (${bIdx + 1}/${descriptors.length}): ${matchupLabel} on ${className} (${descriptor.starRank}★)...`
+          );
+          await new Promise<void>((resolve) => setTimeout(resolve, 0));
+          if (simRunIdRef.current !== runId) return;
+
+          const resolved = resolveSingleOffscreenBout({
+            board,
+            rivalCompanies: companies,
+            h2hLedger,
+            descriptor,
+            stage: curState.stage,
+            seed: roundSeed
+          });
+          board = resolved.board;
+          companies = resolved.rivalCompanies;
+          h2hLedger = resolved.h2hLedger;
+          telemetry = applyBoutOutcomeToTelemetry(telemetry, resolved.outcome);
+          roundOutcomes.push(resolved.outcome);
+          for (const [rivalId, xp] of Object.entries(resolved.outcome.retainedXpByRivalId)) {
+            earnedXpByRival[rivalId] = xp;
+          }
+        }
+
+        const nextStage = curState.stage + 1;
+        const camped = finalizeOffscreenRivalCampPhases(
+          companies,
+          nextStage,
+          roundSeed,
+          earnedXpByRival,
+          curState.tuningByCompanyId
+        );
+
+        const nextLogsById: Record<string, readonly RivalLabRoundLog[]> = {
+          ...curState.logsByCompanyId
+        };
+        for (const company of camped.rivalCompanies) {
+          const campRes = camped.campResultsByRivalId[company.id];
+          const xpUsed = earnedXpByRival[company.id] ?? { fighter: 0, rogue: 0, mage: 0 };
+          const prevLogs = nextLogsById[company.id] ?? [];
+          nextLogsById[company.id] = [
+            {
+              stage: nextStage,
+              xpUsed,
+              lines: campRes.campLog,
+              summary: campRes.summary
+            },
+            ...prevLogs
+          ].slice(0, 30);
+        }
+
+        const nextIntents = planRivalRoundIntents(
+          board,
+          camped.rivalCompanies,
+          nextStage,
+          curState.seed + nextStage * 101,
+          { clashBias: curState.clashBias }
+        );
+
+        curState = {
+          ...curState,
+          stage: nextStage,
+          companies: camped.rivalCompanies,
+          logsByCompanyId: nextLogsById,
+          pyramidBoard: {
+            ...board,
+            rivalIntents: nextIntents
+          },
+          h2hLedger,
+          previousRankByCompanyId: prevRankMap,
+          boutHistory: [...roundOutcomes.reverse(), ...curState.boutHistory].slice(0, 60),
+          leagueTelemetry: telemetry
+        };
+        setLabState(curState);
+      }
+    } finally {
+      if (simRunIdRef.current === runId) {
+        setIsSimulating(false);
+        setSimStatus(null);
+      }
+    }
+  };
+
+  const avgBoutMs =
+    labState.leagueTelemetry.totalBouts > 0
+      ? Math.round(labState.leagueTelemetry.totalElapsedMs / labState.leagueTelemetry.totalBouts)
+      : 0;
+  const maxBoutMs = Math.round(labState.leagueTelemetry.maxBoutMs);
+
+  const svgActiveLens: PyramidLens = isLeagueMode
+    ? leagueBoardView === 'territory'
+      ? 'territory'
+      : selectedCompany.id
+    : 'territory';
+
   return (
     <div className="rival-lab" data-testid="rival-camp-lab">
       {/* Top Simulation Control Bar */}
       <header className="rival-lab-toolbar">
         <div className="rival-lab-toolbar-group">
+          <div className="rival-lab-xp-modes" role="group" aria-label="Rival Camp Lab Mode">
+            <button
+              type="button"
+              className={`rival-lab-pill-btn ${!isLeagueMode ? 'active' : ''}`}
+              onClick={() => handleSwitchMode('CAMP_ONLY')}
+              data-testid="rival-lab-mode-camp"
+            >
+              Camp-Only
+            </button>
+            <button
+              type="button"
+              className={`rival-lab-pill-btn ${isLeagueMode ? 'active' : ''}`}
+              onClick={() => handleSwitchMode('LIVE_LEAGUE')}
+              data-testid="rival-lab-mode-league"
+            >
+              Live League Sim
+            </button>
+          </div>
+
           <label className="rival-lab-field">
             <span>Seed</span>
             <input
@@ -315,58 +765,76 @@ export function RivalCampLab({ initialState }: RivalCampLabProps) {
 
         <div className="rival-lab-toolbar-group">
           <span className="rival-lab-stage-pill font-mono" data-testid="rival-lab-stage-badge">
-            Stage {labState.stage} · Budget {stageBudget}
+            {isLeagueMode ? 'Round' : 'Stage'} {labState.stage} · Budget {stageBudget}
           </span>
 
-          <div className="rival-lab-xp-modes" role="group" aria-label="Harvest XP Preset">
-            {(
-              [
-                { id: 'AUTO_WIN', label: 'Auto Win (100%)' },
-                { id: 'AUTO_DEFEAT', label: 'Auto Defeat (50%)' },
-                { id: 'CUSTOM', label: 'Custom XP' }
-              ] as const
-            ).map((mode) => (
-              <button
-                key={mode.id}
-                type="button"
-                className={`rival-lab-pill-btn ${labState.xpMode === mode.id ? 'active' : ''}`}
-                onClick={() => setLabState((prev) => ({ ...prev, xpMode: mode.id }))}
-                data-testid={`rival-lab-xp-mode-${mode.id.toLowerCase()}`}
-              >
-                {mode.label}
-              </button>
-            ))}
-          </div>
+          {!isLeagueMode ? (
+            <>
+              <div className="rival-lab-xp-modes" role="group" aria-label="Harvest XP Preset">
+                {(
+                  [
+                    { id: 'AUTO_WIN', label: 'Auto Win (100%)' },
+                    { id: 'AUTO_DEFEAT', label: 'Auto Defeat (50%)' },
+                    { id: 'CUSTOM', label: 'Custom XP' }
+                  ] as const
+                ).map((mode) => (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    className={`rival-lab-pill-btn ${labState.xpMode === mode.id ? 'active' : ''}`}
+                    onClick={() => setLabState((prev) => ({ ...prev, xpMode: mode.id }))}
+                    data-testid={`rival-lab-xp-mode-${mode.id.toLowerCase()}`}
+                  >
+                    {mode.label}
+                  </button>
+                ))}
+              </div>
 
-          {labState.xpMode === 'CUSTOM' && (
-            <div className="rival-lab-custom-xp" data-testid="rival-lab-custom-xp-inputs">
-              {(
-                [
-                  { key: 'force', label: 'Force' },
-                  { key: 'finesse', label: 'Finesse' },
-                  { key: 'focus', label: 'Focus' }
-                ] as const
-              ).map(({ key, label }) => (
-                <label key={key} className="rival-lab-field rival-lab-field--compact">
-                  <span>{label}</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={200}
-                    className="rival-lab-input rival-lab-input--num font-mono"
-                    value={labState.customXp[key]}
-                    onChange={(e) => {
-                      const val = Math.max(0, Number.parseInt(e.target.value, 10) || 0);
-                      setLabState((prev) => ({
-                        ...prev,
-                        customXp: { ...prev.customXp, [key]: val }
-                      }));
-                    }}
-                    data-testid={`rival-lab-custom-xp-${key}`}
-                  />
-                </label>
-              ))}
-            </div>
+              {labState.xpMode === 'CUSTOM' && (
+                <div className="rival-lab-custom-xp" data-testid="rival-lab-custom-xp-inputs">
+                  {(
+                    [
+                      { key: 'force', label: 'Force' },
+                      { key: 'finesse', label: 'Finesse' },
+                      { key: 'focus', label: 'Focus' }
+                    ] as const
+                  ).map(({ key, label }) => (
+                    <label key={key} className="rival-lab-field rival-lab-field--compact">
+                      <span>{label}</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={200}
+                        className="rival-lab-input rival-lab-input--num font-mono"
+                        value={labState.customXp[key]}
+                        onChange={(e) => {
+                          const val = Math.max(0, Number.parseInt(e.target.value, 10) || 0);
+                          setLabState((prev) => ({
+                            ...prev,
+                            customXp: { ...prev.customXp, [key]: val }
+                          }));
+                        }}
+                        data-testid={`rival-lab-custom-xp-${key}`}
+                      />
+                    </label>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <label className="rival-lab-field rival-lab-field--compact">
+              <span>Clash Bias</span>
+              <input
+                type="number"
+                step={0.5}
+                min={-3}
+                max={4}
+                className="rival-lab-input rival-lab-input--num font-mono"
+                value={labState.clashBias}
+                onChange={(e) => handleClashBiasChange(Number.parseFloat(e.target.value) || 0)}
+                data-testid="rival-lab-clash-bias-input"
+              />
+            </label>
           )}
         </div>
 
@@ -374,31 +842,91 @@ export function RivalCampLab({ initialState }: RivalCampLabProps) {
           <button
             type="button"
             className="rival-lab-btn rival-lab-btn--primary"
-            onClick={() => setLabState((prev) => stepRivalCampLabRounds(prev, 1))}
+            disabled={isSimulating}
+            onClick={() => {
+              if (isLeagueMode) {
+                void handleStepLeagueRoundsAsync(1);
+              } else {
+                setLabState((prev) => stepRivalCampLabRounds(prev, 1));
+              }
+            }}
             data-testid="rival-lab-step-1-btn"
           >
-            +1 Round
+            {isSimulating ? 'Simulating...' : '+1 Round'}
           </button>
           <button
             type="button"
             className="rival-lab-btn rival-lab-btn--primary"
-            onClick={() => setLabState((prev) => stepRivalCampLabRounds(prev, 5))}
+            disabled={isSimulating}
+            onClick={() => {
+              if (isLeagueMode) {
+                void handleStepLeagueRoundsAsync(5);
+              } else {
+                setLabState((prev) => stepRivalCampLabRounds(prev, 5));
+              }
+            }}
             data-testid="rival-lab-step-5-btn"
           >
             +5 Rounds
           </button>
-          <button
-            type="button"
-            className="rival-lab-btn"
-            onClick={() =>
-              setLabState((prev) => stepRivalCampLabRounds(prev, 1, selectedCompany.id))
-            }
-            data-testid="rival-lab-step-selected-btn"
-          >
-            Step Selected
-          </button>
+          {!isLeagueMode && (
+            <button
+              type="button"
+              className="rival-lab-btn"
+              onClick={() =>
+                setLabState((prev) => stepRivalCampLabRounds(prev, 1, selectedCompany.id))
+              }
+              data-testid="rival-lab-step-selected-btn"
+            >
+              Step Selected
+            </button>
+          )}
         </div>
       </header>
+
+      {/* Live League Sim Standings + Telemetry Strip */}
+      {isLeagueMode && (
+        <div className="rival-lab-league-header" data-testid="rival-lab-league-section">
+          {simStatus && (
+            <div className="rival-lab-sim-progress font-mono" data-testid="rival-lab-sim-progress">
+              ✦ {simStatus}
+            </div>
+          )}
+
+          <LeagueStandingsPanel
+            standings={leagueStandings}
+            h2hLedger={labState.h2hLedger}
+            round={labState.stage}
+            defaultExpanded
+            selectedCompanyId={selectedCompany.id}
+            onSelectCompany={(companyId) =>
+              setLabState((prev) => ({ ...prev, selectedCompanyId: companyId }))
+            }
+          />
+
+          <div
+            className="rival-lab-telemetry-strip font-mono"
+            data-testid="rival-lab-league-telemetry"
+          >
+            <span>Bouts: {labState.leagueTelemetry.totalBouts}</span>
+            <span>Avg: {avgBoutMs} ms</span>
+            <span>Max: {maxBoutMs} ms</span>
+            <span>Timeouts: {labState.leagueTelemetry.timeouts}</span>
+            <span>RvR Clashes: {labState.leagueTelemetry.rivalVsRivalBouts}</span>
+            <span>
+              Guardians W/T — 1★: {labState.leagueTelemetry.guardianRecordByStar[1].wins}/
+              {labState.leagueTelemetry.guardianRecordByStar[1].total} (
+              {formatWinRatePct(labState.leagueTelemetry.guardianRecordByStar[1])}) · 2★:{' '}
+              {labState.leagueTelemetry.guardianRecordByStar[2].wins}/
+              {labState.leagueTelemetry.guardianRecordByStar[2].total} (
+              {formatWinRatePct(labState.leagueTelemetry.guardianRecordByStar[2])}) · 3★:{' '}
+              {labState.leagueTelemetry.guardianRecordByStar[3].wins}/
+              {labState.leagueTelemetry.guardianRecordByStar[3].total} (
+              {formatWinRatePct(labState.leagueTelemetry.guardianRecordByStar[3])})
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* 3 Drafted Rival Company Tabs */}
       <nav className="rival-lab-tabs" aria-label="Drafted Rival Companies">
@@ -431,6 +959,7 @@ export function RivalCampLab({ initialState }: RivalCampLabProps) {
                   {company.personality.rosterStyle} · {company.personality.disciplineLean} · Active{' '}
                   {company.activeSquadIds.length}/{company.roster.length} ({threat}/{stageBudget}) ·
                   Max Lv.{maxLv} · {unlockedCount} Classes
+                  {isLeagueMode ? ` · ${company.leaguePoints} LP` : ''}
                 </span>
               </div>
             </button>
@@ -609,7 +1138,9 @@ export function RivalCampLab({ initialState }: RivalCampLabProps) {
                   <button
                     key={cls.id}
                     type="button"
-                    className={`rival-lab-class-chip ${pinnedClassId === cls.id ? 'pinned' : ''} ${!getClassPackage(cls.id) ? 'unauthored' : ''}`}
+                    className={`rival-lab-class-chip ${pinnedClassId === cls.id ? 'pinned' : ''} ${
+                      !getClassPackage(cls.id) ? 'unauthored' : ''
+                    }`}
                     onMouseEnter={() => setHoveredClassId(cls.id)}
                     onMouseLeave={() => setHoveredClassId(null)}
                     onClick={() => setPinnedClassId((prev) => (prev === cls.id ? null : cls.id))}
@@ -727,20 +1258,50 @@ export function RivalCampLab({ initialState }: RivalCampLabProps) {
           </div>
         </section>
 
-        {/* Right: Read-Only Living Pyramid Frontier + Camp Log */}
+        {/* Right: Living Pyramid + Bout Log / Camp Decision Log */}
         <section className="rival-lab-panel rival-lab-right-panel">
           <div className="rival-lab-pyramid-box">
             <div className="rival-lab-panel-header">
-              <h3>Living Pyramid Reach</h3>
-              <span className="font-mono rival-lab-reach-meta">
-                Unlocked: {companyUnlockedIds.size} · Reachable: {reachableIds.size} / 100
-              </span>
+              <h3>{isLeagueMode ? 'Live Territory Pyramid' : 'Living Pyramid Reach'}</h3>
+              <div className="rival-lab-pyramid-controls">
+                {isLeagueMode && (
+                  <div className="rival-lab-xp-modes" role="group" aria-label="League Board Lens">
+                    <button
+                      type="button"
+                      className={`rival-lab-pill-btn ${
+                        leagueBoardView === 'territory' ? 'active' : ''
+                      }`}
+                      onClick={() => setLeagueBoardView('territory')}
+                    >
+                      Territory
+                    </button>
+                    <button
+                      type="button"
+                      className={`rival-lab-pill-btn ${
+                        leagueBoardView === 'selected' ? 'active' : ''
+                      }`}
+                      onClick={() => setLeagueBoardView('selected')}
+                    >
+                      Selected Reach
+                    </button>
+                  </div>
+                )}
+                <span className="font-mono rival-lab-reach-meta">
+                  {isLeagueMode
+                    ? `Kindled: ${boardStats.kindledCount}/100 · 3★ Locked: ${boardStats.lockedCount}/100`
+                    : `Unlocked: ${companyUnlockedIds.size} · Reachable: ${reachableIds.size} / 100`}
+                </span>
+              </div>
             </div>
             <div className="rival-lab-pyramid-svg-wrap">
               <LivingPyramidSvg
-                board={EMPTY_PYRAMID_BOARD}
-                companyUnlockedIds={companyUnlockedIds}
-                reachableIds={reachableIds}
+                board={activeBoard}
+                companyUnlockedIds={isLeagueMode ? EMPTY_SET : companyUnlockedIds}
+                reachableIds={isLeagueMode ? EMPTY_SET : reachableIds}
+                rivalCompanies={isLeagueMode ? labState.companies : undefined}
+                activeLens={svgActiveLens}
+                activeRivalUnlockedIds={isLeagueMode ? companyUnlockedIds : undefined}
+                activeRivalReachableIds={isLeagueMode ? reachableIds : undefined}
                 hoveredClassId={hoveredClassId}
                 pinnedClassId={pinnedClassId}
                 onHoverTile={setHoveredClassId}
@@ -752,7 +1313,12 @@ export function RivalCampLab({ initialState }: RivalCampLabProps) {
                 {inspectedClass.name} (Tier {inspectedClass.totalPoints}: Fo{' '}
                 {inspectedClass.requirements.fighter} / Fi {inspectedClass.requirements.rogue} / Fc{' '}
                 {inspectedClass.requirements.mage}) —{' '}
-                {companyUnlockedIds.has(inspectedClass.id)
+                {isLeagueMode && inspectedTile
+                  ? `${getTileStarRank(inspectedTile)}★ · Owner: ${
+                      labState.companies.find((c) => c.id === getTileOwner(inspectedTile))?.name ??
+                      'Dormant'
+                    }`
+                  : companyUnlockedIds.has(inspectedClass.id)
                   ? 'Unlocked'
                   : reachableIds.has(inspectedClass.id)
                   ? 'Reachable'
@@ -760,6 +1326,59 @@ export function RivalCampLab({ initialState }: RivalCampLabProps) {
               </div>
             )}
           </div>
+
+          {isLeagueMode && (
+            <div className="rival-lab-bout-log-box" data-testid="rival-lab-bout-log">
+              <div className="rival-lab-panel-header">
+                <h3>Headless League Bout Log</h3>
+                <span className="font-mono rival-lab-reach-meta">
+                  {labState.boutHistory.length} bouts shown
+                </span>
+              </div>
+              <div className="rival-lab-log-scroll font-mono">
+                {labState.boutHistory.length === 0 ? (
+                  <p className="rival-lab-log-empty">
+                    Click &ldquo;+1 Round&rdquo; or &ldquo;+5 Rounds&rdquo; to simulate live
+                    headless tactical bouts across all 3 Rival Companies.
+                  </p>
+                ) : (
+                  labState.boutHistory.map((bout, idx) => {
+                    const tileName = CLASSES_BY_ID[bout.triangleId]?.name ?? bout.triangleId;
+                    const matchup =
+                      bout.kind === 'RIVAL_VS_RIVAL'
+                        ? `${bout.rivalAName} vs. ${bout.rivalBName}`
+                        : `${bout.rivalAName} vs. Guardians`;
+                    return (
+                      <div
+                        key={`${bout.round}-${bout.triangleId}-${idx}`}
+                        className={`rival-lab-bout-row ${
+                          bout.guardiansWon ? 'is-guardian-win' : 'is-rival-win'
+                        }`}
+                      >
+                        <div className="rival-lab-bout-row-head">
+                          <strong>
+                            R{bout.round} · {tileName} ({bout.starRank}★)
+                          </strong>
+                          <span>
+                            {bout.turns}t{bout.timedOut ? ' (cap)' : ''} ·{' '}
+                            {Math.round(bout.elapsedMs)} ms
+                          </span>
+                        </div>
+                        <div className="rival-lab-bout-row-body">
+                          <span>{matchup}</span>
+                          <span>
+                            → <strong>{bout.winnerName}</strong>
+                            {bout.lpAwarded > 0 ? ` (+${bout.lpAwarded} LP)` : ' (0 LP)'}
+                            {bout.lockedSanctuary ? ' · 3★ LOCKED' : ''}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
 
           <div className="rival-lab-log-box" data-testid="rival-lab-decision-log">
             <div className="rival-lab-panel-header">

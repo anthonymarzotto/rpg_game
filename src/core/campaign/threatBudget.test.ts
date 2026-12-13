@@ -116,19 +116,20 @@ describe('Threat Budget & Challenge Rating', () => {
     expect(getStageDeploymentBudget(10)).toBe(300);
   });
 
-  it('evaluates stage hostile bonus threat based on highest tier unlocked', () => {
+  it('evaluates smooth proportional stage hostile bonus threat ramping from 15% early to 25% late', () => {
     // Stage 1: Opening captain bonus (+5 pts -> 45 pts enemy budget)
     expect(getStageHostileBonusThreat(1)).toBe(5);
-    // Stage 2: Tier 1 (+25 pts)
-    expect(getStageHostileBonusThreat(2)).toBe(25);
-    // Stage 3-4: Tier 2 (+40 pts)
-    expect(getStageHostileBonusThreat(3)).toBe(40);
-    expect(getStageHostileBonusThreat(4)).toBe(40);
-    // Stage 5: Tier 3 (+55 pts)
-    expect(getStageHostileBonusThreat(5)).toBe(55);
-    // Stage 6+: Tier 4 (+70 pts)
-    expect(getStageHostileBonusThreat(6)).toBe(70);
-    expect(getStageHostileBonusThreat(10)).toBe(70);
+    // Stage 2–10: 15% of stage deployment budget rounded to 5-pt steps
+    expect(getStageHostileBonusThreat(2)).toBe(10); // 15% of 80 = 12 -> 10
+    expect(getStageHostileBonusThreat(3)).toBe(20); // 15% of 120 = 18 -> 20
+    expect(getStageHostileBonusThreat(4)).toBe(25); // 15% of 160 = 24 -> 25
+    expect(getStageHostileBonusThreat(5)).toBe(30); // 15% of 200 = 30
+    expect(getStageHostileBonusThreat(6)).toBe(35); // 15% of 220 = 33 -> 35
+    expect(getStageHostileBonusThreat(10)).toBe(45); // 15% of 300 = 45
+    // Stage 11–25+: linear ramp from 15% up to 25%
+    expect(getStageHostileBonusThreat(15)).toBe(75); // ~18.33% of 400 -> 75
+    expect(getStageHostileBonusThreat(25)).toBe(150); // 25% of 600 = 150
+    expect(getStageHostileBonusThreat(30)).toBe(175); // 25% of 700 = 175
   });
 });
 

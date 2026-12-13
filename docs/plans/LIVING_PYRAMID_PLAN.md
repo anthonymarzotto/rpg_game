@@ -83,12 +83,14 @@ Each subpoint below is scoped to roughly **a few hours of focused work**, delive
   * Add a compact **Pyramid Lens Toggle** (`Territory` | `My Reach` | `Rival A` | `Rival B` | `Rival C`) to inspect any company's opened frontier and roster.
   * *Standalone Value*: Full-information board visibility before committing to a bout.
 
-* [ ] **2B.3 — Head-to-Head Face-Offs, Territory Flipping, `3★` Locks & Additive League Scoring**
-  * Clicking a triangle bearing a single Rival's Intent Banner launches a **Rival Face-Off** against that rival's actual staged roster at `currentStarRank + 1` for bonus League Points and territory claiming/flipping.
-  * Resolve uncontested and locked Rival-vs-Rival bouts off-screen (fast headless sim or calibrated rating roll) awarding XP, claims, and star upgrades.
-  * Transition from solo `Trial N` (which holds on defeat in `2A`) to a **Shared Global Round Clock** advancing on both Victory and Defeat so all 4 companies share the same Readiness cap and Pyramid Guardian baseline each Round (preventing yield-farming and keeping Face-Offs equal-cap; re-evaluate feel in `2B` playtesting).
-  * Implement **strictly additive** depth-weighted League Points—the primary strategic payoff for conquering tougher `2★` Radiant and `3★` Ascendant bouts (higher points deeper toward the center and substantially higher at `2★` / `3★` Star Ranks; previous owners keep points already earned when flipped, losses award `0` points with no point deductions), **`3★` Ascendant Sanctuary** complete lockouts, and a compact League Standings bar.
-  * *Standalone Value*: Full 4-company competitive territory race with dramatic inner-triangle swings.
+* [X] **2B.3a — Headless League Engine, Additive Scoring & Rival Camp Lab Live Sim (`v0.38.0`)**
+  * Track per-faction `inBattleXp` (`partyXpPool` still `PLAYER`-only), add equal-cap Rival Face-Off & Rival-vs-Rival encounter builders, pure headless tactical bout runner (80-turn cap tiebreaker, `elapsedMs` telemetry), strictly additive `1★ = 1 / 2★ = 2 / 3★ = 3` League Points (0 Face-Off LP bonus), Claims Won tallies, symmetric Head-to-Head ledger, tiebroken Standings with `▲ / ▼ / —` movement arrows, reusable `LeagueStandingsPanel`, and Rival Camp Lab Live League Sim mode.
+  * Playtest-tuned `WIDE` anti-monoculture progression/seeding, mono-archetype Tier 1–2 off-discipline wildcards, smooth proportional hostile bonus scaling (`15% -> 25%`), and squad-maturity / `lossDeficit` `1★` recovery intent weighting.
+* [ ] **2B.3b — Live Campaign Face-Offs, Shared Global Round Clock, Round Results Modal & Expandable League Standings UI**
+  * Clicking a triangle bearing a single Rival's Intent Banner launches a live **Rival Face-Off** against that rival's actual staged roster at `currentStarRank + 1` with symmetric Win/Defeat territory & LP stakes.
+  * Wire `2B.3a`'s off-screen bout resolution + AI Camp Phase into live campaigns (`SAVE_VERSION = 8`), transitioning to a **Shared Global Round Clock** (`Round N`) advancing on both Victory and Defeat.
+  * Present a frame-stepped post-bout **Round Results** resolution/recap modal, embed the expandable **League Standings & H2H Panel** with `▲ / ▼ / —` movement arrows in Living Pyramid, and show a compact `#Rank · X LP` badge in Camp Hub.
+  * *Standalone Value*: Full 4-company competitive territory race live in campaign play.
 
 ---
 

@@ -41,21 +41,19 @@ export function getStageDeploymentBudget(stage: number): number {
 }
 
 /**
- * Hostile bonus threat points added to the stage encounter budget,
- * representing approximately one extra hostile of the highest unlocked tier for that stage.
+ * Smooth proportional hostile bonus threat added to the stage deployment budget:
  * - Stage 1: +5 pts (Opening captain trial, 45 pts = 1 T1 + 2 Novices)
- * - Stage 2: +25 pts (Tier 1 bonus, 105 pts)
- * - Stage 3-4: +40 pts (Tier 2 bonus, 160 / 200 pts)
- * - Stage 5: +55 pts (Tier 3 bonus, 255 pts)
- * - Stage 6+: +70 pts (Tier 4 bonus, 290+ pts)
+ * - Stage 2–10: 15% of stage deployment budget (rounded to 5-pt steps), softening early Novice cliffs
+ * - Stage 11–25+: linear ramp from 15% up to 25% of stage deployment budget (rounded to 5-pt steps),
+ *   counterbalancing late-game Wayfarer Attunements and Astral Augment Shards.
  */
 export function getStageHostileBonusThreat(stage: number): number {
-  const safeStage = Math.max(1, stage);
+  const safeStage = Math.max(1, Math.floor(stage));
   if (safeStage === 1) return 5;
-  if (safeStage === 2) return 25;
-  if (safeStage <= 4) return 40;
-  if (safeStage === 5) return 55;
-  return 70;
+  const budget = getStageDeploymentBudget(safeStage);
+  const lateRamp = Math.min(1, Math.max(0, (safeStage - 10) / 15));
+  const bonusRate = 0.15 + 0.10 * lateRamp;
+  return Math.round((budget * bonusRate) / 5) * 5;
 }
 
 

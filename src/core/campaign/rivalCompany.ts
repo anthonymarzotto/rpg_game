@@ -498,11 +498,64 @@ export function buildAutoUnitLoadout(
       }
       if (ability.archetypeTag === domArchetype) score += 2;
       if (ability.damageType !== 'NONE') score += 1;
-      return { id, score };
+      return { id, score, archetypeTag: ability.archetypeTag };
     })
     .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
 
-  const wildcardAbilityIds = rankedAbilities.slice(0, MAX_WILDCARD_ABILITIES).map((a) => a.id);
+  // For mono-archetype Tier 1–2 classes (e.g. Warrior/Knight, Thief/Infiltrator, Wizard/Sorcerer),
+  // reserve 1 wildcard slot for an off-discipline ability so pure-branch units still generate
+  // splash XP toward hybrid Tier 3+ classes and never trap the company in a single-XP monoculture.
+  const coreArchetypes = new Set<Archetype>();
+  if (activeClassId !== NOVICE_CLASS_ID) {
+    const activePkg = packageProvider(activeClassId);
+    if (activePkg) {
+      if (activePkg.signatureAbility.archetypeTag) {
+        coreArchetypes.add(activePkg.signatureAbility.archetypeTag);
+      }
+      for (const dom of activePkg.domainAbilities) {
+        if (dom.archetypeTag) coreArchetypes.add(dom.archetypeTag);
+      }
+    }
+  }
+
+  let wildcardAbilityIds: string[];
+  if (bestTier >= 1 && bestTier <= 2 && coreArchetypes.size === 1) {
+    const [coreArch] = Array.from(coreArchetypes);
+    const leanArch = DISCIPLINE_TO_ARCHETYPE[disciplineLean];
+    const offDiscipline = rankedAbilities.filter(
+      (a) => a.archetypeTag && a.archetypeTag !== coreArch
+    );
+
+    if (offDiscipline.length > 0) {
+      // If company lean differs from coreArch, prefer the company's lean;
+      // otherwise deterministically alternate between the two off-disciplines by unit ID
+      // so same-branch units split splash XP across both hybrid paths (e.g. Warlock & Witch).
+      let preferredOffArch: Archetype;
+      if (leanArch !== coreArch) {
+        preferredOffArch = leanArch;
+      } else {
+        const otherArches = (['FIGHTER', 'ROGUE', 'MAGE'] as const).filter((a) => a !== coreArch);
+        let hash = 0;
+        for (let i = 0; i < unit.id.length; i++) {
+          hash = (hash * 31 + unit.id.charCodeAt(i)) >>> 0;
+        }
+        preferredOffArch = otherArches[hash % otherArches.length];
+      }
+
+      const bestOff = [...offDiscipline].sort((a, b) => {
+        const aPref = a.archetypeTag === preferredOffArch ? 1 : 0;
+        const bPref = b.archetypeTag === preferredOffArch ? 1 : 0;
+        return bPref - aPref || b.score - a.score || a.id.localeCompare(b.id);
+      })[0];
+
+      const rest = rankedAbilities.filter((a) => a.id !== bestOff.id);
+      wildcardAbilityIds = [bestOff.id, ...rest.map((a) => a.id)].slice(0, MAX_WILDCARD_ABILITIES);
+    } else {
+      wildcardAbilityIds = rankedAbilities.slice(0, MAX_WILDCARD_ABILITIES).map((a) => a.id);
+    }
+  } else {
+    wildcardAbilityIds = rankedAbilities.slice(0, MAX_WILDCARD_ABILITIES).map((a) => a.id);
+  }
 
   // 4. Build candidate wildcard passive
   const preferredResonantPassives = new Set(resonantConfig?.wildcardPassiveIds ?? []);
@@ -579,7 +632,8 @@ export function buildAutoUnitLoadout(
 export function packRivalActiveSquad(
   roster: readonly Unit[],
   deploymentBudget: number,
-  rosterStyle: RivalRosterStyle
+  rosterStyle: RivalRosterStyle,
+  disciplineLean: DisciplineLean = 'FORCE'
 ): readonly string[] {
   if (roster.length === 0) return [];
 
@@ -596,15 +650,39 @@ export function packRivalActiveSquad(
       (a, b) => b.level - a.level || b.threat - a.threat || a.index - b.index
     );
   } else if (rosterStyle === 'WIDE') {
-    // Prefer promoted units ascending (maximizing promoted headcount & constellation breadth),
-    // then fill any remaining Readiness with Level-0 Novices.
+    // Seed up to 3 promoted units covering Force, Finesse, and Focus (starting with disciplineLean)
+    // so WIDE squads never collapse into a mono-discipline active lineup, then fill remaining
+    // Readiness with promoted units ascending (maximizing promoted headcount & breadth) + Novices.
     const promoted = indexed
       .filter((item) => item.level >= 1)
       .sort((a, b) => a.level - b.level || a.index - b.index);
     const novices = indexed
       .filter((item) => item.level === 0)
       .sort((a, b) => a.index - b.index);
-    ordered = [...promoted, ...novices];
+
+    const leanKey = DISCIPLINE_TO_XP_KEY[disciplineLean];
+    const laneOrder: (keyof ArchetypePoints)[] = [
+      leanKey,
+      ...(['fighter', 'rogue', 'mage'] as const).filter((k) => k !== leanKey)
+    ];
+
+    const seededIds = new Set<string>();
+    const seeds: typeof indexed = [];
+    for (const lane of laneOrder) {
+      const candidate = promoted.find(
+        (item) =>
+          !seededIds.has(item.unit.id) &&
+          item.unit.progression.archetypePoints[lane] > 0 &&
+          getDominantXpKey(item.unit.progression.archetypePoints, lane) === lane
+      );
+      if (candidate) {
+        seededIds.add(candidate.unit.id);
+        seeds.push(candidate);
+      }
+    }
+
+    const remainingPromoted = promoted.filter((item) => !seededIds.has(item.unit.id));
+    ordered = [...seeds, ...remainingPromoted, ...novices];
   } else {
     // BALANCED: top 2 anchors first, then fill best-fit descending threat
     const byLevelDesc = [...indexed].sort(
@@ -865,6 +943,12 @@ export function runRivalCampPhase(
       }
 
       const companyUnlocked = getCompanyUnlockedClasses(roster);
+      const classHolderCounts = new Map<string, number>();
+      for (const u of roster) {
+        for (const cid of u.progression.constellation) {
+          classHolderCounts.set(cid, (classHolderCounts.get(cid) ?? 0) + 1);
+        }
+      }
 
       // Core focus set: top `coreFocusCount` non-capped units by level & total XP
       const coreList = [...eligibleIndices]
@@ -971,11 +1055,27 @@ export function runRivalCampPhase(
             score += canCross ? 10 : 0;
           }
         } else if (company.personality.rosterStyle === 'WIDE') {
-          score += (MAX_LEVEL - level) * 9;
-          score += canCross ? 34 : 0;
-          if (level <= 2) score += 14;
-          if (unlocksNewCompanyClass) score += tuning.constellationBias * 10;
-          else if (unlocksClass) score -= 8; // Discourage minting duplicate classes when new branches exist
+          score += (MAX_LEVEL - level) * 8;
+          if (level <= 3) score += 10;
+          if (unlocksNewCompanyClass) {
+            // Strongly prioritize unlocking brand-new classes (even when banking partial XP)
+            // so WIDE explores broad Tier 1–4 branches instead of cloning duplicates.
+            score += tuning.constellationBias * 14;
+            score += canCross ? 36 : 18;
+          } else if (unlocksClass && nextClass) {
+            const holders = classHolderCounts.get(nextClass.id) ?? 0;
+            const isSecondBaseBranch = nextClass.totalPoints === 1 && holders < 2;
+            score += canCross ? (isSecondBaseBranch ? 20 : 8) : 0;
+            score -= isSecondBaseBranch ? 6 : 18 + Math.min(3, holders) * 14;
+          } else {
+            // Off-node step: allow gradual progress when no on-node class is better,
+            // but penalize pushing pure-branch units further off-node over new class unlocks.
+            score += canCross ? 18 : 0;
+            score -= 12;
+          }
+          if (level === 0 && archKey === leanXpKey) {
+            score += 6;
+          }
           score += Math.max(0, 20 - needed) * 0.5;
         } else {
           // BALANCED: greedy threshold completion across a cohesive mixed squad,
@@ -1064,7 +1164,12 @@ export function runRivalCampPhase(
   const usedNames = new Set(roster.map((u) => u.name));
 
   while (roster.length < tuning.maxRosterCap) {
-    const tentativeIds = packRivalActiveSquad(roster, deploymentBudget, company.personality.rosterStyle);
+    const tentativeIds = packRivalActiveSquad(
+      roster,
+      deploymentBudget,
+      company.personality.rosterStyle,
+      company.personality.disciplineLean
+    );
     const tentativeSet = new Set(tentativeIds);
     const tentativeThreat = computeSquadThreat(roster.filter((u) => tentativeSet.has(u.id)));
     const unusedBudget = deploymentBudget - tentativeThreat;
@@ -1104,7 +1209,8 @@ export function runRivalCampPhase(
   const activeSquadIds = packRivalActiveSquad(
     roster,
     deploymentBudget,
-    company.personality.rosterStyle
+    company.personality.rosterStyle,
+    company.personality.disciplineLean
   );
   const activeSet = new Set(activeSquadIds);
   const activeSquadThreat = computeSquadThreat(roster.filter((u) => activeSet.has(u.id)));

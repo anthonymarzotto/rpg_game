@@ -6,10 +6,11 @@
   flex: 1;
   min-height: 0;
   gap: 0.75rem;
-  padding: 0.75rem 1rem 1rem;
+  padding: 0.75rem 1rem 2rem;
   background: var(--surface-app-bg);
   color: var(--color-text-main);
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .rival-lab-toolbar {
@@ -175,16 +176,15 @@
 
 .rival-lab-body {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 0.75rem;
-  flex: 1;
-  min-height: 0;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.35fr);
+  gap: 0.85rem;
+  align-items: start;
+  flex: none;
 }
 
 .rival-lab-panel {
   display: flex;
   flex-direction: column;
-  min-height: 0;
   gap: 0.6rem;
   padding: 0.75rem;
   border-radius: 8px;
@@ -278,8 +278,7 @@
   flex-direction: column;
   gap: 0.45rem;
   overflow-y: auto;
-  flex: 1;
-  min-height: 0;
+  max-height: 920px;
   padding-right: 0.25rem;
 }
 
@@ -367,14 +366,17 @@
 .rival-lab-pyramid-box {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  flex: 1.1;
-  min-height: 220px;
+  gap: 0.45rem;
+  flex: none;
 }
 
 .rival-lab-pyramid-svg-wrap {
-  flex: 1;
-  min-height: 0;
+  width: 100%;
+  aspect-ratio: 840 / 716;
+  min-height: 460px;
+  max-height: 760px;
+  padding: 0.4rem;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -396,8 +398,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  flex: 0.9;
-  min-height: 160px;
+  flex: none;
+  height: 240px;
 }
 
 .rival-lab-log-scroll {
@@ -438,4 +440,81 @@
 
 .rival-lab-log-round li {
   margin-bottom: 0.12rem;
+}
+
+/* ==========================================================================
+   Live League Sim Mode Extensions
+   ========================================================================== */
+
+.rival-lab-league-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.rival-lab-sim-progress {
+  padding: 0.35rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(245, 158, 11, 0.14);
+  color: #fde68a;
+  font-size: 0.74rem;
+}
+
+.rival-lab-telemetry-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.38rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(15, 23, 42, 0.7);
+  font-size: 0.72rem;
+  color: #cbd5e1;
+}
+
+.rival-lab-pyramid-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.rival-lab-bout-log-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: none;
+  height: 240px;
+}
+
+.rival-lab-bout-row {
+  padding: 0.35rem 0.5rem;
+  border-radius: 5px;
+  border-left: 3px solid rgba(148, 163, 184, 0.4);
+  background: rgba(15, 23, 42, 0.55);
+  margin-bottom: 0.35rem;
+  font-size: 0.72rem;
+}
+
+.rival-lab-bout-row.is-rival-win {
+  border-left-color: #4ade80;
+}
+
+.rival-lab-bout-row.is-guardian-win {
+  border-left-color: #fb7185;
+}
+
+.rival-lab-bout-row-head,
+.rival-lab-bout-row-body {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.rival-lab-bout-row-body {
+  color: #cbd5e1;
+  margin-top: 0.15rem;
 }

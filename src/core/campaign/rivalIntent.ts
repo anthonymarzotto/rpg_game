@@ -91,17 +91,31 @@ export function scoreRivalTriangleCandidate(
   const starRank = getTileStarRank(tile);
   const ownerId = getTileOwner(tile);
 
+  // Measure active squad maturity so Novice-heavy early squads avoid suiciding
+  // into +15% (2★) and +30% (3★) Guardians before promoting real classes.
+  const activeSet = new Set(rival.activeSquadIds);
+  const activeUnits = rival.roster.filter((u) => activeSet.has(u.id));
+  const avgActiveLevel =
+    activeUnits.length > 0
+      ? activeUnits.reduce((sum, u) => sum + u.progression.currentLevel, 0) / activeUnits.length
+      : 0;
+
+  // Each net loss below .500 pushes a struggling rival toward safer 1★ recovery bouts
+  // and away from +15% (2★) / +30% (3★) Guardians until it climbs back toward .500.
+  const lossDeficit = Math.min(5, Math.max(0, rival.record.defeats - rival.record.victories));
+
   let starScore = 0;
   if (starRank === 0) {
-    starScore = DORMANT_BONUS[rosterStyle];
+    starScore = DORMANT_BONUS[rosterStyle] + 0.6 * lossDeficit;
   } else if (starRank === 1) {
-    starScore = ownerId === rival.id ? 0.8 : 1.2;
+    const base = ownerId === rival.id ? 0.8 : 1.2;
+    const adjusted = avgActiveLevel < 1 ? base * 0.5 - 0.5 : base;
+    starScore = adjusted - 0.25 * lossDeficit;
   } else if (starRank === 2) {
-    if (ownerId === rival.id) {
-      starScore = rosterStyle === 'TALL' ? 2.2 : 1.8;
-    } else {
-      starScore = 2.0;
-    }
+    const base =
+      ownerId === rival.id ? (rosterStyle === 'TALL' ? 2.2 : 1.8) : 2.0;
+    const readiness = Math.min(1, avgActiveLevel / 2);
+    starScore = base * readiness - (1 - readiness) * 1.5 - 0.5 * lossDeficit;
   }
 
   const clashScore = existingIntentCount === 1 ? clashBias : 0;

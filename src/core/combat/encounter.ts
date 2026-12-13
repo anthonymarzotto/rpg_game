@@ -38,6 +38,8 @@ export interface EncounterTileOverride {
 export interface EncounterPyramidContext {
   readonly triangleId: string;
   readonly starRank: 1 | 2 | 3;
+  readonly rivalCompanyId?: string;
+  readonly rivalCompanyName?: string;
 }
 
 /**

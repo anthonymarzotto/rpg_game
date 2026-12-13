@@ -358,20 +358,25 @@ describe('Living Pyramid Class-Themed Encounters (2A.3)', () => {
 
   describe('Star-Rank Difficulty Escalation (2A.4)', () => {
     it('scales target enemy budgets by 1.00x / 1.15x / 1.30x rounded to 5-pt steps', () => {
-      // Stage 2 (base = 80 + 25 = 105)
-      expect(getPyramidStarThreatBudget(2, 1)).toBe(105);
-      expect(getPyramidStarThreatBudget(2, 2)).toBe(120);
-      expect(getPyramidStarThreatBudget(2, 3)).toBe(135);
+      // Stage 2 (base = 80 + 10 = 90)
+      expect(getPyramidStarThreatBudget(2, 1)).toBe(90);
+      expect(getPyramidStarThreatBudget(2, 2)).toBe(105);
+      expect(getPyramidStarThreatBudget(2, 3)).toBe(115);
 
-      // Stage 5 (base = 200 + 55 = 255)
-      expect(getPyramidStarThreatBudget(5, 1)).toBe(255);
-      expect(getPyramidStarThreatBudget(5, 2)).toBe(295);
-      expect(getPyramidStarThreatBudget(5, 3)).toBe(330);
+      // Stage 5 (base = 200 + 30 = 230)
+      expect(getPyramidStarThreatBudget(5, 1)).toBe(230);
+      expect(getPyramidStarThreatBudget(5, 2)).toBe(265);
+      expect(getPyramidStarThreatBudget(5, 3)).toBe(300);
 
-      // Stage 10 (base = 300 + 70 = 370)
-      expect(getPyramidStarThreatBudget(10, 1)).toBe(370);
-      expect(getPyramidStarThreatBudget(10, 2)).toBe(425);
-      expect(getPyramidStarThreatBudget(10, 3)).toBe(480);
+      // Stage 10 (base = 300 + 45 = 345)
+      expect(getPyramidStarThreatBudget(10, 1)).toBe(345);
+      expect(getPyramidStarThreatBudget(10, 2)).toBe(395);
+      expect(getPyramidStarThreatBudget(10, 3)).toBe(450);
+
+      // Stage 25 (base = 600 + 150 = 750)
+      expect(getPyramidStarThreatBudget(25, 1)).toBe(750);
+      expect(getPyramidStarThreatBudget(25, 2)).toBe(865);
+      expect(getPyramidStarThreatBudget(25, 3)).toBe(975);
     });
 
     it('generates valid, strictly discipline-pure squads with matching pyramidContext across 1★, 2★, and 3★', () => {

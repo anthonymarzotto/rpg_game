@@ -2,6 +2,13 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.38.0] - 2026-12-12
+
+### Territory League Scoring & Rival Bout Groundwork
+- **Territory League Scoring Foundations**: Laid the groundwork for competitive four-company Territory League scoring—awarding additive League Points by Star Rank (**1★ = 1 pt**, **2★ = 2 pts**, **3★ = 3 pts**), tracking each company's Star-Rank claims won alongside Head-to-Head win-loss records, and ranking standings with tiebreakers and round-over-round movement arrows.
+- **Rival Bout Simulation & Smarter Rival Growth**: Added the underlying tactical bout resolution engine that lets Rival Companies play out real skirmishes against Trial Guardians and one another, earn authentic combat experience from their abilities, slot cross-discipline wildcards on pure Tier 1–2 classes to avoid getting stuck in a single discipline, and pace their **2★**/**3★** challenges as their rosters mature and recover from losses.
+- **Smoother Trial Guardian Scaling Curve**: Replaced the abrupt early-stage Guardian threat spike and flat late-stage cap with a smooth proportional scaling curve—keeping Round 1's opening captain trial intact while smoothing Rounds 2–10 and scaling late-game Guardians gradually up to keep high-tier squads challenged.
+
 ## [0.37.0] - 2026-12-10
 
 ### Rival Intent Banners, Rival-vs-Rival Lockouts & Pyramid Lens Toggle

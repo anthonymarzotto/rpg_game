@@ -17,23 +17,23 @@ The system SHALL compute an aggregate Threat Rating for the active player squad 
 - **THEN** the system evaluates their threat at their projected level (Level 1, 25 threat points) when generating the next stage encounter
 
 ### Requirement: Stage-Scaled Threat Budget
-The system SHALL compute the target encounter threat budget anchored directly to the stage deployment budget (`Stage 1: 40, Stage 2: 80, Stage 3: 120, Stage 4: 160, Stage 5: 200, Stage 6+: 200 + (stage - 5) * 20`) plus a stage tier hostile bonus (`Stage 1: +5 pts opening captain bonus [45 pts total], Stage 2: +25 pts Tier 1 bonus [105 pts], Stage 3–4: +40 pts Tier 2 bonus [160 / 200 pts], Stage 5: +55 pts Tier 3 bonus [255 pts], Stage 6+: +70 pts Tier 4 bonus [290+ pts]`), decoupled from deployed player squad size and accumulated pre-ascension XP.
+The system SHALL compute the target encounter threat budget anchored directly to the stage deployment budget (`Stage 1: 40, Stage 2: 80, Stage 3: 120, Stage 4: 160, Stage 5: 200, Stage 6+: 200 + (stage - 5) * 20`) plus a smooth proportional hostile bonus (`Stage 1: +5 pts opening captain bonus [45 pts total]`, `Stages 2–10: 15% of stage deployment budget`, and `Stages 11–25+: linear ramp from 15% to 25%`, rounded to 5-point steps), decoupled from deployed player squad size and pre-ascension XP.
 
 #### Scenario: Stage 1 readiness and opening hostile bonus
 - **WHEN** computing the Stage 1 deployment budget and encounter threat budget
 - **THEN** the player deployment budget is `40` points, the hostile bonus threat is `+5` points, and the target Stage 1 enemy budget is `45` points
 
 #### Scenario: Threat scaling across stages
-- **WHEN** an encounter is generated for Stage 1 versus a later Stage N
-- **THEN** the target threat budget increases monotonically anchored to the stage deployment budget plus highest-tier hostile bonus
+- **WHEN** an encounter is generated for Stage 1 versus later Stages 2, 5, 10, 15, and 25
+- **THEN** the hostile bonus scales smoothly (`+5`, `+10`, `+30`, `+45`, `+75`, `+150`) so target threat budgets increase monotonically without an early Stage 2–6 spike or late-game decay
 
 #### Scenario: Threat decoupled from squad size
 - **WHEN** an encounter is generated for a large player squad (e.g. 8 wayfarers) or a party with pre-ascension level projections
-- **THEN** the target threat budget remains anchored to the stage deployment budget plus stage tier bonus rather than multiplying uncapped squad threat
+- **THEN** the target threat budget remains anchored to the stage deployment budget plus the proportional stage hostile bonus rather than multiplying uncapped squad threat
 
 #### Scenario: High-threat stage hostile bonus
-- **WHEN** generating an encounter for Stage 6 or beyond with Tier-4 unlocked
-- **THEN** the system adds a +70 hostile bonus threat to the stage deployment budget representing a Tier-4 adversary bonus
+- **WHEN** generating an encounter for Stage 25 or beyond
+- **THEN** the system adds a `25%` proportional hostile bonus threat (rounded to 5-point steps, e.g. `+150` at Stage 25 and `+175` at Stage 30) to counterbalance late-game Wayfarer Attunements and Astral Augment Shards
 
 ### Requirement: Procedural Enemy Composition
 The system SHALL assemble an enemy combatant roster whose total threat budget matches the target encounter budget, selecting from verified class packages across Novices (10 threat), Tier-1 classes (25 threat), Tier-2 classes (40 threat), Tier-3 hybrid classes (55 threat), and Tier-4 specialized classes (70 threat, including Shield-bearer, Dragoon, Ballistician, Philanderer, Theurge, and Arcanist). The system SHALL dynamically spend the threat budget on multiple units of the highest appropriate tiers for the stage rather than capping the squad at one unit per tier, and SHALL NOT enforce an arbitrary 4-unit squad cap on enemy forces. On high-stage budgets (`>= 280`), the system SHALL scale Tier-4 and Tier-3 unit allowances proportionally with the budget and enforce a hard enemy squad ceiling of `18` units (matching Radius-5 East deployment capacity) so late-stage encounters draft elite anchors rather than overflowing deployment zones with low-tier swarms.
