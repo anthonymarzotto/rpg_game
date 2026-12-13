@@ -32,6 +32,7 @@ When a new **Novice** arrives at the [Starlight Docks](../world/the_nexus.md), t
 * **Humble Garb:** They arrive wearing whatever they had on back home—simple linen tunics, patched breeches, sturdy mud-dusted travel boots, and a wool cloak rolled over their shoulders.
 * **Modest Gear:** In hand, they carry basic starter equipment: an unadorned iron blade, a rough-hewn oak buckler, a carved ash walking staff, or a simple hunting sling.
 * **Wide-Eyed Wonder:** Taking in the breathtaking sight of floating islands, glowing celestial flora, and ancient stone plazas, they look around the bustling docks for a warm campfire and a friendly band willing to take them in.
+* **A Quiet Hope from Home:** Almost every Novice arrives carrying something dear in their heart—a personal wish tied to the village, harbor, or workshop they left behind. Whether it is a dry orchard spring, an aging mentor's crumbling archive, or safe crossing for a fishing fleet, that earnest hope gives each traveler their own quiet reason to step onto the plazas.
 
 ### 2. An Open Horizon
 Novices are completely unburdened by rigid combat dogma. Their minds and spirits are pliable and curious. Rather than being bound to a predetermined fate, they possess the freedom to explore any path—discovering whether their heart lies with the steadfast weight of **Force**, the nimble breeze of **Finesse**, or the quiet study of **Focus**.

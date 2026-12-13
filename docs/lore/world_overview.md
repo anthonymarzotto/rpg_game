@@ -18,7 +18,7 @@ Welcome to the canonical world overview for **Astral Tactics**. This document ou
 
 * **The Firmament:** High above the mortal world lies the Firmament—an expansive celestial realm of perpetual twilight skies, floating starlit landmasses, weathered stone plazas, and quiet skyports.
 * **The Grand Conjunction:** Once in a great era, the night skies align in an event known as the Grand Conjunction. Beams of gentle starlight cascade down toward the world below. Ordinary mortals who gaze upward at just the right twilight hour find themselves lifted along these radiant paths into the Firmament.
-* **The Astral Tournaments:** The gathering is neither a war nor a crisis. The realm hosts ancient celestial tournaments—centuries-old trials where traveling bands test their skill, teamwork, and resolve.
+* **The Astral Tournaments:** The gathering is neither a war nor a crisis. Across a vast, star-mapped archipelago of floating arenas known as **The Living Pyramid**, the realm hosts ancient celestial tournaments—centuries-old trials where traveling bands kindle dormant constellation plazas and test their skill, teamwork, and resolve.
 * **The Falling Star’s Favor:** The ultimate reward awaiting at the pinnacle of the trials is the Falling Star’s Favor: an astral blessing potent enough to grant a single genuine, heartfelt wish to whichever company earns it (such as revitalizing an ailing home province, restoring an ancient landmark, or ensuring calm seas for a generation of voyagers).
 
 ---
@@ -35,7 +35,7 @@ Welcome to the canonical world overview for **Astral Tactics**. This document ou
 
 ## 3. The Opposing Bands & Tournament Spirit
 
-* **Rival Companies:** Contenders are organized into a colorful variety of independent traveling companies and guilds from across the mortal realm—academy students testing their fieldwork, city watch patrols seeking honor, or guild artisans chasing a wish. Just like your company, each band has its own earnest reasons for entering the trials.
+* **Rival Companies:** Contenders are organized into a colorful variety of independent traveling companies and guilds from across the mortal realm—academy students testing their fieldwork, city watch patrols seeking honor, or guild artisans chasing a wish. Like your own band, each rival company journeys alongside its own native Cosmic Sprite and carries earnest reasons for entering the trials.
 * **The Nature of Matches:** Engagements are structured tournament bouts. Defeated units simply yield or withdraw from the field to rest, tend to minor bruises, and watch from the sidelines. There is no grim slaughter or spiritual oblivion—only honest competition, sportsmanship, and shared celebration around evening campfires.
 
 ---

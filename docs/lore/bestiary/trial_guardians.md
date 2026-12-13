@@ -17,9 +17,20 @@ summary: "Ancient star-forged sentinels, clockwork sparring automata, and celest
 
 ## Overview
 
-Alongside matches against [Rival Companies](../factions/rival_companies.md), traveling bands in the Firmament must prove their coordination against the **Celestial Trial Guardians**.
+Alongside matches against [Rival Companies](../factions/rival_companies.md), traveling bands in the Firmament prove their craft against the **Celestial Trial Guardians**.
 
-These star-forged sentinels, brass clockwork mechanisms, and animated river-stone constructs were placed across the [Trial Grounds](../world/trial_grounds.md) ages ago by the architects of the Firmament. Functioning as timeless, impartial sparring partners, they test a company's readiness, defensive poise, and tactical harmony before the band advances to higher tournament tiers.
+These star-forged sentinels, brass clockwork mechanisms, and animated river-stone constructs were placed across the [Trial Grounds](../world/trial_grounds.md) ages ago by the architects of the Firmament. Functioning as timeless, impartial sparring partners, they stand quiet vigil over unlit, dormant plazas until a traveling company arrives to kindle the starlight there.
+
+---
+
+## Stewards of Dormant Grounds
+
+Each dormant arena across **The Living Pyramid** rests beneath a distinct star of the [Stellar Constellations](../cosmology/constellations.md), and its Guardians take shape to echo that constellation's craft:
+
+* **Keepers of Force:** Broad-shouldered river-stone sentinels and armored constructs that test a company's footing, shield lines, and resolve under steady pressure.
+* **Keepers of Finesse:** Nimble brass-jointed skirmishers and hooded clockwork stalkers that dart between weathered columns, teaching travelers to guard their flanks and read shifting angles.
+* **Keepers of Focus:** Rune-etched marble casters and lantern-bearing constructs that weave disciplined arcs of starlight, inviting bands to weather arcane volleys with poise.
+* **Harmonic Custodians:** Deeper within the archipelago, where multiple traditions converge overhead, Guardians blend steel, swiftness, and starcraft in equal measure—saluting with a quiet chime when a mortal band earns the right to light the plaza's braziers.
 
 ---
 

@@ -3,7 +3,7 @@ id: constellations
 title: "The Stellar Constellations"
 category: cosmology
 tags: [cosmology, constellations, archetypes, ascension, force, finesse, focus]
-related_entries: [the-firmament, grand-conjunction, wayfarers, cosmic-sprites]
+related_entries: [the-firmament, grand-conjunction, trial-grounds, wayfarers, cosmic-sprites]
 unlock_condition: default
 summary: "The guiding celestial star-patterns whose shining arcs embody the three primordial traditions of Force, Finesse, and Focus."
 ---
@@ -19,7 +19,7 @@ summary: "The guiding celestial star-patterns whose shining arcs embody the thre
 
 Stretching across the twilight canopy of [The Firmament](the_firmament.md) are the **Stellar Constellations**—luminous celestial patterns etched into the starry expanse. Rather than rigid celestial prisons or abstract geometries, the constellations are the ancient archetypal beacons of mortal craft, study, and aspiration.
 
-When Wayfarers journey through the trials and practice beside their companions, they look up to these shining patterns for inspiration. Through dedication, companionship, and trail experience, a traveler attunes their own natural talents to these sky-patterns, achieving **Ascension** as their inner potential unfolds.
+When Wayfarers journey through the trials and practice beside their companions, they look up to these shining patterns for inspiration. Through dedication, companionship, and trail experience, a traveler attunes their own natural talents to these sky-patterns, achieving **Ascension** as their inner potential unfolds. Even the floating arenas of the [Trial Grounds](../world/trial_grounds.md)—arranged across the Firmament as **The Living Pyramid**—were laid out in ancient ages to mirror this starry canopy, so mortals walk in stone beneath the very constellations they strive to embody.
 
 ---
 
@@ -51,6 +51,7 @@ To **Ascend** is not an artificial transformation or sudden burst of divine powe
 
 ## See Also
 - [The Firmament](the_firmament.md)
+- [The Celestial Trial Grounds](../world/trial_grounds.md)
 - [The Wayfarers](../factions/wayfarers.md)
 - [The Cosmic Sprites](cosmic_sprites.md)
 - [World Overview](../world_overview.md)

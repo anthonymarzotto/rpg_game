@@ -3,7 +3,7 @@ id: grand-conjunction
 title: "The Grand Conjunction & The Falling Star's Favor"
 category: cosmology
 tags: [cosmology, grand-conjunction, falling-star, wishes, tournaments]
-related_entries: [the-firmament, constellations, cosmic-sprites, wayfarers]
+related_entries: [the-firmament, constellations, cosmic-sprites, wayfarers, rival-companies, trial-grounds]
 unlock_condition: default
 summary: "The great cyclical alignment of the heavens that lifts everyday mortals into the Firmament to seek the Falling Star's Favor."
 ---
@@ -42,11 +42,13 @@ At the pinnacle of the tournament trials awaits the most coveted treasure in the
   * Ensuring calm seas and safe voyages for a generation of seafaring fishers.
   * Curing a rare family ailment or unlocking an archive of forgotten herbal lore.
 
+* **A Shared Blessing:** Because every [Rival Company](../factions/rival_companies.md) carries equally earnest dreams from across the mortal realm, the Favor is never wasted. Even when another band climbs highest and claims the blessing, the world below still wakes to renewed springs, steadier harbors, or healed hearths—turning the close of the tournament into a shared celebration rather than a bitter defeat.
+
 ---
 
 ## The Cycle of Return
 
-When the Conjunction draws toward its eventual close, companies return down the starlight ramps to their homes across the mortal realm—richer in spirit, bound by lifelong friendships, and bearing the star-blessed gifts or wisdom won through honest contest.
+When the Conjunction draws toward its eventual close and the Falling Star's Favor has been bestowed, companies return down the starlight ramps to their homes across the mortal realm—richer in spirit, bound by lifelong friendships, and bearing the stories and quiet wisdom won through honest contest.
 
 ---
 
@@ -54,4 +56,6 @@ When the Conjunction draws toward its eventual close, companies return down the 
 - [The Firmament](the_firmament.md)
 - [The Cosmic Sprites](cosmic_sprites.md)
 - [The Wayfarers](../factions/wayfarers.md)
+- [Rival Companies](../factions/rival_companies.md)
+- [The Celestial Trial Grounds](../world/trial_grounds.md)
 - [World Overview](../world_overview.md)

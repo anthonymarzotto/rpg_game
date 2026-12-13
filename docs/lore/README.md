@@ -57,9 +57,9 @@ docs/lore/
 | :--- | :--- | :--- |
 | **Foundations** | [World Overview](world_overview.md) | The four foundational pillars: The Realm, The Wayfarers, The Bouts, The Sprite |
 | **Cosmology** | [The Firmament](cosmology/the_firmament.md)<br>[The Grand Conjunction](cosmology/grand_conjunction.md)<br>[The Stellar Constellations](cosmology/constellations.md)<br>[The Cosmic Sprites](cosmology/cosmic_sprites.md) | Twilight skies, stellar tides, the wish of the Falling Star, the Triad of Traditions, native celestial guides |
-| **World & Havens** | [The Nexus](world/the_nexus.md)<br>[Celestial Trial Grounds](world/trial_grounds.md) | The bustling skyport haven, starlight docks, campfire circles, floating arenas, and bout traditions |
-| **Factions & Bands** | [The Wayfarers & Novices](factions/wayfarers.md)<br>[Rival Companies](factions/rival_companies.md) | Everyday common folk, humble starter gear, comradeship on the trail, academy scholars, and town guard delegations |
-| **Bestiary & Trials** | [The Celestial Trial Guardians](bestiary/trial_guardians.md) | Star-forged sentinels, clockwork skirmishers, and runic evaluators testing company readiness |
+| **World & Havens** | [The Nexus](world/the_nexus.md)<br>[Celestial Trial Grounds](world/trial_grounds.md) | The bustling skyport haven, starlight docks, campfire circles, The Living Pyramid arenas, kindled sanctuaries, and bout traditions |
+| **Factions & Bands** | [The Wayfarers & Novices](factions/wayfarers.md)<br>[Rival Companies](factions/rival_companies.md) | Everyday common folk, personal hometown wishes, comradeship on the trail, rival banners, and guiding Sprites |
+| **Bestiary & Trials** | [The Celestial Trial Guardians](bestiary/trial_guardians.md) | Star-forged sentinels and clockwork stewards keeping vigil over dormant constellation plazas |
 
 ---
 

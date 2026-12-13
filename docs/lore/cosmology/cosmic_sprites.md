@@ -3,7 +3,7 @@ id: cosmic-sprites
 title: "The Cosmic Sprites (The Player Persona)"
 category: cosmology
 tags: [cosmology, cosmic-sprite, player-persona, companion, guide, campfire]
-related_entries: [the-firmament, grand-conjunction, wayfarers, the-nexus]
+related_entries: [the-firmament, grand-conjunction, wayfarers, rival-companies, trial-grounds, the-nexus]
 unlock_condition: default
 summary: "Luminous celestial beings native to the Firmament who accompany traveling companies as guides, scouts, and cherished companions."
 ---
@@ -25,12 +25,15 @@ In **Astral Tactics**, you are a **Cosmic Sprite**—a small, glowing celestial 
 
 ### 1. Intuitive Celestial Sense
 Because you are born of the stars, the ebb and flow of the Firmament is second nature to you:
-- You sense the subtle shifts in wind and starlight currents across the stone arenas.
+- You sense the subtle shifts in wind, starlight currents, and faint celestial bridges linking neighboring constellation arenas across the [Trial Grounds](../world/trial_grounds.md).
 - You instinctively recognize the rhythm of an engagement—anticipating who is in position, when an ally needs room to maneuver, and how to coordinate movements across the field.
 - When guiding your companions in a tournament bout, you gently direct their attention with luminous flares, playful swoops, and intuitive prompts.
 
 ### 2. A Chosen Bond
 Sprites are naturally curious and fond of mortal wanderers. When a new company of Wayfarers arrives at the starlight docks, a Sprite may feel an instinctive kinship with them. You chose this particular band of travelers—not to command them, but to journey alongside them as their trusted scout, navigator, and friend.
+
+### 3. Friendly Rivalries Among Sprites
+You are not the only Sprite drawn to mortal company. Each [Rival Company](../factions/rival_companies.md) contesting the Conjunction travels alongside its own luminous native guide. While their mortals test steel and starlight on the stone below, Sprites often trade teasing flashes from the spectator galleries, chase each other through the Nexus colonnades after dusk, and carry warm, friendly rivalries that stretch cheerfully across the centuries.
 
 ---
 
@@ -51,5 +54,7 @@ While Sprites could easily drift forever among the quiet stars, they are drawn t
 ## See Also
 - [The Firmament](the_firmament.md)
 - [The Wayfarers](../factions/wayfarers.md)
+- [Rival Companies](../factions/rival_companies.md)
+- [The Celestial Trial Grounds](../world/trial_grounds.md)
 - [The Grand Conjunction](grand_conjunction.md)
 - [World Overview](../world_overview.md)
