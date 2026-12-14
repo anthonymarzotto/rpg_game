@@ -31,15 +31,23 @@ describe('LeagueStandingsPanel', () => {
       ],
       board,
       h2h,
+      101,
       { player: 1, 'rival-1': 2, 'rival-2': 3 }
     );
 
     const html = renderToStaticMarkup(
-      <LeagueStandingsPanel standings={standings} h2hLedger={h2h} round={3} />
+      <LeagueStandingsPanel
+        standings={standings}
+        h2hLedger={h2h}
+        round={3}
+        decreeGoalLabel="First to 45 LP"
+      />
     );
 
     expect(html).toContain('data-testid="league-standings-strip"');
     expect(html).toContain('Standings · R3');
+    expect(html).toContain('data-testid="ls-decree-goal"');
+    expect(html).toContain('First to 45 LP');
     expect(html).toContain('Crimson Banner');
     expect(html).toContain('3 LP');
     expect(html).toContain('▲');
@@ -68,6 +76,7 @@ describe('LeagueStandingsPanel', () => {
       ],
       board,
       h2h,
+      102,
       { 'rival-1': 2, 'rival-2': 3, player: 1 }
     );
 
@@ -104,7 +113,8 @@ describe('LeagueStandingsPanel', () => {
         { id: 'rival-1', name: 'Crimson Banner', accentHex: '#ef4444', leaguePoints: 1, victories: 1, defeats: 0 }
       ],
       board,
-      h2h
+      h2h,
+      103
     );
 
     const overlayHtml = renderToStaticMarkup(

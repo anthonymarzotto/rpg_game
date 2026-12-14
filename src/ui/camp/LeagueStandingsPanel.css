@@ -58,6 +58,31 @@
   white-space: nowrap;
 }
 
+.ls-decree-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  border-radius: 999px;
+  padding: 0.16rem 0.5rem;
+  white-space: nowrap;
+}
+
+.ls-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.ls-section-decree {
+  color: #fde68a;
+  font-weight: 700;
+}
+
 .ls-strip-pills {
   display: flex;
   align-items: center;

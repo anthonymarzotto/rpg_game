@@ -3,6 +3,7 @@ import { EncounterDefinition } from '../combat/encounter';
 import { PyramidBoardState } from './pyramidBoard';
 import { RivalCompany } from './rivalCompany';
 import type { HeadToHeadLedger } from './leagueScoring';
+import type { ConjunctionDecree, ConjunctionResult } from './conjunction';
 
 /**
  * Historical record of an individual combat encounter completed in the campaign.
@@ -59,6 +60,10 @@ export interface CampaignState {
   readonly h2hLedger: HeadToHeadLedger;
   /** Prior-round 1-based standings rank lookup used for ▲ / ▼ / — movement arrows */
   readonly previousRankByCompanyId?: Readonly<Record<string, number>>;
+  /** Active Conjunction Decree defining this run's closure condition */
+  readonly conjunctionDecree: ConjunctionDecree;
+  /** Canonical Conjunction closure record populated once the Conjunction concludes */
+  readonly conjunctionResult?: ConjunctionResult;
 }
 
 /**
@@ -70,4 +75,5 @@ export interface CreateCampaignOptions {
   readonly seed?: number;
   readonly rng?: () => number;
   readonly initialSquadSize?: number;
+  readonly conjunctionDecree?: ConjunctionDecree;
 }

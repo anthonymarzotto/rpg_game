@@ -98,9 +98,9 @@ Each subpoint below is scoped to roughly **a few hours of focused work**, delive
 
 *Phase Goal: Close out each Conjunction cleanly with a crowned winner, a heartfelt Wish epilogue, and the ability to begin a fresh Conjunction.*
 
-* [ ] **2C.1 — Conjunction End Trigger (`[Open]`), Summary & Begin New Conjunction**
-  * Implement Conjunction end detection *(exact end condition is `[Open]` — see Section 4)* once Phase 2B's 4-company League Scoring is live.
-  * Present an end-of-Conjunction summary screen displaying final standings, crowning the winning company, and providing **Begin New Conjunction** to launch a fresh board and roster cleanly.
+* [X] **2C.1 — Conjunction Decree End Trigger, Summary & Begin New Conjunction (`v0.40.0`)**
+  * Implemented an extensible `ConjunctionDecree` model (`src/core/campaign/conjunction.ts`) starting with `LP_TARGET` defaulting to `45 LP` (plus `100/100` `3★` `BOARD_EXHAUSTED` fallback), evaluated at end of round in `finalizeCampaignRound` with a deterministic N-way **Starlight Lot** tiebreaker across all 2-, 3-, or 4-way full ties (`SAVE_VERSION = 9`).
+  * Surfaced the active LP goal across Camp Hub and Living Pyramid, added the Round Results Conjunction Finale handoff, built `ConjunctionSummaryView` (derived standings, champion banner with `2C.2` epilogue seam, H2H matrix, read-only Final Board modal), added concluded-slot badges in Company Chronicles, and wired same-slot **Begin New Conjunction** restart (`Return to Title` preserves the concluded slot).
   * *Standalone Value*: Completes the full playable Conjunction start-to-finish-to-restart cycle.
 
 * [ ] **2C.2 — Procedural Wayfarer Wishes & Falling Star's Favor Epilogue**
@@ -177,12 +177,24 @@ Each subpoint below is scoped to roughly **a few hours of focused work**, delive
   * Lift the Phase 2B 2-rival lockout cap so 3 or all 4 companies targeting the same contested triangle can collide in a multi-faction Battle Royale skirmish (3-way or 4-way free-for-all arena), expanding tactical chaos on high-value inner triangles.
   * *Standalone Value*: Turns hotly contested center triangles into memorable multi-company free-for-all spectacles.
 
+* [ ] **2E.10 — Expanded Conjunction Decrees (Receding Starlight, Three Seals & Spatial Goals)**
+  * Expand `2C.1`'s Conjunction Decree framework beyond the initial LP-threshold decree with additional seeded or player-selected victory conditions:
+    * *Receding Starlight*: After mid-Conjunction, outer rings softly fade to locked Resting Starlight inward toward the Tier 7–9 core, funneling all 4 companies into late-game Face-Offs.
+    * *The Three Seals & The Heart*: 3 mid-tier Seal triangles (one per Force/Finesse/Focus wing) must be locked at `3★` to unseal the center (`Bard`, `#42`) for the decisive push.
+    * *Board & Territory Decrees*: e.g., *Age of Sanctuaries* (N global `3★` locks), *The Starlight Bridge* (connect two Pyramid edges with continuous claimed territory), *The Wide Horizon* (N kindled triangles), or a *Starfall Twilight* final-rounds countdown.
+  * *Standalone Value*: Gives each Conjunction a distinct strategic identity and spatial arc across replays.
+
+* [ ] **2E.11 — Stepladder Gauntlet Playoff Finale (`3v4 -> vs. 2 -> vs. 1`)**
+  * Add a post-Decree championship gauntlet seeded by final League Standings (zero XP awarded in playoff bouts): Seeds `#3 vs. #4` -> winner faces `#2` -> winner challenges `#1` for the Falling Star's Favor.
+  * Reuses equal-cap Rival Face-Off staging for player matches and headless `rivalBoutResolver` for AI-vs-AI bracket matches—rewarding `#1` with a double-bye straight to the Championship while giving every finishing seed a playable shot at the Wish.
+  * *Standalone Value*: Adds a dramatic, playable playoff climax where regular-season League seeding carries real weight.
+
 ---
 
 ## 4. Open Design Questions (To Resolve During Implementation)
 
 * **Camp & Pyramid Navigation Polish (`2A.2`)**: First pass opens the Living Pyramid as a dedicated full-size dialog from Camp so the 100-triangle SVG has breathing room and Camp customization stays freely accessible before embarking; revisit later whether to keep as a dialog or elevate to a dedicated top-level view.
-* **Conjunction End Condition (`2C.1`)**: Decide what closes a Conjunction—e.g., all 100 triangles kindled to at least `1★`, all 100 triangles locked at `3★`, a fixed round limit (e.g., 30–40 rounds), or a target League Point threshold.
+* **Conjunction End Condition (`2C.1` — Resolved for MVP)**: Implemented as an extensible **Conjunction Decree** framework defaulting to `First to 45 LP` (with a `100/100` `3★` board-exhaustion fallback and N-way Starlight Lot tiebreaker); additional decrees (*Receding Starlight*, *Three Seals & The Heart*, board/spatial goals) and *Stepladder Gauntlet* playoffs are tracked in `2E.10` and `2E.11`.
 * **Bonus Harvest XP Scaling (`2D.3` / `2E.4`)**: `2A.4` intentionally keeps usage-based `partyXpPool` unmultiplied (tougher `2★`/`3★` fights already generate more organic combat XP); reserve explicit Harvest XP modifiers for optional Handicap Dares (`2D.3`) and Drifting Surges (`2E.4`).
 * **Shared Global Round Clock on Defeat (`2B.3`)**: Initial `2B` design advances the shared Round clock (Readiness + Pyramid Guardian scaling + Rival turns) on both Victory and Defeat so Face-Offs stay equal-cap and players cannot yield-farm while freezing rivals; playtest in `2B` to confirm recovering after 1–2 early losses feels fair.
 * **League Point Curve (`2B.3`)**: Tune depth weights (Tier 1..9) and Star Rank multipliers (`1★`, `2★`, `3★`) plus Face-Off bonuses so escalating to `2★` Radiant and locking `3★` Ascendant Sanctuaries serves as the primary risk/reward payoff and inner-triangle comebacks stay exciting without making early outer clears irrelevant.

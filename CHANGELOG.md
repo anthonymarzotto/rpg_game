@@ -2,6 +2,15 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.40.0] - 2026-12-14
+
+### Conjunction Closure, Final Standings & Begin New Conjunction
+- **Conjunction Decree Goal (`First to 45 LP`)**: Every Conjunction now races toward an active **Conjunction Decree** visible right in Camp and atop the Living Pyramid standings strip. Once any company reaches **45 League Points** at the close of a round—or all 100 constellation triangles are sealed as **3★ Ascendant Sanctuaries**—the Conjunction concludes and crowns the highest-ranked company with the **Falling Star's Favor**.
+- **Fair Starlight Lot Tiebreaker**: If two, three, or all four companies finish completely tied across League Points, Head-to-Head victories, locked 3★ Sanctuaries, and controlled territory, a fair **Starlight Lot** settles the final order rather than defaulting to your company.
+- **Conjunction Finale Summary & Final Board Archive**: Completing the concluding round transitions from Round Results directly into a celebratory **Conjunction Finale** screen showcasing the crowned champion, final four-company standings and Head-to-Head record, Conjunction highlights, and a read-only **Inspect Final Board** view so you can admire the finished Living Pyramid before resetting.
+- **Begin New Conjunction & Concluded Chronicles**: Start a fresh Round 1 Conjunction directly in your active Company slot with **Begin New Conjunction**, or choose **Return to Title** to keep the concluded Conjunction archived in Company Chronicles with a **Concluded** trophy badge and **View Finale** button.
+- **Save Format Update**: To support Conjunction Decrees and concluded Conjunction records, older pre-update campaign saves are retired on launch and can be cleared cleanly from the Company Chronicles drawer before starting a fresh Company.
+
 ## [0.39.0] - 2026-12-13
 
 ### Live Four-Company Territory League & Rival Face-Offs

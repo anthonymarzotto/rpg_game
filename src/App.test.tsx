@@ -2,9 +2,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   App,
+  beginNewConjunctionInSlot,
   buildCampaignBattleResultFromCombat,
   canDeployCampaignSquad,
-  commitCompletedRoundAutoSave
+  commitCompletedRoundAutoSave,
+  resolveCampaignEntryView
 } from './App';
 import { CombatArena } from './ui/combat/CombatArena';
 import { HeroProgressionDrawer } from './ui/camp/HeroProgressionDrawer';
@@ -195,6 +197,52 @@ describe('Post-Combat Round Reconciliation & Auto-Save (2B.3b)', () => {
     const didSaveBound = await commitCompletedRoundAutoSave('slot-2', campaign, saveFn, refreshFn);
     expect(didSaveBound).toBe(true);
     expect(saveFn).toHaveBeenCalledWith('slot-2', campaign);
+    expect(refreshFn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Conjunction Closure Routing & Begin New Conjunction (2C.1)', () => {
+  it('routes active campaigns to CAMP and concluded campaigns to CONJUNCTION_SUMMARY', () => {
+    const active = createCampaign({ seed: 700, name: 'Active Co.' });
+    expect(resolveCampaignEntryView(active)).toBe('CAMP');
+
+    const concluded = {
+      ...active,
+      stage: 27,
+      leaguePoints: 45,
+      conjunctionResult: {
+        concludedAtRound: 27,
+        concludedAt: 1700000000000,
+        reason: 'DECREE_FULFILLED' as const,
+        winnerCompanyId: 'player',
+        decidedByLot: false
+      }
+    };
+    expect(resolveCampaignEntryView(concluded)).toBe('CONJUNCTION_SUMMARY');
+
+    const html = renderToStaticMarkup(
+      <App initialView="CONJUNCTION_SUMMARY" initialCampaign={concluded} />
+    );
+    expect(html).toContain('data-testid="conjunction-summary-view"');
+    expect(html).toContain('Active Co.');
+    expect(html).toContain('Begin New Conjunction');
+  });
+
+  it('overwrites the active bound save slot with a fresh Round 1 Conjunction on Begin New Conjunction', async () => {
+    const freshRun = createCampaign({ seed: 701, name: 'Fresh Dawn' });
+    const saveFn = vi.fn().mockResolvedValue(undefined);
+    const refreshFn = vi.fn().mockResolvedValue(undefined);
+
+    const res = await beginNewConjunctionInSlot('slot-2', {
+      createCampaignFn: () => freshRun,
+      saveSlotFn: saveFn,
+      refreshSlotsFn: refreshFn
+    });
+
+    expect(res.slotId).toBe('slot-2');
+    expect(res.campaign.stage).toBe(1);
+    expect(res.campaign.conjunctionResult).toBeUndefined();
+    expect(saveFn).toHaveBeenCalledWith('slot-2', freshRun);
     expect(refreshFn).toHaveBeenCalledTimes(1);
   });
 });

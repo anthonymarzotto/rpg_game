@@ -62,6 +62,8 @@ describe('saveManager', () => {
     expect(loaded1?.leaguePoints).toBe(3);
     expect(loaded1?.h2hLedger).toEqual(campaign1.h2hLedger);
     expect(loaded1?.previousRankByCompanyId).toEqual(campaign1.previousRankByCompanyId);
+    expect(loaded1?.conjunctionDecree).toEqual({ type: 'LP_TARGET', targetLp: 45 });
+    expect(loaded1?.conjunctionResult).toBeUndefined();
 
     expect(loaded2).not.toBeNull();
     expect(loaded2?.name).toBe('Run #2');
@@ -107,6 +109,49 @@ describe('saveManager', () => {
     expect(summaries[2].isEmpty).toBe(true);
   });
 
+  it('derives concluded slot summary metadata at read time for both player and rival winners', async () => {
+    const playerWinBase = createCampaign({ name: 'Golden Hearth', seed: 303 });
+    const rivalWinBase = createCampaign({ name: 'Night Watch', seed: 404 });
+    const winningRival = rivalWinBase.rivalCompanies[1];
+
+    await saveCampaignSlot('slot-1', {
+      ...playerWinBase,
+      stage: 26,
+      conjunctionResult: {
+        concludedAtRound: 26,
+        concludedAt: 1700000000000,
+        reason: 'DECREE_FULFILLED',
+        winnerCompanyId: 'player',
+        decidedByLot: false
+      }
+    });
+    await saveCampaignSlot('slot-2', {
+      ...rivalWinBase,
+      stage: 29,
+      conjunctionResult: {
+        concludedAtRound: 29,
+        concludedAt: 1700000005000,
+        reason: 'DECREE_FULFILLED',
+        winnerCompanyId: winningRival.id,
+        decidedByLot: true
+      }
+    });
+
+    const loaded1 = await loadCampaignSlot('slot-1');
+    expect(loaded1?.conjunctionResult?.winnerCompanyId).toBe('player');
+
+    const summaries = await getSlotSummaries();
+    expect(summaries[0].isConcluded).toBe(true);
+    expect(summaries[0].isPlayerWinner).toBe(true);
+    expect(summaries[0].winnerName).toBe('Golden Hearth');
+
+    expect(summaries[1].isConcluded).toBe(true);
+    expect(summaries[1].isPlayerWinner).toBe(false);
+    expect(summaries[1].winnerName).toBe(winningRival.name);
+
+    expect(summaries[2].isConcluded).toBeUndefined();
+  });
+
   it('identifies the first open slot and detects full slots', async () => {
     expect(await getFirstOpenSlot()).toBe('slot-1');
 
@@ -120,9 +165,9 @@ describe('saveManager', () => {
     expect(await getFirstOpenSlot()).toBeNull();
   });
 
-  it('strictly invalidates saves with incompatible versions (including legacy v7, v6, v5, and v4 saves)', async () => {
+  it('strictly invalidates saves with incompatible versions (including legacy v8, v7, v6, v5, and v4 saves)', async () => {
     const campaign = createCampaign();
-    for (const badVersion of [4, 5, 6, 7, 999]) {
+    for (const badVersion of [4, 5, 6, 7, 8, 999]) {
       const invalidEnvelope: SaveEnvelope = {
         version: badVersion,
         slotId: 'slot-1',

@@ -6,6 +6,7 @@ import { createInitialPyramidBoard } from './pyramidBoard';
 import { draftRivalCompanies } from './rivalCompany';
 import { planRivalRoundIntents } from './rivalIntent';
 import { createEmptyHeadToHeadLedger } from './leagueScoring';
+import { createDefaultConjunctionDecree } from './conjunction';
 
 import { generateProceduralRecruitName, generateCompanyName, MALE_FIRST_NAMES } from '../../data/names';
 
@@ -98,6 +99,8 @@ export function createCampaign(options?: CreateCampaignOptions): CampaignState {
     rivalCompanies,
     leaguePoints: 0,
     h2hLedger: createEmptyHeadToHeadLedger(),
-    previousRankByCompanyId: undefined
+    previousRankByCompanyId: undefined,
+    conjunctionDecree: options?.conjunctionDecree ?? createDefaultConjunctionDecree(),
+    conjunctionResult: undefined
   };
 }

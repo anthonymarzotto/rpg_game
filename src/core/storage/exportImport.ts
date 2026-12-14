@@ -1,4 +1,5 @@
 import { CampaignState } from '../campaign/types';
+import { isValidConjunctionDecree } from '../campaign/conjunction';
 import {
   SaveSlotId,
   SAVE_SLOT_IDS,
@@ -168,6 +169,31 @@ export function importCampaignJson(
         (rank) => typeof rank === 'number' && Number.isFinite(rank) && rank >= 1
       ));
 
+  const hasValidConjunctionDecree = isValidConjunctionDecree(campaign.conjunctionDecree);
+
+  const validCompanyIds = new Set<string>(['player']);
+  if (hasValidRivalCompanies && Array.isArray(campaign.rivalCompanies)) {
+    for (const rival of campaign.rivalCompanies) {
+      validCompanyIds.add(rival.id);
+    }
+  }
+
+  const rawResult: unknown = campaign.conjunctionResult;
+  let hasValidConjunctionResult = rawResult === undefined;
+  if (rawResult !== undefined && rawResult !== null && typeof rawResult === 'object' && !Array.isArray(rawResult)) {
+    const res = rawResult as Record<string, unknown>;
+    hasValidConjunctionResult =
+      typeof res.concludedAtRound === 'number' &&
+      Number.isInteger(res.concludedAtRound) &&
+      res.concludedAtRound >= 1 &&
+      typeof res.concludedAt === 'number' &&
+      Number.isFinite(res.concludedAt) &&
+      (res.reason === 'DECREE_FULFILLED' || res.reason === 'BOARD_EXHAUSTED') &&
+      typeof res.winnerCompanyId === 'string' &&
+      validCompanyIds.has(res.winnerCompanyId) &&
+      typeof res.decidedByLot === 'boolean';
+  }
+
   if (
     typeof campaign.id !== 'string' ||
     typeof campaign.stage !== 'number' ||
@@ -176,7 +202,9 @@ export function importCampaignJson(
     !hasValidRivalCompanies ||
     !hasValidLeaguePoints ||
     !hasValidH2hLedger ||
-    !hasValidPreviousRanks
+    !hasValidPreviousRanks ||
+    !hasValidConjunctionDecree ||
+    !hasValidConjunctionResult
   ) {
     return {
       success: false,

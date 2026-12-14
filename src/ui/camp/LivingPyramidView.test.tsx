@@ -395,10 +395,12 @@ describe('LivingPyramidView', () => {
 
     const staged = stagePyramidTriangle(uncontested, 'wizard');
 
-    // Territory lens shows Staged Recon with Rival Face-Off callout and hides Rival Scouting Card
+    // Territory lens shows Staged Recon with Rival Face-Off callout and active Conjunction Decree goal
     const htmlTerritory = renderToStaticMarkup(
       <LivingPyramidView campaign={staged} onStageTriangle={vi.fn()} initialLens="territory" />
     );
+    expect(htmlTerritory).toContain('data-testid="ls-decree-goal"');
+    expect(htmlTerritory).toContain('First to 45 LP');
     expect(htmlTerritory).toContain('data-testid="lp-staged-recon"');
     expect(htmlTerritory).not.toContain('data-testid="lp-rival-scouting-card"');
     expect(htmlTerritory).toContain('data-testid="lp-recon-rival-intent-note"');

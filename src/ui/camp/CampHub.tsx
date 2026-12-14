@@ -12,6 +12,7 @@ import {
   getStageDeploymentBudget
 } from '../../core/campaign/threatBudget';
 import { computeCampaignStandings } from '../../core/campaign/leagueScoring';
+import { formatConjunctionDecreeGoal } from '../../core/campaign/conjunction';
 import { isLocalhost } from '../../core/config/environment';
 import { CLASSES_BY_ID } from '../../data/classes';
 import { resolveTokenAssetPath } from '../combat/tokenAssets';
@@ -242,7 +243,9 @@ export function CampHub({
             >
               <span className="camp-rank-num">#{playerStanding.rank}</span>
               <span className="camp-rank-sep" aria-hidden="true">·</span>
-              <span className="camp-rank-lp">{playerStanding.leaguePoints} LP</span>
+              <span className="camp-rank-lp">
+                {playerStanding.leaguePoints} / {campaign.conjunctionDecree.targetLp} LP
+              </span>
               <span
                 className={`ls-move ls-move--${playerStanding.movement}`}
                 data-testid="camp-league-rank-move"
@@ -559,7 +562,7 @@ export function CampHub({
             <header className="camp-standings-dialog-header">
               <div className="camp-standings-dialog-title-group">
                 <span className="camp-standings-dialog-kicker font-mono">
-                  Territory League · Round {campaign.stage}
+                  Territory League · Round {campaign.stage} · {formatConjunctionDecreeGoal(campaign.conjunctionDecree)}
                 </span>
                 <h2 className="camp-standings-dialog-title font-display">
                   Company Standings &amp; Head-to-Head
@@ -579,6 +582,7 @@ export function CampHub({
               standings={standings}
               h2hLedger={campaign.h2hLedger}
               round={campaign.stage}
+              decreeGoalLabel={formatConjunctionDecreeGoal(campaign.conjunctionDecree)}
               hideStrip
             />
           </div>

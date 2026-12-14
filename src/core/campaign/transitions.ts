@@ -37,6 +37,7 @@ import {
   getStarRankLeaguePoints,
   recordHeadToHeadResult
 } from './leagueScoring';
+import { evaluateConjunctionEnd } from './conjunction';
 import {
   OffscreenBoutDescriptor,
   OffscreenBoutOutcome,
@@ -282,7 +283,8 @@ export function beginCampaignRoundResolution(
 
 /**
  * Finalizes a completed campaign round after all planned off-screen rival bouts have resolved:
- * runs AI Camp Phases for all 3 rivals entering `nextRound`, plans fresh next-round Rival Intents,
+ * evaluates Conjunction closure first (freezing stage/seed and clearing next-round intents if concluded);
+ * otherwise runs AI Camp Phases for all 3 rivals entering `nextRound`, plans fresh next-round Rival Intents,
  * clears `stagedTriangleId` and `currentEncounter`, and advances the Shared Global Round Clock.
  */
 export function finalizeCampaignRound(
@@ -292,6 +294,43 @@ export function finalizeCampaignRound(
   resolvedH2h: HeadToHeadLedger,
   earnedXpByRivalId: Readonly<Record<string, InBattleXp>>
 ): CampaignState {
+  const now = Date.now();
+  const postRoundSnapshot: CampaignState = {
+    ...pending.baseCampaign,
+    stage: pending.round,
+    roster: pending.roster,
+    updatedAt: now,
+    currentSeed: pending.roundSeed,
+    currentEncounter: undefined,
+    history: pending.history,
+    leaguePoints: pending.leaguePoints,
+    h2hLedger: resolvedH2h,
+    previousRankByCompanyId: pending.previousRankByCompanyId,
+    rivalCompanies: resolvedRivals,
+    pyramidBoard: {
+      ...resolvedBoard,
+      stagedTriangleId: null,
+      rivalIntents: []
+    }
+  };
+
+  const postRoundStandings = computeCampaignStandings(postRoundSnapshot);
+  const conjunctionResult = evaluateConjunctionEnd({
+    board: resolvedBoard,
+    standings: postRoundStandings,
+    h2hLedger: resolvedH2h,
+    decree: pending.baseCampaign.conjunctionDecree,
+    round: pending.round,
+    timestamp: now
+  });
+
+  if (conjunctionResult) {
+    return {
+      ...postRoundSnapshot,
+      conjunctionResult
+    };
+  }
+
   const camped = finalizeOffscreenRivalCampPhases(
     resolvedRivals,
     pending.nextRound,
@@ -310,7 +349,7 @@ export function finalizeCampaignRound(
     ...pending.baseCampaign,
     stage: pending.nextRound,
     roster: pending.roster,
-    updatedAt: Date.now(),
+    updatedAt: now,
     currentSeed: pending.nextSeed,
     currentEncounter: undefined,
     history: pending.history,

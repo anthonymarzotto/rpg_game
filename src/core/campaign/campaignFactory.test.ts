@@ -20,6 +20,8 @@ describe('Campaign Factory', () => {
     expect(campaign.leaguePoints).toBe(0);
     expect(campaign.h2hLedger).toEqual({});
     expect(campaign.previousRankByCompanyId).toBeUndefined();
+    expect(campaign.conjunctionDecree).toEqual({ type: 'LP_TARGET', targetLp: 45 });
+    expect(campaign.conjunctionResult).toBeUndefined();
 
     // Living Pyramid board is initialized with 100 Dormant tiles, no staged triangle, and 3 rival intents
     expect(Object.keys(campaign.pyramidBoard.tiles)).toHaveLength(100);
@@ -107,5 +109,14 @@ describe('Campaign Factory', () => {
     // Slot 0 should not be hardcoded to a single gender
     expect(slot0Genders.has('male')).toBe(true);
     expect(slot0Genders.has('female')).toBe(true);
+  });
+
+  it('supports overriding the initial Conjunction Decree on creation', () => {
+    const campaign = createCampaign({
+      seed: 808,
+      conjunctionDecree: { type: 'LP_TARGET', targetLp: 25 }
+    });
+    expect(campaign.conjunctionDecree).toEqual({ type: 'LP_TARGET', targetLp: 25 });
+    expect(campaign.conjunctionResult).toBeUndefined();
   });
 });

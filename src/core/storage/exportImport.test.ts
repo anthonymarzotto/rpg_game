@@ -65,6 +65,33 @@ describe('exportImport', () => {
       expect(result.envelope.campaign.previousRankByCompanyId).toEqual(
         campaign.previousRankByCompanyId
       );
+      expect(result.envelope.campaign.conjunctionDecree).toEqual({
+        type: 'LP_TARGET',
+        targetLp: 45
+      });
+    }
+  });
+
+  it('round-trips a concluded campaign with minimal canonical conjunctionResult', () => {
+    const base = createCampaign({ name: 'Concluded Run', seed: 515 });
+    const concluded = {
+      ...base,
+      stage: 28,
+      leaguePoints: 45,
+      conjunctionResult: {
+        concludedAtRound: 28,
+        concludedAt: 1700001234567,
+        reason: 'DECREE_FULFILLED' as const,
+        winnerCompanyId: base.rivalCompanies[0].id,
+        decidedByLot: true
+      }
+    };
+
+    const json = exportCampaignJson('slot-2', concluded);
+    const result = importCampaignJson(json);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.envelope.campaign.conjunctionResult).toEqual(concluded.conjunctionResult);
     }
   });
 
@@ -89,9 +116,9 @@ describe('exportImport', () => {
     }
   });
 
-  it('rejects save files with incompatible version (including legacy v7, v6, v5, and v4 saves)', () => {
+  it('rejects save files with incompatible version (including legacy v8, v7, v6, v5, and v4 saves)', () => {
     const campaign = createCampaign();
-    for (const badVersion of [3, 4, 5, 6, 7, 999]) {
+    for (const badVersion of [3, 4, 5, 6, 7, 8, 999]) {
       const legacyEnvelope = {
         version: badVersion,
         slotId: 'slot-1',
@@ -113,6 +140,7 @@ describe('exportImport', () => {
     const { rivalCompanies: _omittedRivals, ...withoutRivals } = base;
     const { leaguePoints: _omittedLp, ...withoutLp } = base;
     const { h2hLedger: _omittedH2h, ...withoutH2h } = base;
+    const { conjunctionDecree: _omittedDecree, ...withoutDecree } = base;
 
     for (const brokenCampaign of [
       { name: 'Broken Run' },
@@ -134,7 +162,51 @@ describe('exportImport', () => {
       withoutH2h,
       { ...base, h2hLedger: [] },
       { ...base, h2hLedger: { player: { 'rival-1': { wins: -1, losses: 0 } } } },
-      { ...base, previousRankByCompanyId: { player: 0 } }
+      { ...base, previousRankByCompanyId: { player: 0 } },
+      withoutDecree,
+      { ...base, conjunctionDecree: { type: 'LP_TARGET', targetLp: 0 } },
+      { ...base, conjunctionDecree: { type: 'BOGUS', targetLp: 45 } },
+      { ...base, conjunctionResult: null },
+      {
+        ...base,
+        conjunctionResult: {
+          concludedAtRound: 0,
+          concludedAt: 1000,
+          reason: 'DECREE_FULFILLED',
+          winnerCompanyId: 'player',
+          decidedByLot: false
+        }
+      },
+      {
+        ...base,
+        conjunctionResult: {
+          concludedAtRound: 20,
+          concludedAt: 1000,
+          reason: 'INVALID_REASON',
+          winnerCompanyId: 'player',
+          decidedByLot: false
+        }
+      },
+      {
+        ...base,
+        conjunctionResult: {
+          concludedAtRound: 20,
+          concludedAt: 1000,
+          reason: 'DECREE_FULFILLED',
+          winnerCompanyId: 'unknown-company',
+          decidedByLot: false
+        }
+      },
+      {
+        ...base,
+        conjunctionResult: {
+          concludedAtRound: 20,
+          concludedAt: 1000,
+          reason: 'DECREE_FULFILLED',
+          winnerCompanyId: 'player',
+          decidedByLot: 'nope'
+        }
+      }
     ]) {
       const invalidSave = {
         version: SAVE_VERSION,

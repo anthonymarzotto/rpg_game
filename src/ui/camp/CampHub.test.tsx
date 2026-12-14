@@ -41,8 +41,8 @@ describe('CampHub Integration Test Suite', () => {
     expect(html).toContain('data-testid="camp-pyramid-attention-dot"');
     expect(html).toContain('Round 1');
     expect(html).toContain('data-testid="camp-league-rank-pill"');
-    expect(html).toContain('#1');
-    expect(html).toContain('0 LP');
+    expect(html).toMatch(/class="camp-rank-num">#[1-4]</);
+    expect(html).toContain('0 / 45 LP');
     expect(html).not.toContain('data-testid="camp-standings-overlay"');
     expect(html).toContain('Triumphs: 0');
     expect(html).toContain('Yields: 0');
@@ -232,7 +232,8 @@ describe('CampHub Integration Test Suite', () => {
 
     expect(html).toContain('Round 3');
     expect(html).toContain('data-testid="camp-league-rank-pill"');
-    expect(html).toContain('4 LP');
+    expect(html).toContain('4 / 45 LP');
+    expect(html).toContain('First to 45 LP');
     expect(html).toContain('▲');
     expect(html).toContain('data-testid="camp-standings-overlay"');
     expect(html).toContain('data-testid="league-standings-table"');

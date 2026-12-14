@@ -10,6 +10,8 @@ Nothing in progress.
 ---
 
 ## 🎯 Next Up/Chores
+- [ ] **Horizon 2 — Phase 2C: Conjunction Closure & Wish Finale** *(see [`LIVING_PYRAMID_PLAN.md`](LIVING_PYRAMID_PLAN.md#phase-2c--conjunction-closure--wish-finale-core-ending--new-conjunction-loop))*
+   - [ ] **2C.2**: Procedural Wayfarer Wishes & Falling Star's Favor Epilogue — lightweight procedural Origin + Home + Personal Wish generation for Wayfarers and Rival Companies (drawn from Firmament village/craft templates), wired into the Conjunction summary screen so the top-scoring company claims the **Falling Star's Favor** and grants a Wish with an epilogue card (showing the world improve even when a Rival Company wins).
 - [ ] Tier 5 Classes
    - [ ] **C5.1**: Pugilist
    - [ ] **C5.2**: Weapon Master

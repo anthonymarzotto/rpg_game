@@ -250,6 +250,16 @@ export function RoundResultsModal({
     [stepper.finalizedCampaign]
   );
 
+  const conjunctionResult = stepper.finalizedCampaign?.conjunctionResult ?? null;
+  const championStanding = useMemo(() => {
+    if (!conjunctionResult || !standings) return null;
+    return (
+      standings.find((entry) => entry.companyId === conjunctionResult.winnerCompanyId) ??
+      standings[0] ??
+      null
+    );
+  }, [conjunctionResult, standings]);
+
   const previousOwnerName = useMemo(() => {
     if (!recap.flippedPreviousOwnerId) return null;
     if (recap.flippedPreviousOwnerId === 'player') {
@@ -269,15 +279,21 @@ export function RoundResultsModal({
         <header className="rr-header">
           <div className="rr-header-titles">
             <span className="rr-kicker font-mono">
-              Shared Round Clock · Round {pending.round} → Round {pending.nextRound}
+              {conjunctionResult
+                ? `Conjunction Complete · Final Round ${pending.round}`
+                : `Shared Round Clock · Round ${pending.round} → Round ${pending.nextRound}`}
             </span>
             <h2 className="rr-title font-display">Round {pending.round} Results</h2>
           </div>
           <span
-            className={`rr-status-pill font-mono ${isComplete ? 'is-complete' : 'is-stepping'}`}
+            className={`rr-status-pill font-mono ${
+              conjunctionResult ? 'is-concluded' : isComplete ? 'is-complete' : 'is-stepping'
+            }`}
             data-testid="rr-status-pill"
           >
-            {isComplete
+            {conjunctionResult
+              ? '✦ Conjunction Concluded'
+              : isComplete
               ? '✦ Round Complete'
               : `Simulating Rival Bouts (${stepper.outcomes.length}/${totalOffscreen})...`}
           </span>
@@ -413,11 +429,38 @@ export function RoundResultsModal({
           )}
         </section>
 
+        {/* Conjunction Concluded Callout */}
+        {conjunctionResult && championStanding && (
+          <section
+            className="rr-conjunction-banner"
+            data-testid="round-results-conjunction-banner"
+          >
+            <div className="rr-conjunction-kicker font-mono">
+              {conjunctionResult.reason === 'BOARD_EXHAUSTED'
+                ? '✦ All 100 Sanctuaries Locked · Conjunction Concluded'
+                : '✦ Conjunction Decree Fulfilled'}
+            </div>
+            <div className="rr-conjunction-headline font-ui">
+              <span
+                className="ls-color-dot"
+                style={{ backgroundColor: championStanding.accentHex }}
+              />
+              <strong>{championStanding.companyName}</strong> claims the Falling Star&apos;s Favor
+              with <span className="font-mono">{championStanding.leaguePoints} LP</span>!
+              {conjunctionResult.decidedByLot && (
+                <span className="rr-lot-note font-mono"> · Decided by Starlight Lot</span>
+              )}
+            </div>
+          </section>
+        )}
+
         {/* Updated 4-Company Standings Snapshot */}
         {standings && (
           <section className="rr-standings-section" data-testid="round-results-standings">
             <div className="rr-section-label font-mono">
-              Territory League Standings · Entering Round {pending.nextRound}
+              {conjunctionResult
+                ? `Final Territory League Standings · Round ${pending.round}`
+                : `Territory League Standings · Entering Round ${pending.nextRound}`}
             </div>
             <table className="rr-standings-table font-mono">
               <thead>
@@ -489,7 +532,9 @@ export function RoundResultsModal({
               onClick={onContinue}
               data-testid="round-results-continue-btn"
             >
-              {isComplete
+              {conjunctionResult
+                ? 'View Conjunction Finale →'
+                : isComplete
                 ? `Continue to Round ${pending.nextRound} →`
                 : 'Resolving Round...'}
             </button>

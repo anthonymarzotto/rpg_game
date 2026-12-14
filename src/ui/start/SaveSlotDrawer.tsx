@@ -116,6 +116,18 @@ export function SaveSlotDrawer({
                     {!slot.isEmpty && !slot.isCorrupted && slot.stage && (
                       <span className="save-slot-stage font-ui">Round {slot.stage}</span>
                     )}
+                    {!slot.isEmpty && !slot.isCorrupted && slot.isConcluded && (
+                      <span
+                        className={`save-slot-concluded-badge font-mono ${
+                          slot.isPlayerWinner ? 'is-champion' : ''
+                        }`}
+                        data-testid={`slot-concluded-badge-${slot.slotId}`}
+                      >
+                        {slot.isPlayerWinner
+                          ? '✦ Concluded · Champion'
+                          : `✦ Concluded · Won by ${slot.winnerName ?? 'Rival'}`}
+                      </span>
+                    )}
                   </div>
 
                   {slot.isEmpty ? (
@@ -186,7 +198,7 @@ export function SaveSlotDrawer({
                         onClick={() => onResumeSlot(slot.slotId)}
                         data-testid={`slot-resume-btn-${slot.slotId}`}
                       >
-                        ✦ Resume
+                        {slot.isConcluded ? '✦ View Finale' : '✦ Resume'}
                       </button>
 
                       <button

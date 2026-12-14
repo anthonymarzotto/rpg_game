@@ -158,4 +158,52 @@ describe('RoundResultsModal & Frame-Stepped Resolution Controller', () => {
     expect(htmlFaceOffDefeat).toContain(base.rivalCompanies[0].name);
     expect(htmlFaceOffDefeat).toContain('claimed +1 LP');
   });
+
+  it('displays Conjunction Concluded callout and View Conjunction Finale CTA on a concluding round', () => {
+    const base = createCampaign({
+      seed: 606,
+      name: 'Starbound Accord',
+      conjunctionDecree: { type: 'LP_TARGET', targetLp: 45 }
+    });
+    const ready = stagePyramidTriangle(
+      {
+        ...base,
+        stage: 28,
+        leaguePoints: 44,
+        pyramidBoard: {
+          ...base.pyramidBoard,
+          rivalIntents: []
+        }
+      },
+      'warrior'
+    );
+
+    const pending = beginCampaignRoundResolution(ready, {
+      encounterId: ready.currentEncounter!.id,
+      encounterName: ready.currentEncounter!.name,
+      outcome: 'VICTORY',
+      unitXpGains: {}
+    });
+
+    const immediate = createRoundResultsStepperState(pending);
+    expect(immediate.finalizedCampaign?.conjunctionResult).toBeDefined();
+    expect(immediate.finalizedCampaign?.stage).toBe(28);
+
+    const htmlFinale = renderToStaticMarkup(
+      <RoundResultsModal
+        pending={pending}
+        onResolved={vi.fn()}
+        onContinue={vi.fn()}
+        isAutoSaved
+        initialStepperState={immediate}
+      />
+    );
+
+    expect(htmlFinale).toContain('Conjunction Concluded');
+    expect(htmlFinale).toContain('data-testid="round-results-conjunction-banner"');
+    expect(htmlFinale).toContain('Conjunction Decree Fulfilled');
+    expect(htmlFinale).toContain('Starbound Accord');
+    expect(htmlFinale).toContain('View Conjunction Finale');
+    expect(htmlFinale).not.toContain('Continue to Round 29');
+  });
 });

@@ -225,6 +225,69 @@ export function extractStandingsRankMap(
   return ranks;
 }
 
+const STARLIGHT_LOT_SALT_PRIMARY = 0x53544152; // 'STAR'
+const STARLIGHT_LOT_SALT_SECONDARY = 0x4c4f5432; // 'LOT2'
+
+/**
+ * Computes a deterministic 32-bit FNV-1a hash roll for the N-way Starlight Lot tiebreaker,
+ * ensuring any 2-, 3-, or 4-way full tie resolves reproducibly without input-index bias.
+ */
+export function computeStarlightLotRoll(
+  tiebreakSeed: number,
+  companyId: string,
+  salt = STARLIGHT_LOT_SALT_PRIMARY
+): number {
+  let hash = 0x811c9dc5;
+  const mix = (value: number) => {
+    hash ^= value >>> 0;
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  };
+
+  mix(salt);
+  mix(Math.trunc(tiebreakSeed) >>> 0);
+  for (let i = 0; i < companyId.length; i++) {
+    mix(companyId.charCodeAt(i));
+  }
+
+  hash ^= hash >>> 16;
+  hash = Math.imul(hash, 0x85ebca6b) >>> 0;
+  hash ^= hash >>> 13;
+  return hash >>> 0;
+}
+
+/**
+ * Returns all companies in `standings` that tied `#1` across all 5 canonical scoring criteria
+ * (League Points, tied-group H2H wins, total H2H wins, locked 3★ Sanctuaries, and owned tiles).
+ * When length > 1, the `#1` crown was decided by the deterministic N-way Starlight Lot.
+ */
+export function getFirstPlaceLotContenders(
+  standings: readonly LeagueStandingEntry[],
+  h2hLedger: HeadToHeadLedger
+): readonly LeagueStandingEntry[] {
+  if (standings.length === 0) {
+    return [];
+  }
+
+  const leader = standings[0];
+  const lpTied = standings.filter((entry) => entry.leaguePoints === leader.leaguePoints);
+  if (lpTied.length <= 1) {
+    return [leader];
+  }
+
+  const tiedIds = lpTied.map((entry) => entry.companyId);
+  const leaderTiedH2h = getTotalHeadToHeadWins(h2hLedger, leader.companyId, tiedIds);
+
+  return lpTied.filter((entry) => {
+    const entryTiedH2h = getTotalHeadToHeadWins(h2hLedger, entry.companyId, tiedIds);
+    return (
+      entryTiedH2h === leaderTiedH2h &&
+      entry.h2hWinsTotal === leader.h2hWinsTotal &&
+      entry.sanctuariesLocked === leader.sanctuariesLocked &&
+      entry.ownedTiles === leader.ownedTiles
+    );
+  });
+}
+
 /**
  * Computes deterministic Territory League Standings sorted by:
  * 1. League Points descending
@@ -232,7 +295,7 @@ export function extractStandingsRankMap(
  * 3. Total Head-to-Head wins descending
  * 4. Permanently locked 3★ Ascendant Sanctuaries owned descending
  * 5. Currently owned tiles descending
- * 6. Stable input order
+ * 6. Deterministic N-way Starlight Lot roll (`tiebreakSeed` + `companyId`) descending
  *
  * When `previousRankByCompanyId` is provided, annotates each entry with
  * `previousRank`, `rankDelta` (`previousRank - rank`), and `movement` (`up` / `down` / `same`).
@@ -241,6 +304,7 @@ export function computeLeagueStandings(
   participants: readonly LeagueParticipant[],
   board: PyramidBoardState,
   h2hLedger: HeadToHeadLedger,
+  tiebreakSeed: number,
   previousRankByCompanyId?: Readonly<Record<string, number>>
 ): readonly LeagueStandingEntry[] {
   const lpGroups = new Map<number, string[]>();
@@ -259,6 +323,16 @@ export function computeLeagueStandings(
         ? getTotalHeadToHeadWins(h2hLedger, participant.id, tiedIds)
         : 0;
     const h2hWinsTotal = getTotalHeadToHeadWins(h2hLedger, participant.id);
+    const lotRollPrimary = computeStarlightLotRoll(
+      tiebreakSeed,
+      participant.id,
+      STARLIGHT_LOT_SALT_PRIMARY
+    );
+    const lotRollSecondary = computeStarlightLotRoll(
+      tiebreakSeed,
+      participant.id,
+      STARLIGHT_LOT_SALT_SECONDARY
+    );
 
     return {
       participant,
@@ -267,7 +341,9 @@ export function computeLeagueStandings(
       ownedTiles,
       sanctuariesLocked,
       tiedGroupH2hWins,
-      h2hWinsTotal
+      h2hWinsTotal,
+      lotRollPrimary,
+      lotRollSecondary
     };
   });
 
@@ -286,6 +362,12 @@ export function computeLeagueStandings(
     }
     if (b.ownedTiles !== a.ownedTiles) {
       return b.ownedTiles - a.ownedTiles;
+    }
+    if (b.lotRollPrimary !== a.lotRollPrimary) {
+      return b.lotRollPrimary - a.lotRollPrimary;
+    }
+    if (b.lotRollSecondary !== a.lotRollSecondary) {
+      return b.lotRollSecondary - a.lotRollSecondary;
     }
     return a.originalIndex - b.originalIndex;
   });
@@ -365,6 +447,7 @@ export function computeCampaignStandings(
     buildCampaignLeagueParticipants(state),
     state.pyramidBoard,
     state.h2hLedger,
+    state.currentSeed,
     previousRankOverride ?? state.previousRankByCompanyId
   );
 }

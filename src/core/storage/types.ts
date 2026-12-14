@@ -1,7 +1,7 @@
 import { CampaignState } from '../campaign/types';
 import { UseStore, createStore } from 'idb-keyval';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 export const SAVE_SLOT_IDS = ['slot-1', 'slot-2', 'slot-3'] as const;
 export type SaveSlotId = (typeof SAVE_SLOT_IDS)[number];
@@ -39,6 +39,9 @@ export interface SlotSummary {
   readonly victories?: number;
   readonly defeats?: number;
   readonly savedAt?: number;
+  readonly isConcluded?: boolean;
+  readonly isPlayerWinner?: boolean;
+  readonly winnerName?: string;
 }
 
 /**

@@ -9,8 +9,10 @@ import {
   computeCompanyClaimsWon,
   computeCompanyTerritoryCounts,
   computeLeagueStandings,
+  computeStarlightLotRoll,
   createEmptyHeadToHeadLedger,
   extractStandingsRankMap,
+  getFirstPlaceLotContenders,
   getHeadToHeadRecord,
   getStarRankLeaguePoints,
   getTotalHeadToHeadWins,
@@ -112,7 +114,7 @@ describe('Territory League Scoring, Claims Won, H2H & Standings', () => {
       makeParticipant('rival-2', 'Teal Veil', 3, 2, 3)
     ];
 
-    const standings = computeLeagueStandings(participants, board, h2h);
+    const standings = computeLeagueStandings(participants, board, h2h, 1001);
     expect(standings.map((s) => s.companyId)).toEqual([
       'player',
       'rival-1',
@@ -135,7 +137,8 @@ describe('Territory League Scoring, Claims Won, H2H & Standings', () => {
         makeParticipant('rival-2', 'Teal Veil', 2)
       ],
       board,
-      createEmptyHeadToHeadLedger()
+      createEmptyHeadToHeadLedger(),
+      1002
     );
 
     expect(standings[0].companyId).toBe('rival-2');
@@ -154,7 +157,8 @@ describe('Territory League Scoring, Claims Won, H2H & Standings', () => {
         makeParticipant('rival-3', 'Violet Crown', 1, 1, 2)
       ],
       board,
-      h2h
+      h2h,
+      1003
     );
     const prevRanks = extractStandingsRankMap(round3Standings);
     expect(prevRanks).toEqual({
@@ -173,6 +177,7 @@ describe('Territory League Scoring, Claims Won, H2H & Standings', () => {
       ],
       board,
       h2h,
+      1004,
       prevRanks
     );
 
@@ -240,5 +245,78 @@ describe('Territory League Scoring, Claims Won, H2H & Standings', () => {
 
     expect(standings[3].companyId).toBe(rival3.id);
     expect(standings[3].movement).toBe('same');
+  });
+
+  it('resolves 2-, 3-, and 4-way full ties deterministically via Starlight Lot without index-0 player bias', () => {
+    const board = createInitialPyramidBoard();
+    const h2h = createEmptyHeadToHeadLedger();
+    const participants: LeagueParticipant[] = [
+      makeParticipant('player', 'Your Company', 45, 15, 5, true),
+      makeParticipant('rival-1', 'Crimson Banner', 45, 15, 5),
+      makeParticipant('rival-2', 'Teal Veil', 45, 15, 5),
+      makeParticipant('rival-3', 'Violet Crown', 45, 15, 5)
+    ];
+
+    // Reproducible for the same seed and independent of input ordering
+    const orderA = computeLeagueStandings(participants, board, h2h, 777);
+    const orderB = computeLeagueStandings([...participants].reverse(), board, h2h, 777);
+    expect(orderA.map((s) => s.companyId)).toEqual(orderB.map((s) => s.companyId));
+    expect(computeStarlightLotRoll(777, 'player')).toBe(computeStarlightLotRoll(777, 'player'));
+
+    // All 4 companies are flagged as first-place Starlight Lot contenders
+    const fourWayContenders = getFirstPlaceLotContenders(orderA, h2h);
+    expect(fourWayContenders).toHaveLength(4);
+
+    // Across seeds, every tied company can win #1 (zero index-0 bias)
+    const winnersSeen = new Set<string>();
+    for (let seed = 1; seed <= 80; seed++) {
+      const result = computeLeagueStandings(participants, board, h2h, seed);
+      winnersSeen.add(result[0].companyId);
+    }
+    expect(winnersSeen.size).toBe(4);
+  });
+
+  it('detects 2-way and 3-way Starlight Lot contenders accurately and excludes non-tied companies', () => {
+    let board = createInitialPyramidBoard();
+    // Cyclic H2H between player, rival-1, rival-2 (each 1-1 in tied group, 1 total H2H win)
+    let h2h = createEmptyHeadToHeadLedger();
+    h2h = recordHeadToHeadResult(h2h, 'player', 'rival-1');
+    h2h = recordHeadToHeadResult(h2h, 'rival-1', 'rival-2');
+    h2h = recordHeadToHeadResult(h2h, 'rival-2', 'player');
+
+    // Equal 1 owned tile, 0 sanctuaries for player, rival-1, rival-2; rival-3 has 0 tiles
+    board = recordStarClaim(board, 'warrior', 'player', 1);
+    board = recordStarClaim(board, 'thief', 'rival-1', 1);
+    board = recordStarClaim(board, 'wizard', 'rival-2', 1);
+
+    const standings3Way = computeLeagueStandings(
+      [
+        makeParticipant('player', 'Your Company', 45, 10, 2, true),
+        makeParticipant('rival-1', 'Crimson Banner', 45, 10, 2),
+        makeParticipant('rival-2', 'Teal Veil', 45, 10, 2),
+        makeParticipant('rival-3', 'Violet Crown', 45, 10, 2)
+      ],
+      board,
+      h2h,
+      42
+    );
+
+    const contenders3 = getFirstPlaceLotContenders(standings3Way, h2h);
+    expect(contenders3).toHaveLength(3);
+    expect(contenders3.map((c) => c.companyId).sort()).toEqual(['player', 'rival-1', 'rival-2']);
+
+    // If rival-1 loses its H2H tie, only player stays #1 (not a Starlight Lot)
+    const clearH2h = recordHeadToHeadResult(createEmptyHeadToHeadLedger(), 'player', 'rival-1');
+    const clearStandings = computeLeagueStandings(
+      [
+        makeParticipant('player', 'Your Company', 45, 10, 2, true),
+        makeParticipant('rival-1', 'Crimson Banner', 45, 10, 2)
+      ],
+      board,
+      clearH2h,
+      42
+    );
+    expect(getFirstPlaceLotContenders(clearStandings, clearH2h)).toHaveLength(1);
+    expect(clearStandings[0].companyId).toBe('player');
   });
 });

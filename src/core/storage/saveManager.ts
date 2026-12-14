@@ -157,6 +157,17 @@ export async function getSlotSummaries(): Promise<readonly SlotSummary[]> {
     }
 
     const campaign = envelope.campaign;
+    const conjunctionResult = campaign.conjunctionResult;
+    const isConcluded = Boolean(conjunctionResult);
+    const isPlayerWinner = conjunctionResult
+      ? conjunctionResult.winnerCompanyId === 'player'
+      : undefined;
+    const winnerName = conjunctionResult
+      ? conjunctionResult.winnerCompanyId === 'player'
+        ? campaign.name?.trim() || 'Your Company'
+        : campaign.rivalCompanies.find((r) => r.id === conjunctionResult.winnerCompanyId)?.name
+      : undefined;
+
     summaries.push({
       slotId,
       label: SLOT_LABELS[slotId],
@@ -167,7 +178,8 @@ export async function getSlotSummaries(): Promise<readonly SlotSummary[]> {
       rosterCount: campaign.roster?.length ?? 0,
       victories: campaign.history?.victories ?? 0,
       defeats: campaign.history?.defeats ?? 0,
-      savedAt: envelope.savedAt
+      savedAt: envelope.savedAt,
+      ...(isConcluded ? { isConcluded, isPlayerWinner, winnerName } : {})
     });
   }
 

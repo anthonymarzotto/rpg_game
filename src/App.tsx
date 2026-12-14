@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { CombatArena } from './ui/combat/CombatArena';
 import { StartScreen } from './ui/start/StartScreen';
 import { CampHub } from './ui/camp/CampHub';
+import { ConjunctionSummaryView } from './ui/camp/ConjunctionSummaryView';
 import { RoundResultsModal } from './ui/camp/RoundResultsModal';
 import { RivalCampLab } from './ui/dev/RivalCampLab';
 import { createCampaign } from './core/campaign/campaignFactory';
@@ -30,7 +31,49 @@ import { SaveSlotId, SlotSummary } from './core/storage/types';
 import { isLocalhost } from './core/config/environment';
 import './App.css';
 
-export type AppView = 'START' | 'CAMP' | 'ARENA' | 'DEV_SANDBOX' | 'DEV_RIVAL_LAB';
+export type AppView =
+  | 'START'
+  | 'CAMP'
+  | 'CONJUNCTION_SUMMARY'
+  | 'ARENA'
+  | 'DEV_SANDBOX'
+  | 'DEV_RIVAL_LAB';
+
+/**
+ * Resolves the active entry view for a loaded or finalized campaign:
+ * concluded campaigns route directly to the Conjunction Summary screen.
+ */
+export function resolveCampaignEntryView(
+  campaign: CampaignState
+): 'CAMP' | 'CONJUNCTION_SUMMARY' {
+  return campaign.conjunctionResult ? 'CONJUNCTION_SUMMARY' : 'CAMP';
+}
+
+/**
+ * Launches a brand-new Round 1 Conjunction directly in the active bound save slot
+ * (or the first open slot / `slot-1` if unbound) and persists it immediately.
+ */
+export async function beginNewConjunctionInSlot(
+  activeSlotId: SaveSlotId | null,
+  deps?: {
+    readonly createCampaignFn?: () => CampaignState;
+    readonly saveSlotFn?: (slotId: SaveSlotId, campaign: CampaignState) => Promise<unknown>;
+    readonly getFirstOpenSlotFn?: () => Promise<SaveSlotId | null>;
+    readonly refreshSlotsFn?: () => Promise<void>;
+  }
+): Promise<{ readonly slotId: SaveSlotId; readonly campaign: CampaignState }> {
+  const createFn = deps?.createCampaignFn ?? createCampaign;
+  const saveFn = deps?.saveSlotFn ?? saveCampaignSlot;
+  const firstOpenFn = deps?.getFirstOpenSlotFn ?? getFirstOpenSlot;
+
+  const targetSlot = activeSlotId ?? (await firstOpenFn()) ?? 'slot-1';
+  const fresh = createFn();
+  await saveFn(targetSlot, fresh);
+  if (deps?.refreshSlotsFn) {
+    await deps.refreshSlotsFn();
+  }
+  return { slotId: targetSlot, campaign: fresh };
+}
 
 /**
  * Validates whether a campaign is eligible to embark into the Combat Arena:
@@ -100,9 +143,15 @@ export async function commitCompletedRoundAutoSave(
   return true;
 }
 
-export function App({ initialView = 'START' }: { readonly initialView?: AppView } = {}) {
+export function App({
+  initialView = 'START',
+  initialCampaign = null
+}: {
+  readonly initialView?: AppView;
+  readonly initialCampaign?: CampaignState | null;
+} = {}) {
   const [currentView, setCurrentView] = useState<AppView>(initialView);
-  const [campaignState, setCampaignState] = useState<CampaignState | null>(null);
+  const [campaignState, setCampaignState] = useState<CampaignState | null>(initialCampaign);
   const [activeSlotId, setActiveSlotId] = useState<SaveSlotId | null>(null);
   const [slotSummaries, setSlotSummaries] = useState<readonly SlotSummary[]>([]);
   const [isDevMenuOpen, setIsDevMenuOpen] = useState<boolean>(false);
@@ -185,7 +234,7 @@ export function App({ initialView = 'START' }: { readonly initialView?: AppView 
         setIsRoundAutoSaved(false);
         setActiveSlotId(slotId);
         setCampaignState(loaded);
-        setCurrentView('CAMP');
+        setCurrentView(resolveCampaignEntryView(loaded));
       }
     },
     []
@@ -306,7 +355,21 @@ export function App({ initialView = 'START' }: { readonly initialView?: AppView 
   const handleRoundResultsContinue = useCallback(() => {
     setPendingRound(null);
     setIsRoundAutoSaved(false);
-  }, []);
+    if (campaignState?.conjunctionResult) {
+      setCurrentView('CONJUNCTION_SUMMARY');
+    }
+  }, [campaignState]);
+
+  const handleBeginNewConjunction = useCallback(async () => {
+    const { slotId, campaign } = await beginNewConjunctionInSlot(activeSlotId, {
+      refreshSlotsFn: refreshSlots
+    });
+    setPendingRound(null);
+    setIsRoundAutoSaved(false);
+    setActiveSlotId(slotId);
+    setCampaignState(campaign);
+    setCurrentView('CAMP');
+  }, [activeSlotId, refreshSlots]);
 
   const isAllSlotsFull =
     slotSummaries.length > 0 && slotSummaries.every((s) => !s.isEmpty);
@@ -429,6 +492,16 @@ export function App({ initialView = 'START' }: { readonly initialView?: AppView 
               />
             )}
           </>
+        )}
+
+        {currentView === 'CONJUNCTION_SUMMARY' && campaignState && (
+          <ConjunctionSummaryView
+            campaign={campaignState}
+            onBeginNewConjunction={() => {
+              void handleBeginNewConjunction();
+            }}
+            onReturnToTitle={handleExitToTitle}
+          />
         )}
 
         {currentView === 'ARENA' && campaignState && (

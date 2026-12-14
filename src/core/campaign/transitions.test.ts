@@ -15,7 +15,12 @@ import {
   recruitNovice,
   CampaignBattleResult
 } from './transitions';
-import { getHeadToHeadRecord } from './leagueScoring';
+import { computeCampaignStandings, getHeadToHeadRecord } from './leagueScoring';
+import {
+  PYRAMID_TILES,
+  createInitialPyramidBoard,
+  recordStarClaim
+} from './pyramidBoard';
 import { resolveSingleOffscreenBout } from './rivalBoutResolver';
 
 describe('Campaign State Transitions & Lifecycle Reducers', () => {
@@ -741,6 +746,152 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
     expect(stepwiseCampaign.previousRankByCompanyId).toEqual(
       syncResult.campaign.previousRankByCompanyId
     );
+  });
+
+  it('concludes the Conjunction at end of round on DECREE_FULFILLED, freezing stage/seed and clearing next-round intents', () => {
+    const base = createCampaign({
+      seed: 4500,
+      conjunctionDecree: { type: 'LP_TARGET', targetLp: 45 }
+    });
+    const rival1 = base.rivalCompanies[0];
+    const ready: typeof base = {
+      ...base,
+      stage: 27,
+      leaguePoints: 44,
+      rivalCompanies: [
+        { ...rival1, leaguePoints: 46 },
+        base.rivalCompanies[1],
+        base.rivalCompanies[2]
+      ],
+      pyramidBoard: {
+        ...base.pyramidBoard,
+        rivalIntents: []
+      }
+    };
+    const staged = stagePyramidTriangle(ready, 'warrior');
+    const pending = beginCampaignRoundResolution(staged, {
+      encounterId: staged.currentEncounter!.id,
+      encounterName: staged.currentEncounter!.name,
+      outcome: 'VICTORY',
+      unitXpGains: {}
+    });
+
+    const concluded = finalizeCampaignRound(
+      pending,
+      pending.board,
+      pending.rivalCompanies,
+      pending.h2hLedger,
+      pending.earnedXpByRivalId
+    );
+
+    expect(concluded.stage).toBe(27);
+    expect(concluded.currentSeed).toBe(ready.currentSeed);
+    expect(concluded.pyramidBoard.rivalIntents).toEqual([]);
+    expect(concluded.pyramidBoard.stagedTriangleId).toBeNull();
+    expect(concluded.currentEncounter).toBeUndefined();
+    expect(concluded.conjunctionResult).toBeDefined();
+    expect(concluded.conjunctionResult!.concludedAtRound).toBe(27);
+    expect(concluded.conjunctionResult!.reason).toBe('DECREE_FULFILLED');
+    expect(concluded.conjunctionResult!.winnerCompanyId).toBe(rival1.id);
+    expect(concluded.conjunctionResult!.decidedByLot).toBe(false);
+
+    const derivedStandings = computeCampaignStandings(concluded);
+    expect(derivedStandings[0].companyId).toBe(rival1.id);
+  });
+
+  it('flags decidedByLot when an N-way full tie for #1 concludes the Conjunction', () => {
+    const base = createCampaign({
+      seed: 6100,
+      conjunctionDecree: { type: 'LP_TARGET', targetLp: 45 }
+    });
+    let board = createInitialPyramidBoard();
+    board = recordStarClaim(board, 'thief', base.rivalCompanies[0].id, 1);
+    board = recordStarClaim(board, 'wizard', base.rivalCompanies[1].id, 1);
+    board = recordStarClaim(board, 'knight', base.rivalCompanies[2].id, 1);
+
+    const ready: typeof base = {
+      ...base,
+      stage: 30,
+      leaguePoints: 44,
+      rivalCompanies: base.rivalCompanies.map((r) => ({ ...r, leaguePoints: 45 })),
+      pyramidBoard: {
+        ...board,
+        rivalIntents: []
+      }
+    };
+
+    const staged = stagePyramidTriangle(ready, 'warrior');
+    const pending = beginCampaignRoundResolution(staged, {
+      encounterId: staged.currentEncounter!.id,
+      encounterName: staged.currentEncounter!.name,
+      outcome: 'VICTORY',
+      unitXpGains: {}
+    });
+
+    const concluded = finalizeCampaignRound(
+      pending,
+      pending.board,
+      pending.rivalCompanies,
+      pending.h2hLedger,
+      pending.earnedXpByRivalId
+    );
+
+    expect(concluded.conjunctionResult).toBeDefined();
+    expect(concluded.conjunctionResult!.reason).toBe('DECREE_FULFILLED');
+    expect(concluded.conjunctionResult!.decidedByLot).toBe(true);
+    expect(computeCampaignStandings(concluded)[0].companyId).toBe(
+      concluded.conjunctionResult!.winnerCompanyId
+    );
+  });
+
+  it('concludes with BOARD_EXHAUSTED if all 100 triangles reach 3★ below targetLp', () => {
+    const base = createCampaign({
+      seed: 7200,
+      conjunctionDecree: { type: 'LP_TARGET', targetLp: 500 }
+    });
+    let board = createInitialPyramidBoard();
+    for (const tile of PYRAMID_TILES) {
+      if (tile.classId === 'warrior') {
+        board = recordStarClaim(board, tile.classId, 'player', 1);
+        board = recordStarClaim(board, tile.classId, 'player', 2);
+      } else {
+        board = recordStarClaim(board, tile.classId, 'player', 1);
+        board = recordStarClaim(board, tile.classId, 'player', 2);
+        board = recordStarClaim(board, tile.classId, 'player', 3);
+      }
+    }
+
+    const ready: typeof base = {
+      ...base,
+      stage: 99,
+      leaguePoints: 300,
+      pyramidBoard: {
+        ...board,
+        rivalIntents: []
+      }
+    };
+
+    const staged = stagePyramidTriangle(ready, 'warrior');
+    const pending = beginCampaignRoundResolution(staged, {
+      encounterId: staged.currentEncounter!.id,
+      encounterName: staged.currentEncounter!.name,
+      outcome: 'VICTORY',
+      unitXpGains: {}
+    });
+
+    const concluded = finalizeCampaignRound(
+      pending,
+      pending.board,
+      pending.rivalCompanies,
+      pending.h2hLedger,
+      pending.earnedXpByRivalId
+    );
+
+    expect(concluded.stage).toBe(99);
+    expect(concluded.conjunctionResult).toBeDefined();
+    expect(concluded.conjunctionResult!.reason).toBe('BOARD_EXHAUSTED');
+    expect(concluded.conjunctionResult!.winnerCompanyId).toBe('player');
+    expect(concluded.pyramidBoard.rivalIntents).toEqual([]);
   });
 });
 

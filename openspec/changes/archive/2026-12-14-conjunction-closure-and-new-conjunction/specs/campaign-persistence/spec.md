@@ -1,0 +1,51 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Multi-Slot Campaign Persistence
+The system SHALL persist campaign states into IndexedDB across 3 fixed save slots (`slot-1`, `slot-2`, `slot-3`), saving and loading complete campaign state including roster, active squad, history, stage, pending encounter, `pyramidBoard`, `rivalCompanies`, Territory League state (`leaguePoints`, `h2hLedger`, `previousRankByCompanyId`), `conjunctionDecree`, and optional `conjunctionResult`.
+
+#### Scenario: Saving a campaign to a slot
+- **WHEN** the system saves a campaign state to a designated slot
+- **THEN** the campaign state is wrapped in a versioned save envelope and stored in IndexedDB under that slot identifier
+
+#### Scenario: Loading a campaign from a slot
+- **WHEN** the system loads a campaign from an occupied slot
+- **THEN** the stored campaign state is returned with its full roster, progression, history, active encounter, `pyramidBoard`, `rivalCompanies`, `leaguePoints`, `h2hLedger`, `previousRankByCompanyId`, `conjunctionDecree`, and any persisted `conjunctionResult` intact
+
+#### Scenario: Deleting a campaign slot
+- **WHEN** the player requests deletion of a designated save slot
+- **THEN** the slot is cleared from IndexedDB and subsequent queries report the slot as empty
+
+### Requirement: Save Invalidation on Incompatible Version
+The system SHALL enforce a strict save version check (`SAVE_VERSION = 9`), marking any save envelope with a mismatched or incompatible version (including pre-closure version `8` and earlier saves) as invalid and offering slot deletion rather than attempting data migration.
+
+#### Scenario: Detecting an incompatible save version
+- **WHEN** a save slot contains an envelope whose version does not match the current supported save version (`9`)
+- **THEN** the system rejects loading the campaign and flags the slot as invalid and clearable
+
+### Requirement: Slot Summary Metadata Extraction
+The system SHALL derive lightweight read-time summary metadata for all slots without storing duplicated summary records or requiring full roster deserialization, including derived Conjunction completion metadata when a slot holds a concluded campaign.
+
+#### Scenario: Inspecting slot summaries
+- **WHEN** the system queries the status of the 3 save slots
+- **THEN** each slot returns metadata indicating whether it is occupied, the campaign name, stage number, roster count, triumph count, eclipse count, and last saved timestamp
+
+#### Scenario: Inspecting concluded slot summary metadata
+- **WHEN** a save slot contains a concluded campaign with a persisted `conjunctionResult`
+- **THEN** that slot's derived summary additionally reports `isConcluded: true`, `isPlayerWinner`, and the crowned `winnerName` resolved from `winnerCompanyId` so the save drawer can badge concluded slots without storing extra fields
+
+### Requirement: Portable Save JSON Export and Import
+The system SHALL support exporting a save slot to downloadable JSON and importing valid version `9` JSON into a designated slot, verifying required campaign fields including `pyramidBoard`, `rivalCompanies`, `leaguePoints`, `h2hLedger`, `conjunctionDecree`, and any present `conjunctionResult` before accepting the import.
+
+#### Scenario: Exporting a save slot
+- **WHEN** the player exports an occupied save slot
+- **THEN** a formatted JSON string containing the versioned save envelope is produced for download
+
+#### Scenario: Importing a valid save file
+- **WHEN** the player imports a version `9` JSON string matching the current save envelope schema (including valid `pyramidBoard`, `rivalCompanies`, `leaguePoints`, `h2hLedger`, `conjunctionDecree`, and optional valid `conjunctionResult`) into an empty slot
+- **THEN** the envelope is validated, written to IndexedDB for that slot, and immediately made available to resume
+
+#### Scenario: Importing an invalid save file
+- **WHEN** the player attempts to import a JSON string with missing or malformed fields (such as missing or invalid `conjunctionDecree`, malformed `conjunctionResult` or unknown `winnerCompanyId`, missing `pyramidBoard`, `rivalCompanies`, `leaguePoints`, or `h2hLedger`) or an unsupported version
+- **THEN** the import is rejected with an error message and the target slot remains unchanged

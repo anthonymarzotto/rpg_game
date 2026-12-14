@@ -12,6 +12,7 @@ export interface LeagueStandingsPanelProps {
   readonly standings: readonly LeagueStandingEntry[];
   readonly h2hLedger: HeadToHeadLedger;
   readonly round?: number;
+  readonly decreeGoalLabel?: string;
   readonly defaultExpanded?: boolean;
   readonly expandMode?: LeagueStandingsExpandMode;
   readonly hideStrip?: boolean;
@@ -35,6 +36,7 @@ export function LeagueStandingsPanel({
   standings,
   h2hLedger,
   round,
+  decreeGoalLabel,
   defaultExpanded = false,
   expandMode = 'inline',
   hideStrip = false,
@@ -84,6 +86,15 @@ export function LeagueStandingsPanel({
           <span className="ls-strip-label font-mono">
             {round !== undefined ? `Standings · R${round}` : 'Standings'}
           </span>
+          {decreeGoalLabel && (
+            <span
+              className="ls-decree-pill font-mono"
+              data-testid="ls-decree-goal"
+              title={`Active Conjunction Decree: ${decreeGoalLabel}`}
+            >
+              ✦ {decreeGoalLabel}
+            </span>
+          )}
 
           <div className="ls-strip-pills">
             {standings.map((entry) => {
@@ -153,7 +164,12 @@ export function LeagueStandingsPanel({
         >
           <div className="ls-table-block">
             <div className="ls-section-title font-mono">
-              League Table · Claims Won (1★=1 · 2★=2 · 3★=3)
+              <span>League Table · Claims Won (1★=1 · 2★=2 · 3★=3)</span>
+              {decreeGoalLabel && (
+                <span className="ls-section-decree" data-testid="ls-expanded-decree-goal">
+                  ✦ {decreeGoalLabel}
+                </span>
+              )}
             </div>
             <div className="ls-table-scroll">
               <table className="ls-table font-mono" data-testid="league-standings-table">

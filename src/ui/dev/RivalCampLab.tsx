@@ -344,6 +344,7 @@ export function stepRivalLeagueSimRounds(
       buildLabLeagueParticipants(curState.companies),
       curState.pyramidBoard,
       curState.h2hLedger,
+      curState.seed + curState.stage * 101,
       curState.previousRankByCompanyId
     );
     const prevRankMap = extractStandingsRankMap(currentStandings);
@@ -507,9 +508,17 @@ export function RivalCampLab({ initialState }: RivalCampLabProps) {
         buildLabLeagueParticipants(labState.companies),
         labState.pyramidBoard,
         labState.h2hLedger,
+        labState.seed + labState.stage * 101,
         labState.previousRankByCompanyId
       ),
-    [labState.companies, labState.pyramidBoard, labState.h2hLedger, labState.previousRankByCompanyId]
+    [
+      labState.companies,
+      labState.pyramidBoard,
+      labState.h2hLedger,
+      labState.seed,
+      labState.stage,
+      labState.previousRankByCompanyId
+    ]
   );
 
   const inspectedClassId = hoveredClassId ?? pinnedClassId;
@@ -591,6 +600,7 @@ export function RivalCampLab({ initialState }: RivalCampLabProps) {
           buildLabLeagueParticipants(curState.companies),
           curState.pyramidBoard,
           curState.h2hLedger,
+          curState.seed + curState.stage * 101,
           curState.previousRankByCompanyId
         );
         const prevRankMap = extractStandingsRankMap(currentStandings);

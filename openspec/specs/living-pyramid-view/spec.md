@@ -98,11 +98,12 @@ When a Rival Company lens is active, the system SHALL render a Compact Rival Sco
 - **THEN** the active lens switches to that Rival Company's lens so the player can immediately scout their frontier and roster
 
 ### Requirement: Embedded Standings Strip and Floating League Overlay
-The system SHALL embed a compact 1-line Territory League Standings Strip in the Living Pyramid board column showing all 4 companies' `#Rank`, `▲ / ▼ / —` movement, banner color, name, and LP, where clicking a company pill switches the active Pyramid Lens and clicking `Details ▾` opens the expanded League Table (`Pos | Move | Company | LP | W-L | Tiles | 1★ | 2★ | 3★`) and 4x4 Head-to-Head matrix as a floating dropdown overlay without shrinking the 100-triangle SVG.
+The system SHALL embed a compact Territory League Standings Strip in the Living Pyramid board column showing the active Conjunction Decree LP goal (`Goal: 45 LP`) alongside all 4 companies' `#Rank`, movement, banner color, name, and LP, where clicking a company pill switches the active Pyramid Lens and clicking `Details ▾` opens the expanded League Table and 4x4 Head-to-Head matrix as a floating overlay without shrinking the 100-triangle SVG.
 
 #### Scenario: Expanding Standings opens a floating overlay over the board
 - **WHEN** the player clicks `Details ▾` on the Standings Strip inside the Living Pyramid view
-- **THEN** the League Table and Head-to-Head matrix open in an overlay anchored beneath the strip without collapsing the SVG stage
+- **THEN** the Standings Strip displays the active Conjunction Decree LP goal (`Goal: 45 LP`)
+- **AND** the League Table and Head-to-Head matrix open in an overlay anchored beneath the strip without collapsing the SVG stage
 - **AND** pressing `Escape`, clicking outside the overlay, or clicking `Hide ▴` closes the overlay
 
 #### Scenario: Clicking a company pill in the Standings Strip switches the Pyramid Lens

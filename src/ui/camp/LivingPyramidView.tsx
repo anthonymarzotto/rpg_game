@@ -14,6 +14,7 @@ import {
 } from '../../core/campaign/pyramidBoard';
 import { RivalCompany } from '../../core/campaign/rivalCompany';
 import { computeCampaignStandings } from '../../core/campaign/leagueScoring';
+import { formatConjunctionDecreeGoal } from '../../core/campaign/conjunction';
 import { computeSquadThreat, computeUnitThreat } from '../../core/campaign/threatBudget';
 import { CLASSES_BY_ID } from '../../data/classes';
 import { resolveTokenAssetPath } from '../combat/tokenAssets';
@@ -327,6 +328,7 @@ export function LivingPyramidView({
           standings={standings}
           h2hLedger={campaign.h2hLedger}
           round={stage}
+          decreeGoalLabel={formatConjunctionDecreeGoal(campaign.conjunctionDecree)}
           expandMode="overlay"
           selectedCompanyId={activeLens === 'my-reach' ? 'player' : activeRival?.id ?? null}
           onSelectCompany={handleSelectStandingsCompany}

@@ -213,4 +213,40 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
       /not currently open and reachable/
     );
   });
+
+  it('completes a full Conjunction cleanly when a company reaches the active LP target', () => {
+    let campaign = createCampaign({
+      seed: 909,
+      name: 'Starlight Accord',
+      conjunctionDecree: { type: 'LP_TARGET', targetLp: 3 }
+    });
+
+    // Clear rival intents so player cleanly claims Warrior 1★ (+1 LP -> 1) then 2★ (+2 LP -> 3)
+    campaign = { ...campaign, pyramidBoard: { ...campaign.pyramidBoard, rivalIntents: [] } };
+    campaign = stagePyramidTriangle(campaign, 'warrior');
+    campaign = resolveCampaignVictory(campaign, {
+      encounterId: campaign.currentEncounter!.id,
+      encounterName: campaign.currentEncounter!.name,
+      outcome: 'VICTORY',
+      unitXpGains: {}
+    });
+    expect(campaign.conjunctionResult).toBeUndefined();
+    expect(campaign.stage).toBe(2);
+
+    campaign = { ...campaign, pyramidBoard: { ...campaign.pyramidBoard, rivalIntents: [] } };
+    campaign = stagePyramidTriangle(campaign, 'warrior');
+    campaign = resolveCampaignVictory(campaign, {
+      encounterId: campaign.currentEncounter!.id,
+      encounterName: campaign.currentEncounter!.name,
+      outcome: 'VICTORY',
+      unitXpGains: {}
+    });
+
+    expect(campaign.stage).toBe(2);
+    expect(campaign.leaguePoints).toBe(3);
+    expect(campaign.conjunctionResult).toBeDefined();
+    expect(campaign.conjunctionResult!.reason).toBe('DECREE_FULFILLED');
+    expect(campaign.conjunctionResult!.winnerCompanyId).toBe('player');
+    expect(campaign.pyramidBoard.rivalIntents).toEqual([]);
+  });
 });
