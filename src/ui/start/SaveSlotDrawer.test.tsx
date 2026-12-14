@@ -61,7 +61,7 @@ describe('SaveSlotDrawer Component', () => {
     expect(html).toContain('COMPANY CHRONICLES');
     expect(html).toContain('Expedition Slot 1');
     expect(html).toContain('Astral Guardians');
-    expect(html).toContain('Trial 3');
+    expect(html).toContain('Round 3');
     expect(html).toContain('4 Wayfarers');
     expect(html).toContain('5 Triumphs / 1 Yields');
 

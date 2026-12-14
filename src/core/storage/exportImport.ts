@@ -132,12 +132,51 @@ export function importCampaignJson(
       );
     });
 
+  const hasValidLeaguePoints =
+    typeof campaign.leaguePoints === 'number' &&
+    Number.isFinite(campaign.leaguePoints) &&
+    campaign.leaguePoints >= 0;
+
+  const h2h = campaign.h2hLedger;
+  const hasValidH2hLedger =
+    Boolean(h2h) &&
+    typeof h2h === 'object' &&
+    !Array.isArray(h2h) &&
+    Object.values(h2h as Record<string, unknown>).every((row) => {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) return false;
+      return Object.values(row as Record<string, unknown>).every((rec) => {
+        if (!rec || typeof rec !== 'object' || Array.isArray(rec)) return false;
+        const pair = rec as Record<string, unknown>;
+        return (
+          typeof pair.wins === 'number' &&
+          Number.isInteger(pair.wins) &&
+          pair.wins >= 0 &&
+          typeof pair.losses === 'number' &&
+          Number.isInteger(pair.losses) &&
+          pair.losses >= 0
+        );
+      });
+    });
+
+  const prevRanks = campaign.previousRankByCompanyId;
+  const hasValidPreviousRanks =
+    prevRanks === undefined ||
+    (Boolean(prevRanks) &&
+      typeof prevRanks === 'object' &&
+      !Array.isArray(prevRanks) &&
+      Object.values(prevRanks as Record<string, unknown>).every(
+        (rank) => typeof rank === 'number' && Number.isFinite(rank) && rank >= 1
+      ));
+
   if (
     typeof campaign.id !== 'string' ||
     typeof campaign.stage !== 'number' ||
     !Array.isArray(campaign.roster) ||
     !hasValidPyramidBoard ||
-    !hasValidRivalCompanies
+    !hasValidRivalCompanies ||
+    !hasValidLeaguePoints ||
+    !hasValidH2hLedger ||
+    !hasValidPreviousRanks
   ) {
     return {
       success: false,

@@ -18,10 +18,20 @@ describe('exportImport', () => {
     expect(parsed.campaign.roster).toHaveLength(campaign.roster.length);
   });
 
-  it('successfully imports a valid exported JSON string preserving pyramidBoard and rivalCompanies', () => {
+  it('successfully imports a valid exported JSON string preserving pyramidBoard, rivalCompanies, and league state', () => {
     const base = createCampaign({ name: 'Round-Trip Run' });
+    const rival1Id = base.rivalCompanies[0].id;
     const campaign = {
       ...base,
+      leaguePoints: 4,
+      h2hLedger: {
+        player: { [rival1Id]: { wins: 2, losses: 1 } },
+        [rival1Id]: { player: { wins: 1, losses: 2 } }
+      },
+      previousRankByCompanyId: {
+        player: 3,
+        [rival1Id]: 1
+      },
       pyramidBoard: {
         ...base.pyramidBoard,
         stagedTriangleId: 'thief',
@@ -50,6 +60,11 @@ describe('exportImport', () => {
         campaign.pyramidBoard.rivalIntents
       );
       expect(result.envelope.campaign.rivalCompanies).toEqual(campaign.rivalCompanies);
+      expect(result.envelope.campaign.leaguePoints).toBe(4);
+      expect(result.envelope.campaign.h2hLedger).toEqual(campaign.h2hLedger);
+      expect(result.envelope.campaign.previousRankByCompanyId).toEqual(
+        campaign.previousRankByCompanyId
+      );
     }
   });
 
@@ -74,9 +89,9 @@ describe('exportImport', () => {
     }
   });
 
-  it('rejects save files with incompatible version (including legacy v6, v5, and v4 saves)', () => {
+  it('rejects save files with incompatible version (including legacy v7, v6, v5, and v4 saves)', () => {
     const campaign = createCampaign();
-    for (const badVersion of [3, 4, 5, 6, 999]) {
+    for (const badVersion of [3, 4, 5, 6, 7, 999]) {
       const legacyEnvelope = {
         version: badVersion,
         slotId: 'slot-1',
@@ -92,10 +107,12 @@ describe('exportImport', () => {
     }
   });
 
-  it('rejects save files missing essential campaign fields, pyramidBoard, or rivalCompanies', () => {
+  it('rejects save files missing essential campaign fields, pyramidBoard, rivalCompanies, or league fields', () => {
     const base = createCampaign();
     const { pyramidBoard: _omitted, ...withoutPyramidBoard } = base;
     const { rivalCompanies: _omittedRivals, ...withoutRivals } = base;
+    const { leaguePoints: _omittedLp, ...withoutLp } = base;
+    const { h2hLedger: _omittedH2h, ...withoutH2h } = base;
 
     for (const brokenCampaign of [
       { name: 'Broken Run' },
@@ -111,7 +128,13 @@ describe('exportImport', () => {
       },
       withoutRivals,
       { ...withoutRivals, rivalCompanies: [] },
-      { ...withoutRivals, rivalCompanies: [{ id: 'rival-1' }] }
+      { ...withoutRivals, rivalCompanies: [{ id: 'rival-1' }] },
+      withoutLp,
+      { ...base, leaguePoints: -1 },
+      withoutH2h,
+      { ...base, h2hLedger: [] },
+      { ...base, h2hLedger: { player: { 'rival-1': { wins: -1, losses: 0 } } } },
+      { ...base, previousRankByCompanyId: { player: 0 } }
     ]) {
       const invalidSave = {
         version: SAVE_VERSION,

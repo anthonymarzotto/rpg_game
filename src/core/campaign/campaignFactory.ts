@@ -5,6 +5,7 @@ import { createRng } from '../prng';
 import { createInitialPyramidBoard } from './pyramidBoard';
 import { draftRivalCompanies } from './rivalCompany';
 import { planRivalRoundIntents } from './rivalIntent';
+import { createEmptyHeadToHeadLedger } from './leagueScoring';
 
 import { generateProceduralRecruitName, generateCompanyName, MALE_FIRST_NAMES } from '../../data/names';
 
@@ -94,6 +95,9 @@ export function createCampaign(options?: CreateCampaignOptions): CampaignState {
     currentEncounter: undefined,
     currentSeed: seed,
     pyramidBoard,
-    rivalCompanies
+    rivalCompanies,
+    leaguePoints: 0,
+    h2hLedger: createEmptyHeadToHeadLedger(),
+    previousRankByCompanyId: undefined
   };
 }

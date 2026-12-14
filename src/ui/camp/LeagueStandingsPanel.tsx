@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   HeadToHeadLedger,
   LeagueStandingEntry,
@@ -6,11 +6,15 @@ import {
 } from '../../core/campaign/leagueScoring';
 import './LeagueStandingsPanel.css';
 
+export type LeagueStandingsExpandMode = 'inline' | 'overlay';
+
 export interface LeagueStandingsPanelProps {
   readonly standings: readonly LeagueStandingEntry[];
   readonly h2hLedger: HeadToHeadLedger;
   readonly round?: number;
   readonly defaultExpanded?: boolean;
+  readonly expandMode?: LeagueStandingsExpandMode;
+  readonly hideStrip?: boolean;
   readonly onSelectCompany?: (companyId: string) => void;
   readonly selectedCompanyId?: string | null;
 }
@@ -32,82 +36,121 @@ export function LeagueStandingsPanel({
   h2hLedger,
   round,
   defaultExpanded = false,
+  expandMode = 'inline',
+  hideStrip = false,
   onSelectCompany,
   selectedCompanyId = null
 }: LeagueStandingsPanelProps) {
-  const [expanded, setExpanded] = useState(defaultExpanded);
+  const [expanded, setExpanded] = useState(defaultExpanded || hideStrip);
+  const panelRef = useRef<HTMLElement | null>(null);
+
+  const isExpanded = hideStrip || expanded;
+
+  useEffect(() => {
+    if (!expanded || hideStrip || expandMode !== 'overlay') return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setExpanded(false);
+      }
+    };
+
+    const handleMouseDown = (event: MouseEvent) => {
+      if (panelRef.current && !panelRef.current.contains(event.target as Node)) {
+        setExpanded(false);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleMouseDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleMouseDown);
+    };
+  }, [expanded, hideStrip, expandMode]);
 
   return (
     <section
-      className={`league-standings-panel ${expanded ? 'is-expanded' : ''}`}
+      ref={panelRef}
+      className={`league-standings-panel ${isExpanded ? 'is-expanded' : ''} ${
+        expandMode === 'overlay' && !hideStrip ? 'league-standings-panel--overlay' : ''
+      } ${hideStrip ? 'league-standings-panel--body-only' : ''}`}
+      data-expand-mode={expandMode}
       data-testid="league-standings-panel"
     >
       {/* Compact 1-Line Standings Strip */}
-      <div className="ls-strip" data-testid="league-standings-strip">
-        <span className="ls-strip-label font-mono">
-          {round !== undefined ? `Standings · R${round}` : 'Standings'}
-        </span>
+      {!hideStrip && (
+        <div className="ls-strip" data-testid="league-standings-strip">
+          <span className="ls-strip-label font-mono">
+            {round !== undefined ? `Standings · R${round}` : 'Standings'}
+          </span>
 
-        <div className="ls-strip-pills">
-          {standings.map((entry) => {
-            const isSelected = selectedCompanyId === entry.companyId;
-            const clickable = Boolean(onSelectCompany);
-            return (
-              <button
-                key={entry.companyId}
-                type="button"
-                className={`ls-strip-pill font-ui ${entry.isPlayer ? 'ls-strip-pill--player' : ''} ${
-                  isSelected ? 'ls-strip-pill--selected' : ''
-                }`}
-                onClick={clickable ? () => onSelectCompany?.(entry.companyId) : undefined}
-                disabled={!clickable}
-                data-testid={`ls-strip-pill-${entry.companyId}`}
-                style={
-                  isSelected
-                    ? {
-                        borderColor: entry.lightHex,
-                        backgroundColor: `${entry.accentHex}29`
-                      }
-                    : undefined
-                }
-              >
-                <span className="ls-pill-rank font-mono">#{entry.rank}</span>
-                <span
-                  className={`ls-move ls-move--${entry.movement} font-mono`}
-                  data-testid={`ls-move-${entry.companyId}`}
-                  title={
-                    entry.previousRank !== null
-                      ? `Previous rank #${entry.previousRank}`
-                      : 'No prior rank'
+          <div className="ls-strip-pills">
+            {standings.map((entry) => {
+              const isSelected = selectedCompanyId === entry.companyId;
+              const clickable = Boolean(onSelectCompany);
+              return (
+                <button
+                  key={entry.companyId}
+                  type="button"
+                  className={`ls-strip-pill font-ui ${entry.isPlayer ? 'ls-strip-pill--player' : ''} ${
+                    isSelected ? 'ls-strip-pill--selected' : ''
+                  }`}
+                  onClick={clickable ? () => onSelectCompany?.(entry.companyId) : undefined}
+                  disabled={!clickable}
+                  data-testid={`ls-strip-pill-${entry.companyId}`}
+                  style={
+                    isSelected
+                      ? {
+                          borderColor: entry.lightHex,
+                          backgroundColor: `${entry.accentHex}29`
+                        }
+                      : undefined
                   }
                 >
-                  {formatMovementSymbol(entry)}
-                </span>
-                <span
-                  className="ls-color-dot"
-                  style={{ backgroundColor: entry.accentHex }}
-                />
-                <span className="ls-pill-name">{entry.companyName}</span>
-                <span className="ls-pill-lp font-mono">{entry.leaguePoints} LP</span>
-              </button>
-            );
-          })}
-        </div>
+                  <span className="ls-pill-rank font-mono">#{entry.rank}</span>
+                  <span
+                    className={`ls-move ls-move--${entry.movement} font-mono`}
+                    data-testid={`ls-move-${entry.companyId}`}
+                    title={
+                      entry.previousRank !== null
+                        ? `Previous rank #${entry.previousRank}`
+                        : 'No prior rank'
+                    }
+                  >
+                    {formatMovementSymbol(entry)}
+                  </span>
+                  <span
+                    className="ls-color-dot"
+                    style={{ backgroundColor: entry.accentHex }}
+                  />
+                  <span className="ls-pill-name">{entry.companyName}</span>
+                  <span className="ls-pill-lp font-mono">{entry.leaguePoints} LP</span>
+                </button>
+              );
+            })}
+          </div>
 
-        <button
-          type="button"
-          className="ls-toggle-btn font-mono"
-          aria-expanded={expanded}
-          onClick={() => setExpanded((prev) => !prev)}
-          data-testid="league-standings-toggle"
-        >
-          {expanded ? 'Hide ▴' : 'Details ▾'}
-        </button>
-      </div>
+          <button
+            type="button"
+            className="ls-toggle-btn font-mono"
+            aria-expanded={isExpanded}
+            onClick={() => setExpanded((prev) => !prev)}
+            data-testid="league-standings-toggle"
+          >
+            {isExpanded ? 'Hide ▴' : 'Details ▾'}
+          </button>
+        </div>
+      )}
 
       {/* Expandable Full Standings + Head-to-Head Details */}
-      {expanded && (
-        <div className="ls-expanded-body" data-testid="league-standings-expanded">
+      {isExpanded && (
+        <div
+          className={`ls-expanded-body ${
+            expandMode === 'overlay' && !hideStrip ? 'ls-expanded-body--overlay' : ''
+          }`}
+          data-testid="league-standings-expanded"
+        >
           <div className="ls-table-block">
             <div className="ls-section-title font-mono">
               League Table · Claims Won (1★=1 · 2★=2 · 3★=3)

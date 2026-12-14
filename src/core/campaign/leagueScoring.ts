@@ -5,6 +5,10 @@ import {
   getTileOwner,
   getTileStarRank
 } from './pyramidBoard';
+import type { CampaignState } from './types';
+
+export const PLAYER_LEAGUE_ACCENT_HEX = '#d97706';
+export const PLAYER_LEAGUE_LIGHT_HEX = '#fbbf24';
 
 export interface CompanyClaimsWon {
   readonly star1: number;
@@ -314,4 +318,53 @@ export function computeLeagueStandings(
       h2hWinsTotal: item.h2hWinsTotal
     };
   });
+}
+
+/**
+ * Builds the 4 live Territory League participant entries (`'player'` + all active Rival Companies)
+ * from a CampaignState.
+ */
+export function buildCampaignLeagueParticipants(
+  state: CampaignState
+): readonly LeagueParticipant[] {
+  const playerName = state.name?.trim() ? state.name.trim() : 'Your Company';
+  const playerParticipant: LeagueParticipant = {
+    id: 'player',
+    name: playerName,
+    isPlayer: true,
+    accentHex: PLAYER_LEAGUE_ACCENT_HEX,
+    lightHex: PLAYER_LEAGUE_LIGHT_HEX,
+    leaguePoints: state.leaguePoints,
+    victories: state.history.victories,
+    defeats: state.history.defeats
+  };
+
+  const rivalParticipants: LeagueParticipant[] = state.rivalCompanies.map((rival) => ({
+    id: rival.id,
+    name: rival.name,
+    isPlayer: false,
+    accentHex: rival.bannerColor.primaryHex,
+    lightHex: rival.bannerColor.lightHex,
+    leaguePoints: rival.leaguePoints,
+    victories: rival.record.victories,
+    defeats: rival.record.defeats
+  }));
+
+  return [playerParticipant, ...rivalParticipants];
+}
+
+/**
+ * Computes live 4-company Territory League Standings for a CampaignState,
+ * including tiebreakers, Claims Won, territory counts, and persisted rank movement arrows.
+ */
+export function computeCampaignStandings(
+  state: CampaignState,
+  previousRankOverride?: Readonly<Record<string, number>>
+): readonly LeagueStandingEntry[] {
+  return computeLeagueStandings(
+    buildCampaignLeagueParticipants(state),
+    state.pyramidBoard,
+    state.h2hLedger,
+    previousRankOverride ?? state.previousRankByCompanyId
+  );
 }

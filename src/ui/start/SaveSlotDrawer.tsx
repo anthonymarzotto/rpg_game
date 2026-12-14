@@ -114,7 +114,7 @@ export function SaveSlotDrawer({
                   <div className="save-slot-header-line">
                     <span className="save-slot-badge font-mono">{slot.label}</span>
                     {!slot.isEmpty && !slot.isCorrupted && slot.stage && (
-                      <span className="save-slot-stage font-ui">Trial {slot.stage}</span>
+                      <span className="save-slot-stage font-ui">Round {slot.stage}</span>
                     )}
                   </div>
 

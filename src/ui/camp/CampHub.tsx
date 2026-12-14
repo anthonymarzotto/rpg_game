@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { CampaignState } from '../../core/campaign/types';
 import { Unit } from '../../core/types/unit';
 import {
@@ -11,6 +11,7 @@ import {
   computeUnitThreat,
   getStageDeploymentBudget
 } from '../../core/campaign/threatBudget';
+import { computeCampaignStandings } from '../../core/campaign/leagueScoring';
 import { isLocalhost } from '../../core/config/environment';
 import { CLASSES_BY_ID } from '../../data/classes';
 import { resolveTokenAssetPath } from '../combat/tokenAssets';
@@ -20,12 +21,17 @@ import { HeroProgressionDrawer } from './HeroProgressionDrawer';
 import { NexusHearth } from './NexusHearth';
 import {
   PyramidChallengeStarRank,
-  getNextChallengeStarRank
+  getNextChallengeStarRank,
+  getTriangleRivalIntentIds
 } from '../../core/campaign/pyramidBoard';
 import {
   LivingPyramidView,
   formatChallengeStarRankLabel
 } from './LivingPyramidView';
+import {
+  LeagueStandingsPanel,
+  formatMovementSymbol
+} from './LeagueStandingsPanel';
 import { AstralCodexModal } from '../common/AstralCodexModal';
 import './CampHub.css';
 
@@ -38,6 +44,7 @@ export interface CampHubProps {
   readonly onExitToTitle?: () => void;
   readonly onSaveCampaign?: () => Promise<void> | void;
   readonly initialTab?: CampHubTab;
+  readonly initialStandingsOpen?: boolean;
 }
 
 export function CampHub({
@@ -46,7 +53,8 @@ export function CampHub({
   onUpdateCampaign,
   onExitToTitle,
   onSaveCampaign,
-  initialTab = 'camp'
+  initialTab = 'camp',
+  initialStandingsOpen = false
 }: CampHubProps) {
   const [activeTab, setActiveTab] = useState<CampHubTab>(initialTab);
   const [swappingHeroId, setSwappingHeroId] = useState<string | null>(null);
@@ -54,6 +62,24 @@ export function CampHub({
   const [hoveredHeroId, setHoveredHeroId] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [isCodexOpen, setIsCodexOpen] = useState(false);
+  const [isStandingsOpen, setIsStandingsOpen] = useState(initialStandingsOpen);
+
+  useEffect(() => {
+    if (!isStandingsOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsStandingsOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isStandingsOpen]);
+
+  const standings = useMemo(() => computeCampaignStandings(campaign), [campaign]);
+  const playerStanding = useMemo(
+    () => standings.find((entry) => entry.isPlayer) ?? standings[0],
+    [standings]
+  );
 
   const handleSave = useCallback(async () => {
     if (!onSaveCampaign || saveStatus === 'saving') return;
@@ -116,6 +142,17 @@ export function CampHub({
     () => stagedEnemies.reduce((sum, u) => sum + computeUnitThreat(u.unit), 0),
     [stagedEnemies]
   );
+
+  const stagedFaceOffRival = useMemo(() => {
+    const contextRivalId = campaign.currentEncounter?.pyramidContext?.rivalCompanyId;
+    if (contextRivalId) {
+      return campaign.rivalCompanies.find((r) => r.id === contextRivalId) ?? null;
+    }
+    if (!stagedTriangleId) return null;
+    const intentIds = getTriangleRivalIntentIds(campaign.pyramidBoard, stagedTriangleId);
+    if (intentIds.length !== 1) return null;
+    return campaign.rivalCompanies.find((r) => r.id === intentIds[0]) ?? null;
+  }, [campaign.currentEncounter, campaign.pyramidBoard, campaign.rivalCompanies, stagedTriangleId]);
 
   const deployButtonTitle = !hasStagedBout
     ? 'Select a Trial Ground on the Living Pyramid before entering the bout.'
@@ -191,7 +228,29 @@ export function CampHub({
       <header className="camp-hub-header">
         <div className="camp-header-left">
           <span className="camp-brand font-display">✦ THE NEXUS</span>
-          <span className="camp-stage-badge font-mono">Trial {campaign.stage}</span>
+          <span className="camp-stage-badge font-mono" data-testid="camp-round-badge">
+            Round {campaign.stage}
+          </span>
+          {playerStanding && (
+            <button
+              type="button"
+              className={`camp-league-rank-pill font-mono ${isStandingsOpen ? 'is-open' : ''}`}
+              aria-expanded={isStandingsOpen}
+              onClick={() => setIsStandingsOpen((prev) => !prev)}
+              title="View Territory League Standings & Head-to-Head Matrix"
+              data-testid="camp-league-rank-pill"
+            >
+              <span className="camp-rank-num">#{playerStanding.rank}</span>
+              <span className="camp-rank-sep" aria-hidden="true">·</span>
+              <span className="camp-rank-lp">{playerStanding.leaguePoints} LP</span>
+              <span
+                className={`ls-move ls-move--${playerStanding.movement}`}
+                data-testid="camp-league-rank-move"
+              >
+                {formatMovementSymbol(playerStanding)}
+              </span>
+            </button>
+          )}
           <div className="camp-header-stats font-mono">
             <span className="camp-stat-win">Triumphs: {campaign.history.victories}</span>
             <span className="camp-stat-loss">Yields: {campaign.history.defeats}</span>
@@ -325,7 +384,7 @@ export function CampHub({
                           className="camp-recon-popover-badge font-mono"
                           data-testid="camp-recon-star-rank"
                         >
-                          Staged · {formatChallengeStarRankLabel(stagedChallengeRank)} · Trial {campaign.stage}
+                          Staged · {formatChallengeStarRankLabel(stagedChallengeRank)} · Round {campaign.stage}
                         </span>
                         <span className="camp-recon-popover-title font-display">
                           {stagedClassName}
@@ -336,8 +395,27 @@ export function CampHub({
                       </span>
                     </div>
 
+                    {stagedFaceOffRival && (
+                      <div
+                        className="camp-recon-faceoff-banner font-ui"
+                        style={{
+                          borderColor: `${stagedFaceOffRival.bannerColor.primaryHex}88`,
+                          backgroundColor: `${stagedFaceOffRival.bannerColor.primaryHex}22`
+                        }}
+                        data-testid="camp-recon-faceoff-banner"
+                      >
+                        <span
+                          className="ls-color-dot"
+                          style={{ backgroundColor: stagedFaceOffRival.bannerColor.primaryHex }}
+                        />
+                        <span>
+                          ⚔ Rival Face-Off vs. <strong>{stagedFaceOffRival.name}</strong>
+                        </span>
+                      </div>
+                    )}
+
                     <div className="camp-recon-popover-sub font-ui">
-                      Contenders ({stagedEnemies.length})
+                      {stagedFaceOffRival ? 'Rival Squad' : 'Contenders'} ({stagedEnemies.length})
                     </div>
 
                     <div className="camp-recon-popover-list">
@@ -410,7 +488,7 @@ export function CampHub({
               roster={campaign.roster}
               activeSquadIds={campaign.activeSquadIds}
               hoveredHeroId={hoveredHeroId}
-              paused={Boolean(inspectingHero || isCodexOpen)}
+              paused={Boolean(inspectingHero || isCodexOpen || isStandingsOpen)}
               onInspectHero={(unit) => setInspectingHeroId(unit.id)}
               onHoverHero={setHoveredHeroId}
             />
@@ -463,6 +541,49 @@ export function CampHub({
         isOpen={isCodexOpen}
         onClose={() => setIsCodexOpen(false)}
       />
+
+      {/* In-Place Territory League Standings Overlay (accessible from either tab without switching) */}
+      {isStandingsOpen && (
+        <div
+          className="camp-standings-overlay"
+          data-testid="camp-standings-overlay"
+          onClick={() => setIsStandingsOpen(false)}
+        >
+          <div
+            className="camp-standings-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Territory League Standings"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="camp-standings-dialog-header">
+              <div className="camp-standings-dialog-title-group">
+                <span className="camp-standings-dialog-kicker font-mono">
+                  Territory League · Round {campaign.stage}
+                </span>
+                <h2 className="camp-standings-dialog-title font-display">
+                  Company Standings &amp; Head-to-Head
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="camp-standings-close-btn font-mono"
+                onClick={() => setIsStandingsOpen(false)}
+                aria-label="Close Territory League Standings"
+                data-testid="camp-standings-close-btn"
+              >
+                ✕ Close
+              </button>
+            </header>
+            <LeagueStandingsPanel
+              standings={standings}
+              h2hLedger={campaign.h2hLedger}
+              round={campaign.stage}
+              hideStrip
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

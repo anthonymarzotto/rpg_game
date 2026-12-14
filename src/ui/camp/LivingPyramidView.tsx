@@ -13,10 +13,12 @@ import {
   getTriangleRivalIntentIds
 } from '../../core/campaign/pyramidBoard';
 import { RivalCompany } from '../../core/campaign/rivalCompany';
+import { computeCampaignStandings } from '../../core/campaign/leagueScoring';
 import { computeSquadThreat, computeUnitThreat } from '../../core/campaign/threatBudget';
 import { CLASSES_BY_ID } from '../../data/classes';
 import { resolveTokenAssetPath } from '../combat/tokenAssets';
 import { LivingPyramidSvg, PyramidLens } from '../pyramid/LivingPyramidSvg';
+import { LeagueStandingsPanel } from './LeagueStandingsPanel';
 import './LivingPyramidView.css';
 
 export interface LivingPyramidViewProps {
@@ -62,7 +64,13 @@ export function formatChallengeEscalationNote(rank: PyramidChallengeStarRank): s
   }
 }
 
-export function formatStageButtonLabel(rank: PyramidChallengeStarRank): string {
+export function formatStageButtonLabel(
+  rank: PyramidChallengeStarRank,
+  isFaceOff = false
+): string {
+  if (isFaceOff) {
+    return `⚔ Stage ${rank}★ Rival Face-Off`;
+  }
   switch (rank) {
     case 1:
       return '✦ Stage 1★ Trial Ground';
@@ -110,6 +118,16 @@ export function LivingPyramidView({
     () => new Map(rivalCompanies.map((rival) => [rival.id, rival])),
     [rivalCompanies]
   );
+
+  const standings = useMemo(() => computeCampaignStandings(campaign), [campaign]);
+
+  const handleSelectStandingsCompany = useCallback((companyId: string) => {
+    if (companyId === 'player') {
+      setActiveLens((prev) => (prev === 'my-reach' ? 'territory' : 'my-reach'));
+    } else {
+      setActiveLens(companyId);
+    }
+  }, []);
 
   const companyUnlockedIds = useMemo(
     () => getCompanyUnlockedClasses(roster),
@@ -210,6 +228,8 @@ export function LivingPyramidView({
   }, [inspectedClassId, pyramidBoard, rivalsById]);
 
   const isInspectedRivalLocked = inspectedIntentRivals.length >= 2;
+  const inspectedFaceOffRival =
+    inspectedIntentRivals.length === 1 ? inspectedIntentRivals[0] : null;
 
   const prerequisiteNeighborNames = useMemo(() => {
     if (!inspectedClassId || isInspectedReachable || isInspectedLocked) {
@@ -229,11 +249,15 @@ export function LivingPyramidView({
     (stagedTile ? getNextChallengeStarRank(stagedTile) : null) ??
     1;
   const stagedIntentRival = useMemo(() => {
+    const contextRivalId = currentEncounter?.pyramidContext?.rivalCompanyId;
+    if (contextRivalId) {
+      return rivalsById.get(contextRivalId) ?? null;
+    }
     if (!stagedTriangleId) return null;
     const ids = getTriangleRivalIntentIds(pyramidBoard, stagedTriangleId);
     if (ids.length !== 1) return null;
     return rivalsById.get(ids[0]) ?? null;
-  }, [stagedTriangleId, pyramidBoard, rivalsById]);
+  }, [currentEncounter, stagedTriangleId, pyramidBoard, rivalsById]);
 
   const enemyUnits = useMemo(() => {
     if (!stagedTriangleId || !currentEncounter) return [];
@@ -297,6 +321,16 @@ export function LivingPyramidView({
             </span>
           </div>
         </div>
+
+        {/* Embedded 1-Line Territory League Standings Strip (Floating Overlay Dropdown) */}
+        <LeagueStandingsPanel
+          standings={standings}
+          h2hLedger={campaign.h2hLedger}
+          round={stage}
+          expandMode="overlay"
+          selectedCompanyId={activeLens === 'my-reach' ? 'player' : activeRival?.id ?? null}
+          onSelectCompany={handleSelectStandingsCompany}
+        />
 
         {/* Compact 5-Mode Pyramid Lens Toggle */}
         <div
@@ -436,7 +470,7 @@ export function LivingPyramidView({
                           {formatClaimOwnerLabel(claim.ownerId, rivalCompanies)}
                         </span>
                         <span className="lp-claim-round font-mono">
-                          Trial {claim.round}
+                          Round {claim.round}
                         </span>
                       </li>
                     ))}
@@ -490,20 +524,45 @@ export function LivingPyramidView({
                   </div>
                 ) : isInspectedReachable && inspectedNextRank ? (
                   <div className="lp-stage-stack">
-                    <div
-                      className={`lp-next-challenge lp-next-challenge--${inspectedNextRank} font-ui`}
-                      data-testid="lp-inspector-next-challenge"
-                    >
-                      <div className="lp-next-challenge-header">
-                        <span className="lp-next-challenge-label">Next Challenge</span>
-                        <span className="lp-next-challenge-rank font-mono">
-                          {formatChallengeStarRankLabel(inspectedNextRank)}
+                    {inspectedFaceOffRival ? (
+                      <div
+                        className="lp-next-challenge lp-next-challenge--faceoff font-ui"
+                        style={{
+                          borderColor: `${inspectedFaceOffRival.bannerColor.primaryHex}99`,
+                          backgroundColor: `${inspectedFaceOffRival.bannerColor.primaryHex}1c`
+                        }}
+                        data-testid="lp-inspector-next-challenge"
+                      >
+                        <div className="lp-next-challenge-header">
+                          <span className="lp-next-challenge-label">⚔ Rival Face-Off</span>
+                          <span className="lp-next-challenge-rank font-mono">
+                            {formatChallengeStarRankLabel(inspectedNextRank)}
+                          </span>
+                        </div>
+                        <span
+                          className="lp-next-challenge-note font-mono"
+                          data-testid="lp-inspector-faceoff-stakes"
+                        >
+                          Equal-cap vs. {inspectedFaceOffRival.name} · Winner claims +{inspectedNextRank} LP &amp; H2H
+                          {inspectedNextRank === 3 ? ' · Locks Sanctuary' : ''}
                         </span>
                       </div>
-                      <span className="lp-next-challenge-note font-mono">
-                        {formatChallengeEscalationNote(inspectedNextRank)}
-                      </span>
-                    </div>
+                    ) : (
+                      <div
+                        className={`lp-next-challenge lp-next-challenge--${inspectedNextRank} font-ui`}
+                        data-testid="lp-inspector-next-challenge"
+                      >
+                        <div className="lp-next-challenge-header">
+                          <span className="lp-next-challenge-label">Next Challenge</span>
+                          <span className="lp-next-challenge-rank font-mono">
+                            {formatChallengeStarRankLabel(inspectedNextRank)}
+                          </span>
+                        </div>
+                        <span className="lp-next-challenge-note font-mono">
+                          {formatChallengeEscalationNote(inspectedNextRank)}
+                        </span>
+                      </div>
+                    )}
 
                     {isInspectedStaged ? (
                       <button
@@ -512,16 +571,16 @@ export function LivingPyramidView({
                         disabled
                         data-testid="stage-trial-ground-btn"
                       >
-                        ✓ Staged ({inspectedNextRank}★) for Trial {stage}
+                        ✓ Staged ({inspectedNextRank}★{inspectedFaceOffRival ? ' Face-Off' : ''}) for Round {stage}
                       </button>
                     ) : (
                       <button
                         type="button"
-                        className="lp-stage-btn font-ui"
+                        className={`lp-stage-btn font-ui ${inspectedFaceOffRival ? 'lp-stage-btn--faceoff' : ''}`}
                         onClick={() => onStageTriangle(inspectedClassId)}
                         data-testid="stage-trial-ground-btn"
                       >
-                        {formatStageButtonLabel(inspectedNextRank)}
+                        {formatStageButtonLabel(inspectedNextRank, Boolean(inspectedFaceOffRival))}
                       </button>
                     )}
                   </div>
@@ -656,7 +715,7 @@ export function LivingPyramidView({
               <header className="lp-recon-header">
                 <div className="lp-recon-title-group">
                   <span className="lp-recon-badge font-mono" data-testid="lp-recon-star-rank">
-                    Staged · {formatChallengeStarRankLabel(stagedChallengeRank)} · Trial {stage}
+                    Staged · {formatChallengeStarRankLabel(stagedChallengeRank)} · Round {stage}
                   </span>
                   <h3 className="lp-recon-title font-display" data-testid="lp-recon-ground-name">
                     {stagedClass?.name ?? stagedTriangleId}
@@ -668,17 +727,28 @@ export function LivingPyramidView({
               </header>
 
               {stagedIntentRival && (
-                <div className="lp-recon-intent-note font-ui" data-testid="lp-recon-rival-intent-note">
+                <div
+                  className="lp-recon-intent-note lp-recon-faceoff-banner font-ui"
+                  style={{
+                    borderColor: `${stagedIntentRival.bannerColor.primaryHex}88`,
+                    backgroundColor: `${stagedIntentRival.bannerColor.primaryHex}20`
+                  }}
+                  data-testid="lp-recon-rival-intent-note"
+                >
                   <span
                     className="lp-lens-dot"
                     style={{ backgroundColor: stagedIntentRival.bannerColor.primaryHex }}
                   />
-                  <span>{stagedIntentRival.name} also holds an Intent Banner here.</span>
+                  <span>
+                    ⚔ Rival Face-Off vs. <strong>{stagedIntentRival.name}</strong> · Equal-cap (+{stagedChallengeRank} LP &amp; H2H)
+                  </span>
                 </div>
               )}
 
               <div className="lp-recon-subheader font-ui">
-                <span>Contenders ({enemyUnits.length})</span>
+                <span>
+                  {stagedIntentRival ? 'Rival Squad' : 'Contenders'} ({enemyUnits.length})
+                </span>
               </div>
 
               <div className="lp-enemy-list">

@@ -54,25 +54,25 @@ The system SHALL allow players to recruit a fresh Level-0 Novice into the campai
 - **THEN** a new Level-0 Novice unit with generated starter attributes and zeroed XP is appended to the campaign roster and appears in the reserve
 
 ### Requirement: Twin-View Navigation Between Campfire and Living Pyramid
-The system SHALL organize Camp Hub as a full-page twin-view workspace separated into a thin top utility bar (brand, stage, win/loss summary, Codex, Save, Portal) and a connected underline tab rail flush with the main viewport switching between `Campfire` (the hearth, Active Vanguard Staging Dais, and Campfire Commons reserve tray at full viewport width) and `Living Pyramid` (the full-page interactive 100-triangle constellation board and recon sidebar). Switching to `Living Pyramid` SHALL unmount the animated hearth canvas cleanly, and when no trial ground is staged the `Living Pyramid` tab SHALL show a subtle visual cue indicating selection is needed.
+The system SHALL organize Camp Hub as a full-page twin-view workspace with a thin top utility bar (brand, `Round N` clock badge, interactive League `#Rank · X LP` pill, win/loss summary, Codex, Save, Portal) and a connected underline tab rail switching between `Campfire` and `Living Pyramid`, unmounting the animated hearth canvas cleanly on `Living Pyramid` and highlighting the `Living Pyramid` tab when no trial ground is staged.
 
 #### Scenario: Switching between Campfire and Living Pyramid views
 - **WHEN** the player clicks `Living Pyramid` in the connected workspace tab rail while viewing `Campfire`
-- **THEN** the Camp Hub replaces the Campfire workspace with the full-page Living Pyramid view while retaining the persistent utility bar and tab rail, and clicking `Campfire` returns to the full-width hearth and roster views
+- **THEN** the Camp Hub replaces the Campfire workspace with the full-page Living Pyramid view while retaining the persistent utility bar (including `Round N` and the `#Rank · X LP` pill) and tab rail, and clicking `Campfire` returns to the full-width hearth and roster views
 
 #### Scenario: Full-width Campfire layout without War Room sidebar
 - **WHEN** the player views `Campfire` in Camp Hub
 - **THEN** the Campfire workspace renders the Nexus Hearth, Active Vanguard Staging Dais, and Campfire Commons reserve tray across the full content width without an adjacent Expedition War Room sidebar
 
 ### Requirement: Expedition Reconnaissance and Deployment
-The system SHALL anchor a single unified bout deployment action (`✦ ENTER BOUT`, appending the staged ground name such as `✦ ENTER BOUT · Warrior` when staged) to the right side of the connected workspace tab rail so players can embark from either the `Campfire` or `Living Pyramid` view without duplicating a second navigation button to the Living Pyramid. While viewing `Campfire` with a trial ground staged, a dedicated non-committing recon preview icon cap SHALL slide out to the left of `✦ ENTER BOUT` whose hover or focus reveals a floating Staged Recon popover displaying the staged ground name, staged challenge Star Rank (`1★ Kindled`, `2★ Radiant`, or `3★ Ascendant`), enemy threat budget, and hostile contender token cards (preventing accidental clicks on `✦ ENTER BOUT`); while viewing `Living Pyramid`, detailed reconnaissance SHALL appear in the Living Pyramid Staged Recon sidebar without showing the recon icon cap or popover. The deployment action SHALL be disabled whenever no trial ground is staged, fewer than 1 active hero is assigned, or the active squad exceeds the stage deployment budget (outside localhost dev mode), surfacing the blocking reason via tooltip.
+The system SHALL anchor a unified bout deployment action (`✦ ENTER BOUT · <Ground>`) on the right side of the tab rail and, while on `Campfire` with a staged ground, slide out a non-committing recon preview cap whose hover or focus reveals a floating Staged Recon popover showing ground name, Star Rank, `Round N`, Rival Face-Off callout when facing a Rival Company, threat budget, and contender cards. Deployment SHALL be disabled when no ground is staged, active squad is empty, or squad threat exceeds the round budget (outside localhost dev mode).
 
 #### Scenario: Viewing stage intel
 - **WHEN** the player stages an open triangle on the Living Pyramid view
-- **THEN** the Living Pyramid sidebar displays the staged ground name, target challenge Star Rank, enemy threat budget, and visual token chips for each enemy in `currentEncounter.units`, and hovering the left-attached recon icon beside `✦ ENTER BOUT` while on `Campfire` reveals the same staged reconnaissance (including the target challenge Star Rank) in a floating popover without risking an accidental click into combat
+- **THEN** the Living Pyramid sidebar displays the staged ground name, target challenge Star Rank, `Round N`, enemy threat budget, and contender token chips, and hovering the left-attached recon icon beside `✦ ENTER BOUT` while on `Campfire` reveals the same staged reconnaissance (including Rival Face-Off details when staged against a rival) in a floating popover without risking an accidental click into combat
 
 #### Scenario: Deploying active squad to combat
-- **WHEN** a trial ground is staged, at least 1 active unit is assigned within the stage deployment budget, and the player clicks `✦ ENTER BOUT` on the right side of the workspace tab rail from either `Campfire` or `Living Pyramid`
+- **WHEN** a trial ground is staged, at least 1 active unit is assigned within the round deployment budget, and the player clicks `✦ ENTER BOUT` on the right side of the workspace tab rail from either `Campfire` or `Living Pyramid`
 - **THEN** the application transitions into the Tactical Combat Arena with the active squad and the staged triangle's encounter
 
 #### Scenario: Blocking deployment when no trial ground is staged
@@ -89,3 +89,11 @@ The system SHALL provide a manual save action in the Camp Hub header that persis
 #### Scenario: Save visual feedback
 - **WHEN** the save action successfully completes
 - **THEN** the button displays a temporary `✦ Saved!` visual confirmation state
+
+### Requirement: Camp Hub League Rank Pill and In-Place Standings Overlay
+The system SHALL display an interactive `#Rank · X LP` pill (with `▲ / ▼ / —` rank movement indicator) in the Camp Hub top utility bar that opens an in-place overlay displaying the full 4-company League Table and 4x4 Head-to-Head matrix over whichever tab (`Campfire` or `Living Pyramid`) is currently active without switching tabs.
+
+#### Scenario: Opening League Standings in place from Campfire
+- **WHEN** the player clicks the `#Rank · X LP` pill in the Camp Hub top utility bar while viewing `Campfire`
+- **THEN** an in-place Standings overlay opens displaying the League Table (`Pos | Move | Company | LP | W-L | Tiles | 1★ | 2★ | 3★`) and 4x4 Head-to-Head matrix while keeping `Campfire` active behind it
+- **AND** dismissing the overlay (close button, backdrop click, or `Escape`) returns cleanly to `Campfire`

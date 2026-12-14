@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { createCampaign } from './campaignFactory';
 import { InBattleXp } from '../combat/types';
 import {
+  beginCampaignRoundResolution,
+  finalizeCampaignRound,
+  resolveCampaignRound,
   resolveCampaignVictory,
   resolveCampaignDefeat,
   calculateRetainedPartyXp,
@@ -12,6 +15,8 @@ import {
   recruitNovice,
   CampaignBattleResult
 } from './transitions';
+import { getHeadToHeadRecord } from './leagueScoring';
+import { resolveSingleOffscreenBout } from './rivalBoutResolver';
 
 describe('Campaign State Transitions & Lifecycle Reducers', () => {
   it('calculateRetainedPartyXp: retains 100% on victory and 50% (floored) on defeat', () => {
@@ -65,7 +70,9 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
   });
 
   it('escalates 0★ -> 1★ -> 2★ -> 3★ Ascendant Sanctuary across victories, unlocks adjacent grounds, and locks at 3★', () => {
-    const stagedStage1 = stagePyramidTriangle(createCampaign({ seed: 150 }), 'warrior');
+    const raw = createCampaign({ seed: 150 });
+    const soloBase = { ...raw, pyramidBoard: { ...raw.pyramidBoard, rivalIntents: [] } };
+    const stagedStage1 = stagePyramidTriangle(soloBase, 'warrior');
     expect(stagedStage1.currentEncounter?.pyramidContext).toEqual({
       triangleId: 'warrior',
       starRank: 1
@@ -78,14 +85,19 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
 
     const victoryResult: CampaignBattleResult = {
       encounterId: 'stage-1-battle',
-      encounterName: 'Trial 1',
+      encounterName: 'Round 1',
       outcome: 'VICTORY',
       unitXpGains
     };
 
-    const afterStage1 = resolveCampaignVictory(stagedStage1, victoryResult);
+    const afterStage1Raw = resolveCampaignVictory(stagedStage1, victoryResult);
+    const afterStage1 = {
+      ...afterStage1Raw,
+      pyramidBoard: { ...afterStage1Raw.pyramidBoard, rivalIntents: [] }
+    };
     expect(afterStage1.currentEncounter).toBeUndefined();
     expect(afterStage1.pyramidBoard.stagedTriangleId).toBeNull();
+    expect(afterStage1.leaguePoints).toBe(1);
     expect(afterStage1.pyramidBoard.tiles['warrior'].claims).toEqual([
       { starRank: 1, ownerId: 'player', round: 1 }
     ]);
@@ -104,11 +116,16 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
       triangleId: 'warrior',
       starRank: 2
     });
-    const afterStage2 = resolveCampaignVictory(restagedStage2, {
+    const afterStage2Raw = resolveCampaignVictory(restagedStage2, {
       ...victoryResult,
       encounterId: 'stage-2-battle',
-      encounterName: 'Trial 2'
+      encounterName: 'Round 2'
     });
+    const afterStage2 = {
+      ...afterStage2Raw,
+      pyramidBoard: { ...afterStage2Raw.pyramidBoard, rivalIntents: [] }
+    };
+    expect(afterStage2.leaguePoints).toBe(3); // 1 + 2
     expect(afterStage2.pyramidBoard.tiles['warrior'].claims).toEqual([
       { starRank: 1, ownerId: 'player', round: 1 },
       { starRank: 2, ownerId: 'player', round: 2 }
@@ -125,8 +142,9 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
     const afterStage3 = resolveCampaignVictory(restagedStage3, {
       ...victoryResult,
       encounterId: 'stage-3-battle',
-      encounterName: 'Trial 3'
+      encounterName: 'Round 3'
     });
+    expect(afterStage3.leaguePoints).toBe(6); // 1 + 2 + 3
     expect(afterStage3.pyramidBoard.tiles['warrior'].claims).toEqual([
       { starRank: 1, ownerId: 'player', round: 1 },
       { starRank: 2, ownerId: 'player', round: 2 },
@@ -142,15 +160,27 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
   });
 
 
-  it('resolves campaign defeat: preserves stage, staged triangle, encounter, and claims while crediting 50% retained XP', () => {
-    const initial = stagePyramidTriangle(createCampaign({ seed: 200 }), 'warrior');
+  it('resolves Guardian campaign defeat under Shared Global Round Clock: advances stage, clears staged ground, awards 0 LP, credits 50% XP', () => {
+    const raw = createCampaign({ seed: 200 });
+    const uncontested = {
+      ...raw,
+      pyramidBoard: {
+        ...raw.pyramidBoard,
+        rivalIntents: [
+          { rivalId: 'rival-1', triangleId: 'thief' },
+          { rivalId: 'rival-2', triangleId: 'wizard' },
+          { rivalId: 'rival-3', triangleId: 'wizard' }
+        ]
+      }
+    };
+    const initial = stagePyramidTriangle(uncontested, 'warrior');
     const hero1 = initial.roster[0];
     const rawPool = { fighter: 6, rogue: 3, mage: 0 };
     const retainedPool = calculateRetainedPartyXp(rawPool, 'DEFEAT'); // { fighter: 3, rogue: 1, mage: 0 }
 
     const battleResult = {
       encounterId: 'stage-1-battle',
-      encounterName: 'Trial by Fire',
+      encounterName: 'Round 1',
       outcome: 'DEFEAT' as const,
       unitXpGains: {
         [hero1.id]: retainedPool
@@ -159,14 +189,19 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
 
     const nextState = resolveCampaignDefeat(initial, battleResult);
 
-    expect(nextState.stage).toBe(1);
-    expect(nextState.pyramidBoard.stagedTriangleId).toBe('warrior');
+    expect(nextState.stage).toBe(2);
+    expect(nextState.pyramidBoard.stagedTriangleId).toBeNull();
     expect(nextState.pyramidBoard.tiles['warrior'].claims).toEqual([]);
-    expect(nextState.currentEncounter).toEqual(initial.currentEncounter);
+    expect(nextState.currentEncounter).toBeUndefined();
+    expect(nextState.leaguePoints).toBe(0);
     expect(nextState.history.victories).toBe(0);
     expect(nextState.history.defeats).toBe(1);
     expect(nextState.history.records).toHaveLength(1);
     expect(nextState.history.records[0].outcome).toBe('DEFEAT');
+    // Off-screen rivals also resolved their Round 1 bouts
+    expect(
+      nextState.rivalCompanies.every((r) => r.record.victories + r.record.defeats === 1)
+    ).toBe(true);
 
     // 50% retained XP allocated to hero1 is credited into accumulatedXp
     const updatedHero1 = nextState.roster.find((u) => u.id === hero1.id)!;
@@ -534,8 +569,9 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
     expect(heroL2.effectiveVitals.armor).toBe(baseArmorL1 + 1);
   });
 
-  it('rejects staging a triangle locked out by 2 clashing Rival Companies while allowing single-rival tiles', () => {
+  it('rejects staging a triangle locked out by 2 clashing Rival Companies and stages an equal-cap Rival Face-Off on single-rival tiles', () => {
     const base = createCampaign({ seed: 101 });
+    const rival3 = base.rivalCompanies[2];
     const withLockout = {
       ...base,
       pyramidBoard: {
@@ -543,7 +579,7 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
         rivalIntents: [
           { rivalId: 'rival-1', triangleId: 'warrior' },
           { rivalId: 'rival-2', triangleId: 'warrior' },
-          { rivalId: 'rival-3', triangleId: 'wizard' }
+          { rivalId: rival3.id, triangleId: 'wizard' }
         ]
       }
     };
@@ -552,14 +588,24 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
       /locked out by a Rival-vs-Rival bout/
     );
 
-    // Single-rival tile remains stageable in 2B.2
+    // Single-rival tile stages a live equal-cap Rival Face-Off against rival3's actual active squad
     const stagedWizard = stagePyramidTriangle(withLockout, 'wizard');
     expect(stagedWizard.pyramidBoard.stagedTriangleId).toBe('wizard');
-    expect(stagedWizard.currentEncounter?.pyramidContext?.triangleId).toBe('wizard');
+    expect(stagedWizard.currentEncounter?.pyramidContext).toEqual({
+      triangleId: 'wizard',
+      starRank: 1,
+      rivalCompanyId: rival3.id,
+      rivalCompanyName: rival3.name
+    });
+    const enemyIds = stagedWizard.currentEncounter!.units
+      .filter((p) => p.unit.faction === 'ENEMY')
+      .map((p) => p.unit.id);
+    expect(enemyIds).toEqual(rival3.activeSquadIds);
   });
 
-  it('refreshes rivalIntents on campaign victory (excluding newly locked 3★ tiles) and preserves them on defeat', () => {
+  it('resolves live Rival Face-Offs symmetrically on Victory and Defeat and refreshes rivalIntents on both under Shared Global Round Clock', () => {
     const base = createCampaign({ seed: 202 });
+    const rival1 = base.rivalCompanies[0];
     const withCustomIntents = {
       ...base,
       pyramidBoard: {
@@ -574,7 +620,7 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
           }
         },
         rivalIntents: [
-          { rivalId: 'rival-1', triangleId: 'warrior' },
+          { rivalId: rival1.id, triangleId: 'warrior' },
           { rivalId: 'rival-2', triangleId: 'thief' },
           { rivalId: 'rival-3', triangleId: 'wizard' }
         ]
@@ -582,28 +628,119 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
     };
 
     const staged = stagePyramidTriangle(withCustomIntents, 'warrior');
+    expect(staged.currentEncounter?.pyramidContext?.rivalCompanyId).toBe(rival1.id);
 
-    // Defeat preserves current round's rivalIntents unchanged
+    // Defeat in a 3★ Face-Off awards rival1 the 3★ Sanctuary lock, 3 LP, H2H win, and 100% real combat XP,
+    // while advancing stage and refreshing rivalIntents (excluding the newly locked warrior sanctuary)
     const afterDefeat = resolveCampaignDefeat(staged, {
       encounterId: 'stage-1-defeat',
-      encounterName: 'Trial 1',
+      encounterName: 'Round 1 Face-Off',
       outcome: 'DEFEAT',
-      unitXpGains: {}
+      unitXpGains: {},
+      rivalEnemyXp: { fighter: 10, rogue: 0, mage: 0 }
     });
-    expect(afterDefeat.pyramidBoard.rivalIntents).toEqual(staged.pyramidBoard.rivalIntents);
+    expect(afterDefeat.stage).toBe(2);
+    expect(afterDefeat.leaguePoints).toBe(0);
+    expect(afterDefeat.pyramidBoard.tiles['warrior'].claims).toHaveLength(3);
+    expect(afterDefeat.pyramidBoard.tiles['warrior'].claims[2]).toEqual({
+      starRank: 3,
+      ownerId: rival1.id,
+      round: 1
+    });
+    const updatedRival1OnDefeat = afterDefeat.rivalCompanies.find((r) => r.id === rival1.id)!;
+    expect(updatedRival1OnDefeat.leaguePoints).toBe(3);
+    expect(updatedRival1OnDefeat.record).toEqual({ victories: 1, defeats: 0 });
+    // Rival 1 received 100% of { fighter: 10 } into AI Camp Phase (leveled at least 1 unit)
+    expect(
+      updatedRival1OnDefeat.roster.some((u) => u.progression.currentLevel >= 1)
+    ).toBe(true);
+    expect(getHeadToHeadRecord(afterDefeat.h2hLedger, rival1.id, 'player')).toEqual({
+      wins: 1,
+      losses: 0
+    });
+    expect(getHeadToHeadRecord(afterDefeat.h2hLedger, 'player', rival1.id)).toEqual({
+      wins: 0,
+      losses: 1
+    });
+    expect(afterDefeat.pyramidBoard.rivalIntents).toHaveLength(3);
+    expect(
+      afterDefeat.pyramidBoard.rivalIntents.every((intent) => intent.triangleId !== 'warrior')
+    ).toBe(true);
 
-    // Victory locks warrior at 3★ and refreshes rivalIntents for stage 2 excluding warrior
+    // Victory in the same 3★ Face-Off locks warrior for player (+3 LP, H2H win) and gives rival1 50% XP
     const afterVictory = resolveCampaignVictory(staged, {
       encounterId: 'stage-1-win',
-      encounterName: 'Trial 1',
+      encounterName: 'Round 1 Face-Off',
       outcome: 'VICTORY',
-      unitXpGains: {}
+      unitXpGains: {},
+      rivalEnemyXp: { fighter: 10, rogue: 0, mage: 0 }
     });
-    expect(afterVictory.pyramidBoard.tiles['warrior'].claims).toHaveLength(3);
+    expect(afterVictory.stage).toBe(2);
+    expect(afterVictory.leaguePoints).toBe(3);
+    expect(afterVictory.pyramidBoard.tiles['warrior'].claims[2]).toEqual({
+      starRank: 3,
+      ownerId: 'player',
+      round: 1
+    });
+    const updatedRival1OnWin = afterVictory.rivalCompanies.find((r) => r.id === rival1.id)!;
+    expect(updatedRival1OnWin.leaguePoints).toBe(0);
+    expect(updatedRival1OnWin.record).toEqual({ victories: 0, defeats: 1 });
+    expect(getHeadToHeadRecord(afterVictory.h2hLedger, 'player', rival1.id)).toEqual({
+      wins: 1,
+      losses: 0
+    });
     expect(afterVictory.pyramidBoard.rivalIntents).toHaveLength(3);
     expect(
       afterVictory.pyramidBoard.rivalIntents.every((intent) => intent.triangleId !== 'warrior')
     ).toBe(true);
+  });
+
+  it('produces identical deterministic results between two-phase stepwise resolution and synchronous resolveCampaignRound', () => {
+    const base = createCampaign({ seed: 303 });
+    const staged = stagePyramidTriangle(base, 'warrior');
+    const battleResult: CampaignBattleResult = {
+      encounterId: staged.currentEncounter!.id,
+      encounterName: staged.currentEncounter!.name,
+      outcome: 'VICTORY',
+      unitXpGains: { [staged.roster[0].id]: { fighter: 5, rogue: 0, mage: 0 } },
+      rivalEnemyXp: { fighter: 4, rogue: 2, mage: 0 }
+    };
+
+    const syncResult = resolveCampaignRound(staged, battleResult);
+
+    const pending = beginCampaignRoundResolution(staged, battleResult);
+    let board = pending.board;
+    let rivals = pending.rivalCompanies;
+    let h2h = pending.h2hLedger;
+    const earnedXp: Record<string, InBattleXp> = { ...pending.earnedXpByRivalId };
+
+    for (const descriptor of pending.offscreenDescriptors) {
+      const step = resolveSingleOffscreenBout({
+        board,
+        rivalCompanies: rivals,
+        h2hLedger: h2h,
+        descriptor,
+        stage: pending.round,
+        seed: pending.roundSeed
+      });
+      board = step.board;
+      rivals = step.rivalCompanies;
+      h2h = step.h2hLedger;
+      for (const [id, xp] of Object.entries(step.outcome.retainedXpByRivalId)) {
+        earnedXp[id] = xp;
+      }
+    }
+
+    const stepwiseCampaign = finalizeCampaignRound(pending, board, rivals, h2h, earnedXp);
+
+    expect(stepwiseCampaign.stage).toBe(syncResult.campaign.stage);
+    expect(stepwiseCampaign.leaguePoints).toBe(syncResult.campaign.leaguePoints);
+    expect(stepwiseCampaign.h2hLedger).toEqual(syncResult.campaign.h2hLedger);
+    expect(stepwiseCampaign.pyramidBoard).toEqual(syncResult.campaign.pyramidBoard);
+    expect(stepwiseCampaign.rivalCompanies).toEqual(syncResult.campaign.rivalCompanies);
+    expect(stepwiseCampaign.previousRankByCompanyId).toEqual(
+      syncResult.campaign.previousRankByCompanyId
+    );
   });
 });
 

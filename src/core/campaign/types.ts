@@ -2,6 +2,7 @@ import { Unit } from '../types/unit';
 import { EncounterDefinition } from '../combat/encounter';
 import { PyramidBoardState } from './pyramidBoard';
 import { RivalCompany } from './rivalCompany';
+import type { HeadToHeadLedger } from './leagueScoring';
 
 /**
  * Historical record of an individual combat encounter completed in the campaign.
@@ -52,6 +53,12 @@ export interface CampaignState {
   readonly pyramidBoard: PyramidBoardState;
   /** Persistent free-roaming AI Rival Companies drafted for this Conjunction */
   readonly rivalCompanies: readonly RivalCompany[];
+  /** Player company's strictly additive Territory League Points */
+  readonly leaguePoints: number;
+  /** Symmetric Head-to-Head win/loss ledger across all 4 companies */
+  readonly h2hLedger: HeadToHeadLedger;
+  /** Prior-round 1-based standings rank lookup used for ▲ / ▼ / — movement arrows */
+  readonly previousRankByCompanyId?: Readonly<Record<string, number>>;
 }
 
 /**

@@ -17,6 +17,9 @@ describe('Campaign Factory', () => {
     expect(campaign.history.victories).toBe(0);
     expect(campaign.history.defeats).toBe(0);
     expect(campaign.history.records).toHaveLength(0);
+    expect(campaign.leaguePoints).toBe(0);
+    expect(campaign.h2hLedger).toEqual({});
+    expect(campaign.previousRankByCompanyId).toBeUndefined();
 
     // Living Pyramid board is initialized with 100 Dormant tiles, no staged triangle, and 3 rival intents
     expect(Object.keys(campaign.pyramidBoard.tiles)).toHaveLength(100);

@@ -5,6 +5,7 @@ import {
 } from './pyramidBoard';
 import {
   LeagueParticipant,
+  computeCampaignStandings,
   computeCompanyClaimsWon,
   computeCompanyTerritoryCounts,
   computeLeagueStandings,
@@ -15,6 +16,7 @@ import {
   getTotalHeadToHeadWins,
   recordHeadToHeadResult
 } from './leagueScoring';
+import { createCampaign } from './campaignFactory';
 
 function makeParticipant(
   id: string,
@@ -186,5 +188,57 @@ describe('Territory League Scoring, Claims Won, H2H & Standings', () => {
       { id: 'player', rank: 3, prev: 1, delta: -2, move: 'down' },
       { id: 'rival-2', rank: 4, prev: 3, delta: -1, move: 'down' }
     ]);
+  });
+
+  it('projects 4-company CampaignState standings with persisted rank movement arrows', () => {
+    const base = createCampaign({ seed: 2026, name: 'Silver Lantern' });
+    const rival1 = base.rivalCompanies[0];
+    const rival2 = base.rivalCompanies[1];
+    const rival3 = base.rivalCompanies[2];
+
+    let board = base.pyramidBoard;
+    board = recordStarClaim(board, 'warrior', 'player', 1);
+    board = recordStarClaim(board, 'warrior', 'player', 2);
+    board = recordStarClaim(board, 'thief', rival1.id, 1);
+
+    const h2h = recordHeadToHeadResult(createEmptyHeadToHeadLedger(), 'player', rival1.id);
+
+    const state = {
+      ...base,
+      leaguePoints: 3,
+      h2hLedger: h2h,
+      pyramidBoard: board,
+      history: { victories: 2, defeats: 0, records: [] },
+      rivalCompanies: [
+        { ...rival1, leaguePoints: 3, record: { victories: 2, defeats: 1 } },
+        { ...rival2, leaguePoints: 1, record: { victories: 1, defeats: 1 } },
+        { ...rival3, leaguePoints: 0, record: { victories: 0, defeats: 2 } }
+      ],
+      previousRankByCompanyId: {
+        player: 3,
+        [rival1.id]: 1,
+        [rival2.id]: 2,
+        [rival3.id]: 4
+      }
+    };
+
+    const standings = computeCampaignStandings(state);
+    expect(standings).toHaveLength(4);
+    // Player and rival1 are tied at 3 LP; player wins tiebreaker via H2H win over rival1
+    expect(standings[0].companyId).toBe('player');
+    expect(standings[0].companyName).toBe('Silver Lantern');
+    expect(standings[0].isPlayer).toBe(true);
+    expect(standings[0].rank).toBe(1);
+    expect(standings[0].movement).toBe('up');
+    expect(standings[0].rankDelta).toBe(2);
+    expect(standings[0].claimsWon).toEqual({ star1: 1, star2: 1, star3: 0, totalLp: 3 });
+
+    expect(standings[1].companyId).toBe(rival1.id);
+    expect(standings[1].rank).toBe(2);
+    expect(standings[1].movement).toBe('down');
+    expect(standings[1].rankDelta).toBe(-1);
+
+    expect(standings[3].companyId).toBe(rival3.id);
+    expect(standings[3].movement).toBe('same');
   });
 });

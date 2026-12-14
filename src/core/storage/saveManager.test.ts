@@ -16,10 +16,20 @@ describe('saveManager', () => {
     clearMemoryStorage();
   });
 
-  it('saves and loads a campaign across discrete slots including pyramidBoard and rivalCompanies', async () => {
+  it('saves and loads a campaign across discrete slots including pyramidBoard, rivalCompanies, and league state', async () => {
     const base1 = createCampaign({ name: 'Run #1', seed: 101 });
+    const rival1Id = base1.rivalCompanies[0].id;
     const campaign1 = {
       ...base1,
+      leaguePoints: 3,
+      h2hLedger: {
+        player: { [rival1Id]: { wins: 1, losses: 0 } },
+        [rival1Id]: { player: { wins: 0, losses: 1 } }
+      },
+      previousRankByCompanyId: {
+        player: 2,
+        [rival1Id]: 1
+      },
       pyramidBoard: {
         ...base1.pyramidBoard,
         stagedTriangleId: 'warrior',
@@ -49,11 +59,16 @@ describe('saveManager', () => {
     });
     expect(loaded1?.pyramidBoard.rivalIntents).toEqual(campaign1.pyramidBoard.rivalIntents);
     expect(loaded1?.rivalCompanies).toEqual(campaign1.rivalCompanies);
+    expect(loaded1?.leaguePoints).toBe(3);
+    expect(loaded1?.h2hLedger).toEqual(campaign1.h2hLedger);
+    expect(loaded1?.previousRankByCompanyId).toEqual(campaign1.previousRankByCompanyId);
 
     expect(loaded2).not.toBeNull();
     expect(loaded2?.name).toBe('Run #2');
     expect(loaded2?.pyramidBoard.stagedTriangleId).toBeNull();
     expect(loaded2?.rivalCompanies).toEqual(campaign2.rivalCompanies);
+    expect(loaded2?.leaguePoints).toBe(0);
+    expect(loaded2?.h2hLedger).toEqual({});
 
     expect(loaded3).toBeNull();
   });
@@ -105,9 +120,9 @@ describe('saveManager', () => {
     expect(await getFirstOpenSlot()).toBeNull();
   });
 
-  it('strictly invalidates saves with incompatible versions (including legacy v6, v5, and v4 saves)', async () => {
+  it('strictly invalidates saves with incompatible versions (including legacy v7, v6, v5, and v4 saves)', async () => {
     const campaign = createCampaign();
-    for (const badVersion of [4, 5, 6, 999]) {
+    for (const badVersion of [4, 5, 6, 7, 999]) {
       const invalidEnvelope: SaveEnvelope = {
         version: badVersion,
         slotId: 'slot-1',

@@ -11,6 +11,35 @@
   border-radius: 10px;
   padding: 0.55rem 0.75rem;
   box-sizing: border-box;
+  position: relative;
+}
+
+.league-standings-panel--overlay {
+  z-index: 25;
+}
+
+.league-standings-panel--body-only {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.ls-expanded-body--overlay {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  background: rgba(12, 15, 34, 0.98);
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  border-radius: 10px;
+  padding: 0.85rem 1rem !important;
+  box-shadow: 0 18px 42px rgba(2, 6, 23, 0.85);
+}
+
+.league-standings-panel--body-only .ls-expanded-body {
+  padding-top: 0;
+  border-top: none;
 }
 
 .ls-strip {

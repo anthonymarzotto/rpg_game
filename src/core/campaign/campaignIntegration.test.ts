@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildEncounterState } from '../combat/encounter';
 import { createCampaign } from './campaignFactory';
+import { CampaignState } from './types';
 import {
   resolveCampaignVictory,
   resolveCampaignDefeat,
@@ -11,11 +12,16 @@ import {
 } from './transitions';
 
 describe('Campaign End-to-End Headless Integration Flow', () => {
-  it('executes a multi-stage progression: Stage 1 -> Victory -> Camp Level Up -> Stage 2 -> Defeat -> Retry -> Victory -> Full Class Promotions', () => {
-    // 1. Initialize New Campaign
-    let campaign = createCampaign({ seed: 1001, name: 'Sovereign Blades' });
+  it('executes a multi-round progression: Round 1 Victory -> Camp Level Up -> Round 2 Defeat (Global Clock) -> Round 3 Victory -> Full Class Promotions & 3★ Lockout', () => {
+    // 1. Initialize New Campaign (clear rival intents where verifying deterministic solo Guardian ladder)
+    const rawCampaign = createCampaign({ seed: 1001, name: 'Sovereign Blades' });
+    let campaign: CampaignState = {
+      ...rawCampaign,
+      pyramidBoard: { ...rawCampaign.pyramidBoard, rivalIntents: [] }
+    };
 
     expect(campaign.stage).toBe(1);
+    expect(campaign.leaguePoints).toBe(0);
     expect(campaign.roster).toHaveLength(4);
     expect(campaign.rivalCompanies).toHaveLength(3);
     const [recruitA, recruitB, recruitC] = campaign.roster;
@@ -28,7 +34,7 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
     expect(campaign.pyramidBoard.stagedTriangleId).toBeNull();
     expect(campaign.currentEncounter).toBeUndefined();
 
-    // Stage Warrior corner ground for Stage 1
+    // Stage Warrior corner ground for Round 1
     campaign = stagePyramidTriangle(campaign, 'warrior');
     expect(campaign.pyramidBoard.stagedTriangleId).toBe('warrior');
     expect(campaign.currentEncounter).toBeDefined();
@@ -39,7 +45,7 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
     const stage1CombatState = buildEncounterState(campaign.currentEncounter!);
     expect(stage1CombatState.outcome).toBe('IN_PROGRESS');
 
-    // 2. Stage 1 Battle Victory
+    // 2. Round 1 Battle Victory
     const stage1Result = {
       encounterId: campaign.currentEncounter!.id,
       encounterName: campaign.currentEncounter!.name,
@@ -53,6 +59,7 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
 
     campaign = resolveCampaignVictory(campaign, stage1Result);
     expect(campaign.stage).toBe(2);
+    expect(campaign.leaguePoints).toBe(1);
     expect(campaign.history.victories).toBe(1);
     expect(campaign.history.defeats).toBe(0);
     expect(campaign.pyramidBoard.tiles['warrior'].claims).toEqual([
@@ -96,7 +103,8 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
       wildcardPassiveIds: ['momentum']
     });
 
-    // 4. Stage 2 Encounter: Unlocking Warrior opened Knight; stage Knight and test Defeat Scenario
+    // 4. Round 2 Encounter: Unlocking Warrior opened Knight; stage Knight (uncontested) and test Defeat
+    campaign = { ...campaign, pyramidBoard: { ...campaign.pyramidBoard, rivalIntents: [] } };
     campaign = stagePyramidTriangle(campaign, 'knight');
     const stage2Encounter = campaign.currentEncounter!;
     expect(stage2Encounter.id).toContain('stage-2');
@@ -114,10 +122,12 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
     };
 
     campaign = resolveCampaignDefeat(campaign, stage2DefeatResult);
-    expect(campaign.stage).toBe(2); // Preserves stage
-    expect(campaign.pyramidBoard.stagedTriangleId).toBe('knight'); // Preserves staged triangle
-    expect(campaign.pyramidBoard.tiles['knight'].claims).toEqual([]); // No claim on defeat
-    expect(campaign.currentEncounter).toEqual(stage2Encounter);
+    // Shared Global Round Clock advances to Round 3 and clears staged selection on Defeat
+    expect(campaign.stage).toBe(3);
+    expect(campaign.leaguePoints).toBe(1);
+    expect(campaign.pyramidBoard.stagedTriangleId).toBeNull();
+    expect(campaign.pyramidBoard.tiles['knight'].claims).toEqual([]);
+    expect(campaign.currentEncounter).toBeUndefined();
     expect(campaign.history.victories).toBe(1);
     expect(campaign.history.defeats).toBe(1);
 
@@ -125,12 +135,13 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
     const cAfterDefeat = campaign.roster.find((u) => u.id === recruitC.id)!;
     expect(cAfterDefeat.progression.accumulatedXp!.mage).toBe(4);
 
-    // 5. Switch to a different open triangle (Wizard) and win Stage 2
+    // 5. Stage Wizard on Round 3 and win
+    campaign = { ...campaign, pyramidBoard: { ...campaign.pyramidBoard, rivalIntents: [] } };
     campaign = stagePyramidTriangle(campaign, 'wizard');
     expect(campaign.pyramidBoard.stagedTriangleId).toBe('wizard');
     expect(campaign.currentEncounter!.id).not.toBe(stage2Encounter.id);
 
-    const stage2VictoryResult = {
+    const stage3VictoryResult = {
       encounterId: campaign.currentEncounter!.id,
       encounterName: campaign.currentEncounter!.name,
       outcome: 'VICTORY' as const,
@@ -139,19 +150,19 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
       }
     };
 
-    campaign = resolveCampaignVictory(campaign, stage2VictoryResult);
-    expect(campaign.stage).toBe(3);
+    campaign = resolveCampaignVictory(campaign, stage3VictoryResult);
+    expect(campaign.stage).toBe(4);
+    expect(campaign.leaguePoints).toBe(2);
     expect(campaign.history.victories).toBe(2);
     expect(campaign.history.defeats).toBe(1);
     expect(campaign.pyramidBoard.tiles['wizard'].claims).toEqual([
-      { starRank: 1, ownerId: 'player', round: 2 }
+      { starRank: 1, ownerId: 'player', round: 3 }
     ]);
     expect(campaign.pyramidBoard.stagedTriangleId).toBeNull();
     expect(campaign.currentEncounter).toBeUndefined();
 
     // 6. Camp Progression Phase 2: Hero C Promotes to Wizard!
     const cBeforePromote = campaign.roster.find((u) => u.id === recruitC.id)!;
-    // 3 + 4 = 7 Mage XP!
     expect(cBeforePromote.progression.accumulatedXp!.mage).toBe(7);
 
     campaign = allocateCampArchetypePoint(campaign, recruitC.id, 'MAGE');
@@ -159,17 +170,17 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
 
     expect(cPromoted.progression.currentLevel).toBe(1);
     expect(cPromoted.progression.constellation).toContain('wizard');
-    // 7 - 5 = 2 Mage XP safely preserved!
     expect(cPromoted.progression.accumulatedXp!.mage).toBe(2);
 
-    // All 3 trained heroes are now promoted veterans with persistent stats!
     const promotedIds = new Set([recruitA.id, recruitB.id, recruitC.id]);
     expect(
       campaign.roster
         .filter((u) => promotedIds.has(u.id))
         .every((u) => u.progression.currentLevel === 1)
     ).toBe(true);
+
     // 7. Escalate Warrior to 2★ Radiant and 3★ Ascendant Sanctuary lockout
+    campaign = { ...campaign, pyramidBoard: { ...campaign.pyramidBoard, rivalIntents: [] } };
     campaign = stagePyramidTriangle(campaign, 'warrior');
     expect(campaign.currentEncounter!.pyramidContext).toEqual({
       triangleId: 'warrior',
@@ -182,7 +193,9 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
       unitXpGains: {}
     });
     expect(campaign.pyramidBoard.tiles['warrior'].claims).toHaveLength(2);
+    expect(campaign.leaguePoints).toBe(4);
 
+    campaign = { ...campaign, pyramidBoard: { ...campaign.pyramidBoard, rivalIntents: [] } };
     campaign = stagePyramidTriangle(campaign, 'warrior');
     expect(campaign.currentEncounter!.pyramidContext).toEqual({
       triangleId: 'warrior',
@@ -195,6 +208,7 @@ describe('Campaign End-to-End Headless Integration Flow', () => {
       unitXpGains: {}
     });
     expect(campaign.pyramidBoard.tiles['warrior'].claims).toHaveLength(3);
+    expect(campaign.leaguePoints).toBe(7);
     expect(() => stagePyramidTriangle(campaign, 'warrior')).toThrow(
       /not currently open and reachable/
     );

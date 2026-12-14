@@ -94,4 +94,44 @@ describe('LeagueStandingsPanel', () => {
     expect(html).toContain('1-0');
     expect(html).toContain('0-1');
   });
+
+  it('supports overlay expandMode and body-only hideStrip mode cleanly', () => {
+    const board = createInitialPyramidBoard();
+    const h2h = createEmptyHeadToHeadLedger();
+    const standings = computeLeagueStandings(
+      [
+        { id: 'player', name: 'Silver Lantern', isPlayer: true, accentHex: '#d97706', leaguePoints: 2, victories: 1, defeats: 0 },
+        { id: 'rival-1', name: 'Crimson Banner', accentHex: '#ef4444', leaguePoints: 1, victories: 1, defeats: 0 }
+      ],
+      board,
+      h2h
+    );
+
+    const overlayHtml = renderToStaticMarkup(
+      <LeagueStandingsPanel
+        standings={standings}
+        h2hLedger={h2h}
+        round={2}
+        expandMode="overlay"
+        defaultExpanded
+      />
+    );
+    expect(overlayHtml).toContain('data-expand-mode="overlay"');
+    expect(overlayHtml).toContain('league-standings-panel--overlay');
+    expect(overlayHtml).toContain('ls-expanded-body--overlay');
+    expect(overlayHtml).toContain('data-testid="league-standings-strip"');
+    expect(overlayHtml).toContain('data-testid="league-standings-expanded"');
+
+    const bodyOnlyHtml = renderToStaticMarkup(
+      <LeagueStandingsPanel
+        standings={standings}
+        h2hLedger={h2h}
+        hideStrip
+      />
+    );
+    expect(bodyOnlyHtml).not.toContain('data-testid="league-standings-strip"');
+    expect(bodyOnlyHtml).toContain('data-testid="league-standings-expanded"');
+    expect(bodyOnlyHtml).toContain('data-testid="league-standings-table"');
+    expect(bodyOnlyHtml).toContain('data-testid="league-h2h-matrix"');
+  });
 });

@@ -2,16 +2,18 @@ import { useState, useCallback, useEffect } from 'react';
 import { CombatArena } from './ui/combat/CombatArena';
 import { StartScreen } from './ui/start/StartScreen';
 import { CampHub } from './ui/camp/CampHub';
+import { RoundResultsModal } from './ui/camp/RoundResultsModal';
 import { RivalCampLab } from './ui/dev/RivalCampLab';
 import { createCampaign } from './core/campaign/campaignFactory';
 import {
-  resolveCampaignVictory,
-  resolveCampaignDefeat,
+  beginCampaignRoundResolution,
   syncEncounterPlayerUnits,
-  CampaignBattleResult
+  CampaignBattleResult,
+  PendingRoundResolution
 } from './core/campaign/transitions';
 import { CampaignState } from './core/campaign/types';
 import { CombatState, InBattleXp } from './core/combat/types';
+import { aggregateFactionInBattleXp } from './core/combat/resolver';
 import {
   saveCampaignSlot,
   loadCampaignSlot,
@@ -51,12 +53,61 @@ export function canDeployCampaignSquad(
   return activeSquad.length >= 1 && (isDevEnvironment || threat <= budget);
 }
 
+/**
+ * Extracts a CampaignBattleResult from a completed CombatArena callback, including
+ * player Harvest XP allocations and real enemy-faction combat XP for Rival Face-Offs.
+ */
+export function buildCampaignBattleResultFromCombat(
+  campaignState: CampaignState,
+  outcome: 'VICTORY' | 'DEFEAT',
+  result: { readonly state: CombatState; readonly unitXpGains?: Record<string, InBattleXp> }
+): CampaignBattleResult {
+  let unitXpGains: Record<string, InBattleXp> = result.unitXpGains ?? {};
+  if (outcome === 'VICTORY' && Object.keys(unitXpGains).length === 0) {
+    for (const [unitId, combatUnit] of result.state.units) {
+      if ((combatUnit.faction ?? combatUnit.unit.faction ?? 'PLAYER') === 'PLAYER') {
+        unitXpGains[unitId] = combatUnit.inBattleXp;
+      }
+    }
+  }
+
+  return {
+    encounterId: campaignState.currentEncounter?.id ?? `stage-${campaignState.stage}`,
+    encounterName: campaignState.currentEncounter?.name ?? `Round ${campaignState.stage}`,
+    outcome,
+    unitXpGains,
+    rivalEnemyXp: aggregateFactionInBattleXp(result.state, 'ENEMY')
+  };
+}
+
+/**
+ * Auto-saves a finalized round campaign state to its bound save slot if (and only if)
+ * a slot is actively bound, avoiding overwriting slots when testing without a bound slot.
+ */
+export async function commitCompletedRoundAutoSave(
+  activeSlotId: SaveSlotId | null,
+  finalizedCampaign: CampaignState,
+  saveSlotFn: (slotId: SaveSlotId, campaign: CampaignState) => Promise<unknown> = saveCampaignSlot,
+  refreshSlotsFn?: () => Promise<void>
+): Promise<boolean> {
+  if (!activeSlotId) {
+    return false;
+  }
+  await saveSlotFn(activeSlotId, finalizedCampaign);
+  if (refreshSlotsFn) {
+    await refreshSlotsFn();
+  }
+  return true;
+}
+
 export function App({ initialView = 'START' }: { readonly initialView?: AppView } = {}) {
   const [currentView, setCurrentView] = useState<AppView>(initialView);
   const [campaignState, setCampaignState] = useState<CampaignState | null>(null);
   const [activeSlotId, setActiveSlotId] = useState<SaveSlotId | null>(null);
   const [slotSummaries, setSlotSummaries] = useState<readonly SlotSummary[]>([]);
   const [isDevMenuOpen, setIsDevMenuOpen] = useState<boolean>(false);
+  const [pendingRound, setPendingRound] = useState<PendingRoundResolution | null>(null);
+  const [isRoundAutoSaved, setIsRoundAutoSaved] = useState<boolean>(false);
   const isDevEnvironment = isLocalhost();
 
   // Refresh slot metadata summaries from storage
@@ -104,6 +155,8 @@ export function App({ initialView = 'START' }: { readonly initialView?: AppView 
 
     const fresh = createCampaign();
     await saveCampaignSlot(targetSlot, fresh);
+    setPendingRound(null);
+    setIsRoundAutoSaved(false);
     setActiveSlotId(targetSlot);
     setCampaignState(fresh);
     setCurrentView('CAMP');
@@ -114,6 +167,8 @@ export function App({ initialView = 'START' }: { readonly initialView?: AppView 
     async (slotId: SaveSlotId) => {
       const fresh = createCampaign();
       await saveCampaignSlot(slotId, fresh);
+      setPendingRound(null);
+      setIsRoundAutoSaved(false);
       setActiveSlotId(slotId);
       setCampaignState(fresh);
       setCurrentView('CAMP');
@@ -126,6 +181,8 @@ export function App({ initialView = 'START' }: { readonly initialView?: AppView 
     async (slotId: SaveSlotId) => {
       const loaded = await loadCampaignSlot(slotId);
       if (loaded) {
+        setPendingRound(null);
+        setIsRoundAutoSaved(false);
         setActiveSlotId(slotId);
         setCampaignState(loaded);
         setCurrentView('CAMP');
@@ -138,6 +195,8 @@ export function App({ initialView = 'START' }: { readonly initialView?: AppView 
     async (slotId: SaveSlotId) => {
       await deleteCampaignSlot(slotId);
       if (activeSlotId === slotId) {
+        setPendingRound(null);
+        setIsRoundAutoSaved(false);
         setActiveSlotId(null);
         setCampaignState(null);
       }
@@ -176,6 +235,8 @@ export function App({ initialView = 'START' }: { readonly initialView?: AppView 
   }, [campaignState, isDevEnvironment]);
 
   const handleExitToTitle = useCallback(async () => {
+    setPendingRound(null);
+    setIsRoundAutoSaved(false);
     setCurrentView('START');
     await refreshSlots();
   }, [refreshSlots]);
@@ -190,29 +251,17 @@ export function App({ initialView = 'START' }: { readonly initialView?: AppView 
     await refreshSlots();
   }, [activeSlotId, campaignState, refreshSlots]);
 
-  // Combat Reconciliation Actions
+  // Combat Reconciliation Actions -> Open Frame-Stepped Round Results Modal over Camp Hub
   const handleCombatVictory = useCallback(
     (result: { state: CombatState; unitXpGains?: Record<string, InBattleXp> }) => {
       if (!campaignState) {
         setCurrentView('CAMP');
         return;
       }
-      let unitXpGains: Record<string, InBattleXp> = result.unitXpGains ?? {};
-      if (Object.keys(unitXpGains).length === 0) {
-        for (const [unitId, combatUnit] of result.state.units) {
-          if ((combatUnit.faction ?? combatUnit.unit.faction ?? 'PLAYER') === 'PLAYER') {
-            unitXpGains[unitId] = combatUnit.inBattleXp;
-          }
-        }
-      }
-      const battleResult: CampaignBattleResult = {
-        encounterId: campaignState.currentEncounter?.id ?? `stage-${campaignState.stage}`,
-        encounterName: campaignState.currentEncounter?.name ?? `Trial ${campaignState.stage}`,
-        outcome: 'VICTORY',
-        unitXpGains
-      };
-      const nextCampaign = resolveCampaignVictory(campaignState, battleResult);
-      setCampaignState(nextCampaign);
+      const battleResult = buildCampaignBattleResultFromCombat(campaignState, 'VICTORY', result);
+      const pending = beginCampaignRoundResolution(campaignState, battleResult);
+      setIsRoundAutoSaved(false);
+      setPendingRound(pending);
       setCurrentView('CAMP');
     },
     [campaignState]
@@ -224,18 +273,40 @@ export function App({ initialView = 'START' }: { readonly initialView?: AppView 
         setCurrentView('CAMP');
         return;
       }
-      const battleResult: CampaignBattleResult = {
-        encounterId: campaignState.currentEncounter?.id ?? `stage-${campaignState.stage}`,
-        encounterName: campaignState.currentEncounter?.name ?? `Trial ${campaignState.stage}`,
-        outcome: 'DEFEAT',
-        unitXpGains: result.unitXpGains ?? {}
-      };
-      const nextCampaign = resolveCampaignDefeat(campaignState, battleResult);
-      setCampaignState(nextCampaign);
+      const battleResult = buildCampaignBattleResultFromCombat(campaignState, 'DEFEAT', result);
+      const pending = beginCampaignRoundResolution(campaignState, battleResult);
+      setIsRoundAutoSaved(false);
+      setPendingRound(pending);
       setCurrentView('CAMP');
     },
     [campaignState]
   );
+
+  const handleRoundResultsResolved = useCallback(
+    (finalizedCampaign: CampaignState) => {
+      setCampaignState(finalizedCampaign);
+      void commitCompletedRoundAutoSave(
+        activeSlotId,
+        finalizedCampaign,
+        saveCampaignSlot,
+        refreshSlots
+      )
+        .then((didSave) => {
+          if (didSave) {
+            setIsRoundAutoSaved(true);
+          }
+        })
+        .catch(() => {
+          // Storage unavailable or blocked; player can still manually save
+        });
+    },
+    [activeSlotId, refreshSlots]
+  );
+
+  const handleRoundResultsContinue = useCallback(() => {
+    setPendingRound(null);
+    setIsRoundAutoSaved(false);
+  }, []);
 
   const isAllSlotsFull =
     slotSummaries.length > 0 && slotSummaries.every((s) => !s.isEmpty);
@@ -340,13 +411,24 @@ export function App({ initialView = 'START' }: { readonly initialView?: AppView 
         )}
 
         {currentView === 'CAMP' && campaignState && (
-          <CampHub
-            campaign={campaignState}
-            onDeploySquad={handleDeploySquad}
-            onUpdateCampaign={setCampaignState}
-            onExitToTitle={handleExitToTitle}
-            onSaveCampaign={handleSaveCampaign}
-          />
+          <>
+            <CampHub
+              campaign={campaignState}
+              onDeploySquad={handleDeploySquad}
+              onUpdateCampaign={setCampaignState}
+              onExitToTitle={handleExitToTitle}
+              onSaveCampaign={handleSaveCampaign}
+            />
+            {pendingRound && (
+              <RoundResultsModal
+                key={`round-results-${pendingRound.round}-${pendingRound.roundSeed}`}
+                pending={pendingRound}
+                isAutoSaved={isRoundAutoSaved}
+                onResolved={handleRoundResultsResolved}
+                onContinue={handleRoundResultsContinue}
+              />
+            )}
+          </>
         )}
 
         {currentView === 'ARENA' && campaignState && (

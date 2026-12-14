@@ -2,6 +2,14 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.39.0] - 2026-12-13
+
+### Live Four-Company Territory League & Rival Face-Offs
+- **Live Rival Face-Offs with Symmetric Stakes**: Staging any open Living Pyramid triangle bearing a single Rival Company's Intent Banner now launches a head-to-head **Rival Face-Off** against that rival's actual staged Wayfarers at equal squad budget. Whoever wins claims the star rank, earns **1 / 2 / 3 League Points**, records a Head-to-Head victory, and seals a permanent **3★ Ascendant Sanctuary** on three-star clashes—while the defeated side earns zero League Points and retains half its combat experience.
+- **Shared Global Round Clock & Post-Bout Round Results**: Every completed bout—whether Triumph or Yield—now advances the tournament to the next shared **Round**, stepping through all off-screen Rival Company skirmishes and rival camp growth inside a new **Round Results** recap dialog (with an instant **Reveal All** option) before revealing updated four-company standings and refreshing next-round Rival Intents.
+- **Live League Standings & Head-to-Head Everywhere**: Check the four-company race without losing your place. The **Living Pyramid** now displays a compact standings strip whose **Details** toggle opens the full League Table (including **1★ / 2★ / 3★** Claims Won and round-over-round movement arrows) and **Head-to-Head** matrix as a floating overlay without shrinking the board, and clicking any company pill switches your scouting lens. In **Camp**, a new **#Rank · LP** pill beside the Round indicator opens the full standings and Head-to-Head overlay right where you are.
+- **Automatic Post-Round Saving & Save Format Update**: Completed rounds now auto-save to your active Company slot as soon as Round Results conclude while keeping the manual **Save** button for mid-camp adjustments. To store Territory League standings and Head-to-Head records, older pre-update campaign saves are retired on launch and can be cleared cleanly from the Company Chronicles drawer before starting a fresh Company.
+
 ## [0.38.0] - 2026-12-12
 
 ### Territory League Scoring & Rival Bout Groundwork

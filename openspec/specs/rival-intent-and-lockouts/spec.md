@@ -50,13 +50,13 @@ The system SHALL cap rival intent assignments at strictly 2 Rival Companies per 
 - **THEN** `knight` is reported as a Rival-vs-Rival lockout between `'rival-1'` and `'rival-2'`
 - **AND** `sorcerer` is reported as a single-rival intent for `'rival-3'` and is not locked out
 
-### Requirement: Round-Start Intent Lifecycle Refresh
-The system SHALL initialize round-start rival intents when creating a new campaign and SHALL refresh rival intents deterministically for the next stage after a campaign victory. During Phase 2B.2 (prior to the Shared Global Round Clock), a campaign defeat SHALL preserve the current round's rival intents unchanged.
+### Requirement: Shared Global Round Clock Intent Refresh
+The system SHALL initialize round-start rival intents when creating a new campaign and SHALL refresh rival intents deterministically for `Round N+1` after both campaign Victory and campaign Defeat, excluding any newly locked `3★` Ascendant Sanctuaries.
 
 #### Scenario: Refreshing intents after campaign victory
-- **WHEN** a campaign resolves a victorious bout advancing from Stage 1 to Stage 2
-- **THEN** `pyramidBoard.rivalIntents` is refreshed deterministically for Stage 2 against the updated board and next seed, excluding any newly locked `3★` triangles
+- **WHEN** a campaign resolves a victorious bout advancing from Round 1 to Round 2
+- **THEN** `pyramidBoard.rivalIntents` is refreshed deterministically for Round 2 against the updated board, post-camp rival rosters, and next seed, excluding any newly locked `3★` triangles
 
-#### Scenario: Preserving intents on defeat prior to Shared Global Round Clock
-- **WHEN** a campaign resolves a defeat in Stage 1
-- **THEN** `pyramidBoard.rivalIntents` remains unchanged for the retried Stage 1 round
+#### Scenario: Refreshing intents after campaign defeat
+- **WHEN** a campaign resolves a defeat advancing from Round 1 to Round 2
+- **THEN** `pyramidBoard.rivalIntents` is refreshed deterministically for Round 2 against the updated board, post-camp rival rosters, and next seed, excluding any newly locked `3★` triangles

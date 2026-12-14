@@ -1,9 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { App, canDeployCampaignSquad } from './App';
+import {
+  App,
+  buildCampaignBattleResultFromCombat,
+  canDeployCampaignSquad,
+  commitCompletedRoundAutoSave
+} from './App';
 import { CombatArena } from './ui/combat/CombatArena';
 import { HeroProgressionDrawer } from './ui/camp/HeroProgressionDrawer';
 import { createNoviceSandboxEncounter } from './data/encounters/noviceSandbox';
+import { buildEncounterState } from './core/combat/encounter';
 import { createCampaign } from './core/campaign/campaignFactory';
 import { stagePyramidTriangle } from './core/campaign/transitions';
 import { Unit } from './core/types/unit';
@@ -137,5 +143,58 @@ describe('Campaign Embarkation Guard (canDeployCampaignSquad)', () => {
     // 3 Level-1 units = 75 pts > Stage 1 budget (30 pts)
     expect(canDeployCampaignSquad(promoted, false)).toBe(false);
     expect(canDeployCampaignSquad(promoted, true)).toBe(true);
+  });
+});
+
+describe('Post-Combat Round Reconciliation & Auto-Save (2B.3b)', () => {
+  it('extracts real enemy-faction combat XP alongside player allocations for live Rival Face-Offs', () => {
+    const base = createCampaign({ seed: 612 });
+    const rival1 = base.rivalCompanies[0];
+    const staged = stagePyramidTriangle(
+      {
+        ...base,
+        pyramidBoard: {
+          ...base.pyramidBoard,
+          rivalIntents: [{ rivalId: rival1.id, triangleId: 'warrior' }]
+        }
+      },
+      'warrior'
+    );
+
+    const combatState = buildEncounterState(staged.currentEncounter!);
+    // Simulate real combat XP earned by both factions
+    for (const cu of combatState.units.values()) {
+      if (cu.faction === 'ENEMY') {
+        cu.inBattleXp = { fighter: 2, rogue: 1, mage: 0 };
+      }
+    }
+
+    const battleResult = buildCampaignBattleResultFromCombat(staged, 'VICTORY', {
+      state: combatState,
+      unitXpGains: { [staged.roster[0].id]: { fighter: 4, rogue: 0, mage: 0 } }
+    });
+
+    expect(battleResult.outcome).toBe('VICTORY');
+    expect(battleResult.unitXpGains[staged.roster[0].id]).toEqual({ fighter: 4, rogue: 0, mage: 0 });
+    // 4 enemy units * { fighter: 2, rogue: 1, mage: 0 } = { fighter: 8, rogue: 4, mage: 0 }
+    expect(battleResult.rivalEnemyXp).toEqual({ fighter: 8, rogue: 4, mage: 0 });
+  });
+
+  it('auto-saves completed rounds only when an active save slot is bound', async () => {
+    const campaign = createCampaign({ seed: 613 });
+    const saveFn = vi.fn().mockResolvedValue(undefined);
+    const refreshFn = vi.fn().mockResolvedValue(undefined);
+
+    // Null active slot (e.g. dev mode jump) skips auto-save cleanly
+    const didSaveUnbound = await commitCompletedRoundAutoSave(null, campaign, saveFn, refreshFn);
+    expect(didSaveUnbound).toBe(false);
+    expect(saveFn).not.toHaveBeenCalled();
+    expect(refreshFn).not.toHaveBeenCalled();
+
+    // Bound slot persists and refreshes slot summaries
+    const didSaveBound = await commitCompletedRoundAutoSave('slot-2', campaign, saveFn, refreshFn);
+    expect(didSaveBound).toBe(true);
+    expect(saveFn).toHaveBeenCalledWith('slot-2', campaign);
+    expect(refreshFn).toHaveBeenCalledTimes(1);
   });
 });

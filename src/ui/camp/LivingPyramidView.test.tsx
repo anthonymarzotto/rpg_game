@@ -130,6 +130,7 @@ describe('LivingPyramidView', () => {
       stage: 5,
       pyramidBoard: {
         ...base.pyramidBoard,
+        rivalIntents: [],
         tiles: {
           ...base.pyramidBoard.tiles,
           warrior: {
@@ -155,13 +156,15 @@ describe('LivingPyramidView', () => {
     expect(htmlRadiant).toContain('data-testid="lp-claim-row-1"');
     expect(htmlRadiant).toContain('data-testid="lp-claim-row-2"');
     expect(htmlRadiant).toContain('Your Company');
-    expect(htmlRadiant).toContain('Trial 1');
+    expect(htmlRadiant).toContain('Round 1');
     expect(htmlRadiant).toContain(withRadiantWarrior.rivalCompanies[0].name);
-    expect(htmlRadiant).toContain('Trial 4');
+    expect(htmlRadiant).toContain('Round 4');
     expect(htmlRadiant).toContain('data-testid="lp-inspector-next-challenge"');
     expect(htmlRadiant).toContain('3★ Ascendant');
     expect(htmlRadiant).toContain('+30% Enemy Threat · Locks Sanctuary');
     expect(htmlRadiant).toContain('Stage 3★ Ascendant Ground');
+    expect(htmlRadiant).toContain('data-testid="league-standings-strip"');
+    expect(htmlRadiant).toContain('data-expand-mode="overlay"');
     expect(formatClaimOwnerLabel('rival-1', withRadiantWarrior.rivalCompanies)).toBe(
       withRadiantWarrior.rivalCompanies[0].name
     );
@@ -227,7 +230,7 @@ describe('LivingPyramidView', () => {
         initialPinnedClassId="warrior"
       />
     );
-    expect(htmlStaged).toContain('Staged (1★) for Trial 1');
+    expect(htmlStaged).toContain('Staged (1★) for Round 1');
     expect(htmlStaged).toContain('data-testid="lp-staged-recon"');
     expect(htmlStaged).toContain('data-testid="lp-recon-star-rank"');
     expect(htmlStaged).toContain('1★ Kindled');
@@ -259,8 +262,8 @@ describe('LivingPyramidView', () => {
         initialPinnedClassId="warrior"
       />
     );
-    expect(htmlStaged2).toContain('Staged (2★) for Trial 3');
-    expect(htmlStaged2).toContain('Staged · 2★ Radiant · Trial 3');
+    expect(htmlStaged2).toContain('Staged (2★) for Round 3');
+    expect(htmlStaged2).toContain('Staged · 2★ Radiant · Round 3');
   });
 
   it('resolves hover preview precedence over pinned and staged triangles, and formats Star Rank labels', () => {
@@ -282,6 +285,7 @@ describe('LivingPyramidView', () => {
     expect(formatStageButtonLabel(1)).toBe('✦ Stage 1★ Trial Ground');
     expect(formatStageButtonLabel(2)).toBe('✦ Stage 2★ Radiant Ground');
     expect(formatStageButtonLabel(3)).toBe('✦ Stage 3★ Ascendant Ground');
+    expect(formatStageButtonLabel(2, true)).toBe('⚔ Stage 2★ Rival Face-Off');
   });
 
   it('renders company-colored Territory tiles, single-rival Intent Banners, and 2-rival lockout indicators', () => {
@@ -346,7 +350,7 @@ describe('LivingPyramidView', () => {
     expect(htmlLockedInspect).toContain(`Rival Bout: ${rival1.name} vs. ${rival2.name}`);
     expect(htmlLockedInspect).not.toContain('data-testid="stage-trial-ground-btn"');
 
-    // Inspecting single-rival tile shows clickable intent chip AND keeps stage button enabled
+    // Inspecting single-rival tile shows clickable intent chip AND frames equal-cap Rival Face-Off stakes
     const htmlSingleIntent = renderToStaticMarkup(
       <LivingPyramidView
         campaign={withTerritoryAndIntents}
@@ -357,6 +361,11 @@ describe('LivingPyramidView', () => {
     expect(htmlSingleIntent).toContain('data-testid="lp-inspector-rival-intent"');
     expect(htmlSingleIntent).toContain(`data-testid="lp-intent-jump-${rival3.id}"`);
     expect(htmlSingleIntent).toContain(rival3.name);
+    expect(htmlSingleIntent).toContain('data-testid="lp-inspector-faceoff-stakes"');
+    expect(htmlSingleIntent).toContain(`Equal-cap vs. ${rival3.name}`);
+    expect(htmlSingleIntent).toContain('Locks Sanctuary');
+    expect(htmlSingleIntent).not.toContain('+30% Enemy Threat');
+    expect(htmlSingleIntent).toContain('⚔ Stage 3★ Rival Face-Off');
     expect(htmlSingleIntent).toContain('data-testid="stage-trial-ground-btn"');
   });
 
@@ -386,13 +395,15 @@ describe('LivingPyramidView', () => {
 
     const staged = stagePyramidTriangle(uncontested, 'wizard');
 
-    // Territory lens shows Staged Recon and hides Rival Scouting Card
+    // Territory lens shows Staged Recon with Rival Face-Off callout and hides Rival Scouting Card
     const htmlTerritory = renderToStaticMarkup(
       <LivingPyramidView campaign={staged} onStageTriangle={vi.fn()} initialLens="territory" />
     );
     expect(htmlTerritory).toContain('data-testid="lp-staged-recon"');
     expect(htmlTerritory).not.toContain('data-testid="lp-rival-scouting-card"');
     expect(htmlTerritory).toContain('data-testid="lp-recon-rival-intent-note"');
+    expect(htmlTerritory).toContain('⚔ Rival Face-Off vs.');
+    expect(htmlTerritory).toContain('Rival Squad (4)');
     expect(htmlTerritory).toContain(rival3.name);
 
     // My Reach lens keeps Staged Recon visible and updates SVG data-lens

@@ -12,47 +12,104 @@ import { ClassPackage } from '../types/classPackage';
 import { ClassRegistry } from '../progression/registry';
 import { CLASS_REGISTRY } from '../../data/classes';
 import { getClassPackage, getAbilityById } from '../../data/packages';
-import { CampaignState } from './types';
+import { CampaignHistory, CampaignState } from './types';
 import { EncounterDefinition } from '../combat/encounter';
 import { getDeploymentZones, placeSquadTactically } from './encounterGenerator';
 import { generatePyramidEncounter } from './pyramidEncounter';
 import { generateProceduralRecruit } from './campaignFactory';
 import {
+  PyramidBoardState,
+  PyramidChallengeStarRank,
   derivePyramidEncounterSeed,
   getNextChallengeStarRank,
+  getTileOwner,
+  getTriangleRivalIntentIds,
   isTriangleReachable,
   isTriangleRivalLocked,
   recordStarClaim
 } from './pyramidBoard';
 import { planRivalRoundIntents } from './rivalIntent';
+import { RivalCompany } from './rivalCompany';
+import {
+  HeadToHeadLedger,
+  computeCampaignStandings,
+  extractStandingsRankMap,
+  getStarRankLeaguePoints,
+  recordHeadToHeadResult
+} from './leagueScoring';
+import {
+  OffscreenBoutDescriptor,
+  OffscreenBoutOutcome,
+  buildRivalFaceOffEncounter,
+  finalizeOffscreenRivalCampPhases,
+  planOffscreenRivalBouts,
+  resolveSingleOffscreenBout
+} from './rivalBoutResolver';
 
 export interface CampaignBattleResult {
   readonly encounterId: string;
   readonly encounterName: string;
   readonly outcome: 'VICTORY' | 'DEFEAT';
   readonly unitXpGains: Record<string, InBattleXp>;
+  /** Real enemy-faction combat XP extracted from CombatState for live Rival Face-Offs */
+  readonly rivalEnemyXp?: InBattleXp;
 }
 
+export interface PlayerBoutRecap {
+  readonly round: number;
+  readonly outcome: 'VICTORY' | 'DEFEAT';
+  readonly triangleId: string | null;
+  readonly starRank: PyramidChallengeStarRank | null;
+  readonly isFaceOff: boolean;
+  readonly rivalId: string | null;
+  readonly rivalName: string | null;
+  readonly winnerId: string | null;
+  readonly winnerName: string;
+  readonly playerLpAwarded: number;
+  readonly rivalLpAwarded: number;
+  readonly lockedSanctuary: boolean;
+  readonly flippedPreviousOwnerId: string | null;
+}
+
+export interface PendingRoundResolution {
+  readonly round: number;
+  readonly nextRound: number;
+  readonly roundSeed: number;
+  readonly nextSeed: number;
+  readonly previousRankByCompanyId: Readonly<Record<string, number>>;
+  readonly playerBoutRecap: PlayerBoutRecap;
+  readonly board: PyramidBoardState;
+  readonly rivalCompanies: readonly RivalCompany[];
+  readonly h2hLedger: HeadToHeadLedger;
+  readonly roster: readonly Unit[];
+  readonly history: CampaignHistory;
+  readonly leaguePoints: number;
+  readonly earnedXpByRivalId: Readonly<Record<string, InBattleXp>>;
+  readonly offscreenDescriptors: readonly OffscreenBoutDescriptor[];
+  readonly baseCampaign: CampaignState;
+}
+
+const ZERO_XP: InBattleXp = Object.freeze({ fighter: 0, rogue: 0, mage: 0 });
+
 /**
- * Reconciles campaign state following a victorious battle:
- * - Restores all squad members to full HP
- * - Credits in-battle XP directly into each unit's accumulatedXp
- * - Records a basic 1★ player claim if the staged triangle is 0★ Dormant
- * - Clears stagedTriangleId and currentEncounter for explicit next-ground selection
- * - Increments stage index by 1
- * - Records victory in campaign history
+ * Applies the player's completed bout outcome (Guardian or Rival Face-Off) and plans
+ * the remaining off-screen rival bouts for the round without yet executing them.
+ * Used by both the frame-stepped RoundResultsModal and synchronous campaign resolvers.
  */
-export function resolveCampaignVictory(
+export function beginCampaignRoundResolution(
   state: CampaignState,
   result: CampaignBattleResult
-): CampaignState {
+): PendingRoundResolution {
+  const previousRankByCompanyId = extractStandingsRankMap(computeCampaignStandings(state));
+
   const updatedRoster = state.roster.map((unit) => {
-    const gains = result.unitXpGains[unit.id];
+    const gains = result.unitXpGains?.[unit.id];
+    if (!gains) return unit;
     const currentXp = unit.progression.accumulatedXp ?? { fighter: 0, rogue: 0, mage: 0 };
     const updatedXp: ArchetypePoints = {
-      fighter: currentXp.fighter + (gains?.fighter ?? 0),
-      rogue: currentXp.rogue + (gains?.rogue ?? 0),
-      mage: currentXp.mage + (gains?.mage ?? 0)
+      fighter: currentXp.fighter + (gains.fighter ?? 0),
+      rogue: currentXp.rogue + (gains.rogue ?? 0),
+      mage: currentXp.mage + (gains.mage ?? 0)
     };
 
     return {
@@ -64,50 +121,273 @@ export function resolveCampaignVictory(
     };
   });
 
-  const nextStage = state.stage + 1;
-  const nextSeed = state.currentSeed + 1;
-  const claimedBoard = recordStarClaim(
-    state.pyramidBoard,
-    state.pyramidBoard.stagedTriangleId,
-    'player',
-    state.stage
-  );
-  const nextRivalIntents = planRivalRoundIntents(
-    claimedBoard,
-    state.rivalCompanies,
-    nextStage,
-    nextSeed
-  );
-  const updatedBoard = {
-    ...claimedBoard,
-    rivalIntents: nextRivalIntents
+  const now = Date.now();
+  const isVictory = result.outcome === 'VICTORY';
+  const updatedHistory: CampaignHistory = {
+    victories: state.history.victories + (isVictory ? 1 : 0),
+    defeats: state.history.defeats + (isVictory ? 0 : 1),
+    records: [
+      ...state.history.records,
+      {
+        stage: state.stage,
+        outcome: result.outcome,
+        encounterId: result.encounterId,
+        encounterName: result.encounterName,
+        timestamp: now
+      }
+    ]
   };
 
-  const now = Date.now();
+  const stagedTriangleId =
+    state.pyramidBoard.stagedTriangleId ?? state.currentEncounter?.pyramidContext?.triangleId ?? null;
+  const stagedTile = stagedTriangleId
+    ? state.pyramidBoard.tiles[stagedTriangleId] ?? { claims: [] }
+    : null;
+  const starRank: PyramidChallengeStarRank | null =
+    state.currentEncounter?.pyramidContext?.starRank ??
+    (stagedTile ? getNextChallengeStarRank(stagedTile) : null);
+  const previousOwnerId = stagedTile ? getTileOwner(stagedTile) : null;
+
+  let faceOffRivalId: string | null =
+    state.currentEncounter?.pyramidContext?.rivalCompanyId ?? null;
+  if (!faceOffRivalId && stagedTriangleId) {
+    const intentIds = getTriangleRivalIntentIds(state.pyramidBoard, stagedTriangleId);
+    if (intentIds.length === 1) {
+      faceOffRivalId = intentIds[0];
+    }
+  }
+  const faceOffRival = faceOffRivalId
+    ? state.rivalCompanies.find((r) => r.id === faceOffRivalId) ?? null
+    : null;
+  const isFaceOff = Boolean(faceOffRival);
+
+  let board: PyramidBoardState = state.pyramidBoard;
+  let rivalCompanies: readonly RivalCompany[] = state.rivalCompanies;
+  let h2hLedger: HeadToHeadLedger = state.h2hLedger;
+  let leaguePoints = state.leaguePoints;
+  let playerLpAwarded = 0;
+  let rivalLpAwarded = 0;
+  let lockedSanctuary = false;
+  const earnedXpByRivalId: Record<string, InBattleXp> = {};
+
+  if (isVictory) {
+    if (stagedTriangleId && starRank !== null) {
+      board = {
+        ...recordStarClaim(board, stagedTriangleId, 'player', state.stage),
+        stagedTriangleId: null
+      };
+      playerLpAwarded = getStarRankLeaguePoints(starRank);
+      leaguePoints += playerLpAwarded;
+      lockedSanctuary = starRank === 3;
+    }
+
+    if (faceOffRival) {
+      h2hLedger = recordHeadToHeadResult(h2hLedger, 'player', faceOffRival.id);
+      rivalCompanies = rivalCompanies.map((company) => {
+        if (company.id !== faceOffRival.id) return company;
+        return {
+          ...company,
+          record: {
+            victories: company.record.victories,
+            defeats: company.record.defeats + 1
+          }
+        };
+      });
+      earnedXpByRivalId[faceOffRival.id] = calculateRetainedPartyXp(
+        result.rivalEnemyXp ?? ZERO_XP,
+        'DEFEAT'
+      );
+    }
+  } else {
+    // DEFEAT
+    if (faceOffRival) {
+      if (stagedTriangleId && starRank !== null) {
+        board = {
+          ...recordStarClaim(board, stagedTriangleId, faceOffRival.id, state.stage),
+          stagedTriangleId: null
+        };
+        rivalLpAwarded = getStarRankLeaguePoints(starRank);
+        lockedSanctuary = starRank === 3;
+      }
+      h2hLedger = recordHeadToHeadResult(h2hLedger, faceOffRival.id, 'player');
+      rivalCompanies = rivalCompanies.map((company) => {
+        if (company.id !== faceOffRival.id) return company;
+        return {
+          ...company,
+          leaguePoints: company.leaguePoints + rivalLpAwarded,
+          record: {
+            victories: company.record.victories + 1,
+            defeats: company.record.defeats
+          }
+        };
+      });
+      earnedXpByRivalId[faceOffRival.id] = calculateRetainedPartyXp(
+        result.rivalEnemyXp ?? ZERO_XP,
+        'VICTORY'
+      );
+    }
+  }
+
+  const playerName = state.name?.trim() ? state.name.trim() : 'Your Company';
+  const winnerId = isVictory ? 'player' : faceOffRival ? faceOffRival.id : null;
+  const winnerName = isVictory
+    ? playerName
+    : faceOffRival
+    ? faceOffRival.name
+    : 'Trial Guardians';
+
+  const flippedPreviousOwnerId =
+    winnerId !== null && previousOwnerId !== null && previousOwnerId !== winnerId
+      ? previousOwnerId
+      : null;
+
+  const offscreenDescriptors = planOffscreenRivalBouts(
+    board,
+    rivalCompanies,
+    faceOffRival?.id ?? null
+  );
 
   return {
-    ...state,
-    stage: nextStage,
+    round: state.stage,
+    nextRound: state.stage + 1,
+    roundSeed: state.currentSeed,
+    nextSeed: state.currentSeed + 1,
+    previousRankByCompanyId,
+    playerBoutRecap: {
+      round: state.stage,
+      outcome: result.outcome,
+      triangleId: stagedTriangleId,
+      starRank,
+      isFaceOff,
+      rivalId: faceOffRival?.id ?? null,
+      rivalName: faceOffRival?.name ?? null,
+      winnerId,
+      winnerName,
+      playerLpAwarded,
+      rivalLpAwarded,
+      lockedSanctuary,
+      flippedPreviousOwnerId
+    },
+    board,
+    rivalCompanies,
+    h2hLedger,
     roster: updatedRoster,
-    updatedAt: now,
-    currentSeed: nextSeed,
+    history: updatedHistory,
+    leaguePoints,
+    earnedXpByRivalId,
+    offscreenDescriptors,
+    baseCampaign: state
+  };
+}
+
+/**
+ * Finalizes a completed campaign round after all planned off-screen rival bouts have resolved:
+ * runs AI Camp Phases for all 3 rivals entering `nextRound`, plans fresh next-round Rival Intents,
+ * clears `stagedTriangleId` and `currentEncounter`, and advances the Shared Global Round Clock.
+ */
+export function finalizeCampaignRound(
+  pending: PendingRoundResolution,
+  resolvedBoard: PyramidBoardState,
+  resolvedRivals: readonly RivalCompany[],
+  resolvedH2h: HeadToHeadLedger,
+  earnedXpByRivalId: Readonly<Record<string, InBattleXp>>
+): CampaignState {
+  const camped = finalizeOffscreenRivalCampPhases(
+    resolvedRivals,
+    pending.nextRound,
+    pending.roundSeed,
+    earnedXpByRivalId
+  );
+
+  const nextRivalIntents = planRivalRoundIntents(
+    resolvedBoard,
+    camped.rivalCompanies,
+    pending.nextRound,
+    pending.nextSeed
+  );
+
+  return {
+    ...pending.baseCampaign,
+    stage: pending.nextRound,
+    roster: pending.roster,
+    updatedAt: Date.now(),
+    currentSeed: pending.nextSeed,
     currentEncounter: undefined,
-    pyramidBoard: updatedBoard,
-    history: {
-      victories: state.history.victories + 1,
-      defeats: state.history.defeats,
-      records: [
-        ...state.history.records,
-        {
-          stage: state.stage,
-          outcome: 'VICTORY',
-          encounterId: result.encounterId,
-          encounterName: result.encounterName,
-          timestamp: now
-        }
-      ]
+    history: pending.history,
+    leaguePoints: pending.leaguePoints,
+    h2hLedger: resolvedH2h,
+    previousRankByCompanyId: pending.previousRankByCompanyId,
+    rivalCompanies: camped.rivalCompanies,
+    pyramidBoard: {
+      ...resolvedBoard,
+      stagedTriangleId: null,
+      rivalIntents: nextRivalIntents
     }
   };
+}
+
+/**
+ * Synchronously runs a complete campaign round transition (player bout + all off-screen rival
+ * bouts + AI Camp Phases + next-round intents) under the Shared Global Round Clock.
+ */
+export function resolveCampaignRound(
+  state: CampaignState,
+  result: CampaignBattleResult,
+  options?: { readonly maxTurns?: number }
+): {
+  readonly campaign: CampaignState;
+  readonly playerBoutRecap: PlayerBoutRecap;
+  readonly offscreenOutcomes: readonly OffscreenBoutOutcome[];
+} {
+  const pending = beginCampaignRoundResolution(state, result);
+  let board = pending.board;
+  let rivalCompanies = pending.rivalCompanies;
+  let h2hLedger = pending.h2hLedger;
+  const earnedXpByRivalId: Record<string, InBattleXp> = { ...pending.earnedXpByRivalId };
+  const offscreenOutcomes: OffscreenBoutOutcome[] = [];
+
+  for (const descriptor of pending.offscreenDescriptors) {
+    const step = resolveSingleOffscreenBout({
+      board,
+      rivalCompanies,
+      h2hLedger,
+      descriptor,
+      stage: pending.round,
+      seed: pending.roundSeed,
+      maxTurns: options?.maxTurns
+    });
+    board = step.board;
+    rivalCompanies = step.rivalCompanies;
+    h2hLedger = step.h2hLedger;
+    offscreenOutcomes.push(step.outcome);
+    for (const [rivalId, xp] of Object.entries(step.outcome.retainedXpByRivalId)) {
+      earnedXpByRivalId[rivalId] = xp;
+    }
+  }
+
+  const campaign = finalizeCampaignRound(
+    pending,
+    board,
+    rivalCompanies,
+    h2hLedger,
+    earnedXpByRivalId
+  );
+
+  return {
+    campaign,
+    playerBoutRecap: pending.playerBoutRecap,
+    offscreenOutcomes
+  };
+}
+
+/**
+ * Reconciles campaign state following a victorious battle under the Shared Global Round Clock.
+ */
+export function resolveCampaignVictory(
+  state: CampaignState,
+  result: CampaignBattleResult
+): CampaignState {
+  return resolveCampaignRound(state, { ...result, outcome: 'VICTORY' }).campaign;
 }
 
 /**
@@ -130,56 +410,16 @@ export function calculateRetainedPartyXp(
 }
 
 /**
- * Reconciles campaign state following a battle defeat:
- * - Restores all squad members to full HP
- * - Credits player-allocated shares from the 50% retained party XP pool into each unit's accumulatedXp
- * - Preserves stage index and current encounter for retry or reroll
- * - Records defeat in campaign history
+ * Reconciles campaign state following a battle defeat under the Shared Global Round Clock:
+ * - Credits player-allocated shares from the 50% retained party XP pool
+ * - Awards 0 player LP (and symmetric tile claim, LP, H2H, and 100% combat XP to the rival on a Face-Off)
+ * - Resolves all remaining off-screen rival bouts + AI Camp Phases and advances to Round N+1
  */
 export function resolveCampaignDefeat(
   state: CampaignState,
   result: CampaignBattleResult
 ): CampaignState {
-  const updatedRoster = state.roster.map((unit) => {
-    const gains = result.unitXpGains?.[unit.id];
-    if (!gains) return unit;
-    const currentXp = unit.progression.accumulatedXp ?? { fighter: 0, rogue: 0, mage: 0 };
-    const updatedXp: ArchetypePoints = {
-      fighter: currentXp.fighter + (gains.fighter ?? 0),
-      rogue: currentXp.rogue + (gains.rogue ?? 0),
-      mage: currentXp.mage + (gains.mage ?? 0)
-    };
-
-    return {
-      ...unit,
-      progression: {
-        ...unit.progression,
-        accumulatedXp: updatedXp
-      }
-    };
-  });
-
-  const now = Date.now();
-
-  return {
-    ...state,
-    roster: updatedRoster,
-    updatedAt: now,
-    history: {
-      victories: state.history.victories,
-      defeats: state.history.defeats + 1,
-      records: [
-        ...state.history.records,
-        {
-          stage: state.stage,
-          outcome: 'DEFEAT',
-          encounterId: result.encounterId,
-          encounterName: result.encounterName,
-          timestamp: now
-        }
-      ]
-    }
-  };
+  return resolveCampaignRound(state, { ...result, outcome: 'DEFEAT' }).campaign;
 }
 
 /**
@@ -483,13 +723,29 @@ export function stagePyramidTriangle(
     triangleId
   );
   const activeSquad = state.roster.filter((u) => state.activeSquadIds.includes(u.id));
-  const encounter = generatePyramidEncounter(
-    state.stage,
-    triangleId,
-    activeSquad,
-    encounterSeed,
-    { challengeStarRank }
-  );
+
+  const intentRivalIds = getTriangleRivalIntentIds(state.pyramidBoard, triangleId);
+  const faceOffRival =
+    intentRivalIds.length === 1
+      ? state.rivalCompanies.find((r) => r.id === intentRivalIds[0]) ?? null
+      : null;
+
+  const encounter = faceOffRival
+    ? buildRivalFaceOffEncounter(
+        state.stage,
+        triangleId,
+        activeSquad,
+        faceOffRival,
+        encounterSeed,
+        { challengeStarRank }
+      )
+    : generatePyramidEncounter(
+        state.stage,
+        triangleId,
+        activeSquad,
+        encounterSeed,
+        { challengeStarRank }
+      );
 
   return {
     ...state,

@@ -10,8 +10,6 @@ Nothing in progress.
 ---
 
 ## 🎯 Next Up/Chores
-- [ ] **Horizon 2 — Phase 2B: Rival Companies & Territory League** *(see [`LIVING_PYRAMID_PLAN.md`](LIVING_PYRAMID_PLAN.md#phase-2b--rival-companies--territory-league-core-4-company-competition))*
-   - [ ] **2B.3b**: Live Campaign Face-Offs, Shared Global Round Clock, Round Results Modal & Expandable League Standings UI — wire `2B.3a`'s engine into live campaigns (`SAVE_VERSION = 8`), live Rival Face-Off staging with symmetric win/loss stakes, Shared Global Round Clock (Victory & Defeat advancing `Round N`), post-bout frame-by-frame Round Results/Recap modal, expandable Standings Strip + League/H2H tables + rank movement arrows in Living Pyramid, and Camp Hub rank/LP pill.
 - [ ] Tier 5 Classes
    - [ ] **C5.1**: Pugilist
    - [ ] **C5.2**: Weapon Master

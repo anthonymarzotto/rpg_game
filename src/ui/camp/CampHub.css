@@ -58,6 +58,117 @@
   white-space: nowrap;
 }
 
+.camp-league-rank-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.18rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fde68a;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.camp-league-rank-pill:hover,
+.camp-league-rank-pill.is-open {
+  background: rgba(245, 158, 11, 0.24);
+  border-color: #fbbf24;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.26);
+  color: #fef3c7;
+}
+
+.camp-rank-sep {
+  opacity: 0.6;
+}
+
+.camp-recon-faceoff-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.38rem 0.55rem;
+  margin-bottom: 0.55rem;
+  border-radius: 7px;
+  border-width: 1px;
+  border-style: solid;
+  font-size: 0.78rem;
+  color: #f8fafc;
+}
+
+.camp-standings-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(5, 7, 18, 0.74);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  box-sizing: border-box;
+}
+
+.camp-standings-dialog {
+  width: min(920px, 100%);
+  max-height: 85vh;
+  overflow-y: auto;
+  background: rgba(14, 17, 38, 0.98);
+  border: 1px solid rgba(251, 191, 36, 0.38);
+  border-radius: 14px;
+  padding: 1.15rem 1.3rem 1.3rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.camp-standings-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.camp-standings-dialog-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.camp-standings-dialog-kicker {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #fbbf24;
+}
+
+.camp-standings-dialog-title {
+  margin: 0;
+  font-size: 1.15rem;
+  color: #f8fafc;
+}
+
+.camp-standings-close-btn {
+  padding: 0.3rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: rgba(30, 41, 59, 0.75);
+  color: #e2e8f0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.camp-standings-close-btn:hover {
+  border-color: rgba(251, 191, 36, 0.6);
+  color: #fff;
+}
+
 .camp-header-stats {
   display: flex;
   align-items: center;

@@ -86,10 +86,10 @@ Each subpoint below is scoped to roughly **a few hours of focused work**, delive
 * [X] **2B.3a — Headless League Engine, Additive Scoring & Rival Camp Lab Live Sim (`v0.38.0`)**
   * Track per-faction `inBattleXp` (`partyXpPool` still `PLAYER`-only), add equal-cap Rival Face-Off & Rival-vs-Rival encounter builders, pure headless tactical bout runner (80-turn cap tiebreaker, `elapsedMs` telemetry), strictly additive `1★ = 1 / 2★ = 2 / 3★ = 3` League Points (0 Face-Off LP bonus), Claims Won tallies, symmetric Head-to-Head ledger, tiebroken Standings with `▲ / ▼ / —` movement arrows, reusable `LeagueStandingsPanel`, and Rival Camp Lab Live League Sim mode.
   * Playtest-tuned `WIDE` anti-monoculture progression/seeding, mono-archetype Tier 1–2 off-discipline wildcards, smooth proportional hostile bonus scaling (`15% -> 25%`), and squad-maturity / `lossDeficit` `1★` recovery intent weighting.
-* [ ] **2B.3b — Live Campaign Face-Offs, Shared Global Round Clock, Round Results Modal & Expandable League Standings UI**
-  * Clicking a triangle bearing a single Rival's Intent Banner launches a live **Rival Face-Off** against that rival's actual staged roster at `currentStarRank + 1` with symmetric Win/Defeat territory & LP stakes.
-  * Wire `2B.3a`'s off-screen bout resolution + AI Camp Phase into live campaigns (`SAVE_VERSION = 8`), transitioning to a **Shared Global Round Clock** (`Round N`) advancing on both Victory and Defeat.
-  * Present a frame-stepped post-bout **Round Results** resolution/recap modal, embed the expandable **League Standings & H2H Panel** with `▲ / ▼ / —` movement arrows in Living Pyramid, and show a compact `#Rank · X LP` badge in Camp Hub.
+* [X] **2B.3b — Live Campaign Face-Offs, Shared Global Round Clock, Round Results Modal & Expandable League Standings UI (`v0.39.0`)**
+  * Clicking a triangle bearing a single Rival's Intent Banner launches a live **Rival Face-Off** against that rival's actual staged roster at `currentStarRank + 1` with symmetric Win/Defeat territory, LP, H2H, and real combat XP stakes.
+  * Wired `2B.3a`'s off-screen bout resolution + AI Camp Phase into live campaigns (`SAVE_VERSION = 8`), transitioning to a **Shared Global Round Clock** (`Round N`) advancing on both Victory and Defeat with bound-slot auto-save.
+  * Added the frame-stepped post-bout **Round Results** recap modal (`1.5s` initial pause + `1s` per rival bout, with `Reveal All`), embedded the floating-overlay **League Standings & H2H Panel** with lens-switching pills in Living Pyramid, and added an interactive `#Rank · X LP` pill opening an in-place Standings & H2H overlay in Camp Hub.
   * *Standalone Value*: Full 4-company competitive territory race live in campaign play.
 
 ---

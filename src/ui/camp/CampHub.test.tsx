@@ -39,7 +39,11 @@ describe('CampHub Integration Test Suite', () => {
     expect(html).toContain('data-testid="camp-tab-camp"');
     expect(html).toContain('data-testid="camp-tab-pyramid"');
     expect(html).toContain('data-testid="camp-pyramid-attention-dot"');
-    expect(html).toContain('Trial 1');
+    expect(html).toContain('Round 1');
+    expect(html).toContain('data-testid="camp-league-rank-pill"');
+    expect(html).toContain('#1');
+    expect(html).toContain('0 LP');
+    expect(html).not.toContain('data-testid="camp-standings-overlay"');
     expect(html).toContain('Triumphs: 0');
     expect(html).toContain('Yields: 0');
     expect(html).toContain('data-testid="camp-codex-btn"');
@@ -202,8 +206,49 @@ describe('CampHub Integration Test Suite', () => {
     expect(htmlLeveled).toContain(leveledHero.name);
   });
 
-  it('enables ENTER BOUT with staged ground name and hover Staged Recon popover on Campfire', () => {
-    const campaign = stagePyramidTriangle(createCampaign({ seed: 555 }), 'warrior');
+  it('opens in-place League Standings & H2H overlay over Campfire without switching tabs', () => {
+    const base = createCampaign({ seed: 43, name: 'Iron Vanguard' });
+    const rival1 = base.rivalCompanies[0];
+    const campaign: CampaignState = {
+      ...base,
+      stage: 3,
+      leaguePoints: 4,
+      previousRankByCompanyId: {
+        player: 3,
+        [rival1.id]: 1,
+        [base.rivalCompanies[1].id]: 2,
+        [base.rivalCompanies[2].id]: 4
+      }
+    };
+
+    const html = renderToStaticMarkup(
+      <CampHub
+        campaign={campaign}
+        onDeploySquad={vi.fn()}
+        onUpdateCampaign={vi.fn()}
+        initialStandingsOpen
+      />
+    );
+
+    expect(html).toContain('Round 3');
+    expect(html).toContain('data-testid="camp-league-rank-pill"');
+    expect(html).toContain('4 LP');
+    expect(html).toContain('▲');
+    expect(html).toContain('data-testid="camp-standings-overlay"');
+    expect(html).toContain('data-testid="league-standings-table"');
+    expect(html).toContain('data-testid="league-h2h-matrix"');
+    // Campfire remains mounted underneath (no tab switch)
+    expect(html).toContain('data-testid="camp-campfire-view"');
+  });
+
+  it('enables ENTER BOUT with staged ground name and hover Staged Recon popover on Campfire (including Rival Face-Offs)', () => {
+    const raw = createCampaign({ seed: 555 });
+    const rival1 = raw.rivalCompanies[0];
+    const uncontested = {
+      ...raw,
+      pyramidBoard: { ...raw.pyramidBoard, rivalIntents: [] }
+    };
+    const campaign = stagePyramidTriangle(uncontested, 'warrior');
 
     const html = renderToStaticMarkup(
       <CampHub
@@ -224,12 +269,34 @@ describe('CampHub Integration Test Suite', () => {
     expect(html).toContain('data-testid="camp-recon-trigger-btn"');
     expect(html).toContain('data-testid="camp-recon-popover"');
     expect(html).toContain('data-testid="camp-recon-star-rank"');
-    expect(html).toContain('Staged · 1★ Kindled · Trial 1');
+    expect(html).toContain('Staged · 1★ Kindled · Round 1');
+    expect(html).not.toContain('data-testid="camp-recon-faceoff-banner"');
     expect(html).toContain('Budget:');
     const enemies = campaign.currentEncounter!.units.filter((u) => u.unit.faction === 'ENEMY');
     for (const enemy of enemies) {
       expect(html).toContain(`data-testid="header-recon-enemy-${enemy.unit.id}"`);
     }
+
+    // Staged Rival Face-Off renders Face-Off callout and Rival Squad in popover
+    const withFaceOffIntent = {
+      ...raw,
+      pyramidBoard: {
+        ...raw.pyramidBoard,
+        rivalIntents: [{ rivalId: rival1.id, triangleId: 'warrior' }]
+      }
+    };
+    const stagedFaceOff = stagePyramidTriangle(withFaceOffIntent, 'warrior');
+    const htmlFaceOff = renderToStaticMarkup(
+      <CampHub
+        campaign={stagedFaceOff}
+        onDeploySquad={vi.fn()}
+        onUpdateCampaign={vi.fn()}
+      />
+    );
+    expect(htmlFaceOff).toContain('data-testid="camp-recon-faceoff-banner"');
+    expect(htmlFaceOff).toContain(`Rival Face-Off vs.`);
+    expect(htmlFaceOff).toContain(rival1.name);
+    expect(htmlFaceOff).toContain('Rival Squad (4)');
 
     // Escalated 2★ staged ground shows 2★ Radiant in popover, including graceful fallback when pyramidContext is absent
     const base2Star = createCampaign({ seed: 556 });
@@ -238,6 +305,7 @@ describe('CampHub Integration Test Suite', () => {
       stage: 3,
       pyramidBoard: {
         ...base2Star.pyramidBoard,
+        rivalIntents: [],
         tiles: {
           ...base2Star.pyramidBoard.tiles,
           warrior: { claims: [{ starRank: 1 as const, ownerId: 'player', round: 1 }] }
@@ -252,7 +320,7 @@ describe('CampHub Integration Test Suite', () => {
         onUpdateCampaign={vi.fn()}
       />
     );
-    expect(html2Star).toContain('Staged · 2★ Radiant · Trial 3');
+    expect(html2Star).toContain('Staged · 2★ Radiant · Round 3');
 
     const legacyWithoutContext = {
       ...staged2Star,
@@ -268,7 +336,7 @@ describe('CampHub Integration Test Suite', () => {
         onUpdateCampaign={vi.fn()}
       />
     );
-    expect(htmlLegacyFallback).toContain('Staged · 2★ Radiant · Trial 3');
+    expect(htmlLegacyFallback).toContain('Staged · 2★ Radiant · Round 3');
   });
 
   it('renders save button when onSaveCampaign is provided and omits when not provided', () => {

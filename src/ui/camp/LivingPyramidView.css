@@ -805,6 +805,27 @@
   text-transform: capitalize;
 }
 
+.lp-stage-btn--faceoff {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.28), rgba(245, 158, 11, 0.28));
+  border-color: rgba(251, 191, 36, 0.72);
+  color: #fef3c7;
+}
+
+.lp-stage-btn--faceoff:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.42), rgba(245, 158, 11, 0.42));
+  border-color: #fde68a;
+}
+
+.lp-next-challenge--faceoff .lp-next-challenge-label {
+  color: #fde68a;
+}
+
+.lp-recon-faceoff-banner {
+  border-width: 1px;
+  border-style: solid;
+  color: #f8fafc;
+}
+
 @media (max-width: 1050px) {
   .living-pyramid-view {
     grid-template-columns: 1fr;
