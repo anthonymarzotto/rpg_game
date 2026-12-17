@@ -3,7 +3,9 @@ import {
   parseCoordKey,
   getOffNodeWaypointPosition,
   getOffNodeWaypoint,
-  POINTS_BY_ID
+  POINTS_BY_ID,
+  STAR_POINTS,
+  TRIANGLE_INSET_FACTOR
 } from './geometry';
 
 describe('pyramid geometry off-node waypoint calculations', () => {
@@ -61,5 +63,40 @@ describe('pyramid geometry off-node waypoint calculations', () => {
     const pos = getOffNodeWaypointPosition({ fighter: 1, rogue: 0, mage: 1 }, 'wizard');
     expect(pos.x).toBeCloseTo((wizard.x + warlock.x) / 2, 1);
     expect(pos.y).toBeCloseTo((wizard.y + warlock.y) / 2, 1);
+  });
+});
+
+describe('pyramid triangle inset geometry', () => {
+  const parsePolygon = (pointsStr: string): [number, number][] =>
+    pointsStr
+      .trim()
+      .split(/\s+/)
+      .map((pair) => {
+        const [x, y] = pair.split(',').map(Number);
+        return [x, y];
+      });
+
+  it('precomputes valid insetPointsStr strictly closer to each centroid than pointsStr for all 100 tiles', () => {
+    expect(STAR_POINTS).toHaveLength(100);
+    expect(TRIANGLE_INSET_FACTOR).toBeCloseTo(0.065, 5);
+
+    for (const pt of STAR_POINTS) {
+      const outer = parsePolygon(pt.triangle.pointsStr);
+      const inset = parsePolygon(pt.triangle.insetPointsStr);
+      expect(outer).toHaveLength(3);
+      expect(inset).toHaveLength(3);
+
+      for (let i = 0; i < 3; i++) {
+        const [ox, oy] = outer[i];
+        const [ix, iy] = inset[i];
+        expect(Number.isFinite(ix)).toBe(true);
+        expect(Number.isFinite(iy)).toBe(true);
+
+        const outerDist = Math.hypot(ox - pt.triangle.centroidX, oy - pt.triangle.centroidY);
+        const insetDist = Math.hypot(ix - pt.triangle.centroidX, iy - pt.triangle.centroidY);
+        expect(insetDist).toBeLessThan(outerDist);
+        expect(insetDist / outerDist).toBeCloseTo(1 - TRIANGLE_INSET_FACTOR, 2);
+      }
+    }
   });
 });

@@ -42,8 +42,12 @@
   text-shadow: 0 1px 3px rgba(7, 10, 24, 0.9);
 }
 
-.lp-tile--locked .lp-tile-label {
+.lp-tile--locked-light .lp-tile-label {
   text-shadow: none;
+}
+
+.lp-tile-stars--foreign {
+  text-shadow: 0 1px 3px rgba(7, 10, 24, 0.95);
 }
 
 .lp-staged-ring {

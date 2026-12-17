@@ -18,7 +18,12 @@ import { formatConjunctionDecreeGoal } from '../../core/campaign/conjunction';
 import { computeSquadThreat, computeUnitThreat } from '../../core/campaign/threatBudget';
 import { CLASSES_BY_ID } from '../../data/classes';
 import { resolveTokenAssetPath } from '../combat/tokenAssets';
-import { LivingPyramidSvg, PyramidLens } from '../pyramid/LivingPyramidSvg';
+import {
+  LivingPyramidSvg,
+  PLAYER_LIGHT_HEX,
+  PLAYER_PRIMARY_HEX,
+  PyramidLens
+} from '../pyramid/LivingPyramidSvg';
 import { LeagueStandingsPanel } from './LeagueStandingsPanel';
 import './LivingPyramidView.css';
 
@@ -295,32 +300,110 @@ export function LivingPyramidView({
               </span>
             )}
           </div>
-          <div className="lp-legend font-ui" aria-label="Pyramid legend">
-            <span className="lp-legend-item">
-              <span className="lp-swatch lp-swatch--open" />
-              Open
-            </span>
-            <span className="lp-legend-item">
-              <span className="lp-swatch lp-swatch--unlocked" />
-              Unlocked
-            </span>
-            <span className="lp-legend-item">
-              <span className="lp-swatch lp-swatch--kindled" />
-              1★–2★
-            </span>
-            <span className="lp-legend-item">
-              <span className="lp-swatch lp-swatch--locked" />
-              3★ Locked
-            </span>
-            <span className="lp-legend-item">
-              <span className="lp-swatch lp-swatch--staged" />
-              Staged
-            </span>
-            <span className="lp-legend-item">
-              <span className="lp-swatch lp-swatch--rival-bout">⚔</span>
-              Rival Bout
-            </span>
-          </div>
+          {(() => {
+            const isTerritoryLegend =
+              activeLens === 'territory' || (activeLens !== 'my-reach' && !activeRival);
+            return (
+              <div
+                className="lp-legend font-ui"
+                aria-label="Pyramid legend"
+                data-testid="lp-legend"
+                data-legend-mode={isTerritoryLegend ? 'territory' : 'company'}
+              >
+                {isTerritoryLegend ? (
+                  <>
+                    <span className="lp-legend-item">
+                      <span className="lp-swatch lp-swatch--territory-open" />
+                      0★ Open
+                    </span>
+                    <span className="lp-legend-item">
+                      <span className="lp-swatch lp-swatch--claimed" />
+                      1★–2★ Claimed
+                    </span>
+                    <span className="lp-legend-item">
+                      <span className="lp-swatch lp-swatch--locked" />
+                      3★ Locked
+                    </span>
+                    <span className="lp-legend-item">
+                      <span className="lp-swatch lp-swatch--staged" />
+                      Staged
+                    </span>
+                    <span className="lp-legend-item">
+                      <span className="lp-swatch lp-swatch--rival-bout">⚔</span>
+                      Rival Bout
+                    </span>
+                  </>
+                ) : (
+                  (() => {
+                    const lensPrimary = activeRival
+                      ? activeRival.bannerColor.primaryHex
+                      : PLAYER_PRIMARY_HEX;
+                    const lensLight = activeRival
+                      ? activeRival.bannerColor.lightHex
+                      : PLAYER_LIGHT_HEX;
+                    return (
+                      <>
+                        <span className="lp-legend-item">
+                          <span
+                            className="lp-swatch lp-swatch--company-owned"
+                            style={{
+                              backgroundColor: lensPrimary,
+                              borderColor: lensLight
+                            }}
+                          />
+                          Owned
+                        </span>
+                        <span className="lp-legend-item">
+                          <span
+                            className="lp-swatch lp-swatch--company-open"
+                            style={{
+                              backgroundColor: `${lensPrimary}3d`,
+                              borderColor: lensLight
+                            }}
+                          />
+                          Open Reach
+                        </span>
+                        <span className="lp-legend-item">
+                          <span
+                            className="lp-swatch lp-swatch--company-unlocked"
+                            style={{
+                              backgroundColor: `${lensPrimary}24`,
+                              borderColor: lensLight
+                            }}
+                          />
+                          Unlocked
+                        </span>
+                        <span className="lp-legend-item">
+                          <span className="lp-swatch lp-swatch--holder-star">★</span>
+                          Holder ★
+                        </span>
+                        {activeRival ? (
+                          <span className="lp-legend-item">
+                            <span
+                              className="lp-swatch lp-swatch--rival-intent"
+                              style={{
+                                backgroundColor: `${lensPrimary}45`,
+                                borderColor: lensLight,
+                                color: lensLight
+                              }}
+                            >
+                              ⚑
+                            </span>
+                            Intent
+                          </span>
+                        ) : (
+                          <span className="lp-legend-item">
+                            <span className="lp-swatch lp-swatch--staged" />
+                            Staged
+                          </span>
+                        )}
+                      </>
+                    );
+                  })()
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         {/* Embedded 1-Line Territory League Standings Strip (Floating Overlay Dropdown) */}

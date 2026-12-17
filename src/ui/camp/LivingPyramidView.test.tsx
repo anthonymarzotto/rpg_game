@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createCampaign } from '../../core/campaign/campaignFactory';
 import { stagePyramidTriangle } from '../../core/campaign/transitions';
 import { CLASS_CATALOG } from '../../data/classes';
+import { POINTS_BY_ID } from '../pyramid/geometry';
 import {
   LivingPyramidView,
   formatClaimOwnerLabel,
@@ -88,17 +89,28 @@ describe('LivingPyramidView', () => {
     expect(html).toContain('Locked: 1 / 100');
     // Frontier includes unlocked warrior (+knight) plus player-cleared thief (+infiltrator) and wizard (+sorcerer); wizard is 3★ locked -> 5 open grounds
     expect(html).toContain('Open Reach: 5');
-    // Unlocked classes use a crisp solid border without a competing dot; open non-unlocked use dashed border
+    // Territory lens renders clean gridlines (only 3★ sanctuary frame in lp-borders-layer, no dashed reach clutter)
     expect(html).not.toContain('pyramid-unlocked-pip-');
-    expect(html).toContain('data-testid="pyramid-tile-warrior"');
-    expect(html).toContain('data-company-unlocked="true" data-border-style="solid"');
-    expect(html).toContain('data-company-unlocked="false" data-border-style="dashed"');
-    expect(html).toContain('stroke-dasharray="4.5 2.8"');
+    expect(html).toContain('data-testid="lp-borders-layer"');
+    expect(html).toContain('data-testid="pyramid-border-wizard" data-border-style="locked"');
+    expect(html).not.toContain('stroke-dasharray="4.5 2.8"');
     expect(html).toContain('data-testid="pyramid-stars-warrior"');
     expect(html).toContain('data-testid="pyramid-stars-thief"');
     expect(html).toContain('data-testid="pyramid-stars-wizard"');
     expect(html).toContain('data-testid="pyramid-tile-wizard" data-tile-state="locked"');
     expect(html).toContain('data-testid="pyramid-staged-outline-knight"');
+
+    // My Reach lens renders solid inset borders for unlocked classes and dashed inset borders for open non-unlocked grounds
+    const htmlMyReach = renderToStaticMarkup(
+      <LivingPyramidView campaign={withProgress} onStageTriangle={vi.fn()} initialLens="my-reach" />
+    );
+    expect(htmlMyReach).not.toContain('pyramid-unlocked-pip-');
+    expect(htmlMyReach).toContain('data-testid="pyramid-tile-warrior"');
+    expect(htmlMyReach).toContain('data-company-unlocked="true" data-border-style="solid"');
+    expect(htmlMyReach).toContain('data-company-unlocked="false" data-border-style="dashed"');
+    expect(htmlMyReach).toContain('data-testid="pyramid-border-warrior" data-border-style="solid"');
+    expect(htmlMyReach).toContain('data-testid="pyramid-border-thief" data-border-style="dashed"');
+    expect(htmlMyReach).toContain('stroke-dasharray="4.5 2.8"');
   });
 
   it('inspects a Beyond Reach triangle showing tier, recipe, 0★ Dormant, and touching prerequisite neighbor without Stage CTA', () => {
@@ -433,5 +445,196 @@ describe('LivingPyramidView', () => {
     const scoutingStart = htmlRivalLens.indexOf('data-testid="lp-rival-scouting-card"');
     const scoutingMarkup = htmlRivalLens.slice(scoutingStart);
     expect(scoutingMarkup).not.toMatch(/\b(TALL|BALANCED|WIDE|FORCE|FINESSE|FOCUS)\b/);
+  });
+
+  it('applies unified Company lens fills, foreign-holder star pips, lit 3★ sanctuaries, and inset borders identically for My Reach and Rival lenses', () => {
+    const raw = createCampaign({ seed: 505 });
+    const [rival1, rival2, rival3] = raw.rivalCompanies;
+
+    const playerWithWarrior = {
+      ...raw.roster[0],
+      progression: {
+        ...raw.roster[0].progression,
+        currentLevel: 1,
+        constellation: ['warrior']
+      }
+    };
+    const rival1WithWarrior = {
+      ...rival1,
+      roster: [
+        {
+          ...rival1.roster[0],
+          progression: {
+            ...rival1.roster[0].progression,
+            currentLevel: 1,
+            constellation: ['warrior']
+          }
+        },
+        ...rival1.roster.slice(1)
+      ]
+    };
+
+    const boardState = {
+      ...raw,
+      roster: [playerWithWarrior, ...raw.roster.slice(1)],
+      rivalCompanies: [rival1WithWarrior, rival2, rival3],
+      pyramidBoard: {
+        stagedTriangleId: null,
+        rivalIntents: [],
+        tiles: {
+          ...raw.pyramidBoard.tiles,
+          warrior: { claims: [{ starRank: 1 as const, ownerId: 'player', round: 1 }] },
+          thief: {
+            claims: [
+              { starRank: 1 as const, ownerId: rival1.id, round: 1 },
+              { starRank: 2 as const, ownerId: rival1.id, round: 2 }
+            ]
+          },
+          wizard: {
+            claims: [
+              { starRank: 1 as const, ownerId: 'player', round: 1 },
+              { starRank: 2 as const, ownerId: 'player', round: 2 },
+              { starRank: 3 as const, ownerId: 'player', round: 3 }
+            ]
+          },
+          knight: {
+            claims: [
+              { starRank: 1 as const, ownerId: rival1.id, round: 1 },
+              { starRank: 2 as const, ownerId: rival1.id, round: 2 },
+              { starRank: 3 as const, ownerId: rival1.id, round: 3 }
+            ]
+          },
+          warlock: { claims: [{ starRank: 1 as const, ownerId: rival2.id, round: 1 }] }
+        }
+      }
+    };
+
+    const extractTileMarkup = (html: string, id: string): string => {
+      const marker = `data-testid="pyramid-tile-${id}"`;
+      const start = html.indexOf(marker);
+      expect(start).toBeGreaterThan(-1);
+      const end = html.indexOf('</g>', start);
+      return html.slice(start, end);
+    };
+
+    // 1. My Reach lens
+    const htmlMyReach = renderToStaticMarkup(
+      <LivingPyramidView campaign={boardState} onStageTriangle={vi.fn()} initialLens="my-reach" />
+    );
+
+    // Player's own 3★ sanctuary stays lit in gold sanctuary fill
+    const myReachWizard = extractTileMarkup(htmlMyReach, 'wizard');
+    expect(myReachWizard).toContain('fill="#fef3c7"');
+    expect(myReachWizard).toContain('fill-opacity="0.92"');
+
+    // Reachable rival-held thief uses player soft reach tint (not rival1 crimson fill) + rival1-colored ★★ pips
+    const myReachThief = extractTileMarkup(htmlMyReach, 'thief');
+    expect(myReachThief).toContain('fill="#f59e0b"');
+    expect(myReachThief).toContain('fill-opacity="0.24"');
+    expect(myReachThief).not.toContain(`fill="${rival1.bannerColor.primaryHex}"`);
+    expect(myReachThief).toContain(`fill="${rival1.bannerColor.lightHex}"`);
+    expect(myReachThief).toContain('data-foreign-holder="true"');
+
+    // Out-of-reach rival2 warlock drops rival2 color to muted dark slate
+    const myReachWarlock = extractTileMarkup(htmlMyReach, 'warlock');
+    expect(myReachWarlock).toContain('fill="#1e293b"');
+    expect(myReachWarlock).not.toContain(`fill="${rival2.bannerColor.darkHex}"`);
+
+    // Inset border layer uses precomputed insetPointsStr for unlocked warrior (solid) & reachable thief (dashed)
+    const warriorInset = POINTS_BY_ID.get('warrior')!.triangle.insetPointsStr;
+    const thiefInset = POINTS_BY_ID.get('thief')!.triangle.insetPointsStr;
+    expect(htmlMyReach).toContain(
+      `points="${warriorInset}" fill="none" stroke="#fde68a" stroke-width="1.7" stroke-linejoin="round" data-testid="pyramid-border-warrior" data-border-style="solid"`
+    );
+    expect(htmlMyReach).toContain(
+      `points="${thiefInset}" fill="none" stroke="#fde68a" stroke-opacity="0.88" stroke-width="1.45" stroke-dasharray="4.5 2.8" stroke-linejoin="round" data-testid="pyramid-border-thief" data-border-style="dashed"`
+    );
+
+    // 2. Rival1 lens applies identical unified Company lens rules in rival1's banner palette
+    const htmlRival1 = renderToStaticMarkup(
+      <LivingPyramidView campaign={boardState} onStageTriangle={vi.fn()} initialLens={rival1.id} />
+    );
+
+    // Rival1's own 3★ sanctuary (knight) stays lit in rival1's locked sanctuary fill
+    const rival1Knight = extractTileMarkup(htmlRival1, 'knight');
+    expect(rival1Knight).toContain(`fill="${rival1.bannerColor.lightHex}"`);
+    expect(rival1Knight).toContain('fill-opacity="0.92"');
+
+    // Player-held warrior (reachable & unlocked by rival1) uses rival1 soft reach tint + player gold ★ pip
+    const rival1Warrior = extractTileMarkup(htmlRival1, 'warrior');
+    expect(rival1Warrior).toContain(`fill="${rival1.bannerColor.primaryHex}"`);
+    expect(rival1Warrior).toContain('fill-opacity="0.24"');
+    expect(rival1Warrior).toContain('fill="#fef08a"');
+    expect(rival1Warrior).toContain('data-foreign-holder="true"');
+
+    // Out-of-reach rival2 warlock drops rival2 color to muted dark slate
+    const rival1Warlock = extractTileMarkup(htmlRival1, 'warlock');
+    expect(rival1Warlock).toContain('fill="#1e293b"');
+
+    // Inset borders in rival1's banner palette: warrior solid (unlocked), wizard/infiltrator dashed (open reach)
+    expect(htmlRival1).toContain(
+      `points="${warriorInset}" fill="none" stroke="${rival1.bannerColor.lightHex}" stroke-width="1.7" stroke-linejoin="round" data-testid="pyramid-border-warrior" data-border-style="solid"`
+    );
+    expect(htmlRival1).toContain('data-testid="pyramid-border-infiltrator" data-border-style="dashed"');
+  });
+
+  it('renders a lens-aware legend tailored to Territory, My Reach, and Rival lenses', () => {
+    const campaign = createCampaign({ seed: 606 });
+    const [rival1] = campaign.rivalCompanies;
+
+    const extractLegend = (html: string): string => {
+      const start = html.indexOf('data-testid="lp-legend"');
+      expect(start).toBeGreaterThan(-1);
+      const end = html.indexOf('</div>', start);
+      return html.slice(start, end);
+    };
+
+    // Territory lens legend
+    const htmlTerritory = renderToStaticMarkup(
+      <LivingPyramidView campaign={campaign} onStageTriangle={vi.fn()} initialLens="territory" />
+    );
+    const territoryLegend = extractLegend(htmlTerritory);
+    expect(territoryLegend).toContain('data-legend-mode="territory"');
+    expect(territoryLegend).toContain('0★ Open');
+    expect(territoryLegend).toContain('1★–2★ Claimed');
+    expect(territoryLegend).toContain('3★ Locked');
+    expect(territoryLegend).toContain('Staged');
+    expect(territoryLegend).toContain('Rival Bout');
+    expect(territoryLegend).not.toContain('Unlocked');
+    expect(territoryLegend).not.toContain('Holder ★');
+
+    // My Reach lens legend (Player gold palette + Staged)
+    const htmlMyReach = renderToStaticMarkup(
+      <LivingPyramidView campaign={campaign} onStageTriangle={vi.fn()} initialLens="my-reach" />
+    );
+    const myReachLegend = extractLegend(htmlMyReach);
+    expect(myReachLegend).toContain('data-legend-mode="company"');
+    expect(myReachLegend).toContain('Owned');
+    expect(myReachLegend).toContain('Open Reach');
+    expect(myReachLegend).toContain('Unlocked');
+    expect(myReachLegend).toContain('Holder ★');
+    expect(myReachLegend).toContain('Staged');
+    expect(myReachLegend).toContain('#f59e0b');
+    expect(myReachLegend).not.toContain('Intent');
+
+    // Rival lens legend (Rival banner palette + Intent)
+    const htmlRival = renderToStaticMarkup(
+      <LivingPyramidView campaign={campaign} onStageTriangle={vi.fn()} initialLens={rival1.id} />
+    );
+    const rivalLegend = extractLegend(htmlRival);
+    expect(rivalLegend).toContain('data-legend-mode="company"');
+    expect(rivalLegend).toContain('Owned');
+    expect(rivalLegend).toContain('Open Reach');
+    expect(rivalLegend).toContain('Unlocked');
+    expect(rivalLegend).toContain('Holder ★');
+    expect(rivalLegend).toContain('Intent');
+    expect(rivalLegend).toContain(rival1.bannerColor.primaryHex);
+    expect(rivalLegend).not.toContain('Staged');
+
+    // Unknown/stale rival lens ID falls back to Territory legend matching SVG board fallback
+    const htmlUnknown = renderToStaticMarkup(
+      <LivingPyramidView campaign={campaign} onStageTriangle={vi.fn()} initialLens="unknown-rival" />
+    );
+    expect(extractLegend(htmlUnknown)).toContain('data-legend-mode="territory"');
   });
 });

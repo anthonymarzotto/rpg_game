@@ -98,19 +98,46 @@
   display: inline-block;
 }
 
-.lp-swatch--open {
-  background: rgba(139, 92, 246, 0.45);
-  border: 1.5px dashed rgba(226, 232, 240, 0.9);
+.lp-swatch--territory-open {
+  background: rgba(139, 92, 246, 0.36);
+  border: 1px solid rgba(148, 163, 184, 0.45);
 }
 
-.lp-swatch--unlocked {
-  background: rgba(139, 92, 246, 0.55);
-  border: 1.8px solid #fde68a;
+.lp-swatch--claimed {
+  background: linear-gradient(135deg, #f59e0b 0%, #e11d48 52%, #0d9488 100%);
+  border: 1px solid rgba(248, 250, 252, 0.45);
 }
 
-.lp-swatch--kindled {
-  background: #d97706;
-  border: 1px solid #fbbf24;
+.lp-swatch--company-owned {
+  border: 1px solid transparent;
+}
+
+.lp-swatch--company-open {
+  border: 1.5px dashed transparent;
+}
+
+.lp-swatch--company-unlocked {
+  border: 1.8px solid transparent;
+}
+
+.lp-swatch--holder-star {
+  width: 13px;
+  height: 13px;
+  font-size: 0.66rem;
+  line-height: 12px;
+  text-align: center;
+  color: #fda4af;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+}
+
+.lp-swatch--rival-intent {
+  width: 14px;
+  height: 14px;
+  font-size: 0.66rem;
+  line-height: 13px;
+  text-align: center;
+  border: 1px solid transparent;
 }
 
 .lp-swatch--locked {

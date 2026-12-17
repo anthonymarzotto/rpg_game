@@ -37,6 +37,30 @@ interface OwnerTilePalette {
   readonly lockedLabelColor: string;
 }
 
+interface FocusedCompanyLens {
+  readonly id: string;
+  readonly palette: OwnerTilePalette;
+  readonly primaryHex: string;
+  readonly lightHex: string;
+  readonly unlockedIds: ReadonlySet<string>;
+  readonly reachableIds: ReadonlySet<string>;
+}
+
+interface InsetBorderEntry {
+  readonly classId: string;
+  readonly insetPointsStr: string;
+  readonly borderStyle: 'dashed' | 'locked' | 'solid';
+  readonly stroke: string;
+  readonly strokeOpacity?: number;
+  readonly strokeWidth: number;
+  readonly strokeDasharray?: string;
+}
+
+export const PLAYER_PRIMARY_HEX = '#f59e0b';
+export const PLAYER_LIGHT_HEX = '#fde68a';
+const OUT_OF_FOCUS_FILL = '#1e293b';
+const OUT_OF_FOCUS_STAR_INK = '#94a3b8';
+
 const PLAYER_OWNER_PALETTE: OwnerTilePalette = Object.freeze({
   rank1Fill: '#d97706',
   rank2Fill: '#f59e0b',
@@ -116,6 +140,38 @@ export const LivingPyramidSvg = memo(function LivingPyramidSvg({
   const rivalUnlockedSet = activeRivalUnlockedIds ?? EMPTY_SET;
   const rivalReachableSet = activeRivalReachableIds ?? EMPTY_SET;
 
+  const focusedCompany: FocusedCompanyLens | null = useMemo(() => {
+    if (activeLens === 'my-reach') {
+      return {
+        id: 'player',
+        palette: PLAYER_OWNER_PALETTE,
+        primaryHex: PLAYER_PRIMARY_HEX,
+        lightHex: PLAYER_LIGHT_HEX,
+        unlockedIds: companyUnlockedIds,
+        reachableIds
+      };
+    }
+    if (activeRival) {
+      return {
+        id: activeRival.id,
+        palette: resolveOwnerTilePalette(activeRival.id, rivalsById),
+        primaryHex: activeRival.bannerColor.primaryHex,
+        lightHex: activeRival.bannerColor.lightHex,
+        unlockedIds: rivalUnlockedSet,
+        reachableIds: rivalReachableSet
+      };
+    }
+    return null;
+  }, [
+    activeLens,
+    activeRival,
+    companyUnlockedIds,
+    reachableIds,
+    rivalsById,
+    rivalUnlockedSet,
+    rivalReachableSet
+  ]);
+
   const stagedId = board.stagedTriangleId;
   const stagedStar = stagedId ? POINTS_BY_ID.get(stagedId) : undefined;
   const pinnedStar =
@@ -126,6 +182,271 @@ export const LivingPyramidSvg = memo(function LivingPyramidSvg({
     hoveredClassId && hoveredClassId !== stagedId && hoveredClassId !== pinnedClassId
       ? POINTS_BY_ID.get(hoveredClassId)
       : undefined;
+
+  const tileRenderData = useMemo(() => {
+    const dashedBorders: InsetBorderEntry[] = [];
+    const lockedBorders: InsetBorderEntry[] = [];
+    const solidBorders: InsetBorderEntry[] = [];
+
+    const tiles = STAR_POINTS.map((pt) => {
+      const classId = pt.cls.id;
+      const tileState = board.tiles[classId] ?? { claims: [] };
+      const starRank = getTileStarRank(tileState);
+      const ownerId = getTileOwner(tileState);
+      const isLocked = starRank >= 3;
+      const isReachable = reachableIds.has(classId);
+      const isCompanyUnlocked = companyUnlockedIds.has(classId);
+      const intentRivals = intentsByTriangle.get(classId) ?? [];
+      const isRivalLocked = intentRivals.length >= 2;
+      const isStaged = stagedId === classId;
+      const isPinned = pinnedClassId === classId;
+      const isHovered = hoveredClassId === classId;
+      const isCorner = CORNER_SET.has(classId);
+      const ownerPalette = resolveOwnerTilePalette(ownerId, rivalsById);
+
+      const tileVisualState = isLocked
+        ? 'locked'
+        : isStaged
+        ? 'staged'
+        : isReachable
+        ? 'open'
+        : 'beyond-reach';
+
+      let fill: string;
+      let fillOpacity: number;
+      let gridStroke: string;
+      let gridStrokeWidth: number;
+      let starColor: string;
+      let starOpacity = 1;
+      let isForeignHolderStar = false;
+      let showLabel: boolean;
+      let labelColor: string;
+      let isLightLockedFill: boolean;
+      let borderStyle: 'solid' | 'dashed' | 'locked' | 'muted';
+
+      if (!focusedCompany) {
+        // Territory Lens: pure multi-company political ownership map + clean gridlines
+        fill = isLocked
+          ? ownerPalette.rank3Fill
+          : starRank === 2
+          ? ownerPalette.rank2Fill
+          : starRank === 1
+          ? ownerPalette.rank1Fill
+          : pt.color;
+
+        fillOpacity = isLocked
+          ? 0.9
+          : starRank === 2
+          ? 0.86
+          : starRank === 1
+          ? 0.78
+          : isStaged
+          ? 0.72
+          : isReachable
+          ? 0.4
+          : isHovered || isPinned
+          ? 0.3
+          : 0.14;
+
+        gridStroke =
+          starRank >= 1
+            ? 'rgba(15, 23, 42, 0.55)'
+            : 'rgba(148, 163, 184, 0.22)';
+        gridStrokeWidth = 0.9;
+
+        starColor = isLocked ? ownerPalette.lockedStarInk : ownerPalette.starInk;
+        isLightLockedFill = isLocked;
+        labelColor = isLocked
+          ? ownerPalette.lockedLabelColor
+          : starRank >= 1
+          ? '#fffbeb'
+          : isStaged
+          ? '#e0f2fe'
+          : '#f8fafc';
+
+        showLabel =
+          isCorner ||
+          isReachable ||
+          starRank > 0 ||
+          intentRivals.length > 0 ||
+          isStaged ||
+          isPinned ||
+          isHovered;
+
+        if (isLocked) {
+          borderStyle = 'locked';
+          lockedBorders.push({
+            classId,
+            insetPointsStr: pt.triangle.insetPointsStr,
+            borderStyle: 'locked',
+            stroke: ownerPalette.lockedStroke,
+            strokeWidth: 1.6
+          });
+        } else {
+          borderStyle = 'muted';
+        }
+      } else {
+        // Unified Company Lens ('my-reach' or any Rival Company)
+        const isOwnedByFocused = ownerId === focusedCompany.id;
+        const isFocusedReachable = focusedCompany.reachableIds.has(classId);
+        const isFocusedUnlocked = focusedCompany.unlockedIds.has(classId);
+        const isFocusedRivalTarget =
+          focusedCompany.id !== 'player' &&
+          intentRivals.some((r) => r.id === focusedCompany.id);
+        const isPlayerStagedFocus = isStaged && focusedCompany.id === 'player';
+        const isForeignHeld = starRank > 0 && ownerId !== null && !isOwnedByFocused;
+
+        if (isOwnedByFocused) {
+          fill = isLocked
+            ? focusedCompany.palette.rank3Fill
+            : starRank === 2
+            ? focusedCompany.palette.rank2Fill
+            : focusedCompany.palette.rank1Fill;
+          fillOpacity = isLocked ? 0.92 : starRank === 2 ? 0.88 : 0.8;
+        } else if (isFocusedReachable) {
+          fill = focusedCompany.primaryHex;
+          fillOpacity =
+            isPlayerStagedFocus || isFocusedRivalTarget
+              ? 0.34
+              : isHovered || isPinned
+              ? 0.32
+              : 0.24;
+        } else if (isFocusedUnlocked) {
+          fill = OUT_OF_FOCUS_FILL;
+          fillOpacity = 0.42;
+        } else {
+          fill = OUT_OF_FOCUS_FILL;
+          fillOpacity = isHovered || isPinned ? 0.42 : 0.34;
+        }
+
+        gridStroke = isOwnedByFocused
+          ? 'rgba(15, 23, 42, 0.55)'
+          : 'rgba(148, 163, 184, 0.16)';
+        gridStrokeWidth = 0.85;
+
+        if (isOwnedByFocused) {
+          starColor = isLocked
+            ? focusedCompany.palette.lockedStarInk
+            : focusedCompany.palette.starInk;
+          starOpacity = 1;
+        } else if ((isFocusedReachable || isFocusedUnlocked) && isForeignHeld) {
+          starColor = ownerPalette.starInk;
+          starOpacity = 1;
+          isForeignHolderStar = true;
+        } else {
+          starColor = OUT_OF_FOCUS_STAR_INK;
+          starOpacity = 0.35;
+        }
+
+        isLightLockedFill = isOwnedByFocused && isLocked;
+        labelColor = isLightLockedFill
+          ? focusedCompany.palette.lockedLabelColor
+          : isOwnedByFocused
+          ? '#fffbeb'
+          : isPlayerStagedFocus
+          ? '#e0f2fe'
+          : '#f8fafc';
+
+        const inFocus =
+          isOwnedByFocused ||
+          isFocusedReachable ||
+          isFocusedUnlocked ||
+          isFocusedRivalTarget;
+        showLabel = inFocus || isPlayerStagedFocus || isPinned || isHovered;
+
+        if (isFocusedUnlocked) {
+          borderStyle = 'solid';
+          solidBorders.push({
+            classId,
+            insetPointsStr: pt.triangle.insetPointsStr,
+            borderStyle: 'solid',
+            stroke: focusedCompany.lightHex,
+            strokeWidth: 1.7
+          });
+        } else if (isFocusedReachable) {
+          borderStyle = 'dashed';
+          dashedBorders.push({
+            classId,
+            insetPointsStr: pt.triangle.insetPointsStr,
+            borderStyle: 'dashed',
+            stroke: focusedCompany.lightHex,
+            strokeOpacity: 0.88,
+            strokeWidth: 1.45,
+            strokeDasharray: '4.5 2.8'
+          });
+        } else if (isLocked && isOwnedByFocused) {
+          borderStyle = 'locked';
+          lockedBorders.push({
+            classId,
+            insetPointsStr: pt.triangle.insetPointsStr,
+            borderStyle: 'locked',
+            stroke: focusedCompany.palette.lockedStroke,
+            strokeWidth: 1.6
+          });
+        } else {
+          borderStyle = 'muted';
+        }
+      }
+
+      const isUpright = pt.triangle.orientation === 'up';
+      const starsY = isUpright
+        ? pt.triangle.centroidY - 5
+        : pt.triangle.centroidY + 6;
+      const labelY =
+        starRank > 0
+          ? isUpright
+            ? pt.triangle.centroidY + 8
+            : pt.triangle.centroidY - 6
+          : isUpright
+          ? pt.triangle.centroidY + 4
+          : pt.triangle.centroidY - 3;
+      const labelFontSize = pt.cls.name.length > 10 ? 6.8 : 7.6;
+
+      return {
+        pt,
+        classId,
+        starRank,
+        ownerId,
+        isReachable,
+        isCompanyUnlocked,
+        intentRivals,
+        isRivalLocked,
+        isStaged,
+        isPinned,
+        isHovered,
+        tileVisualState,
+        fill,
+        fillOpacity,
+        gridStroke,
+        gridStrokeWidth,
+        starColor,
+        starOpacity,
+        isForeignHolderStar,
+        showLabel,
+        labelColor,
+        isLightLockedFill,
+        borderStyle,
+        starsY,
+        labelY,
+        labelFontSize
+      };
+    });
+
+    return {
+      tiles,
+      insetBorders: [...dashedBorders, ...lockedBorders, ...solidBorders]
+    };
+  }, [
+    board.tiles,
+    companyUnlockedIds,
+    focusedCompany,
+    hoveredClassId,
+    intentsByTriangle,
+    pinnedClassId,
+    reachableIds,
+    rivalsById,
+    stagedId
+  ]);
 
   return (
     <svg
@@ -211,160 +532,40 @@ export const LivingPyramidSvg = memo(function LivingPyramidSvg({
 
       {/* 100 Constellation Ground Tiles */}
       <g className="lp-mosaic-layer" onMouseLeave={() => onHoverTile(null)}>
-        {STAR_POINTS.map((pt) => {
-          const classId = pt.cls.id;
-          const tileState = board.tiles[classId] ?? { claims: [] };
-          const starRank = getTileStarRank(tileState);
-          const ownerId = getTileOwner(tileState);
-          const isLocked = starRank >= 3;
-          const isReachable = reachableIds.has(classId);
-          const isCompanyUnlocked = companyUnlockedIds.has(classId);
-          const isRivalReachable = rivalReachableSet.has(classId);
-          const isRivalUnlocked = rivalUnlockedSet.has(classId);
-          const intentRivals = intentsByTriangle.get(classId) ?? [];
-          const isRivalLocked = intentRivals.length >= 2;
-          const isStaged = stagedId === classId;
-          const isPinned = pinnedClassId === classId;
-          const isHovered = hoveredClassId === classId;
-          const isCorner = CORNER_SET.has(classId);
-          const ownerPalette = resolveOwnerTilePalette(ownerId, rivalsById);
-
-          const tileVisualState = isLocked
-            ? 'locked'
-            : isStaged
-            ? 'staged'
-            : isReachable
-            ? 'open'
-            : 'beyond-reach';
-
-          const fill = isLocked
-            ? ownerPalette.rank3Fill
-            : starRank === 2
-            ? ownerPalette.rank2Fill
-            : starRank === 1
-            ? ownerPalette.rank1Fill
-            : pt.color;
-
-          const baseFillOpacity = isLocked
-            ? 0.9
-            : starRank === 2
-            ? 0.86
-            : starRank === 1
-            ? 0.78
-            : isStaged
-            ? 0.78
-            : isReachable
-            ? 0.56
-            : isHovered || isPinned
-            ? 0.34
-            : 0.16;
-
-          let fillOpacity = baseFillOpacity;
-          if (activeLens === 'my-reach') {
-            if (!isReachable && !isStaged && !isPinned && !isHovered) {
-              fillOpacity = starRank > 0 ? 0.24 : 0.12;
-            }
-          } else if (isRivalLens && activeRival) {
-            const isRivalTarget = intentRivals.some((r) => r.id === activeRival.id);
-            const isOwnedByRival = ownerId === activeRival.id;
-            const inRivalFocus =
-              isRivalReachable || isRivalUnlocked || isOwnedByRival || isRivalTarget;
-            if (inRivalFocus) {
-              fillOpacity =
-                starRank > 0
-                  ? Math.max(baseFillOpacity, 0.78)
-                  : isRivalTarget
-                  ? 0.72
-                  : 0.56;
-            } else if (!isPinned && !isHovered) {
-              fillOpacity = starRank > 0 ? 0.2 : 0.11;
-            }
-          }
-
-          const activeFrontierReachable = isRivalLens ? isRivalReachable : isReachable;
-          const activeFrontierUnlocked = isRivalLens ? isRivalUnlocked : isCompanyUnlocked;
-          const isOpenNonUnlocked = activeFrontierReachable && !activeFrontierUnlocked;
-
-          let stroke: string;
-          if (isRivalLens && activeRival) {
-            stroke = isLocked
-              ? ownerPalette.lockedStroke
-              : isRivalUnlocked
-              ? activeRival.bannerColor.lightHex
-              : isRivalReachable
-              ? activeRival.bannerColor.primaryHex
-              : starRank >= 1 && ownerId === activeRival.id
-              ? activeRival.bannerColor.lightHex
-              : 'rgba(148, 163, 184, 0.18)';
-          } else {
-            stroke = isLocked
-              ? ownerPalette.lockedStroke
-              : isCompanyUnlocked
-              ? starRank >= 1
-                ? ownerPalette.stroke
-                : '#fde68a'
-              : starRank >= 1
-              ? ownerPalette.stroke
-              : isReachable
-              ? 'rgba(226, 232, 240, 0.9)'
-              : 'rgba(148, 163, 184, 0.2)';
-          }
-
-          const strokeWidth = isLocked
-            ? 1.9
-            : activeFrontierUnlocked
-            ? 1.9
-            : activeFrontierReachable
-            ? 1.5
-            : starRank >= 1
-            ? 1.5
-            : 0.9;
-
-          const strokeDasharray = isOpenNonUnlocked ? '4.5 2.8' : undefined;
-          const borderStyle = isLocked
-            ? 'locked'
-            : activeFrontierUnlocked
-            ? 'solid'
-            : activeFrontierReachable
-            ? 'dashed'
-            : 'muted';
-
-          const showLabel =
-            isCorner ||
-            isReachable ||
-            (isRivalLens && (isRivalReachable || isRivalUnlocked)) ||
-            starRank > 0 ||
-            intentRivals.length > 0 ||
-            isStaged ||
-            isPinned;
-          const isUpright = pt.triangle.orientation === 'up';
-          const starsY = isUpright
-            ? pt.triangle.centroidY - 5
-            : pt.triangle.centroidY + 6;
-          const labelY =
-            starRank > 0
-              ? isUpright
-                ? pt.triangle.centroidY + 8
-                : pt.triangle.centroidY - 6
-              : isUpright
-              ? pt.triangle.centroidY + 4
-              : pt.triangle.centroidY - 3;
-
-          const labelColor = isLocked
-            ? ownerPalette.lockedLabelColor
-            : starRank >= 1
-            ? '#fffbeb'
-            : isStaged
-            ? '#e0f2fe'
-            : '#f8fafc';
-
-          const starColor = isLocked ? ownerPalette.lockedStarInk : ownerPalette.starInk;
-          const labelFontSize = pt.cls.name.length > 10 ? 6.8 : 7.6;
+        {tileRenderData.tiles.map((tile) => {
+          const {
+            pt,
+            classId,
+            starRank,
+            ownerId,
+            isReachable,
+            isCompanyUnlocked,
+            intentRivals,
+            isRivalLocked,
+            isStaged,
+            isPinned,
+            isHovered,
+            tileVisualState,
+            fill,
+            fillOpacity,
+            gridStroke,
+            gridStrokeWidth,
+            starColor,
+            starOpacity,
+            isForeignHolderStar,
+            showLabel,
+            labelColor,
+            isLightLockedFill,
+            borderStyle,
+            starsY,
+            labelY,
+            labelFontSize
+          } = tile;
 
           return (
             <g
               key={classId}
-              className={`lp-tile lp-tile--${tileVisualState} ${starRank > 0 ? `lp-tile--star-${starRank}` : ''} ${isCompanyUnlocked ? 'lp-tile--unlocked' : ''} ${isRivalLocked ? 'lp-tile--rival-locked' : ''} ${isPinned ? 'lp-tile--pinned' : ''} ${isHovered ? 'lp-tile--hovered' : ''}`}
+              className={`lp-tile lp-tile--${tileVisualState} ${isLightLockedFill ? 'lp-tile--locked-light' : ''} ${starRank > 0 ? `lp-tile--star-${starRank}` : ''} ${isCompanyUnlocked ? 'lp-tile--unlocked' : ''} ${isRivalLocked ? 'lp-tile--rival-locked' : ''} ${isPinned ? 'lp-tile--pinned' : ''} ${isHovered ? 'lp-tile--hovered' : ''}`}
               onMouseEnter={() => onHoverTile(classId)}
               onClick={() => onPinTile(classId)}
               data-testid={`pyramid-tile-${classId}`}
@@ -384,9 +585,8 @@ export const LivingPyramidSvg = memo(function LivingPyramidSvg({
                 className="lp-tile-polygon"
                 fill={fill}
                 fillOpacity={fillOpacity}
-                stroke={stroke}
-                strokeWidth={strokeWidth}
-                strokeDasharray={strokeDasharray}
+                stroke={gridStroke}
+                strokeWidth={gridStrokeWidth}
               />
 
               {/* Star Rank Pips (1★ / 2★ / 3★) */}
@@ -395,13 +595,15 @@ export const LivingPyramidSvg = memo(function LivingPyramidSvg({
                   x={pt.triangle.centroidX}
                   y={starsY}
                   fill={starColor}
+                  fillOpacity={starOpacity}
                   fontSize={starRank === 3 ? '7.8' : '8.5'}
                   fontWeight="800"
                   textAnchor="middle"
                   dominantBaseline="central"
                   letterSpacing="0.04em"
-                  className="lp-pointer-none"
+                  className={`lp-pointer-none ${isForeignHolderStar ? 'lp-tile-stars--foreign' : ''}`}
                   data-testid={`pyramid-stars-${classId}`}
+                  data-foreign-holder={isForeignHolderStar ? 'true' : undefined}
                 >
                   {'★'.repeat(starRank)}
                 </text>
@@ -425,6 +627,24 @@ export const LivingPyramidSvg = memo(function LivingPyramidSvg({
             </g>
           );
         })}
+      </g>
+
+      {/* Dedicated Non-Overlapping Inset Frontier & Sanctuary Border Layer */}
+      <g className="lp-borders-layer lp-pointer-none" data-testid="lp-borders-layer">
+        {tileRenderData.insetBorders.map((border) => (
+          <polygon
+            key={`border-${border.classId}`}
+            points={border.insetPointsStr}
+            fill="none"
+            stroke={border.stroke}
+            strokeOpacity={border.strokeOpacity}
+            strokeWidth={border.strokeWidth}
+            strokeDasharray={border.strokeDasharray}
+            strokeLinejoin="round"
+            data-testid={`pyramid-border-${border.classId}`}
+            data-border-style={border.borderStyle}
+          />
+        ))}
       </g>
 
       {/* Non-Interactive Rival Intent Banners & Rival-vs-Rival Lockout Overlay Layer */}

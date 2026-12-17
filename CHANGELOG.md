@@ -2,6 +2,13 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.40.1] - 2026-12-17
+
+### Living Pyramid Lens Clarity & Visual Polish
+- **Cleaner Territory & Company Lenses**: The default **Territory** lens now focuses cleanly on multi-company ownership without overlapping reach borders, while **My Reach** and each **Rival Company** lens use one unified color view—highlighting that company's claimed grounds (including permanently locked **3★ Ascendant Sanctuaries**) in full banner color, softly tinting reachable grounds in that company's hue, and dimming out-of-reach triangles out of the way.
+- **At-a-Glance Steal Targets**: When viewing **My Reach** or a Rival Company's lens, reachable grounds currently held by another company display their **★ / ★★** stars in the current holder's banner color so contested targets stand out without cluttering the map.
+- **Crisper Frontier Borders & Lens-Aware Legend**: Unlocked (solid) and open-reach (dashed) borders now sit cleanly inside each triangle so neighboring tiles never overlap or clip one another, and the board legend updates automatically to match whichever lens is active.
+
 ## [0.40.0] - 2026-12-14
 
 ### Conjunction Closure, Final Standings & Begin New Conjunction

@@ -10,6 +10,7 @@ export interface TriangleGeometry {
   readonly col: number;
   readonly orientation: 'up' | 'down';
   readonly pointsStr: string;
+  readonly insetPointsStr: string;
   readonly centroidX: number;
   readonly centroidY: number;
 }
@@ -28,6 +29,7 @@ export const PYRAMID_ROWS = CORE_PYRAMID_ROWS;
 export const ROW_HEIGHT = PYRAMID_HEIGHT / PYRAMID_ROWS;
 export const TILE_SIDE = (2 * ROW_HEIGHT) / Math.sqrt(3);
 export const PYRAMID_TOP_Y = (-2 / 3) * PYRAMID_HEIGHT;
+export const TRIANGLE_INSET_FACTOR = 0.065;
 
 // Precompute 100 pyramid class positions once at module initialization
 export const STAR_POINTS: readonly StarPoint[] = Object.freeze(
@@ -68,12 +70,21 @@ export const STAR_POINTS: readonly StarPoint[] = Object.freeze(
     }
 
     const pointsStr = `${v1[0].toFixed(1)},${v1[1].toFixed(1)} ${v2[0].toFixed(1)},${v2[1].toFixed(1)} ${v3[0].toFixed(1)},${v3[1].toFixed(1)}`;
+    const insetVertex = ([vx, vy]: [number, number]): [number, number] => [
+      vx + (centroidX - vx) * TRIANGLE_INSET_FACTOR,
+      vy + (centroidY - vy) * TRIANGLE_INSET_FACTOR
+    ];
+    const iv1 = insetVertex(v1);
+    const iv2 = insetVertex(v2);
+    const iv3 = insetVertex(v3);
+    const insetPointsStr = `${iv1[0].toFixed(1)},${iv1[1].toFixed(1)} ${iv2[0].toFixed(1)},${iv2[1].toFixed(1)} ${iv3[0].toFixed(1)},${iv3[1].toFixed(1)}`;
 
     const triangle: TriangleGeometry = {
       row,
       col,
       orientation: isUpright ? 'up' : 'down',
       pointsStr,
+      insetPointsStr,
       centroidX: Number(centroidX.toFixed(1)),
       centroidY: Number(centroidY.toFixed(1))
     };
