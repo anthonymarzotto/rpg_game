@@ -82,12 +82,15 @@ describe('Rival Company Model & Headless AI Camp Phase', () => {
 
         for (const unit of company.roster) {
           expect(unit.faction).toBeUndefined();
+          expect(unit.background).toBeUndefined();
           expect(unit.progression.currentLevel).toBe(0);
           const first = getPrimaryFirstName(unit.name);
           expect(seenFirstNames.has(first)).toBe(false);
           seenFirstNames.add(first);
         }
+        expect(company.companyWish.colorFamily).toBe(company.colorFamily);
       }
+      expect(new Set(draft1.map((c) => c.companyWish.id)).size).toBe(3);
     });
 
     it('preserves catalog company banner colors while shifting personalities across Conjunction seeds', () => {

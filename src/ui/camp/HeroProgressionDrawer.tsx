@@ -31,6 +31,7 @@ import {
   getSlotBaseAbilities
 } from '../../core/units/loadout';
 import { CLASS_REGISTRY } from '../../data/classes';
+import { getMortalRegionById } from '../../data/regions';
 import { getClassPackage, getAbilityById, getPassiveById, MOMENTUM } from '../../data/packages';
 import { OffNodeChoiceModal } from './OffNodeChoiceModal';
 import { formatDisciplineName, formatDisciplineBadge } from '../combat/combatXpUtils';
@@ -985,6 +986,13 @@ export function HeroProgressionDrawer({
                 )}
                 {' '}— Level {hero.progression.currentLevel} {getHeroDisplayTitle(hero)}
               </div>
+              {hero.background && (
+                <div className="drawer-hero-origin font-ui" data-testid="drawer-hero-origin">
+                  {hero.background.origin} of{' '}
+                  {getMortalRegionById(hero.background.wish.regionId)?.name ??
+                    hero.background.wish.regionId}
+                </div>
+              )}
             </div>
           </div>
 
@@ -1021,6 +1029,18 @@ export function HeroProgressionDrawer({
             </button>
           </div>
         </header>
+
+        {hero.background && (
+          <div className="drawer-hero-wish-strip font-ui" data-testid="drawer-hero-wish-strip">
+            <span className="drawer-wish-kicker font-mono">✦ Quiet Hope</span>
+            <strong className="drawer-wish-title" data-testid="drawer-hero-wish-title">
+              {hero.background.wish.title}
+            </strong>
+            <span className="drawer-wish-summary" data-testid="drawer-hero-wish-summary">
+              — {hero.background.wish.summary}
+            </span>
+          </div>
+        )}
 
         {/* 2-Column Responsive Body */}
         <div className="hero-drawer-content">

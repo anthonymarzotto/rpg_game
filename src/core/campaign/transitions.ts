@@ -798,7 +798,8 @@ export function stagePyramidTriangle(
 }
 
 /**
- * Recruits a fresh Level-0 Novice into the campaign roster.
+ * Recruits a fresh Level-0 Novice into the campaign roster with a unique everyday origin
+ * and personal wish (prioritizing unused wish IDs and Mortal Regions across the roster).
  */
 export function recruitNovice(
   state: CampaignState,
@@ -807,11 +808,60 @@ export function recruitNovice(
   const rng = options?.rng ?? Math.random;
   const nextId = `${state.id}-unit-${state.roster.length + 1}`;
   const usedNames = new Set(state.roster.map((u) => u.name));
-  const newRecruit = generateProceduralRecruit(nextId, rng, usedNames);
+  const usedWishIds = new Set(
+    state.roster
+      .map((u) => u.background?.wish.id)
+      .filter((id): id is string => typeof id === 'string')
+  );
+  const usedRegionIds = new Set(
+    state.roster
+      .map((u) => u.background?.wish.regionId)
+      .filter((id): id is string => typeof id === 'string')
+  );
+  const newRecruit = generateProceduralRecruit(
+    nextId,
+    rng,
+    usedNames,
+    undefined,
+    'PLAYER',
+    { usedWishIds, usedRegionIds }
+  );
 
   return {
     ...state,
     roster: [...state.roster, newRecruit],
+    updatedAt: Date.now()
+  };
+}
+
+/**
+ * Persists the player's chosen Wayfarer recipient (`grantedWishUnitId`) when guiding the
+ * Falling Star's Favor after a Player #1 Conjunction victory.
+ */
+export function grantFallingStarWish(
+  state: CampaignState,
+  unitId: string
+): CampaignState {
+  const result = state.conjunctionResult;
+  if (!result) {
+    throw new Error('Cannot grant Falling Star’s Favor before the Conjunction has concluded.');
+  }
+  if (result.winnerCompanyId !== 'player') {
+    throw new Error('Cannot select a Wayfarer wish when a Rival Company won the Conjunction.');
+  }
+  if (result.grantedWishUnitId !== undefined) {
+    throw new Error('The Falling Star’s Favor has already been bestowed for this Conjunction.');
+  }
+  if (!state.roster.some((u) => u.id === unitId)) {
+    throw new Error(`Unit ${unitId} does not exist in campaign roster.`);
+  }
+
+  return {
+    ...state,
+    conjunctionResult: {
+      ...result,
+      grantedWishUnitId: unitId
+    },
     updatedAt: Date.now()
   };
 }

@@ -135,6 +135,7 @@ export interface RivalCompanyCatalogEntry {
   readonly name: string;
   readonly colorFamily: RivalBannerColorFamily;
   readonly bannerColor: RivalBannerColor;
+  readonly regionId: string;
 }
 
 export const RIVAL_COMPANY_CATALOG: readonly RivalCompanyCatalogEntry[] = Object.freeze([
@@ -143,75 +144,87 @@ export const RIVAL_COMPANY_CATALOG: readonly RivalCompanyCatalogEntry[] = Object
     catalogId: 'riverbend-watch',
     name: 'Riverbend Watch',
     colorFamily: 'crimson',
-    bannerColor: RIVAL_BANNER_PALETTES.crimson
+    bannerColor: RIVAL_BANNER_PALETTES.crimson,
+    regionId: 'riverbend'
   },
   {
     catalogId: 'suncrest-patrol',
     name: 'Suncrest Patrol',
     colorFamily: 'crimson',
-    bannerColor: RIVAL_BANNER_PALETTES.crimson
+    bannerColor: RIVAL_BANNER_PALETTES.crimson,
+    regionId: 'suncrest'
   },
   {
     catalogId: 'harbor-freeblades',
     name: 'Harbor Freeblades',
     colorFamily: 'crimson',
-    bannerColor: RIVAL_BANNER_PALETTES.crimson
+    bannerColor: RIVAL_BANNER_PALETTES.crimson,
+    regionId: 'tidewater'
   },
   {
     catalogId: 'millfield-bannerguard',
     name: 'Millfield Bannerguard',
     colorFamily: 'crimson',
-    bannerColor: RIVAL_BANNER_PALETTES.crimson
+    bannerColor: RIVAL_BANNER_PALETTES.crimson,
+    regionId: 'millfield'
   },
   // Teal family (4)
   {
     catalogId: 'lantern-guild',
     name: 'Lantern Guild',
     colorFamily: 'teal',
-    bannerColor: RIVAL_BANNER_PALETTES.teal
+    bannerColor: RIVAL_BANNER_PALETTES.teal,
+    regionId: 'riverbend'
   },
   {
     catalogId: 'silverleaf-wardens',
     name: 'Silverleaf Wardens',
     colorFamily: 'teal',
-    bannerColor: RIVAL_BANNER_PALETTES.teal
+    bannerColor: RIVAL_BANNER_PALETTES.teal,
+    regionId: 'silverleaf'
   },
   {
     catalogId: 'highland-artisans',
     name: 'Highland Artisans',
     colorFamily: 'teal',
-    bannerColor: RIVAL_BANNER_PALETTES.teal
+    bannerColor: RIVAL_BANNER_PALETTES.teal,
+    regionId: 'highland'
   },
   {
     catalogId: 'tidewater-voyagers',
     name: 'Tidewater Voyagers',
     colorFamily: 'teal',
-    bannerColor: RIVAL_BANNER_PALETTES.teal
+    bannerColor: RIVAL_BANNER_PALETTES.teal,
+    regionId: 'tidewater'
   },
   // Violet family (4)
   {
     catalogId: 'oakhaven-scholars',
     name: 'Oakhaven Scholars',
     colorFamily: 'violet',
-    bannerColor: RIVAL_BANNER_PALETTES.violet
+    bannerColor: RIVAL_BANNER_PALETTES.violet,
+    regionId: 'oakhaven'
   },
   {
     catalogId: 'bellflower-circle',
     name: 'Bellflower Circle',
     colorFamily: 'violet',
-    bannerColor: RIVAL_BANNER_PALETTES.violet
+    bannerColor: RIVAL_BANNER_PALETTES.violet,
+    regionId: 'millfield'
   },
   {
     catalogId: 'cedar-crest-academy',
     name: 'Cedar Crest Academy',
     colorFamily: 'violet',
-    bannerColor: RIVAL_BANNER_PALETTES.violet
+    bannerColor: RIVAL_BANNER_PALETTES.violet,
+    regionId: 'cedar-crest'
   },
   {
     catalogId: 'vesper-conclave',
     name: 'Vesper Conclave',
     colorFamily: 'violet',
-    bannerColor: RIVAL_BANNER_PALETTES.violet
+    bannerColor: RIVAL_BANNER_PALETTES.violet,
+    regionId: 'cedar-crest'
   }
 ]);
 

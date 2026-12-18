@@ -123,4 +123,113 @@ describe('ConjunctionSummaryView', () => {
     expect(html).not.toContain('stage-trial-ground-btn');
     expect(html).not.toContain('deploy-squad-btn');
   });
+
+  it('shows the Sprite-guided Wish Picker and gates Begin New Conjunction on a pending Player #1 win', () => {
+    const base = createCampaign({ seed: 804, name: 'Hearthlight Band' });
+    const concluded = {
+      ...base,
+      stage: 24,
+      leaguePoints: 45,
+      pyramidBoard: { ...base.pyramidBoard, rivalIntents: [] },
+      conjunctionResult: {
+        concludedAtRound: 24,
+        concludedAt: 1700000010000,
+        reason: 'DECREE_FULFILLED' as const,
+        winnerCompanyId: 'player',
+        decidedByLot: false
+      }
+    };
+
+    const html = renderToStaticMarkup(
+      <ConjunctionSummaryView
+        campaign={concluded}
+        onGrantWish={vi.fn()}
+        onBeginNewConjunction={vi.fn()}
+        onReturnToTitle={vi.fn()}
+        initialSelectedUnitId={concluded.roster[1].id}
+      />
+    );
+
+    expect(html).toContain('data-testid="conjunction-wish-picker"');
+    expect(html).not.toContain('data-testid="conjunction-epilogue-card"');
+    for (const unit of concluded.roster) {
+      expect(html).toContain(`data-testid="wish-option-${unit.id}"`);
+    }
+    expect(html).toContain('data-testid="conjunction-confirm-wish-btn"');
+    expect(html).toContain(concluded.roster[1].name);
+    expect(html).toContain('data-testid="conjunction-wish-required-hint"');
+    expect(html).toMatch(/disabled=""[^>]*data-testid="conjunction-begin-new-btn"/);
+  });
+
+  it('renders the Player Wayfarer Epilogue Card with a renamed hero live name and enables Begin New Conjunction', () => {
+    const base = createCampaign({ seed: 805, name: 'Hearthlight Band' });
+    const renamedUnit = { ...base.roster[0], name: 'Rowan Bright' };
+    const concluded = {
+      ...base,
+      roster: [renamedUnit, ...base.roster.slice(1)],
+      stage: 26,
+      leaguePoints: 47,
+      pyramidBoard: { ...base.pyramidBoard, rivalIntents: [] },
+      conjunctionResult: {
+        concludedAtRound: 26,
+        concludedAt: 1700000015000,
+        reason: 'DECREE_FULFILLED' as const,
+        winnerCompanyId: 'player',
+        decidedByLot: false,
+        grantedWishUnitId: renamedUnit.id
+      }
+    };
+
+    const html = renderToStaticMarkup(
+      <ConjunctionSummaryView
+        campaign={concluded}
+        onGrantWish={vi.fn()}
+        onBeginNewConjunction={vi.fn()}
+        onReturnToTitle={vi.fn()}
+      />
+    );
+
+    expect(html).toContain('data-testid="conjunction-epilogue-card"');
+    expect(html).not.toContain('data-testid="conjunction-wish-picker"');
+    expect(html).not.toContain('data-testid="conjunction-wish-required-hint"');
+    expect(html).toContain('Rowan Bright');
+    expect(html).toContain(renamedUnit.background!.wish.title);
+    expect(html).toContain('data-testid="epilogue-world-mark"');
+    expect(html).not.toMatch(/disabled=""[^>]*data-testid="conjunction-begin-new-btn"/);
+  });
+
+  it('immediately renders the Rival Company Epilogue Card on Rival #1 win with enabled Begin New Conjunction', () => {
+    const base = createCampaign({ seed: 806, name: 'Silver Lantern' });
+    const winningRival = base.rivalCompanies[1];
+    const concluded = {
+      ...base,
+      stage: 29,
+      leaguePoints: 38,
+      rivalCompanies: base.rivalCompanies.map((r) =>
+        r.id === winningRival.id ? { ...r, leaguePoints: 46 } : r
+      ),
+      pyramidBoard: { ...base.pyramidBoard, rivalIntents: [] },
+      conjunctionResult: {
+        concludedAtRound: 29,
+        concludedAt: 1700000020000,
+        reason: 'DECREE_FULFILLED' as const,
+        winnerCompanyId: winningRival.id,
+        decidedByLot: false
+      }
+    };
+
+    const html = renderToStaticMarkup(
+      <ConjunctionSummaryView
+        campaign={concluded}
+        onBeginNewConjunction={vi.fn()}
+        onReturnToTitle={vi.fn()}
+      />
+    );
+
+    expect(html).toContain('data-testid="conjunction-epilogue-card"');
+    expect(html).not.toContain('data-testid="conjunction-wish-picker"');
+    expect(html).toContain(winningRival.companyWish.title);
+    expect(html).toContain('data-testid="epilogue-world-mark"');
+    expect(html).not.toMatch(/disabled=""[^>]*data-testid="conjunction-begin-new-btn"/);
+  });
 });

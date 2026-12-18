@@ -36,6 +36,7 @@ Across the floating amphitheaters and weathered stone arenas of the Firmament, t
 At the pinnacle of the tournament trials awaits the most coveted treasure in the heavens: the **Falling Star’s Favor**.
 
 * **The Heartfelt Wish:** The Favor is a concentrated blessing of celestial grace, capable of granting a single profound, heartfelt wish to whichever company earns it through the trials.
+* **The Sprite's Guidance:** When the Falling Star descends at the close of a Conjunction, the victorious company's [Cosmic Sprite](cosmic_sprites.md)—having listened beside the evening hearth to every companion's quiet hopes from home—gently guides the falling starlight to the Wayfarer whose wish it puts forward. The Conjunction's heavens grant the blessing; the Sprite chooses whose lantern to light.
 * **Earnest Pursuits:** The wishes sought by traveling bands are as diverse and earnest as the mortals who make them:
   * Revitalizing an arid, ailing home province with fresh spring water.
   * Rebuilding a historic bell tower or ancient landmark shattered by past storms.

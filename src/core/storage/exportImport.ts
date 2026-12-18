@@ -1,6 +1,10 @@
 import { CampaignState } from '../campaign/types';
 import { isValidConjunctionDecree } from '../campaign/conjunction';
 import {
+  isValidRivalCompanyWish,
+  isValidWayfarerBackground
+} from '../campaign/wishes';
+import {
   SaveSlotId,
   SAVE_SLOT_IDS,
   SAVE_VERSION,
@@ -129,7 +133,19 @@ export function importCampaignJson(
         typeof r.id === 'string' &&
         typeof r.name === 'string' &&
         Array.isArray(r.roster) &&
-        Array.isArray(r.activeSquadIds)
+        Array.isArray(r.activeSquadIds) &&
+        isValidRivalCompanyWish(r.companyWish)
+      );
+    });
+
+  const hasValidRosterBackgrounds =
+    Array.isArray(campaign.roster) &&
+    campaign.roster.every((unit) => {
+      if (!unit || typeof unit !== 'object') return false;
+      const u = unit as Record<string, unknown>;
+      return (
+        typeof u.id === 'string' &&
+        (u.background === undefined || isValidWayfarerBackground(u.background))
       );
     });
 
@@ -178,10 +194,25 @@ export function importCampaignJson(
     }
   }
 
+  const validRosterUnitIds = new Set<string>();
+  if (Array.isArray(campaign.roster)) {
+    for (const unit of campaign.roster) {
+      if (unit && typeof unit === 'object' && typeof (unit as Record<string, unknown>).id === 'string') {
+        validRosterUnitIds.add((unit as Record<string, unknown>).id as string);
+      }
+    }
+  }
+
   const rawResult: unknown = campaign.conjunctionResult;
   let hasValidConjunctionResult = rawResult === undefined;
   if (rawResult !== undefined && rawResult !== null && typeof rawResult === 'object' && !Array.isArray(rawResult)) {
     const res = rawResult as Record<string, unknown>;
+    const hasValidGrantedWishUnitId =
+      res.grantedWishUnitId === undefined ||
+      (res.winnerCompanyId === 'player' &&
+        typeof res.grantedWishUnitId === 'string' &&
+        validRosterUnitIds.has(res.grantedWishUnitId));
+
     hasValidConjunctionResult =
       typeof res.concludedAtRound === 'number' &&
       Number.isInteger(res.concludedAtRound) &&
@@ -191,13 +222,15 @@ export function importCampaignJson(
       (res.reason === 'DECREE_FULFILLED' || res.reason === 'BOARD_EXHAUSTED') &&
       typeof res.winnerCompanyId === 'string' &&
       validCompanyIds.has(res.winnerCompanyId) &&
-      typeof res.decidedByLot === 'boolean';
+      typeof res.decidedByLot === 'boolean' &&
+      hasValidGrantedWishUnitId;
   }
 
   if (
     typeof campaign.id !== 'string' ||
     typeof campaign.stage !== 'number' ||
     !Array.isArray(campaign.roster) ||
+    !hasValidRosterBackgrounds ||
     !hasValidPyramidBoard ||
     !hasValidRivalCompanies ||
     !hasValidLeaguePoints ||

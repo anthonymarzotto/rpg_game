@@ -441,10 +441,12 @@ describe('LivingPyramidView', () => {
     expect(htmlRivalLens).toContain('Bram Reserve');
     expect(htmlRivalLens).toContain('data-testid="lp-scouting-target-btn"');
 
-    // Extract just the scouting card markup and ensure zero internal AI personality tags leak
+    // Extract just the scouting card markup and ensure zero internal AI personality tags or hidden wishes leak
     const scoutingStart = htmlRivalLens.indexOf('data-testid="lp-rival-scouting-card"');
     const scoutingMarkup = htmlRivalLens.slice(scoutingStart);
     expect(scoutingMarkup).not.toMatch(/\b(TALL|BALANCED|WIDE|FORCE|FINESSE|FOCUS)\b/);
+    expect(scoutingMarkup).not.toContain(rival1.companyWish.title);
+    expect(scoutingMarkup).not.toContain(rival1.companyWish.summary);
   });
 
   it('applies unified Company lens fills, foreign-holder star pips, lit 3★ sanctuaries, and inset borders identically for My Reach and Rival lenses', () => {

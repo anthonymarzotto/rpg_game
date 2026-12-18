@@ -7,6 +7,10 @@ import { draftRivalCompanies } from './rivalCompany';
 import { planRivalRoundIntents } from './rivalIntent';
 import { createEmptyHeadToHeadLedger } from './leagueScoring';
 import { createDefaultConjunctionDecree } from './conjunction';
+import {
+  generateWayfarerBackground,
+  GenerateWayfarerBackgroundOptions
+} from './wishes';
 
 import { generateProceduralRecruitName, generateCompanyName, MALE_FIRST_NAMES } from '../../data/names';
 
@@ -21,16 +25,23 @@ export function generateProceduralRecruit(
   rng: () => number,
   usedNames: Set<string>,
   genderOverride?: UnitGender,
-  factionOverride: Faction | null = 'PLAYER'
+  factionOverride: Faction | null = 'PLAYER',
+  backgroundOptions?: GenerateWayfarerBackgroundOptions
 ): Unit {
   const gender: UnitGender = genderOverride ?? (rng() < 0.5 ? 'male' : 'female');
   const chosenName = generateProceduralRecruitName(rng, usedNames, gender);
   usedNames.add(chosenName);
 
+  const background =
+    factionOverride === 'PLAYER'
+      ? generateWayfarerBackground(rng, backgroundOptions)
+      : undefined;
+
   return createRecruit(id, chosenName, {
     faction: factionOverride ?? undefined,
     gender,
-    rng
+    rng,
+    background
   });
 }
 
@@ -55,12 +66,25 @@ export function createCampaign(options?: CreateCampaignOptions): CampaignState {
   }
 
   const usedNames = new Set<string>();
+  const usedWishIds = new Set<string>();
+  const usedRegionIds = new Set<string>();
   const roster: Unit[] = [];
   const activeSquadIds: string[] = [];
 
   for (let i = 1; i <= squadSize; i++) {
     const unitId = `${campaignId}-unit-${i}`;
-    const recruit = generateProceduralRecruit(unitId, rng, usedNames, squadGenders[i - 1]);
+    const recruit = generateProceduralRecruit(
+      unitId,
+      rng,
+      usedNames,
+      squadGenders[i - 1],
+      'PLAYER',
+      { usedWishIds, usedRegionIds }
+    );
+    if (recruit.background) {
+      usedWishIds.add(recruit.background.wish.id);
+      usedRegionIds.add(recruit.background.wish.regionId);
+    }
     roster.push(recruit);
     activeSquadIds.push(recruit.id);
   }

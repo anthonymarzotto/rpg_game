@@ -30,8 +30,9 @@ export type ConjunctionEndReason = 'DECREE_FULFILLED' | 'BOARD_EXHAUSTED';
 
 /**
  * Minimal canonical Conjunction closure record stored on CampaignState.
- * Derived presentation details (final standings, winner display name, player-winner check)
- * are computed deterministically from the frozen CampaignState rather than duplicated here.
+ * Derived presentation details (final standings, winner display name, player-winner check,
+ * and Falling Star's Favor epilogue card) are computed deterministically from the frozen
+ * CampaignState rather than duplicated here.
  */
 export interface ConjunctionResult {
   readonly concludedAtRound: number;
@@ -39,6 +40,8 @@ export interface ConjunctionResult {
   readonly reason: ConjunctionEndReason;
   readonly winnerCompanyId: string;
   readonly decidedByLot: boolean;
+  /** Chosen player roster unit ID once the player guides the Falling Star's Favor (unset until chosen; unused on Rival wins) */
+  readonly grantedWishUnitId?: string;
 }
 
 export interface EvaluateConjunctionEndParams {

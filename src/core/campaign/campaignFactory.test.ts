@@ -119,4 +119,23 @@ describe('Campaign Factory', () => {
     expect(campaign.conjunctionDecree).toEqual({ type: 'LP_TARGET', targetLp: 25 });
     expect(campaign.conjunctionResult).toBeUndefined();
   });
+
+  it('assigns unique deterministic Wayfarer backgrounds to player recruits and omits them on rival units', () => {
+    const run1 = createCampaign({ seed: 2026 });
+    const run2 = createCampaign({ seed: 2026 });
+
+    expect(run1.roster.map((u) => u.background)).toEqual(run2.roster.map((u) => u.background));
+
+    const wishIds = run1.roster.map((u) => u.background?.wish.id);
+    const regionIds = run1.roster.map((u) => u.background?.wish.regionId);
+    expect(wishIds.every((id) => typeof id === 'string' && id.length > 0)).toBe(true);
+    expect(new Set(wishIds).size).toBe(4);
+    expect(new Set(regionIds).size).toBe(4);
+
+    for (const rival of run1.rivalCompanies) {
+      expect(rival.companyWish).toBeDefined();
+      expect(rival.companyWish.colorFamily).toBe(rival.colorFamily);
+      expect(rival.roster.every((u) => u.background === undefined)).toBe(true);
+    }
+  });
 });

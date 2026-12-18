@@ -87,6 +87,7 @@ describe('Living Pyramid Class-Themed Encounters (2A.3)', () => {
       expect(unit.loadout.earnedShards ?? []).toHaveLength(0);
       expect(Object.keys(unit.loadout.slotAugments ?? {})).toHaveLength(0);
       expect(unit.progression.constellation).toContain('shield-bearer');
+      expect(unit.background).toBeUndefined();
 
       const validation = validateUnitLoadout(unit, unit.loadout, LOADOUT_PROVIDERS);
       expect(validation.valid).toBe(true);

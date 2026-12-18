@@ -72,7 +72,7 @@ describe('exportImport', () => {
     }
   });
 
-  it('round-trips a concluded campaign with minimal canonical conjunctionResult', () => {
+  it('round-trips a concluded campaign with minimal canonical conjunctionResult and grantedWishUnitId', () => {
     const base = createCampaign({ name: 'Concluded Run', seed: 515 });
     const concluded = {
       ...base,
@@ -82,8 +82,9 @@ describe('exportImport', () => {
         concludedAtRound: 28,
         concludedAt: 1700001234567,
         reason: 'DECREE_FULFILLED' as const,
-        winnerCompanyId: base.rivalCompanies[0].id,
-        decidedByLot: true
+        winnerCompanyId: 'player',
+        decidedByLot: true,
+        grantedWishUnitId: base.roster[0].id
       }
     };
 
@@ -92,6 +93,10 @@ describe('exportImport', () => {
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.envelope.campaign.conjunctionResult).toEqual(concluded.conjunctionResult);
+      expect(result.envelope.campaign.roster[0].background).toEqual(base.roster[0].background);
+      expect(result.envelope.campaign.rivalCompanies[0].companyWish).toEqual(
+        base.rivalCompanies[0].companyWish
+      );
     }
   });
 
@@ -116,9 +121,9 @@ describe('exportImport', () => {
     }
   });
 
-  it('rejects save files with incompatible version (including legacy v8, v7, v6, v5, and v4 saves)', () => {
+  it('rejects save files with incompatible version (including legacy v9, v8, v7, v6, v5, and v4 saves)', () => {
     const campaign = createCampaign();
-    for (const badVersion of [3, 4, 5, 6, 7, 8, 999]) {
+    for (const badVersion of [3, 4, 5, 6, 7, 8, 9, 999]) {
       const legacyEnvelope = {
         version: badVersion,
         slotId: 'slot-1',
@@ -205,6 +210,45 @@ describe('exportImport', () => {
           reason: 'DECREE_FULFILLED',
           winnerCompanyId: 'player',
           decidedByLot: 'nope'
+        }
+      },
+      {
+        ...base,
+        roster: [
+          {
+            ...base.roster[0],
+            background: { origin: '', wish: base.roster[0].background!.wish }
+          },
+          ...base.roster.slice(1)
+        ]
+      },
+      {
+        ...base,
+        rivalCompanies: [
+          { ...base.rivalCompanies[0], companyWish: undefined },
+          ...base.rivalCompanies.slice(1)
+        ]
+      },
+      {
+        ...base,
+        conjunctionResult: {
+          concludedAtRound: 20,
+          concludedAt: 1000,
+          reason: 'DECREE_FULFILLED',
+          winnerCompanyId: 'player',
+          decidedByLot: false,
+          grantedWishUnitId: 'nonexistent-unit'
+        }
+      },
+      {
+        ...base,
+        conjunctionResult: {
+          concludedAtRound: 20,
+          concludedAt: 1000,
+          reason: 'DECREE_FULFILLED',
+          winnerCompanyId: base.rivalCompanies[0].id,
+          decidedByLot: false,
+          grantedWishUnitId: base.roster[0].id
         }
       }
     ]) {

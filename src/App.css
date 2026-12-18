@@ -87,6 +87,12 @@
   font-weight: 600;
 }
 
+.app-dev-menu-divider {
+  height: 1px;
+  margin: 0.2rem 0.25rem;
+  background: rgba(148, 163, 184, 0.22);
+}
+
 .app-dev-banner {
   display: flex;
   align-items: center;

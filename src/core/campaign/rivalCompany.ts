@@ -38,6 +38,7 @@ import {
   applyValidatedUnitLoadout
 } from './transitions';
 import { generateProceduralRecruit } from './campaignFactory';
+import { draftRivalCompanyWish, RivalCompanyWish } from './wishes';
 import { CLASS_REGISTRY, CLASSES_BY_ID } from '../../data/classes';
 import { getAbilityById, getClassPackage } from '../../data/packages';
 import {
@@ -114,6 +115,8 @@ export interface RivalCompany {
   readonly activeSquadIds: readonly string[];
   readonly leaguePoints: number;
   readonly record: RivalRecord;
+  /** Hidden collective Company Wish revealed only if this rival wins the Conjunction */
+  readonly companyWish: RivalCompanyWish;
 }
 
 export interface RivalCampTuning {
@@ -236,6 +239,7 @@ export function draftRivalCompanies(
   const shuffledLeans = shuffle(DISCIPLINE_LEANS, rng);
 
   const drafted: RivalCompany[] = [];
+  const usedRivalWishIds = new Set<string>();
 
   for (let i = 0; i < RIVAL_BANNER_COLOR_FAMILIES.length; i++) {
     const family = RIVAL_BANNER_COLOR_FAMILIES[i];
@@ -276,6 +280,14 @@ export function draftRivalCompanies(
       activeSquadIds.push(recruit.id);
     }
 
+    const companyWish = draftRivalCompanyWish(
+      chosenEntry.colorFamily,
+      chosenEntry.regionId,
+      rng,
+      usedRivalWishIds
+    );
+    usedRivalWishIds.add(companyWish.id);
+
     drafted.push({
       id: companyId,
       catalogId: chosenEntry.catalogId,
@@ -289,7 +301,8 @@ export function draftRivalCompanies(
       roster,
       activeSquadIds,
       leaguePoints: 0,
-      record: { victories: 0, defeats: 0 }
+      record: { victories: 0, defeats: 0 },
+      companyWish
     });
   }
 

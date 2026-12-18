@@ -1,4 +1,4 @@
-import { Unit, Faction, UnitGender, UnitRace } from '../types/unit';
+import { Unit, Faction, UnitGender, UnitRace, WayfarerBackground } from '../types/unit';
 import { BLANK_SLATE_ATTRIBUTES } from '../types/stats';
 import { UnitLoadout } from '../types/loadout';
 import { createInitialProgression } from '../progression/pyramid';
@@ -13,6 +13,7 @@ export interface CreateRecruitOptions {
   readonly loadout?: UnitLoadout;
   readonly gender?: UnitGender;
   readonly race?: UnitRace;
+  readonly background?: WayfarerBackground;
 }
 
 /**
@@ -50,6 +51,7 @@ export function createRecruit(
     baseAttributes,
     effectiveVitals,
     loadout,
-    starterAbilityIds
+    starterAbilityIds,
+    ...(options?.background ? { background: options.background } : {})
   };
 }

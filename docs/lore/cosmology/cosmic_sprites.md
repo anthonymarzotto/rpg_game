@@ -41,6 +41,7 @@ You are not the only Sprite drawn to mortal company. Each [Rival Company](../fac
 
 Life outside the trial bouts is warm, grounded, and close-knit:
 * **Around the Hearth:** When the company settles around the campfire at [The Nexus](../world/the_nexus.md), the Wayfarers treat you with fond affection. You perch on tent posts, dance playfully among bubbling cooking pots, or rest comfortably inside a companion's hood as they mend leather armor.
+* **Keeper of Quiet Hopes:** Because Sprites listen faithfully around the evening fire, they come to know every companion's unspoken dream from home. Should their company rise highest and earn the [Falling Star's Favor](grand_conjunction.md), it is the Sprite who gently guides the descending starlight to the chosen Wayfarer whose wish the heavens will answer.
 * **A Lucky Presence:** Travelers consider having a Sprite companion to be the greatest good fortune on the road. They value your guidance deeply, listening attentively to your intuitive chirps and glowing signals without ever feeling subservient.
 
 ---

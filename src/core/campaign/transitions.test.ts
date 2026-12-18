@@ -13,8 +13,11 @@ import {
   setCampActiveSquad,
   stagePyramidTriangle,
   recruitNovice,
+  grantFallingStarWish,
   CampaignBattleResult
 } from './transitions';
+import { resolveConjunctionEpilogue } from './wishes';
+import { createRng } from '../prng';
 import { computeCampaignStandings, getHeadToHeadRecord } from './leagueScoring';
 import {
   PYRAMID_TILES,
@@ -891,7 +894,70 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
     expect(concluded.conjunctionResult).toBeDefined();
     expect(concluded.conjunctionResult!.reason).toBe('BOARD_EXHAUSTED');
     expect(concluded.conjunctionResult!.winnerCompanyId).toBe('player');
+    expect(concluded.conjunctionResult!.grantedWishUnitId).toBeUndefined();
     expect(concluded.pyramidBoard.rivalIntents).toEqual([]);
+  });
+
+  it('recruitNovice assigns a unique Wayfarer background avoiding active roster wishes', () => {
+    let state = createCampaign({ seed: 3030 });
+    const rng = createRng(909);
+    for (let i = 0; i < 6; i++) {
+      state = recruitNovice(state, { rng });
+    }
+    const wishIds = state.roster.map((u) => u.background?.wish.id);
+    expect(wishIds.every((id) => typeof id === 'string')).toBe(true);
+    expect(new Set(wishIds).size).toBe(state.roster.length);
+  });
+
+  it('grantFallingStarWish sets grantedWishUnitId on Player win, derives epilogue, and guards invalid grants', () => {
+    const active = createCampaign({ seed: 5050 });
+    expect(() => grantFallingStarWish(active, active.roster[0].id)).toThrow(/concluded/i);
+
+    const playerWon: typeof active = {
+      ...active,
+      conjunctionResult: {
+        concludedAtRound: 22,
+        concludedAt: 1000,
+        reason: 'DECREE_FULFILLED',
+        winnerCompanyId: 'player',
+        decidedByLot: false
+      }
+    };
+    expect(resolveConjunctionEpilogue(playerWon)).toBeNull();
+    expect(() => grantFallingStarWish(playerWon, 'missing-unit')).toThrow(/does not exist/i);
+
+    const chosen = playerWon.roster[1];
+    const granted = grantFallingStarWish(playerWon, chosen.id);
+    expect(granted.conjunctionResult!.grantedWishUnitId).toBe(chosen.id);
+
+    const epilogue = resolveConjunctionEpilogue(granted);
+    expect(epilogue).not.toBeNull();
+    expect(epilogue!.recipientType).toBe('WAYFARER');
+    expect(epilogue!.recipientId).toBe(chosen.id);
+    expect(epilogue!.recipientName).toBe(chosen.name);
+    expect(epilogue!.epilogue).not.toMatch(/[{}]/);
+
+    // Rejects duplicate grant
+    expect(() => grantFallingStarWish(granted, playerWon.roster[0].id)).toThrow(/already been bestowed/i);
+
+    // Rival victory derives epilogue immediately without grantedWishUnitId and rejects player grant
+    const rivalWinner = active.rivalCompanies[0];
+    const rivalWon: typeof active = {
+      ...active,
+      conjunctionResult: {
+        concludedAtRound: 24,
+        concludedAt: 2000,
+        reason: 'DECREE_FULFILLED',
+        winnerCompanyId: rivalWinner.id,
+        decidedByLot: false
+      }
+    };
+    expect(() => grantFallingStarWish(rivalWon, active.roster[0].id)).toThrow(/Rival Company/i);
+    const rivalEpilogue = resolveConjunctionEpilogue(rivalWon);
+    expect(rivalEpilogue).not.toBeNull();
+    expect(rivalEpilogue!.recipientType).toBe('RIVAL_COMPANY');
+    expect(rivalEpilogue!.companyName).toBe(rivalWinner.name);
+    expect(rivalEpilogue!.epilogue).not.toMatch(/[{}]/);
   });
 });
 

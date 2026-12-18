@@ -2,6 +2,15 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.41.0] - 2026-12-18
+
+### Wayfarer Wishes & Falling Star's Favor Epilogues
+- **Origins, Homelands & Quiet Hopes**: Every Wayfarer who joins your Company now arrives from one of eight Mortal Regions across the realm below—such as **Millfield**, **Riverbend**, **Oakhaven**, or **Tidewater**—carrying an everyday craft background and a personal wish for home. Open any hero's **Progression Drawer** in Camp to read their origin and heartfelt hope.
+- **Guide the Falling Star's Favor**: When your Company finishes `#1` and claims the **Falling Star's Favor**, your Cosmic Sprite invites you to choose which Wayfarer's wish will be illuminated and fulfilled before starting a new Conjunction. Your choice is saved automatically and honors any custom hero name you chose during the journey.
+- **Falling Star's Favor Epilogue Cards**: Whether your Company or a Rival Company rises highest, the **Conjunction Finale** now reveals a warm **Epilogue Card** describing how the victorious band's wish brightened the mortal realm below—complete with a lasting **World Mark**—so every Conjunction closes as a shared celebration.
+- **Updated Astral Codex Lore**: Expanded the in-game **Astral Codex** entries on the Grand Conjunction and Cosmic Sprites to reflect how each guiding Sprite carries the Falling Star's Favor to the companion whose lantern it lights.
+- **Save Format Update**: To store Wayfarer origins, personal wishes, and Falling Star's Favor epilogue choices, older pre-update campaign saves are retired on launch and can be cleared cleanly from the Company Chronicles drawer before starting a fresh Company.
+
 ## [0.40.1] - 2026-12-17
 
 ### Living Pyramid Lens Clarity & Visual Polish

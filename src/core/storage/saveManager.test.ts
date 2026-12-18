@@ -122,7 +122,8 @@ describe('saveManager', () => {
         concludedAt: 1700000000000,
         reason: 'DECREE_FULFILLED',
         winnerCompanyId: 'player',
-        decidedByLot: false
+        decidedByLot: false,
+        grantedWishUnitId: playerWinBase.roster[0].id
       }
     });
     await saveCampaignSlot('slot-2', {
@@ -139,6 +140,9 @@ describe('saveManager', () => {
 
     const loaded1 = await loadCampaignSlot('slot-1');
     expect(loaded1?.conjunctionResult?.winnerCompanyId).toBe('player');
+    expect(loaded1?.conjunctionResult?.grantedWishUnitId).toBe(playerWinBase.roster[0].id);
+    expect(loaded1?.roster[0].background).toEqual(playerWinBase.roster[0].background);
+    expect(loaded1?.rivalCompanies[0].companyWish).toEqual(playerWinBase.rivalCompanies[0].companyWish);
 
     const summaries = await getSlotSummaries();
     expect(summaries[0].isConcluded).toBe(true);
@@ -165,9 +169,9 @@ describe('saveManager', () => {
     expect(await getFirstOpenSlot()).toBeNull();
   });
 
-  it('strictly invalidates saves with incompatible versions (including legacy v8, v7, v6, v5, and v4 saves)', async () => {
+  it('strictly invalidates saves with incompatible versions (including legacy v9, v8, v7, v6, v5, and v4 saves)', async () => {
     const campaign = createCampaign();
-    for (const badVersion of [4, 5, 6, 7, 8, 999]) {
+    for (const badVersion of [4, 5, 6, 7, 8, 9, 999]) {
       const invalidEnvelope: SaveEnvelope = {
         version: badVersion,
         slotId: 'slot-1',

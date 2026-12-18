@@ -10,8 +10,6 @@ Nothing in progress.
 ---
 
 ## 🎯 Next Up/Chores
-- [ ] **Horizon 2 — Phase 2C: Conjunction Closure & Wish Finale** *(see [`LIVING_PYRAMID_PLAN.md`](LIVING_PYRAMID_PLAN.md#phase-2c--conjunction-closure--wish-finale-core-ending--new-conjunction-loop))*
-   - [ ] **2C.2**: Procedural Wayfarer Wishes & Falling Star's Favor Epilogue — lightweight procedural Origin + Home + Personal Wish generation for Wayfarers and Rival Companies (drawn from Firmament village/craft templates), wired into the Conjunction summary screen so the top-scoring company claims the **Falling Star's Favor** and grants a Wish with an epilogue card (showing the world improve even when a Rival Company wins).
 - [ ] Tier 5 Classes
    - [ ] **C5.1**: Pugilist
    - [ ] **C5.2**: Weapon Master
@@ -63,6 +61,7 @@ Nothing in progress.
 - [ ] **I.7**: On Welcoming a new wayfarer, pop up a dialog that presents them along with their wish.
 - [ ] **I.8**: `3★` Ascendant Boss Battles: Elevate `3★` Sanctuary bouts into distinct boss encounters featuring multi-hex bosses and bespoke arena/encounter mechanics (hooking into `2A.4`'s `challengeStarRank` encounter context).
 - [ ] **I.9**: Shining Force Clash View Polish (follow-up after `I.5` playtest): critical-hit speed-lines/flash-frame cut-ins, in-diorama status/knockback callouts (e.g. `POISONED`, `KNOCKBACK`), and multi-target AoE silhouettes.
+- [ ] **I.10**: Conjunction Summary Lantern-Lighting Vignette (visual follow-up to `2C.2`): gather all company Wayfarers holding unlit lanterns on the Conjunction Summary screen with the Cosmic Sprite tracking the cursor (like in the Nexus Hearth), lighting the chosen Wayfarer's lantern when the player guides the Falling Star's Favor to them.
 
 ---
 

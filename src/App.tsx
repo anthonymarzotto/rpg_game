@@ -8,6 +8,7 @@ import { RivalCampLab } from './ui/dev/RivalCampLab';
 import { createCampaign } from './core/campaign/campaignFactory';
 import {
   beginCampaignRoundResolution,
+  grantFallingStarWish,
   syncEncounterPlayerUnits,
   CampaignBattleResult,
   PendingRoundResolution
@@ -121,6 +122,97 @@ export function buildCampaignBattleResultFromCombat(
     unitXpGains,
     rivalEnemyXp: aggregateFactionInBattleXp(result.state, 'ENEMY')
   };
+}
+
+/**
+ * Localhost-only dev helper that fast-forwards a campaign into a concluded Conjunction
+ * (either Player #1 with pending Falling Star's Favor choice or Rival #1) for quick playtesting.
+ */
+export function buildDevConcludedCampaign(
+  baseCampaign: CampaignState,
+  winnerMode: 'PLAYER' | 'RIVAL'
+): CampaignState {
+  const targetLp = baseCampaign.conjunctionDecree.targetLp;
+  const maxRivalLp = baseCampaign.rivalCompanies.reduce(
+    (max, r) => Math.max(max, r.leaguePoints),
+    0
+  );
+  const concludedRound = Math.max(baseCampaign.stage, 24);
+  const now = Date.now();
+
+  if (winnerMode === 'PLAYER') {
+    const winningLp = Math.max(baseCampaign.leaguePoints, maxRivalLp + 2, targetLp);
+    return {
+      ...baseCampaign,
+      stage: concludedRound,
+      updatedAt: now,
+      leaguePoints: winningLp,
+      currentEncounter: undefined,
+      pyramidBoard: {
+        ...baseCampaign.pyramidBoard,
+        stagedTriangleId: null,
+        rivalIntents: []
+      },
+      conjunctionResult: {
+        concludedAtRound: concludedRound,
+        concludedAt: now,
+        reason: 'DECREE_FULFILLED',
+        winnerCompanyId: 'player',
+        decidedByLot: false
+      }
+    };
+  }
+
+  const winningRival = baseCampaign.rivalCompanies[0];
+  const rivalWinningLp = Math.max(
+    baseCampaign.leaguePoints + 2,
+    maxRivalLp + 1,
+    targetLp
+  );
+  return {
+    ...baseCampaign,
+    stage: concludedRound,
+    updatedAt: now,
+    currentEncounter: undefined,
+    rivalCompanies: baseCampaign.rivalCompanies.map((r) =>
+      r.id === winningRival.id ? { ...r, leaguePoints: rivalWinningLp } : r
+    ),
+    pyramidBoard: {
+      ...baseCampaign.pyramidBoard,
+      stagedTriangleId: null,
+      rivalIntents: []
+    },
+    conjunctionResult: {
+      concludedAtRound: concludedRound,
+      concludedAt: now,
+      reason: 'DECREE_FULFILLED',
+      winnerCompanyId: winningRival.id,
+      decidedByLot: false
+    }
+  };
+}
+
+/**
+ * Applies a Player #1 Falling Star's Favor Wayfarer choice and immediately auto-saves
+ * to the active bound save slot (if bound).
+ */
+export async function commitFallingStarWishGrant(
+  campaign: CampaignState,
+  unitId: string,
+  activeSlotId: SaveSlotId | null,
+  deps?: {
+    readonly saveSlotFn?: (slotId: SaveSlotId, campaign: CampaignState) => Promise<unknown>;
+    readonly refreshSlotsFn?: () => Promise<void>;
+  }
+): Promise<CampaignState> {
+  const updated = grantFallingStarWish(campaign, unitId);
+  await commitCompletedRoundAutoSave(
+    activeSlotId,
+    updated,
+    deps?.saveSlotFn ?? saveCampaignSlot,
+    deps?.refreshSlotsFn
+  );
+  return updated;
 }
 
 /**
@@ -371,6 +463,44 @@ export function App({
     setCurrentView('CAMP');
   }, [activeSlotId, refreshSlots]);
 
+  const handleGrantWish = useCallback(
+    (unitId: string) => {
+      if (!campaignState) return;
+      const updated = grantFallingStarWish(campaignState, unitId);
+      setCampaignState(updated);
+      void commitCompletedRoundAutoSave(
+        activeSlotId,
+        updated,
+        saveCampaignSlot,
+        refreshSlots
+      ).catch(() => {
+        // Storage unavailable or blocked
+      });
+    },
+    [campaignState, activeSlotId, refreshSlots]
+  );
+
+  const handleDevTriggerFinale = useCallback(
+    (winnerMode: 'PLAYER' | 'RIVAL') => {
+      const source = campaignState ?? createCampaign();
+      const concluded = buildDevConcludedCampaign(source, winnerMode);
+      setPendingRound(null);
+      setIsRoundAutoSaved(false);
+      setCampaignState(concluded);
+      setCurrentView('CONJUNCTION_SUMMARY');
+      setIsDevMenuOpen(false);
+      void commitCompletedRoundAutoSave(
+        activeSlotId,
+        concluded,
+        saveCampaignSlot,
+        refreshSlots
+      ).catch(() => {
+        // Storage unavailable or blocked
+      });
+    },
+    [campaignState, activeSlotId, refreshSlots]
+  );
+
   const isAllSlotsFull =
     slotSummaries.length > 0 && slotSummaries.every((s) => !s.isEmpty);
 
@@ -435,6 +565,25 @@ export function App({
               >
                 🧪 Rival Camp Lab
               </button>
+              <div className="app-dev-menu-divider" aria-hidden="true" />
+              <button
+                type="button"
+                className="app-dev-menu-item"
+                onClick={() => handleDevTriggerFinale('PLAYER')}
+                data-testid="app-dev-player-finale-btn"
+                title="Fast-forward current campaign into a Player #1 Conjunction Finale (auto-saves if slot bound)"
+              >
+                🏆 Conclude (Player Win)
+              </button>
+              <button
+                type="button"
+                className="app-dev-menu-item"
+                onClick={() => handleDevTriggerFinale('RIVAL')}
+                data-testid="app-dev-rival-finale-btn"
+                title="Fast-forward current campaign into a Rival #1 Conjunction Finale (auto-saves if slot bound)"
+              >
+                🏁 Conclude (Rival Win)
+              </button>
             </div>
           )}
         </div>
@@ -497,6 +646,7 @@ export function App({
         {currentView === 'CONJUNCTION_SUMMARY' && campaignState && (
           <ConjunctionSummaryView
             campaign={campaignState}
+            onGrantWish={handleGrantWish}
             onBeginNewConjunction={() => {
               void handleBeginNewConjunction();
             }}

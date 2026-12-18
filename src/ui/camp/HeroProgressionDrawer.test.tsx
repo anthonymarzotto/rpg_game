@@ -988,6 +988,57 @@ describe('HeroProgressionDrawer Component', () => {
       expect(onHoverNode).toHaveBeenCalledWith(null);
     });
   });
+
+  describe('Wayfarer Origin & Personal Wish Display (2C.2)', () => {
+    it('renders the Wayfarer origin, Mortal Region, and personal wish strip when background is present', () => {
+      const hero = makeMockUnit({
+        background: {
+          origin: 'Orchard Tender',
+          wish: {
+            id: 'millfield-orchard-spring',
+            source: 'corpus',
+            regionId: 'millfield',
+            title: 'The High Terrace Spring',
+            summary: 'Restore the dry hillside spring above Millfield.',
+            worldMark: 'The hillside springs above Millfield run clear again.'
+          }
+        }
+      });
+      const campaign = makeMockCampaign(hero);
+
+      const html = renderToStaticMarkup(
+        <HeroProgressionDrawer
+          hero={hero}
+          campaign={campaign}
+          onClose={vi.fn()}
+          onUpdateCampaign={vi.fn()}
+        />
+      );
+
+      expect(html).toContain('data-testid="drawer-hero-origin"');
+      expect(html).toContain('Orchard Tender of Millfield');
+      expect(html).toContain('data-testid="drawer-hero-wish-strip"');
+      expect(html).toContain('The High Terrace Spring');
+      expect(html).toContain('Restore the dry hillside spring above Millfield.');
+    });
+
+    it('omits origin and wish chrome gracefully when hero.background is absent', () => {
+      const hero = makeMockUnit();
+      const campaign = makeMockCampaign(hero);
+
+      const html = renderToStaticMarkup(
+        <HeroProgressionDrawer
+          hero={hero}
+          campaign={campaign}
+          onClose={vi.fn()}
+          onUpdateCampaign={vi.fn()}
+        />
+      );
+
+      expect(html).not.toContain('data-testid="drawer-hero-origin"');
+      expect(html).not.toContain('data-testid="drawer-hero-wish-strip"');
+    });
+  });
 });
 
 

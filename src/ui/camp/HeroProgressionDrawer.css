@@ -109,6 +109,44 @@
   color: var(--color-text-main);
 }
 
+.drawer-hero-origin {
+  font-size: 0.78rem;
+  color: #cbd5e1;
+  opacity: 0.9;
+}
+
+.drawer-hero-wish-strip {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.5rem 1.5rem;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.12) 0%, rgba(30, 27, 58, 0.75) 65%);
+  border-bottom: 1px solid rgba(251, 191, 36, 0.22);
+  font-size: 0.84rem;
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+
+.drawer-wish-kicker {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #fbbf24;
+  flex-shrink: 0;
+}
+
+.drawer-wish-title {
+  color: #fef3c7;
+  font-weight: 700;
+}
+
+.drawer-wish-summary {
+  color: #cbd5e1;
+  font-style: italic;
+}
+
 .drawer-name-row {
   display: inline-flex;
   align-items: center;

@@ -4,8 +4,10 @@ import {
   App,
   beginNewConjunctionInSlot,
   buildCampaignBattleResultFromCombat,
+  buildDevConcludedCampaign,
   canDeployCampaignSquad,
   commitCompletedRoundAutoSave,
+  commitFallingStarWishGrant,
   resolveCampaignEntryView
 } from './App';
 import { CombatArena } from './ui/combat/CombatArena';
@@ -244,5 +246,62 @@ describe('Conjunction Closure Routing & Begin New Conjunction (2C.1)', () => {
     expect(res.campaign.conjunctionResult).toBeUndefined();
     expect(saveFn).toHaveBeenCalledWith('slot-2', freshRun);
     expect(refreshFn).toHaveBeenCalledTimes(1);
+  });
+
+  it('persists grantedWishUnitId via commitFallingStarWishGrant and restores summary view before or after granting', async () => {
+    const base = createCampaign({ seed: 705, name: 'Lanternwatch Company' });
+    const pendingWin = {
+      ...base,
+      stage: 24,
+      leaguePoints: 45,
+      conjunctionResult: {
+        concludedAtRound: 24,
+        concludedAt: 1700000030000,
+        reason: 'DECREE_FULFILLED' as const,
+        winnerCompanyId: 'player',
+        decidedByLot: false
+      }
+    };
+
+    expect(resolveCampaignEntryView(pendingWin)).toBe('CONJUNCTION_SUMMARY');
+    const pendingHtml = renderToStaticMarkup(
+      <App initialView="CONJUNCTION_SUMMARY" initialCampaign={pendingWin} />
+    );
+    expect(pendingHtml).toContain('data-testid="conjunction-wish-picker"');
+
+    const saveFn = vi.fn().mockResolvedValue(undefined);
+    const refreshFn = vi.fn().mockResolvedValue(undefined);
+    const chosen = pendingWin.roster[2];
+
+    const granted = await commitFallingStarWishGrant(pendingWin, chosen.id, 'slot-1', {
+      saveSlotFn: saveFn,
+      refreshSlotsFn: refreshFn
+    });
+
+    expect(granted.conjunctionResult?.grantedWishUnitId).toBe(chosen.id);
+    expect(saveFn).toHaveBeenCalledWith('slot-1', granted);
+    expect(refreshFn).toHaveBeenCalledTimes(1);
+    expect(resolveCampaignEntryView(granted)).toBe('CONJUNCTION_SUMMARY');
+
+    const grantedHtml = renderToStaticMarkup(
+      <App initialView="CONJUNCTION_SUMMARY" initialCampaign={granted} />
+    );
+    expect(grantedHtml).toContain('data-testid="conjunction-epilogue-card"');
+    expect(grantedHtml).toContain(chosen.background!.wish.title);
+  });
+
+  it('buildDevConcludedCampaign fast-forwards cleanly into Player #1 and Rival #1 Conjunction Finales', () => {
+    const base = createCampaign({ seed: 709, name: 'Starlit Rovers' });
+
+    const playerFinale = buildDevConcludedCampaign(base, 'PLAYER');
+    expect(playerFinale.conjunctionResult?.winnerCompanyId).toBe('player');
+    expect(playerFinale.conjunctionResult?.grantedWishUnitId).toBeUndefined();
+    expect(playerFinale.leaguePoints).toBeGreaterThanOrEqual(45);
+    expect(playerFinale.pyramidBoard.rivalIntents).toEqual([]);
+
+    const rivalFinale = buildDevConcludedCampaign(base, 'RIVAL');
+    expect(rivalFinale.conjunctionResult?.winnerCompanyId).toBe(base.rivalCompanies[0].id);
+    expect(rivalFinale.rivalCompanies[0].leaguePoints).toBeGreaterThan(rivalFinale.leaguePoints);
+    expect(rivalFinale.pyramidBoard.rivalIntents).toEqual([]);
   });
 });
