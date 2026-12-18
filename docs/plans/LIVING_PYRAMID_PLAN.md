@@ -104,9 +104,10 @@ Each subpoint below is scoped to roughly **a few hours of focused work**, delive
   * *Standalone Value*: Completes the full playable Conjunction start-to-finish-to-restart cycle.
 
 * [ ] **2C.2 — Procedural Wayfarer Wishes & Falling Star's Favor Epilogue**
-  * Add lightweight procedural Origin + Home + Personal Wish generation for Wayfarers and Rival Companies (drawn from Firmament village/craft templates).
-  * Wire the Conjunction summary screen so the top-scoring company claims the **Falling Star's Favor** and grants a Wish with an epilogue card—showing the world improve even when a Rival Company wins.
-  * *Standalone Value*: Gives every Conjunction a warm, non-punishing narrative climax aligned with Firmament lore.
+  * Introduce a starter catalog of ~8 lore-aligned `MortalRegion`s (`src/data/regions.ts`, additive-only for future regions) and a curated offline vertical-slice corpus (`~36–48` Wayfarer wishes + `~12–18` collective Rival Company wishes, expandable to `150–200+` without code changes).
+  * Use a purely narrative, future-proof wish contract (`id`, `source: 'corpus' | 'legacy' | 'byok'`, `regionId`, `origin`, `title`, `summary`, `epilogue`, and a generalized 1-line `worldMark` covering landmarks, communal restorations, or personal blessings), surfaced for player Wayfarers in `HeroProgressionDrawer` (Rival wishes remain hidden unless that Rival wins `#1`).
+  * Wire `ConjunctionSummaryView` so on a Player `#1` win, your Cosmic Sprite guides the **Falling Star's Favor** to a chosen Wayfarer (`Begin New Conjunction` waits until bestowed), persisting `grantedWish` (`SAVE_VERSION` bump) and revealing their Epilogue Card; on a Rival `#1` win, auto-grant their collective Company Wish with an Epilogue Card showing the mortal world improve below. Sync Firmament lore (`grand_conjunction.md`, `cosmic_sprites.md`) to describe the Sprite guiding the Favor.
+  * *Standalone Value*: Gives every Conjunction a warm, agency-rich narrative climax aligned with Firmament lore while laying the exact data foundation for `2D.5`, `2E.3`, and `2E.12`.
 
 ---
 
@@ -115,9 +116,9 @@ Each subpoint below is scoped to roughly **a few hours of focused work**, delive
 *Phase Goal: Unify per-unit combat telemetry, MVP ratings (`I.2`), unlockable Titles, optional Handicap Dares, and Milestone Festival Bylaws into one clean layer.*
 
 * [ ] **2D.1 — Per-Unit Combat Telemetry & Career Stat Ledger (`src/core/combat/telemetry.ts`)**
-  * Track per-unit bout and career stats directly from combat resolution events: damage dealt (total & per ability), damage soaked, kills, hits/grazes/crits/misses, hexes moved, knockback wall-slams/plunges, yields, and wins alongside lower-level allies.
+  * Track per-unit bout and career stats directly from combat resolution events: damage dealt (total & per ability), damage soaked, kills, hits/grazes/crits/misses, hexes moved, knockback wall-slams/plunges, yields, wins alongside lower-level allies, `trialsParticipated`, `adjacentTurnCounts` (turns ended adjacent per ally), and derived `behavioralTags` (e.g., `protector`, `wanderer`, `resilient`).
   * Persist career totals on each `Unit` and add deterministic Vitest coverage.
-  * *Standalone Value*: Clean telemetry foundation powering ratings, Titles, and Handicap Dares.
+  * *Standalone Value*: Unified telemetry foundation powering ratings, Titles, Handicap Dares, and `2D.5` telemetry-shaped Wish reveals.
 
 * [ ] **2D.2 — Post-Match Ratings, Bout MVP (`I.2`) & Unlockable Unit Titles**
   * Add a concise post-bout Unit Performance & **Bout MVP** card alongside Harvest Distribution.
@@ -132,6 +133,11 @@ Each subpoint below is scoped to roughly **a few hours of focused work**, delive
 * [ ] **2D.4 — Milestone Festival Bylaws (25 / 50 / 75 Kindled Stars)**
   * Proclaim 1 curated **Festival Bylaw** whenever total kindled triangles cross **25, 50, and 75** (capped at 2–3 active per Conjunction; e.g., *Gravity Tax*, *No Cowards*, *Starlight Haste*), wired into combat/scoring hooks with a compact active-Bylaws indicator.
   * *Standalone Value*: Creates distinct Early/Mid/Endgame acts and ensures every Conjunction plays differently.
+
+* [ ] **2D.5 — Progressive 3-Stage Wish Reveals & Telemetry-Shaped Stage 3**
+  * Expand `2C.2`'s wish model into 3 progressive reveal stages (`Stage 1` surface desire on arrival -> `Stage 2` expanded context -> `Stage 3` full motive), adding locked/lit stage indicators (`1/3` stars) in the Hero Inspector and subtle open-up notifications when a Wayfarer unlocks a new stage.
+  * Wire Stage 3 unlocks into `2D.1` telemetry (`adjacentTurnCounts`, `behavioralTags`, ascended class/tier) so Stage 3 text dynamically weaves in a Wayfarer's closest battlefield ally (`{allyName}`) or ascended class (`{className}`).
+  * *Standalone Value*: Turns Wayfarer wishes into living character arcs that deepen organically as companions fight side by side.
 
 ---
 
@@ -148,10 +154,11 @@ Each subpoint below is scoped to roughly **a few hours of focused work**, delive
   * Strictly flag overtime sessions so **any clears or upgrades earned after "Continue After the Bell" do NOT contribute to the Sprite's Master Atlas**, preserving live-Conjunction Atlas prestige.
   * *Standalone Value*: Zero-pressure Tier 9 sandbox and single-board completionism on demand.
 
-* [ ] **2E.3 — Persistent Home Registry, Elder Mentors & Immortal Rival Sprites**
-  * Persist a lightweight **Home Registry** tracking granted wishes across Conjunctions (referenced by future Novices from those towns).
-  * Promote a retiring veteran into a non-fielded **Elder Mentor** at The Nexus for the next Conjunction (granting a legacy perk/foothold), and preserve Rival Sprites + lifetime win-loss ledgers (with unchosen companions' descendants returning 50 winters later).
-  * *Standalone Value*: Connects multi-Conjunction play into a persistent centuries-spanning Firmament chronicle.
+* [ ] **2E.3 — Per-Slot World Chronicle, Legacy Wishes, Elder Mentors & Immortal Rival Sprites**
+  * Persist per-save-slot `worldChronicle` (`ChronicleEntry[]` capturing Conjunction number, winning Wayfarer or Rival Company, `regionId`, `wishTitle`, granted text, and `worldMark`) and per-slot `seenWishIds` inside the slot's save envelope so multi-Conjunction history travels cleanly with JSON export/import and never repeats wishes until the pool cycles (Rival wishes are only marked used if that Rival actually wins `#1`).
+  * Add a two-tab **World Chronicle** view from Camp: **Starfall Timeline** (chronological record of past Conjunctions and winners) and **Mortal Realm Ledger** (the `MortalRegion` roster showing each region's base summary and accumulated `worldMark` blessings/landmarks—structured with optional `{ x, y }` coordinates for a future visual Living World map).
+  * Add a curated **Legacy Wish** pool (`~30–40` templates referencing `{ancestorName}`, `{ancestorClass}`, and `{worldMark}` from prior Chronicle entries in that region), promote retiring Wish recipients into non-fielded **Elder Mentors** at The Nexus, and preserve Immortal Rival Sprites + lifetime win-loss ledgers (with unchosen companions' descendants returning 50 winters later).
+  * *Standalone Value*: Connects multi-Conjunction play into a persistent, self-contained centuries-spanning Firmament chronicle per save slot.
 
 * [ ] **2E.4 — Drifting Starlight Bounties / Exhibitions**
   * After each bout, rotate temporary drifting surges onto 1–2 open, non-locked (`< 3★`) triangles (e.g., bonus Harvest XP multiplier or Augment Shard drop) and render pulsing beacon indicators on the Pyramid SVG.
@@ -189,6 +196,11 @@ Each subpoint below is scoped to roughly **a few hours of focused work**, delive
   * Reuses equal-cap Rival Face-Off staging for player matches and headless `rivalBoutResolver` for AI-vs-AI bracket matches—rewarding `#1` with a double-bye straight to the Championship while giving every finishing seed a playable shot at the Wish.
   * *Standalone Value*: Adds a dramatic, playable playoff climax where regular-season League seeding carries real weight.
 
+* [ ] **2E.12 — Optional BYOK Narrative AI Wish Generation & Corpus Expansion**
+  * Add a strictly client-side, opt-in Bring-Your-Own-Key (BYOK) wish generator (`src/services/byokWishClient.ts`) outputting the exact same `WayfarerWish` contract (`source: 'byok'`), configured via a "Narrative AI (Optional)" Settings section (`localStorage` key storage, "Test Key" button, browser-only privacy note).
+  * Feed unit name, `MortalRegion.baseSummary`, last 3 slot `ChronicleEntry` records for that region, and `2D.1` telemetry into a strict JSON-schema prompt; cache results immediately on the unit in IndexedDB and silently fall back to the offline corpus on any network error, rate limit, or malformed JSON. Also track expanding the offline curated corpus from the `2C.2` vertical slice (`~36–48`) toward `150–200+` wishes.
+  * *Standalone Value*: Zero-backend optional AI storytelling for power users with 100% offline fallback reliability.
+
 ---
 
 ## 4. Open Design Questions (To Resolve During Implementation)
@@ -198,6 +210,7 @@ Each subpoint below is scoped to roughly **a few hours of focused work**, delive
 * **Bonus Harvest XP Scaling (`2D.3` / `2E.4`)**: `2A.4` intentionally keeps usage-based `partyXpPool` unmultiplied (tougher `2★`/`3★` fights already generate more organic combat XP); reserve explicit Harvest XP modifiers for optional Handicap Dares (`2D.3`) and Drifting Surges (`2E.4`).
 * **Shared Global Round Clock on Defeat (`2B.3`)**: Initial `2B` design advances the shared Round clock (Readiness + Pyramid Guardian scaling + Rival turns) on both Victory and Defeat so Face-Offs stay equal-cap and players cannot yield-farm while freezing rivals; playtest in `2B` to confirm recovering after 1–2 early losses feels fair.
 * **League Point Curve (`2B.3`)**: Tune depth weights (Tier 1..9) and Star Rank multipliers (`1★`, `2★`, `3★`) plus Face-Off bonuses so escalating to `2★` Radiant and locking `3★` Ascendant Sanctuaries serves as the primary risk/reward payoff and inner-triangle comebacks stay exciting without making early outer clears irrelevant.
+* **Deferred Wish & Chronicle Tuning (`2D.5` / `2E.3` / `2E.12`)**: Resolve when implementing those later phases: (1) Stage 2 & Stage 3 reveal triggers (e.g., trials fought vs. tier reached) and whether Stage 3 is pre-generated at recruitment or finalized dynamically on unlock; (2) exact `behavioralTags` list and thresholds in `2D.1`; (3) whether unlocking Stage 3 stays purely narrative or grants a minor flavor perk; (4) Legacy Wish trigger chance and eligibility (any past winner vs. high-tier/Tier-9 veterans); and (5) BYOK provider support (Gemini API only vs. generic OpenAI-compatible endpoint + model selector).
 
 ---
 
