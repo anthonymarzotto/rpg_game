@@ -31,7 +31,7 @@ The badge at the top of The Staging Dais (`40 / 80 Pts`) is your **Squad Weight 
   * **Level 3:** `55 pts`
   * **Level 4:** `70 pts`
 * **Your Dais Capacity grows every round**, giving you room to field larger or higher-level companies as the Conjunction progresses.
-* **When you see open points on the Dais**, you have room to either **stage a resting Wayfarer** from Campfire Commons, **Ascend** a staged Wayfarer to a higher level, or **Welcome a Novice** to fill out your squad.
+* **When you see open points on the Dais**, you have room to either **stage a resting Wayfarer** from Campfire Commons, **Ascend** a Wayfarer to a higher level, or **Welcome a Novice** to fill out your squad.
 
 ## Inspecting Your Wayfarers
 

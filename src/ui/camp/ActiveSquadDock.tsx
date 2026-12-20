@@ -116,10 +116,10 @@ export function ActiveSquadDock({
             <span className="empty-slot-capacity font-mono">{remainingPts} pts open on the Dais</span>
             <span className="empty-slot-hint font-ui">
               {hasFittingReserve
-                ? 'Stage a resting Wayfarer from Campfire Commons, or Ascend a staged hero.'
+                ? 'Stage a resting Wayfarer from Campfire Commons, or Ascend a hero.'
                 : remainingPts < BASE_RECRUIT_THREAT
                   ? 'Swap or Ascend a Wayfarer to use the remaining capacity.'
-                  : 'No resting Wayfarers fit yet — welcome a Novice for free or Ascend a staged hero.'}
+                  : 'No resting Wayfarers fit yet — welcome a Novice or Ascend a hero.'}
             </span>
             {showDirectRecruit && (
               <button
@@ -138,7 +138,7 @@ export function ActiveSquadDock({
                 onClick={() => onOpenGuide('squad-and-dais')}
                 data-testid="vacant-dais-help-btn"
               >
-                ? How Squad Points Work
+                How Squad Points Work
               </button>
             )}
           </div>

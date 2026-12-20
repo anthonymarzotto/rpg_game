@@ -57,6 +57,9 @@ describe('ActiveSquadDock Component', () => {
     expect(html).not.toContain('(10 pts)');
     expect(html).toContain('data-testid="dais-help-btn"');
     expect(html).toContain('data-testid="vacant-dais-help-btn"');
+    expect(html).toContain('>How Squad Points Work<');
+    expect(html).not.toContain('for free');
+    expect(html).not.toContain('Ascend a staged hero');
   });
 
   it('prompts staging from Campfire Commons without Welcome button when a reserve Wayfarer fits', () => {
