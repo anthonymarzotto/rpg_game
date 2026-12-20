@@ -33,7 +33,8 @@ import {
   LeagueStandingsPanel,
   formatMovementSymbol
 } from './LeagueStandingsPanel';
-import { AstralCodexModal } from '../common/AstralCodexModal';
+import { AstralCodexModal, CodexShelf } from '../common/AstralCodexModal';
+import { SpriteHintBanner } from '../common/SpriteHintBanner';
 import './CampHub.css';
 
 export type CampHubTab = 'camp' | 'pyramid';
@@ -62,8 +63,20 @@ export function CampHub({
   const [inspectingHeroId, setInspectingHeroId] = useState<string | null>(null);
   const [hoveredHeroId, setHoveredHeroId] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
-  const [isCodexOpen, setIsCodexOpen] = useState(false);
+  const [codexState, setCodexState] = useState<{
+    isOpen: boolean;
+    shelf: CodexShelf;
+    entryId?: string;
+  }>({ isOpen: false, shelf: 'guide' });
   const [isStandingsOpen, setIsStandingsOpen] = useState(initialStandingsOpen);
+
+  const openGuide = useCallback((entryId?: string) => {
+    setCodexState({ isOpen: true, shelf: 'guide', entryId });
+  }, []);
+
+  const closeCodex = useCallback(() => {
+    setCodexState((prev) => ({ ...prev, isOpen: false }));
+  }, []);
 
   useEffect(() => {
     if (!isStandingsOpen) return;
@@ -116,6 +129,12 @@ export function CampHub({
   const activeSquadThreat = useMemo(() => {
     return computeSquadThreat(activeSquad);
   }, [activeSquad]);
+
+  const hasFittingReserve = useMemo(() => {
+    const openPts = Math.max(0, deploymentBudget - activeSquadThreat);
+    if (openPts <= 0) return false;
+    return reserveHeroes.some((unit) => computeUnitThreat(unit) <= openPts);
+  }, [reserveHeroes, deploymentBudget, activeSquadThreat]);
 
   const stagedTriangleId = campaign.pyramidBoard.stagedTriangleId;
   const stagedClassName = stagedTriangleId
@@ -264,11 +283,11 @@ export function CampHub({
           <button
             type="button"
             className="camp-codex-btn font-ui"
-            onClick={() => setIsCodexOpen(true)}
-            title="Open Astral Codex"
+            onClick={() => openGuide(activeTab === 'pyramid' ? 'living-pyramid-and-conjunction' : 'quick-start')}
+            title="Open Field Guide"
             data-testid="camp-codex-btn"
           >
-            📖 Codex
+            🧭 Field Guide
           </button>
           {onSaveCampaign && (
             <button
@@ -486,12 +505,19 @@ export function CampHub({
       <main className={`camp-hub-content ${activeTab === 'pyramid' ? 'camp-hub-content--pyramid' : ''}`}>
         {activeTab === 'camp' ? (
           <div className="camp-campfire-view" data-testid="camp-campfire-view">
+            <SpriteHintBanner
+              hintId="nexus-intro"
+              message="Welcome to The Nexus! Stage Wayfarers on the Dais, click any hero to view their Constellation, and open the Living Pyramid tab to pick your next Trial Ground."
+              guideEntryId="quick-start"
+              onOpenGuide={openGuide}
+            />
+
             {/* Full-Width Living Campfire Hearth & Cosmic Sprite */}
             <NexusHearth
               roster={campaign.roster}
               activeSquadIds={campaign.activeSquadIds}
               hoveredHeroId={hoveredHeroId}
-              paused={Boolean(inspectingHero || isCodexOpen || isStandingsOpen)}
+              paused={Boolean(inspectingHero || codexState.isOpen || isStandingsOpen)}
               onInspectHero={(unit) => setInspectingHeroId(unit.id)}
               onHoverHero={setHoveredHeroId}
             />
@@ -506,6 +532,9 @@ export function CampHub({
               onSwapHero={handleToggleSwapHero}
               onHoverHero={setHoveredHeroId}
               swappingHeroId={swappingHeroId}
+              hasFittingReserve={hasFittingReserve}
+              onRecruitNovice={handleRecruitNovice}
+              onOpenGuide={openGuide}
             />
 
             {/* Full-Width Reserve Barracks Tray */}
@@ -526,6 +555,7 @@ export function CampHub({
           <LivingPyramidView
             campaign={campaign}
             onStageTriangle={handleStageTriangle}
+            onOpenGuide={openGuide}
           />
         )}
       </main>
@@ -541,8 +571,10 @@ export function CampHub({
       )}
 
       <AstralCodexModal
-        isOpen={isCodexOpen}
-        onClose={() => setIsCodexOpen(false)}
+        isOpen={codexState.isOpen}
+        onClose={closeCodex}
+        initialShelf={codexState.shelf}
+        initialEntryId={codexState.entryId}
       />
 
       {/* In-Place Territory League Standings Overlay (accessible from either tab without switching) */}

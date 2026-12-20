@@ -93,16 +93,18 @@ Body`,
     ).toBeNull();
   });
 
-  it('parses inline bold, italic, and relative link tokens', () => {
+  it('parses inline bold, italic, code, and relative link tokens', () => {
     const tokens = parseInlineTokens(
-      'See **The Firmament** for *twilight* and [The Nexus](../world/the_nexus.md).'
+      'See **The Firmament** for *twilight*, `40 pts`, and [The Nexus](../world/the_nexus.md).'
     );
     expect(tokens).toEqual([
       { type: 'text', text: 'See ' },
       { type: 'bold', text: 'The Firmament' },
       { type: 'text', text: ' for ' },
       { type: 'italic', text: 'twilight' },
-      { type: 'text', text: ' and ' },
+      { type: 'text', text: ', ' },
+      { type: 'code', text: '40 pts' },
+      { type: 'text', text: ', and ' },
       { type: 'link', label: 'The Nexus', target: '../world/the_nexus.md' },
       { type: 'text', text: '.' }
     ]);
@@ -161,5 +163,52 @@ Body`,
   it('parses body without epigraph and preserves mid-article dividers', () => {
     const blocks = parseCodexBody(`# Title\n\nIntro paragraph.\n\n---\n\n## Next\n\nSecond paragraph.`);
     expect(blocks.map((b) => b.type)).toEqual(['paragraph', 'divider', 'heading', 'paragraph']);
+  });
+
+  it('parses optional numeric order field and omits it when absent or non-numeric', () => {
+    const orderedMd = `---
+id: quick-start
+title: "Quick Start"
+category: guide
+order: 2
+summary: "Getting started."
+---
+Body`;
+    const parsed = parseFrontmatter(orderedMd);
+    expect(parsed).not.toBeNull();
+    expect(parsed!.frontmatter.order).toBe(2);
+
+    const nonNumericMd = `---
+id: bad-order
+title: "Bad Order"
+category: guide
+order: abc
+---
+Body`;
+    const parsedBad = parseFrontmatter(nonNumericMd);
+    expect(parsedBad).not.toBeNull();
+    expect('order' in parsedBad!.frontmatter).toBe(false);
+  });
+
+  it('parses ordered numbered lists into ordered list blocks', () => {
+    const blocks = parseCodexBody(`## Steps\n\n1. Open **Drawer**.\n2. Pick a node.\n3. Confirm.`);
+    expect(blocks).toEqual([
+      { type: 'heading', level: 2, text: 'Steps' },
+      {
+        type: 'list',
+        ordered: true,
+        items: [
+          {
+            tokens: [
+              { type: 'text', text: 'Open ' },
+              { type: 'bold', text: 'Drawer' },
+              { type: 'text', text: '.' }
+            ]
+          },
+          { tokens: [{ type: 'text', text: 'Pick a node.' }] },
+          { tokens: [{ type: 'text', text: 'Confirm.' }] }
+        ]
+      }
+    ]);
   });
 });

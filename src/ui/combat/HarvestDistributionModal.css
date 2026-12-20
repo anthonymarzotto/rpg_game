@@ -81,6 +81,42 @@
   line-height: 1.4;
 }
 
+.harvest-focus-tip {
+  margin-top: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(246, 196, 120, 0.28);
+  border-radius: 9999px;
+  padding: 0.28rem 0.75rem;
+}
+
+.harvest-help-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  border: 1px solid rgba(246, 196, 120, 0.45);
+  background: rgba(245, 158, 11, 0.16);
+  color: #fef3c7;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.harvest-help-btn:hover {
+  background: rgba(245, 158, 11, 0.3);
+  border-color: rgba(253, 224, 71, 0.75);
+}
+
 /* Pool Ribbon */
 .harvest-pool-ribbon {
   display: flex;

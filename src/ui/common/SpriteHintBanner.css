@@ -1,0 +1,91 @@
+.sprite-hint-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid rgba(246, 196, 120, 0.36);
+  background: linear-gradient(
+    90deg,
+    rgba(24, 22, 46, 0.92) 0%,
+    rgba(30, 27, 60, 0.88) 70%,
+    rgba(46, 36, 48, 0.88) 100%
+  );
+  box-shadow: 0 8px 24px rgba(7, 5, 20, 0.45), 0 0 18px rgba(246, 196, 120, 0.08);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--color-text-main);
+  box-sizing: border-box;
+}
+
+.sprite-hint-emblem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sprite-hint-message {
+  margin: 0;
+  flex: 1;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #e2e8f0;
+  text-align: left;
+}
+
+.sprite-hint-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.sprite-hint-guide-btn {
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(246, 196, 120, 0.5);
+  color: var(--color-lantern-warm);
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.32rem 0.7rem;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.sprite-hint-guide-btn:hover {
+  background: rgba(245, 158, 11, 0.28);
+  border-color: rgba(253, 224, 71, 0.75);
+}
+
+.sprite-hint-dismiss-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.32rem 0.65rem;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.sprite-hint-dismiss-btn:hover {
+  color: var(--color-text-main);
+  border-color: var(--border-highlight);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+@media (max-width: 720px) {
+  .sprite-hint-banner {
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+
+  .sprite-hint-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

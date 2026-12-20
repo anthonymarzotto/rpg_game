@@ -5,22 +5,28 @@ import {
   loadCodexEntries,
   resolveCodexLink
 } from '../../core/lore/codexLoader';
+import { loadGuideEntries } from '../../core/lore/guideLoader';
 import {
   CodexBlock,
   CodexCategory,
   CodexEntry,
   CodexInlineToken
 } from '../../core/lore/types';
+import { resetAllHints } from '../../core/storage/onboardingHints';
 import './AstralCodexModal.css';
 
 export type CodexCategoryFilter = 'all' | CodexCategory;
+export type CodexShelf = 'guide' | 'lore';
 
 export interface AstralCodexModalProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
+  readonly initialShelf?: CodexShelf;
   readonly entries?: readonly CodexEntry[];
+  readonly guideEntries?: readonly CodexEntry[];
   readonly initialEntryId?: string;
   readonly initialCategory?: CodexCategoryFilter;
+  readonly onResetTips?: () => void;
 }
 
 export function filterEntriesByCategory(
@@ -34,13 +40,19 @@ export function filterEntriesByCategory(
 export function getDefaultEntryId(
   entries: readonly CodexEntry[],
   initialEntryId?: string,
-  category: CodexCategoryFilter = 'all'
+  category: CodexCategoryFilter = 'all',
+  shelf: CodexShelf = 'lore'
 ): string | null {
-  const pool = filterEntriesByCategory(entries, category);
+  const pool = shelf === 'lore' ? filterEntriesByCategory(entries, category) : [...entries];
   if (pool.length === 0) return null;
 
   if (initialEntryId && pool.some((e) => e.id === initialEntryId)) {
     return initialEntryId;
+  }
+
+  if (shelf === 'guide') {
+    const quickStart = pool.find((e) => e.id === 'quick-start');
+    return quickStart ? quickStart.id : pool[0].id;
   }
 
   const overview = pool.find((e) => e.id === 'world-overview');
@@ -61,17 +73,24 @@ export function resolveCrossLinkNavigation(
 export function AstralCodexModal({
   isOpen,
   onClose,
+  initialShelf = 'guide',
   entries,
+  guideEntries,
   initialEntryId,
-  initialCategory = 'all'
+  initialCategory = 'all',
+  onResetTips
 }: AstralCodexModalProps) {
-  const allEntries = useMemo(() => entries ?? loadCodexEntries(), [entries]);
-  const categories = useMemo(() => getCodexCategories(allEntries), [allEntries]);
+  const allLoreEntries = useMemo(() => entries ?? loadCodexEntries(), [entries]);
+  const allGuideEntries = useMemo(() => guideEntries ?? loadGuideEntries(), [guideEntries]);
+  const loreCategories = useMemo(() => getCodexCategories(allLoreEntries), [allLoreEntries]);
 
+  const [activeShelf, setActiveShelf] = useState<CodexShelf>(initialShelf);
   const [activeCategory, setActiveCategory] = useState<CodexCategoryFilter>(initialCategory);
-  const [activeEntryId, setActiveEntryId] = useState<string | null>(() =>
-    getDefaultEntryId(allEntries, initialEntryId, initialCategory)
-  );
+  const [activeEntryId, setActiveEntryId] = useState<string | null>(() => {
+    const initialPool = initialShelf === 'guide' ? allGuideEntries : allLoreEntries;
+    return getDefaultEntryId(initialPool, initialEntryId, initialCategory, initialShelf);
+  });
+  const [tipsResetFeedback, setTipsResetFeedback] = useState(false);
 
   const readerRef = useRef<HTMLDivElement | null>(null);
 
@@ -81,61 +100,92 @@ export function AstralCodexModal({
     }
   }, []);
 
-  // Reset view when modal opens
+  // Reset view when modal opens or target props change
   useEffect(() => {
     if (!isOpen) return;
-    setActiveCategory(initialCategory);
-    setActiveEntryId(getDefaultEntryId(allEntries, initialEntryId, initialCategory));
+    const pool = initialShelf === 'guide' ? allGuideEntries : allLoreEntries;
+    setActiveShelf(initialShelf);
+    setActiveCategory(initialShelf === 'lore' ? initialCategory : 'all');
+    setActiveEntryId(getDefaultEntryId(pool, initialEntryId, initialCategory, initialShelf));
+    setTipsResetFeedback(false);
     scrollReaderToTop();
-  }, [isOpen, allEntries, initialEntryId, initialCategory, scrollReaderToTop]);
+  }, [
+    isOpen,
+    initialShelf,
+    allGuideEntries,
+    allLoreEntries,
+    initialEntryId,
+    initialCategory,
+    scrollReaderToTop
+  ]);
 
-  // Dismiss on Escape key
+  // Dismiss on Escape key in capture phase so underlying modals/arena stay unaffected
   useEffect(() => {
     if (!isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation?.();
         onClose();
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [isOpen, onClose]);
 
+  const activeShelfEntries = activeShelf === 'guide' ? allGuideEntries : allLoreEntries;
+
   const filteredEntries = useMemo(
-    () => filterEntriesByCategory(allEntries, activeCategory),
-    [allEntries, activeCategory]
+    () =>
+      activeShelf === 'lore'
+        ? filterEntriesByCategory(activeShelfEntries, activeCategory)
+        : [...activeShelfEntries],
+    [activeShelf, activeShelfEntries, activeCategory]
   );
 
   const activeEntry = useMemo(() => {
     if (activeEntryId) {
       const exact = filteredEntries.find((e) => e.id === activeEntryId);
       if (exact) return exact;
-      const fromAll = allEntries.find((e) => e.id === activeEntryId);
-      if (fromAll && activeCategory === 'all') return fromAll;
+      const fromShelf = activeShelfEntries.find((e) => e.id === activeEntryId);
+      if (fromShelf && (activeShelf === 'guide' || activeCategory === 'all')) return fromShelf;
     }
     return filteredEntries[0] ?? null;
-  }, [activeEntryId, filteredEntries, allEntries, activeCategory]);
+  }, [activeEntryId, filteredEntries, activeShelfEntries, activeShelf, activeCategory]);
 
   const relatedEntries = useMemo(() => {
     if (!activeEntry) return [];
     const seen = new Set<string>([activeEntry.id]);
     const resolved: CodexEntry[] = [];
     for (const relTarget of activeEntry.relatedEntries) {
-      const target = resolveCodexLink(relTarget, allEntries);
+      const target = resolveCodexLink(relTarget, activeShelfEntries);
       if (target && !seen.has(target.id)) {
         seen.add(target.id);
         resolved.push(target);
       }
     }
     return resolved;
-  }, [activeEntry, allEntries]);
+  }, [activeEntry, activeShelfEntries]);
+
+  const handleSelectShelf = useCallback(
+    (shelf: CodexShelf) => {
+      if (shelf === activeShelf) return;
+      const nextPool = shelf === 'guide' ? allGuideEntries : allLoreEntries;
+      setActiveShelf(shelf);
+      setActiveCategory('all');
+      setActiveEntryId(getDefaultEntryId(nextPool, undefined, 'all', shelf));
+      scrollReaderToTop();
+    },
+    [activeShelf, allGuideEntries, allLoreEntries, scrollReaderToTop]
+  );
 
   const handleSelectCategory = useCallback(
     (category: CodexCategoryFilter) => {
       setActiveCategory(category);
-      const nextFiltered = filterEntriesByCategory(allEntries, category);
+      const nextFiltered = filterEntriesByCategory(allLoreEntries, category);
       if (
         nextFiltered.length > 0 &&
         (!activeEntryId || !nextFiltered.some((e) => e.id === activeEntryId))
@@ -144,7 +194,7 @@ export function AstralCodexModal({
         scrollReaderToTop();
       }
     },
-    [allEntries, activeEntryId, scrollReaderToTop]
+    [allLoreEntries, activeEntryId, scrollReaderToTop]
   );
 
   const handleSelectEntry = useCallback(
@@ -157,16 +207,26 @@ export function AstralCodexModal({
 
   const handleNavigateToEntry = useCallback(
     (targetEntry: CodexEntry) => {
-      const { nextCategory, nextEntryId } = resolveCrossLinkNavigation(
-        targetEntry,
-        activeCategory
-      );
-      setActiveCategory(nextCategory);
-      setActiveEntryId(nextEntryId);
+      if (activeShelf === 'lore') {
+        const { nextCategory, nextEntryId } = resolveCrossLinkNavigation(
+          targetEntry,
+          activeCategory
+        );
+        setActiveCategory(nextCategory);
+        setActiveEntryId(nextEntryId);
+      } else {
+        setActiveEntryId(targetEntry.id);
+      }
       scrollReaderToTop();
     },
-    [activeCategory, scrollReaderToTop]
+    [activeShelf, activeCategory, scrollReaderToTop]
   );
+
+  const handleResetTips = useCallback(() => {
+    resetAllHints();
+    onResetTips?.();
+    setTipsResetFeedback(true);
+  }, [onResetTips]);
 
   const renderInlineTokens = useCallback(
     (tokens: readonly CodexInlineToken[]) =>
@@ -185,8 +245,15 @@ export function AstralCodexModal({
             </em>
           );
         }
+        if (token.type === 'code') {
+          return (
+            <code key={idx} className="codex-inline-code font-mono">
+              {token.text}
+            </code>
+          );
+        }
         if (token.type === 'link') {
-          const targetEntry = resolveCodexLink(token.target, allEntries);
+          const targetEntry = resolveCodexLink(token.target, activeShelfEntries);
           if (targetEntry) {
             return (
               <button
@@ -208,7 +275,7 @@ export function AstralCodexModal({
         }
         return <span key={idx}>{token.text}</span>;
       }),
-    [allEntries, handleNavigateToEntry]
+    [activeShelfEntries, handleNavigateToEntry]
   );
 
   const renderBlock = useCallback(
@@ -241,9 +308,13 @@ export function AstralCodexModal({
               {renderInlineTokens(block.tokens)}
             </p>
           );
-        case 'list':
+        case 'list': {
+          const ListTag = block.ordered ? 'ol' : 'ul';
           return (
-            <ul key={idx} className="codex-list font-ui">
+            <ListTag
+              key={idx}
+              className={`codex-list font-ui ${block.ordered ? 'codex-list--ordered' : ''}`.trim()}
+            >
               {block.items.map((item, itemIdx) => (
                 <li key={itemIdx} className="codex-list-item">
                   <span>{renderInlineTokens(item.tokens)}</span>
@@ -258,8 +329,9 @@ export function AstralCodexModal({
                   )}
                 </li>
               ))}
-            </ul>
+            </ListTag>
           );
+        }
         case 'code':
           return (
             <pre key={idx} className="codex-diagram font-mono" data-testid="codex-diagram">
@@ -275,6 +347,8 @@ export function AstralCodexModal({
 
   if (!isOpen) return null;
 
+  const isGuideShelf = activeShelf === 'guide';
+
   return (
     <div
       className="codex-modal-overlay"
@@ -282,7 +356,7 @@ export function AstralCodexModal({
       data-testid="astral-codex-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label="Astral Codex"
+      aria-label={isGuideShelf ? 'Field Guide' : 'Astral Codex'}
     >
       <div
         className="codex-modal-panel"
@@ -292,52 +366,107 @@ export function AstralCodexModal({
         <header className="codex-modal-header">
           <div className="codex-header-title-group">
             <span className="codex-header-emblem" aria-hidden="true">
-              📖
+              {isGuideShelf ? '🧭' : '📖'}
             </span>
             <div className="codex-header-text">
-              <h2 className="codex-modal-title font-display">Astral Codex</h2>
+              <h2 className="codex-modal-title font-display">
+                {isGuideShelf ? 'Field Guide' : 'Astral Codex'}
+              </h2>
               <span className="codex-modal-subtitle font-mono">
-                Lore &amp; Chronicles of The Firmament
+                {isGuideShelf
+                  ? 'Wayfarer Rules & Tactical Reference'
+                  : 'Lore & Chronicles of The Firmament'}
               </span>
             </div>
           </div>
-          <button
-            type="button"
-            className="codex-close-btn font-ui"
-            onClick={onClose}
-            aria-label="Close Astral Codex"
-            data-testid="codex-close-btn"
-          >
-            ✖
-          </button>
+
+          <div className="codex-header-controls">
+            <div
+              className="codex-shelf-toggle"
+              role="tablist"
+              aria-label="Codex shelves"
+              data-testid="codex-shelf-toggle"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={isGuideShelf}
+                className={`codex-shelf-btn font-ui ${isGuideShelf ? 'active' : ''}`}
+                onClick={() => handleSelectShelf('guide')}
+                data-testid="codex-shelf-guide"
+              >
+                🧭 Field Guide
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!isGuideShelf}
+                className={`codex-shelf-btn font-ui ${!isGuideShelf ? 'active' : ''}`}
+                onClick={() => handleSelectShelf('lore')}
+                data-testid="codex-shelf-lore"
+              >
+                📖 Astral Codex
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className="codex-close-btn font-ui"
+              onClick={onClose}
+              aria-label="Close Field Guide"
+              data-testid="codex-close-btn"
+            >
+              ✖
+            </button>
+          </div>
         </header>
 
-        <nav className="codex-category-bar" aria-label="Lore categories">
-          <button
-            type="button"
-            className={`codex-category-chip font-ui ${activeCategory === 'all' ? 'active' : ''}`}
-            onClick={() => handleSelectCategory('all')}
-            aria-pressed={activeCategory === 'all'}
-            data-testid="codex-category-all"
-          >
-            All
-          </button>
-          {categories.map((category) => (
+        {isGuideShelf ? (
+          <div className="codex-guide-subbar" data-testid="codex-guide-subbar">
+            <span className="codex-guide-subbar-note font-ui">
+              Follow topics 1–6 in order for a complete Round 1 walkthrough, or jump straight to any system.
+            </span>
             <button
-              key={category}
               type="button"
-              className={`codex-category-chip font-ui ${activeCategory === category ? 'active' : ''}`}
-              onClick={() => handleSelectCategory(category)}
-              aria-pressed={activeCategory === category}
-              data-testid={`codex-category-${category}`}
+              className={`codex-reset-tips-btn font-ui ${tipsResetFeedback ? 'is-reset' : ''}`}
+              onClick={handleResetTips}
+              data-testid="codex-reset-tips-btn"
             >
-              {formatCategoryLabel(category)}
+              {tipsResetFeedback ? '✓ Tips Reset' : '↺ Reset Tips'}
             </button>
-          ))}
-        </nav>
+          </div>
+        ) : (
+          <nav className="codex-category-bar" aria-label="Lore categories">
+            <button
+              type="button"
+              className={`codex-category-chip font-ui ${activeCategory === 'all' ? 'active' : ''}`}
+              onClick={() => handleSelectCategory('all')}
+              aria-pressed={activeCategory === 'all'}
+              data-testid="codex-category-all"
+            >
+              All
+            </button>
+            {loreCategories.map((category) => (
+              <button
+                key={category}
+                type="button"
+                className={`codex-category-chip font-ui ${activeCategory === category ? 'active' : ''}`}
+                onClick={() => handleSelectCategory(category)}
+                aria-pressed={activeCategory === category}
+                data-testid={`codex-category-${category}`}
+              >
+                {formatCategoryLabel(category)}
+              </button>
+            ))}
+          </nav>
+        )}
 
         <div className="codex-modal-body">
-          <aside className="codex-sidebar" aria-label="Codex entries" data-testid="codex-sidebar">
+          <aside
+            className="codex-sidebar"
+            aria-label={isGuideShelf ? 'Field Guide topics' : 'Codex entries'}
+            data-testid="codex-sidebar"
+          >
             {filteredEntries.map((entry) => {
               const isSelected = activeEntry?.id === entry.id;
               return (
@@ -349,10 +478,17 @@ export function AstralCodexModal({
                   aria-current={isSelected ? 'page' : undefined}
                   data-testid={`codex-entry-btn-${entry.id}`}
                 >
-                  <span className="codex-sidebar-item-title">{entry.title}</span>
-                  <span className="codex-sidebar-item-cat font-mono">
-                    {formatCategoryLabel(entry.category)}
+                  <span className="codex-sidebar-item-title">
+                    {isGuideShelf && entry.order !== undefined ? (
+                      <span className="codex-guide-order-badge font-mono">{entry.order}</span>
+                    ) : null}
+                    <span>{entry.title}</span>
                   </span>
+                  {!isGuideShelf && (
+                    <span className="codex-sidebar-item-cat font-mono">
+                      {formatCategoryLabel(entry.category)}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -363,9 +499,14 @@ export function AstralCodexModal({
               <>
                 <header className="codex-article-header">
                   <span className="codex-article-category font-mono">
-                    {formatCategoryLabel(activeEntry.category)}
+                    {isGuideShelf
+                      ? `Field Guide${activeEntry.order !== undefined ? ` · Part ${activeEntry.order}` : ''}`
+                      : formatCategoryLabel(activeEntry.category)}
                   </span>
-                  <h2 className="codex-article-title font-display" data-testid="codex-article-title">
+                  <h2
+                    className="codex-article-title font-display"
+                    data-testid="codex-article-title"
+                  >
                     {activeEntry.title}
                   </h2>
                 </header>
@@ -380,7 +521,9 @@ export function AstralCodexModal({
                     aria-label="Related Entries"
                     data-testid="codex-related-entries"
                   >
-                    <h3 className="codex-related-title font-mono">Related Entries</h3>
+                    <h3 className="codex-related-title font-mono">
+                      {isGuideShelf ? 'Related Topics' : 'Related Entries'}
+                    </h3>
                     <div className="codex-related-chips">
                       {relatedEntries.map((related) => (
                         <button
@@ -401,7 +544,9 @@ export function AstralCodexModal({
                 )}
               </>
             ) : (
-              <p className="codex-empty-message font-ui">No lore entries available.</p>
+              <p className="codex-empty-message font-ui">
+                {isGuideShelf ? 'No field guide topics available.' : 'No lore entries available.'}
+              </p>
             )}
           </article>
         </div>

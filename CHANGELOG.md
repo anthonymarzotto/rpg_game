@@ -2,6 +2,14 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.42.0] - 2026-12-19
+
+### Field Guide, Unified Astral Codex & First-Time Wayfarer Onboarding
+- **In-Game Field Guide & Unified Astral Codex**: Replaced the standalone Codex button with a single **Field Guide** button on the Start Screen, in The Nexus, and right inside the **Combat Arena**. Inside, switch freely between six journey-ordered gameplay guides (**Quick Start**, **Squad & Dais**, **Living Pyramid & Conjunction**, **Combat & AP**, **Positioning & Tactics**, and **XP & Ascension**) and the full **Astral Codex** lore compendium—plus quick **?** help buttons on the Staging Dais, Living Pyramid, and Post-Trial Harvest screen that jump straight to the matching topic.
+- **Gentle Cosmic Sprite Tips**: New players now receive brief, dismissible first-time tips from their Cosmic Sprite when first visiting The Nexus, opening the Living Pyramid, taking their first turn in combat (highlighting the 3 AP pool and 1 AP Move action), and sharing Post-Trial XP. Tips remember dismissal automatically and can be re-enabled anytime via **Reset Tips** inside the Field Guide.
+- **Focus Level-Ups in Post-Trial Harvest**: Replaced **Distribute Evenly** with **Focus Level-Ups**, which concentrates each discipline's XP pool onto the staged Wayfarers closest to reaching their Ascension threshold first—paired with a clear inline tip so new players immediately see the power of focusing stats.
+- **Clearer Staging Dais Capacity**: Updated the open Dais slot copy to clearly show remaining squad capacity, and added a direct **+ Welcome a Novice** button right on the Dais whenever no resting Wayfarer fits yet.
+
 ## [0.41.0] - 2026-12-18
 
 ### Wayfarer Wishes & Falling Star's Favor Epilogues

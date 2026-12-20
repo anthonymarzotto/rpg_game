@@ -18,6 +18,7 @@ export type CodexInlineToken =
   | { readonly type: 'text'; readonly text: string }
   | { readonly type: 'bold'; readonly text: string }
   | { readonly type: 'italic'; readonly text: string }
+  | { readonly type: 'code'; readonly text: string }
   | { readonly type: 'link'; readonly label: string; readonly target: string };
 
 export interface CodexListItem {
@@ -29,7 +30,7 @@ export type CodexBlock =
   | { readonly type: 'epigraph'; readonly quote: string; readonly attribution?: string }
   | { readonly type: 'heading'; readonly level: 2 | 3; readonly text: string }
   | { readonly type: 'paragraph'; readonly tokens: readonly CodexInlineToken[] }
-  | { readonly type: 'list'; readonly items: readonly CodexListItem[] }
+  | { readonly type: 'list'; readonly ordered?: boolean; readonly items: readonly CodexListItem[] }
   | { readonly type: 'code'; readonly language?: string; readonly content: string }
   | { readonly type: 'divider' };
 
@@ -37,6 +38,7 @@ export interface CodexFrontmatter {
   readonly id: string;
   readonly title: string;
   readonly category: CodexCategory;
+  readonly order?: number;
   readonly tags: readonly string[];
   readonly relatedEntries: readonly string[];
   readonly unlockCondition: string;

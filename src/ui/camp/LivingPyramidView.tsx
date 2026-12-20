@@ -25,11 +25,13 @@ import {
   PyramidLens
 } from '../pyramid/LivingPyramidSvg';
 import { LeagueStandingsPanel } from './LeagueStandingsPanel';
+import { SpriteHintBanner } from '../common/SpriteHintBanner';
 import './LivingPyramidView.css';
 
 export interface LivingPyramidViewProps {
   readonly campaign: CampaignState;
   readonly onStageTriangle: (triangleId: string) => void;
+  readonly onOpenGuide?: (entryId: string) => void;
   readonly initialPinnedClassId?: string | null;
   readonly initialHoveredClassId?: string | null;
   readonly initialLens?: PyramidLens;
@@ -109,6 +111,7 @@ export function resolveInspectedClassId(
 export function LivingPyramidView({
   campaign,
   onStageTriangle,
+  onOpenGuide,
   initialPinnedClassId = null,
   initialHoveredClassId = null,
   initialLens = 'territory'
@@ -283,6 +286,14 @@ export function LivingPyramidView({
     <div className="living-pyramid-view" data-testid="living-pyramid-view">
       {/* Primary Board Column */}
       <section className="lp-board-column">
+        {onOpenGuide && (
+          <SpriteHintBanner
+            hintId="pyramid-intro"
+            message="Pick a glowing Trial Ground to challenge for League Points toward the Conjunction Decree — watch for Rival Intent Banners to spot head-to-head Face-Offs!"
+            guideEntryId="living-pyramid-and-conjunction"
+            onOpenGuide={onOpenGuide}
+          />
+        )}
         <div className="lp-board-summary-bar font-mono" data-testid="lp-board-summary">
           <div className="lp-summary-metrics">
             <span className="lp-metric-pill lp-metric-kindled" data-testid="lp-kindled-count">
@@ -298,6 +309,18 @@ export function LivingPyramidView({
               <span className="lp-metric-pill lp-metric-complete" data-testid="lp-all-locked-badge">
                 ✦ All 100 Sanctuaries Locked
               </span>
+            )}
+            {onOpenGuide && (
+              <button
+                type="button"
+                className="lp-help-btn font-mono"
+                onClick={() => onOpenGuide('living-pyramid-and-conjunction')}
+                aria-label="Open Living Pyramid & Conjunction guide"
+                title="How the Living Pyramid & Conjunction League work"
+                data-testid="lp-help-btn"
+              >
+                ?
+              </button>
             )}
           </div>
           {(() => {

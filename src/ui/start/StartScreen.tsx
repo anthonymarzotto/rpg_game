@@ -133,7 +133,7 @@ export function StartScreen({
             onClick={() => setIsCodexOpen(true)}
             data-testid="start-codex-btn"
           >
-            📖 Astral Codex
+            🧭 Field Guide
           </button>
         </div>
 
@@ -158,6 +158,8 @@ export function StartScreen({
       <AstralCodexModal
         isOpen={isCodexOpen}
         onClose={() => setIsCodexOpen(false)}
+        initialShelf="guide"
+        initialEntryId="quick-start"
       />
 
       {slotSummaries && (

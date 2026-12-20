@@ -5,6 +5,7 @@ import { calculateRetainedPartyXp } from '../../core/campaign/transitions';
 import { LEVEL_XP_THRESHOLDS } from '../../core/config/balance';
 import { MAX_LEVEL } from '../../core/progression/pyramid';
 import { resolveTokenAssetPath } from './tokenAssets';
+import { SpriteHintBanner } from '../common/SpriteHintBanner';
 import './HarvestDistributionModal.css';
 
 export interface HarvestDistributionModalProps {
@@ -13,6 +14,7 @@ export interface HarvestDistributionModalProps {
   readonly squadUnits: readonly Unit[];
   readonly earnedPool: InBattleXp;
   readonly onConfirm: (allocations: Record<string, InBattleXp>) => void;
+  readonly onOpenGuide?: (entryId: string) => void;
 }
 
 const ARCHETYPES: { key: keyof InBattleXp; label: string; icon: string; tag: string }[] = [
@@ -21,26 +23,54 @@ const ARCHETYPES: { key: keyof InBattleXp; label: string; icon: string; tag: str
   { key: 'mage', label: 'Focus', icon: '✨', tag: 'FOCUS' }
 ];
 
-export function autoFillPool(
+export function focusLevelUpPool(
   retainedPool: InBattleXp,
-  squadUnitIds: readonly string[]
+  squadUnits: readonly Unit[]
 ): Record<string, InBattleXp> {
   const allocations: Record<string, InBattleXp> = {};
-  for (const id of squadUnitIds) {
-    allocations[id] = { fighter: 0, rogue: 0, mage: 0 };
+  for (const unit of squadUnits) {
+    allocations[unit.id] = { fighter: 0, rogue: 0, mage: 0 };
   }
-  if (squadUnitIds.length === 0) return allocations;
+  if (squadUnits.length === 0) return allocations;
 
   const archetypes: (keyof InBattleXp)[] = ['fighter', 'rogue', 'mage'];
   for (const arch of archetypes) {
-    const total = retainedPool[arch] ?? 0;
-    const base = Math.floor(total / squadUnitIds.length);
-    let remainder = total % squadUnitIds.length;
+    let remaining = retainedPool[arch] ?? 0;
+    if (remaining <= 0) continue;
 
-    for (let i = 0; i < squadUnitIds.length; i++) {
-      const extra = remainder > 0 ? 1 : 0;
-      if (remainder > 0) remainder--;
-      allocations[squadUnitIds[i]][arch] = base + extra;
+    const unitEntries = squadUnits.map((unit, index) => {
+      const currentLevel = unit.progression?.currentLevel ?? 0;
+      const isMaxLevel = currentLevel >= MAX_LEVEL;
+      const threshold = LEVEL_XP_THRESHOLDS[currentLevel] ?? 5;
+      const base = unit.progression?.accumulatedXp?.[arch] ?? 0;
+      const needed = Math.max(0, threshold - base);
+      return { id: unit.id, index, isMaxLevel, base, needed };
+    });
+
+    const thresholdCandidates = unitEntries
+      .filter((entry) => !entry.isMaxLevel && entry.needed > 0)
+      .sort((a, b) => {
+        if (a.needed !== b.needed) return a.needed - b.needed;
+        if (a.base !== b.base) return b.base - a.base;
+        return a.index - b.index;
+      });
+
+    for (const candidate of thresholdCandidates) {
+      if (remaining <= 0) break;
+      const grant = Math.min(remaining, candidate.needed);
+      allocations[candidate.id][arch] += grant;
+      remaining -= grant;
+    }
+
+    if (remaining > 0) {
+      const nonMaxFallback = unitEntries
+        .filter((entry) => !entry.isMaxLevel)
+        .sort((a, b) => {
+          if (a.base !== b.base) return b.base - a.base;
+          return a.index - b.index;
+        })[0];
+      const targetId = nonMaxFallback?.id ?? squadUnits[0].id;
+      allocations[targetId][arch] += remaining;
     }
   }
 
@@ -52,7 +82,8 @@ export function HarvestDistributionModal({
   outcome,
   squadUnits,
   earnedPool,
-  onConfirm
+  onConfirm,
+  onOpenGuide
 }: HarvestDistributionModalProps) {
   const retainedPool = useMemo(
     () => calculateRetainedPartyXp(earnedPool, outcome),
@@ -111,8 +142,7 @@ export function HarvestDistributionModal({
   const isPoolDepleted = totalRemaining === 0;
 
   const handleAutoFill = useCallback(() => {
-    const unitIds = squadUnits.map((u) => u.id);
-    setAllocations(autoFillPool(retainedPool, unitIds));
+    setAllocations(focusLevelUpPool(retainedPool, squadUnits));
   }, [squadUnits, retainedPool]);
 
   const handleAdjust = (unitId: string, archetype: keyof InBattleXp, delta: 1 | -1) => {
@@ -156,7 +186,31 @@ export function HarvestDistributionModal({
               ? 'Your company won the bout! Share the lessons learned among your staged wayfarers.'
               : "Your company yielded with honor and stepped to the sidelines. Half of the bout's experience carries back to the campfire."}
           </p>
+          <div className="harvest-focus-tip font-ui" data-testid="harvest-focus-tip">
+            <span>✦ Tip: Focus XP into one stat on a Wayfarer to reach their Req XP threshold and Ascend.</span>
+            {onOpenGuide && (
+              <button
+                type="button"
+                className="harvest-help-btn font-mono"
+                onClick={() => onOpenGuide('xp-and-ascension')}
+                aria-label="Open XP & Ascension guide"
+                title="How XP & Class Ascension work"
+                data-testid="harvest-help-btn"
+              >
+                ?
+              </button>
+            )}
+          </div>
         </div>
+
+        {onOpenGuide && (
+          <SpriteHintBanner
+            hintId="harvest-xp"
+            message="Share your company's XP pool here! Focus one stat on a Wayfarer to cross their Req XP threshold and unlock Ascension, or click Focus Level-Ups."
+            guideEntryId="xp-and-ascension"
+            onOpenGuide={onOpenGuide}
+          />
+        )}
 
         {/* Pool Summary Ribbon */}
         <div className="harvest-pool-ribbon" data-testid="harvest-pool-ribbon">
@@ -193,7 +247,7 @@ export function HarvestDistributionModal({
               onClick={handleAutoFill}
               data-testid="harvest-autofill-btn"
             >
-              ⚡ Distribute Evenly
+              ⚡ Focus Level-Ups
             </button>
             <button
               type="button"

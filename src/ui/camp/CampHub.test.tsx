@@ -474,4 +474,32 @@ describe('CampHub Integration Test Suite', () => {
     );
     expect(htmlOverBudget).toContain('50 / 40 Pts (5 Staged)');
   });
+
+  it('renders single Field Guide header trigger, Nexus SpriteHintBanner, Dais help link, and Pyramid hint', () => {
+    const campaign = createCampaign({ seed: 760 });
+    const campHtml = renderToStaticMarkup(
+      <CampHub
+        campaign={campaign}
+        onDeploySquad={vi.fn()}
+        onUpdateCampaign={vi.fn()}
+      />
+    );
+
+    expect(campHtml).toContain('🧭 Field Guide');
+    expect(campHtml).not.toContain('📖 Codex');
+    expect(campHtml).toContain('data-testid="sprite-hint-nexus-intro"');
+    expect(campHtml).toContain('data-testid="dais-help-btn"');
+
+    const pyramidHtml = renderToStaticMarkup(
+      <CampHub
+        campaign={campaign}
+        onDeploySquad={vi.fn()}
+        onUpdateCampaign={vi.fn()}
+        initialTab="pyramid"
+      />
+    );
+
+    expect(pyramidHtml).toContain('data-testid="sprite-hint-pyramid-intro"');
+    expect(pyramidHtml).toContain('data-testid="lp-help-btn"');
+  });
 });

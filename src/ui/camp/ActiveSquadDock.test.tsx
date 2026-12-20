@@ -30,7 +30,7 @@ function makeMockUnit(id: string, name: string): Unit {
 }
 
 describe('ActiveSquadDock Component', () => {
-  it('renders hero cards and points badge when deployment budget is active', () => {
+  it('renders hero cards, clear squad capacity copy, and direct free Welcome Novice CTA when no reserve fits', () => {
     const squad = [makeMockUnit('h1', 'Roland'), makeMockUnit('h2', 'Lyra')];
     const html = renderToStaticMarkup(
       <ActiveSquadDock
@@ -39,6 +39,9 @@ describe('ActiveSquadDock Component', () => {
         onInspectHero={vi.fn()}
         onBenchHero={vi.fn()}
         onSwapHero={vi.fn()}
+        hasFittingReserve={false}
+        onRecruitNovice={vi.fn()}
+        onOpenGuide={vi.fn()}
       />
     );
 
@@ -47,7 +50,51 @@ describe('ActiveSquadDock Component', () => {
     expect(html).toContain('Roland');
     expect(html).toContain('Lyra');
     expect(html).toContain('Room on the Dais');
-    expect(html).toContain('20 pts remaining');
+    expect(html).toContain('20 pts open on the Dais');
+    expect(html).not.toContain('pts remaining in Trial Budget');
+    expect(html).toContain('data-testid="dais-recruit-novice-btn"');
+    expect(html).toContain('+ Welcome a Novice');
+    expect(html).not.toContain('(10 pts)');
+    expect(html).toContain('data-testid="dais-help-btn"');
+    expect(html).toContain('data-testid="vacant-dais-help-btn"');
+  });
+
+  it('prompts staging from Campfire Commons without Welcome button when a reserve Wayfarer fits', () => {
+    const squad = [makeMockUnit('h1', 'Roland')];
+    const html = renderToStaticMarkup(
+      <ActiveSquadDock
+        activeSquad={squad}
+        stage={1}
+        onInspectHero={vi.fn()}
+        onBenchHero={vi.fn()}
+        onSwapHero={vi.fn()}
+        hasFittingReserve={true}
+        onRecruitNovice={vi.fn()}
+      />
+    );
+
+    expect(html).toContain('30 pts open on the Dais');
+    expect(html).toContain('Stage a resting Wayfarer from Campfire Commons');
+    expect(html).not.toContain('data-testid="dais-recruit-novice-btn"');
+  });
+
+  it('shows swap/ascend copy without Welcome CTA when fewer than 10 pts remain open', () => {
+    const squad = [makeMockUnit('h1', 'Roland'), makeMockUnit('h2', 'Lyra')];
+    const html = renderToStaticMarkup(
+      <ActiveSquadDock
+        activeSquad={squad}
+        deploymentBudget={25}
+        onInspectHero={vi.fn()}
+        onBenchHero={vi.fn()}
+        onSwapHero={vi.fn()}
+        hasFittingReserve={false}
+        onRecruitNovice={vi.fn()}
+      />
+    );
+
+    expect(html).toContain('5 pts open on the Dais');
+    expect(html).toContain('Swap or Ascend a Wayfarer to use the remaining capacity.');
+    expect(html).not.toContain('data-testid="dais-recruit-novice-btn"');
   });
 
   it('renders legacy fixed slots when maxSquadSize is specified without budget', () => {

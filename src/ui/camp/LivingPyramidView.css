@@ -44,6 +44,28 @@
   gap: 0.6rem;
 }
 
+.lp-help-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--color-text-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.lp-help-btn:hover {
+  color: var(--color-lantern-warm);
+  border-color: rgba(246, 196, 120, 0.5);
+  background: rgba(245, 158, 11, 0.14);
+}
+
 .lp-metric-pill {
   padding: 0.25rem 0.65rem;
   border-radius: 6px;

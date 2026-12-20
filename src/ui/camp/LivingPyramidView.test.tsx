@@ -639,4 +639,19 @@ describe('LivingPyramidView', () => {
     );
     expect(extractLegend(htmlUnknown)).toContain('data-legend-mode="territory"');
   });
+
+  it('renders Pyramid help trigger and pyramid-intro SpriteHintBanner when onOpenGuide is wired', () => {
+    const campaign = createCampaign({ seed: 42 });
+    const html = renderToStaticMarkup(
+      <LivingPyramidView
+        campaign={campaign}
+        onStageTriangle={vi.fn()}
+        onOpenGuide={vi.fn()}
+      />
+    );
+
+    expect(html).toContain('data-testid="lp-help-btn"');
+    expect(html).toContain('data-testid="sprite-hint-pyramid-intro"');
+    expect(html).toContain('data-testid="sprite-hint-guide-pyramid-intro"');
+  });
 });

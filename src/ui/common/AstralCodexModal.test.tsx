@@ -7,6 +7,7 @@ import {
   resolveCrossLinkNavigation
 } from './AstralCodexModal';
 import { loadCodexEntries } from '../../core/lore/codexLoader';
+import { loadGuideEntries } from '../../core/lore/guideLoader';
 
 describe('AstralCodexModal', () => {
   it('renders nothing when isOpen is false', () => {
@@ -16,31 +17,85 @@ describe('AstralCodexModal', () => {
     expect(html).toBe('');
   });
 
-  it('defaults to World Overview with All category active and Related Entries chips', () => {
+  it('defaults to the Field Guide shelf with Quick Start active, Reset Tips, and World Lore shelf toggle', () => {
     const html = renderToStaticMarkup(
       <AstralCodexModal isOpen={true} onClose={vi.fn()} />
     );
 
     expect(html).toContain('data-testid="astral-codex-overlay"');
+    expect(html).toContain('Field Guide');
+    expect(html).toContain('data-testid="codex-shelf-guide"');
+    expect(html).toContain('data-testid="codex-shelf-lore"');
+    expect(html).toContain('📖 Astral Codex');
+    expect(html).toContain('data-testid="codex-reset-tips-btn"');
+    expect(html).toContain('data-testid="codex-entry-btn-quick-start"');
+    expect(html).toContain('data-testid="codex-entry-btn-squad-and-dais"');
+    expect(html).toContain('data-testid="codex-entry-btn-living-pyramid-and-conjunction"');
+    expect(html).toContain('data-testid="codex-entry-btn-combat-and-ap"');
+    expect(html).toContain('data-testid="codex-entry-btn-positioning-and-tactics"');
+    expect(html).toContain('data-testid="codex-entry-btn-xp-and-ascension"');
+
+    // Field Guide sidebar omits verbose summary subtext and renders attributed epigraph
+    expect(html).not.toContain('codex-sidebar-item-cat');
+    expect(html).toContain('Master Herald Alistair');
+
+    // Quick Start active by default
+    expect(html).toContain('The Round Loop');
+    expect(html).toContain('data-testid="codex-related-chip-squad-and-dais"');
+  });
+
+  it('deep-links directly to a requested Field Guide article', () => {
+    const guides = loadGuideEntries();
+    expect(getDefaultEntryId(guides, 'combat-and-ap', 'all', 'guide')).toBe('combat-and-ap');
+
+    const html = renderToStaticMarkup(
+      <AstralCodexModal
+        isOpen={true}
+        onClose={vi.fn()}
+        initialShelf="guide"
+        initialEntryId="combat-and-ap"
+      />
+    );
+
+    expect(html).toContain('The 3 AP Economy');
+    expect(html).toContain('Move is a 1 AP action');
+    expect(html).toContain('<code class="codex-inline-code font-mono">Esc</code>');
+    expect(html).not.toContain('`Esc`');
+
+    const xpHtml = renderToStaticMarkup(
+      <AstralCodexModal
+        isOpen={true}
+        onClose={vi.fn()}
+        initialShelf="guide"
+        initialEntryId="xp-and-ascension"
+      />
+    );
+    expect(xpHtml).toContain('<ol class="codex-list font-ui codex-list--ordered">');
+  });
+
+  it('renders World Lore shelf with World Overview default, category chips, and Related Entries', () => {
+    const html = renderToStaticMarkup(
+      <AstralCodexModal isOpen={true} onClose={vi.fn()} initialShelf="lore" />
+    );
+
     expect(html).toContain('Astral Codex');
     expect(html).toContain('data-testid="codex-category-all"');
     expect(html).toContain('data-testid="codex-category-world"');
     expect(html).toContain('data-testid="codex-category-cosmology"');
     expect(html).toContain('data-testid="codex-category-factions"');
     expect(html).toContain('data-testid="codex-category-bestiary"');
-
-    // Default active entry is World Overview
     expect(html).toContain('Astral Tactics — World Overview: The Starlit Conjunction');
     expect(html).toContain('data-testid="codex-related-entries"');
     expect(html).toContain('data-testid="codex-related-chip-the-firmament"');
     expect(html).toContain('data-testid="codex-related-chip-the-nexus"');
   });
 
-  it('renders epigraph, Triad ASCII diagram, inline cross-links, and omits duplicate See Also section', () => {
+  it('renders epigraph, Triad ASCII diagram, inline cross-links, and omits duplicate See Also section in World Lore', () => {
     const html = renderToStaticMarkup(
       <AstralCodexModal
         isOpen={true}
         onClose={vi.fn()}
+        initialShelf="lore"
         initialEntryId="constellations"
       />
     );
@@ -60,16 +115,19 @@ describe('AstralCodexModal', () => {
     expect(html).toContain('data-testid="codex-related-chip-the-firmament"');
   });
 
-  it('filters sidebar entries by category and auto-selects first matching entry', () => {
+  it('filters sidebar entries by category on the World Lore shelf and auto-selects first matching entry', () => {
     const entries = loadCodexEntries();
     const factionEntries = filterEntriesByCategory(entries, 'factions');
     expect(factionEntries.map((e) => e.id)).toEqual(['rival-companies', 'wayfarers']);
-    expect(getDefaultEntryId(entries, 'world-overview', 'factions')).toBe('rival-companies');
+    expect(getDefaultEntryId(entries, 'world-overview', 'factions', 'lore')).toBe(
+      'rival-companies'
+    );
 
     const html = renderToStaticMarkup(
       <AstralCodexModal
         isOpen={true}
         onClose={vi.fn()}
+        initialShelf="lore"
         initialCategory="factions"
       />
     );
@@ -85,13 +143,11 @@ describe('AstralCodexModal', () => {
     const nexus = entries.find((e) => e.id === 'the-nexus')!;
     const wayfarers = entries.find((e) => e.id === 'wayfarers')!;
 
-    // Jumping from factions -> world resets category to all
     expect(resolveCrossLinkNavigation(nexus, 'factions')).toEqual({
       nextCategory: 'all',
       nextEntryId: 'the-nexus'
     });
 
-    // Staying inside factions keeps factions filter active
     expect(resolveCrossLinkNavigation(wayfarers, 'factions')).toEqual({
       nextCategory: 'factions',
       nextEntryId: 'wayfarers'

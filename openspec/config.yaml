@@ -21,6 +21,7 @@ rules:
     - If the change modifies `CampaignState` or persisted storage structures, explicitly specify whether `SAVE_VERSION` must bump and what validation and test updates are needed in `importCampaignJson` and storage tests.
   tasks:
     - Include a specific task to update CHANGELOG.md (strictly end-user facing per project context) and bump the version in package.json when a version bump is required.
+    - When a change alters player-facing mechanics, rules, or UI flows covered by docs/guide/ (Camp/Dais, Living Pyramid/Conjunction, Combat/AP, Positioning/Tactics, or XP/Ascension), include a specific task to review and update the affected docs/guide/*.md article(s) and SpriteHintBanner copy.
     - Include a specific task to run `npm test` and `npm run build` (plus `npm run sim`, `npm run sim:matrix`, or `npm run sim:support` when changing class kits, abilities, or combat formulas).
 
 # Per-operation guidance (optional)
@@ -34,6 +35,7 @@ operations:
     guidance:
       - Run `openspec validate "<change>"` before syncing specs or archiving.
       - Verify that CHANGELOG.md has an end-user facing entry under the corresponding version and date (per project context) and that package.json reflects the assessed version bump.
+      - If the change altered player-facing mechanics, rules, or UI flows covered by docs/guide/, verify the affected Field Guide articles and SpriteHintBanner copy match the new behavior.
       - Remove completed items from docs/plans/ACTIVE.md and check off completed milestones in any active plan docs (e.g., docs/plans/LIVING_PYRAMID_PLAN.md).
 
 # Lifecycle hooks (optional)
@@ -43,7 +45,7 @@ lifecycle:
     verify-change:
       title: Verify change implementation
       description: Run openspec-verify-change to check completeness, correctness, and design coherence against change artifacts.
-      instructions: Run the openspec-verify-change workflow for this change if it has not already been verified after the latest code edits. Report any CRITICAL or WARNING findings before moving on to archive.
+      instructions: Run the openspec-verify-change workflow for this change if it has not already been verified after the latest code edits. When a change alters player-facing rules or UI flows covered by docs/guide/, also check for Field Guide or SpriteHintBanner drift. Report any CRITICAL or WARNING findings before moving on to archive.
   triggers:
     - on: change.apply.completed
       action: verify-change

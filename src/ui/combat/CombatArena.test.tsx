@@ -125,4 +125,46 @@ describe('CombatArena', () => {
     expect(html).toContain('Begin Bout');
     expect(html).toContain('deployment-zone-tile');
   });
+
+  it('renders Field Guide trigger in top bar and shows combat-ap-move SpriteHintBanner on PLAYER_ACTION turns', () => {
+    const encounter = createNoviceSandboxEncounter();
+    const deployHtml = renderToStaticMarkup(<CombatArena encounter={encounter} onExit={vi.fn()} />);
+
+    expect(deployHtml).toContain('data-testid="combat-codex-btn"');
+    expect(deployHtml).toContain('🧭 Field Guide');
+    expect(deployHtml).not.toContain('data-testid="astral-codex-overlay"');
+    expect(deployHtml).not.toContain('data-testid="sprite-hint-combat-ap-move"');
+
+    // Starting directly in PLAYER_ACTION with player acting first shows IDLE ActionBar + combat-ap-move Sprite hint
+    const playerFirstEncounter = {
+      ...encounter,
+      units: encounter.units.map((placement) =>
+        placement.unit.faction === 'PLAYER'
+          ? {
+              ...placement,
+              unit: {
+                ...placement.unit,
+                effectiveVitals: { ...placement.unit.effectiveVitals, speed: 99 }
+              }
+            }
+          : {
+              ...placement,
+              unit: {
+                ...placement.unit,
+                effectiveVitals: { ...placement.unit.effectiveVitals, speed: 1 }
+              }
+            }
+      )
+    };
+    const actionHtml = renderToStaticMarkup(
+      <CombatArena
+        encounter={playerFirstEncounter}
+        startInDeployment={false}
+        onExit={vi.fn()}
+      />
+    );
+    expect(actionHtml).toContain('data-testid="combat-sprite-hint-dock"');
+    expect(actionHtml).toContain('data-testid="sprite-hint-combat-ap-move"');
+    expect(actionHtml).toContain('Each Wayfarer has 3 AP per turn.');
+  });
 });

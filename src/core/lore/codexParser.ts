@@ -98,12 +98,15 @@ export function parseFrontmatter(markdown: string): {
     : [];
   const unlockCondition = unquote(fields.unlock_condition ?? '') || 'default';
   const summary = unquote(fields.summary ?? '');
+  const rawOrder = fields.order !== undefined ? unquote(fields.order) : '';
+  const parsedOrder = rawOrder !== '' && /^\d+$/.test(rawOrder) ? Number(rawOrder) : undefined;
 
   return {
     frontmatter: {
       id,
       title,
       category,
+      ...(parsedOrder !== undefined ? { order: parsedOrder } : {}),
       tags,
       relatedEntries,
       unlockCondition,
@@ -115,7 +118,7 @@ export function parseFrontmatter(markdown: string): {
 
 export function parseInlineTokens(text: string): CodexInlineToken[] {
   const tokens: CodexInlineToken[] = [];
-  const pattern = /(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|\*[^*\n]+\*)/g;
+  const pattern = /(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`\n]+`)/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
@@ -140,6 +143,8 @@ export function parseInlineTokens(text: string): CodexInlineToken[] {
       tokens.push({ type: 'bold', text: segment.slice(2, -2) });
     } else if (segment.startsWith('*') && segment.endsWith('*')) {
       tokens.push({ type: 'italic', text: segment.slice(1, -1) });
+    } else if (segment.startsWith('`') && segment.endsWith('`')) {
+      tokens.push({ type: 'code', text: segment.slice(1, -1) });
     } else {
       tokens.push({ type: 'text', text: segment });
     }
@@ -162,6 +167,7 @@ function isBlockStarter(line: string): boolean {
   if (trimmed.startsWith('```')) return true;
   if (/^(---|\*\*\*)$/.test(trimmed)) return true;
   if (/^\s*[*-]\s+/.test(line)) return true;
+  if (/^\s*\d+\.\s+/.test(line)) return true;
   return false;
 }
 
@@ -295,6 +301,24 @@ export function parseCodexBody(body: string): CodexBlock[] {
       }
 
       blocks.push({ type: 'list', items });
+      continue;
+    }
+
+    // Ordered numbered lists (1. 2. 3.)
+    if (/^\s*\d+\.\s+/.test(rawLine)) {
+      const items: CodexListItem[] = [];
+
+      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+        const match = lines[i].match(/^\s*\d+\.\s+(.*)$/);
+        if (match) {
+          items.push({
+            tokens: parseInlineTokens(match[1].trim())
+          });
+        }
+        i++;
+      }
+
+      blocks.push({ type: 'list', ordered: true, items });
       continue;
     }
 

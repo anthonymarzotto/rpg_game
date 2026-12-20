@@ -1,0 +1,40 @@
+---
+id: combat-and-ap
+title: "Combat & AP"
+category: guide
+order: 4
+tags: [combat, ap, move, initiative, deployment]
+related_entries: [quick-start, positioning-and-tactics, xp-and-ascension]
+unlock_condition: default
+summary: "Opening Formation, the 3 AP action economy, Move as a 1 AP action, and Initiative turn order."
+---
+
+# Combat & AP
+
+> *"Three points of action, spent in any order—step and strike, strike twice, or hold your breath to act again before the foe blinks."*
+> — Captain Rowan, Riverbend Watch Guard
+
+## Opening Formation (Deployment)
+
+Before the opening bell rings, you can arrange your squad on the highlighted West hexes:
+
+* Click a companion, then click any highlighted West hex to reposition them or click another companion to swap places.
+* Use **Auto-Arrange** for a quick role-aware formation, then click **Begin Trial** to roll initiative.
+
+## The 3 AP Economy
+
+Every Wayfarer receives **3 Action Points (AP)** at the start of their turn. You can spend them in **any order**:
+
+* **Move is a 1 AP action:** Click **Move** in the Action Bar to highlight reachable hexes in blue, then click a destination hex. You can move before attacking, after attacking, or even move twice in one turn!
+* **Abilities cost 1 to 3 AP:** Hover any ability button to inspect its AP cost, range, damage type, and effects. Click an ability to see valid targets, then click a target hex (right-click or press `Esc` to cancel).
+* **Resonant Abilities:** Abilities with a **Resonant** ribbon are bonus starter or inherited skills carried alongside a hero's core class kit.
+
+## Initiative & Saving AP
+
+* The **Initiative Ribbon** at the top of the arena shows the upcoming turn order. Hover any portrait to highlight that unit on the field, or click to inspect them.
+* **Unspent AP carries momentum:** Ending a turn early banks **+20 Initiative per unspent AP**, bringing that Wayfarer's next turn noticeably sooner.
+
+## Triumph & Honorable Yield
+
+* Defeating all opposing contenders wins the bout and keeps **100%** of the company's earned Combat XP.
+* If your company falls, they yield with honor and still carry **50%** of the bout's earned XP back to [Share Trail Experience](06_xp_and_ascension.md).

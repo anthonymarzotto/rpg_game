@@ -3443,3 +3443,29 @@
   }
 }
 
+
+/* Field Guide trigger & floating first-time Cosmic Sprite hint */
+.combat-guide-btn {
+  border-color: rgba(246, 196, 120, 0.4);
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--color-lantern-warm);
+}
+
+.combat-guide-btn:hover {
+  border-color: rgba(253, 224, 71, 0.65);
+  background: rgba(245, 158, 11, 0.22);
+}
+
+.combat-sprite-hint-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 108px;
+  transform: translateX(-50%);
+  width: min(720px, calc(100vw - 2rem));
+  z-index: 90;
+  pointer-events: none;
+}
+
+.combat-sprite-hint-dock .sprite-hint-banner {
+  pointer-events: auto;
+}

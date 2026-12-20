@@ -19,6 +19,8 @@ import { SquadMemberVictorySummary } from './useCombatSimulation';
 import { TrialExportModal } from './TrialExportModal';
 import { TrialErrorBoundary } from './TrialErrorBoundary';
 import { HarvestDistributionModal } from './HarvestDistributionModal';
+import { AstralCodexModal, CodexShelf } from '../common/AstralCodexModal';
+import { SpriteHintBanner } from '../common/SpriteHintBanner';
 import { resolveArenaBackground, computeBackgroundTransform, hashString } from './arenaBackground';
 import { DiceTumblerTray } from './DiceTumblerTray';
 import { isLocalhost } from '../../core/config/environment';
@@ -32,6 +34,7 @@ import './CombatArena.css';
 
 export interface CombatArenaProps {
   readonly encounter?: EncounterDefinition;
+  readonly startInDeployment?: boolean;
   readonly onVictory?: (result: { state: CombatState; unitXpGains?: Record<string, InBattleXp>; summaries?: readonly SquadMemberVictorySummary[] }) => void;
   readonly onDefeat?: (result: { state: CombatState; unitXpGains?: Record<string, InBattleXp> }) => void;
   readonly onExit?: () => void;
@@ -51,6 +54,7 @@ export function handleArenaContextMenu(
 
 export function CombatArena({
   encounter,
+  startInDeployment,
   onVictory,
   onDefeat,
   onExit
@@ -70,6 +74,19 @@ export function CombatArena({
   const [ribbonHoveredUnitId, setRibbonHoveredUnitId] = useState<string | null>(null);
   const [isHarvestModalOpen, setIsHarvestModalOpen] = useState<boolean>(false);
   const [harvestOutcome, setHarvestOutcome] = useState<'VICTORY' | 'DEFEAT'>('VICTORY');
+  const [codexState, setCodexState] = useState<{
+    isOpen: boolean;
+    shelf: CodexShelf;
+    entryId?: string;
+  }>({ isOpen: false, shelf: 'guide', entryId: 'combat-and-ap' });
+
+  const openGuide = useCallback((entryId?: string) => {
+    setCodexState({ isOpen: true, shelf: 'guide', entryId: entryId ?? 'combat-and-ap' });
+  }, []);
+
+  const closeCodex = useCallback(() => {
+    setCodexState((prev) => ({ ...prev, isOpen: false }));
+  }, []);
 
   const activeEncounter = useMemo(
     () => encounter ?? createNoviceSandboxEncounter(),
@@ -119,7 +136,7 @@ export function CombatArena({
     handleEndTurn,
     handleRematch,
     handleResetEncounter
-  } = useCombatSimulation({ encounter: activeEncounter });
+  } = useCombatSimulation({ encounter: activeEncounter, startInDeployment });
 
   const isCampaignVictory = isVictoryModalOpen;
   const isCampaignDefeat = Boolean(onDefeat && isDefeatModalOpen);
@@ -474,6 +491,15 @@ export function CombatArena({
             )}
             <button
               type="button"
+              className="btn-testbed combat-guide-btn font-ui"
+              onClick={() => openGuide('combat-and-ap')}
+              title="Open Field Guide & Astral Codex"
+              data-testid="combat-codex-btn"
+            >
+              🧭 Field Guide
+            </button>
+            <button
+              type="button"
               className="btn-testbed export-btn font-ui"
               onClick={() => setIsExportModalOpen(true)}
               title="Export bout state and AI decision telemetry for debugging"
@@ -655,14 +681,26 @@ export function CombatArena({
             actionDescription={isOpeningInitiativeActive ? 'Rolling initiative...' : hostileActionStatus}
           />
         ) : (
-          <ActionBar
-            state={state}
-            activeCu={activeCu}
-            actionMode={actionMode}
-            selectedAbility={selectedAbility}
-            onSelectAction={selectAction}
-            onEndTurn={handleEndTurn}
-          />
+          <>
+            {phase === 'PLAYER_ACTION' && (
+              <div className="combat-sprite-hint-dock" data-testid="combat-sprite-hint-dock">
+                <SpriteHintBanner
+                  hintId="combat-ap-move"
+                  message="Each Wayfarer has 3 AP per turn. Click Move (1 AP) to reposition or pick an Ability — unspent AP brings their next turn sooner."
+                  guideEntryId="combat-and-ap"
+                  onOpenGuide={openGuide}
+                />
+              </div>
+            )}
+            <ActionBar
+              state={state}
+              activeCu={activeCu}
+              actionMode={actionMode}
+              selectedAbility={selectedAbility}
+              onSelectAction={selectAction}
+              onEndTurn={handleEndTurn}
+            />
+          </>
         )}
 
         {/* Post-Battle Defeat Modal (used in standalone dev sandbox when onDefeat callback is omitted) */}
@@ -680,6 +718,7 @@ export function CombatArena({
           outcome={effectiveHarvestOutcome}
           squadUnits={deployedSquadUnits}
           earnedPool={state.partyXpPool ?? { fighter: 0, rogue: 0, mage: 0 }}
+          onOpenGuide={openGuide}
           onConfirm={(allocations) => {
             setIsHarvestModalOpen(false);
             setIsVictoryModalOpen(false);
@@ -706,6 +745,14 @@ export function CombatArena({
           state={state}
           encounterName={activeEncounter.name}
           onClose={() => setIsExportModalOpen(false)}
+        />
+
+        {/* Unified Field Guide & World Lore Modal */}
+        <AstralCodexModal
+          isOpen={codexState.isOpen}
+          onClose={closeCodex}
+          initialShelf={codexState.shelf}
+          initialEntryId={codexState.entryId}
         />
       </div>
     </TrialErrorBoundary>

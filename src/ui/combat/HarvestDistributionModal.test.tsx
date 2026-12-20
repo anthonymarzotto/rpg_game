@@ -1,48 +1,77 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { HarvestDistributionModal, autoFillPool } from './HarvestDistributionModal';
+import { HarvestDistributionModal, focusLevelUpPool } from './HarvestDistributionModal';
 import { createRecruit } from '../../core/units/unitFactory';
 
-describe('HarvestDistributionModal Component & autoFillPool', () => {
+describe('HarvestDistributionModal Component & focusLevelUpPool', () => {
   const heroA = createRecruit('hero-a', 'Alden', { faction: 'PLAYER' });
   const heroB = createRecruit('hero-b', 'Brenna', { faction: 'PLAYER' });
   const heroC = createRecruit('hero-c', 'Cassian', { faction: 'PLAYER' });
   const squad = [heroA, heroB, heroC];
 
-  describe('autoFillPool algorithm', () => {
-    it('distributes points evenly with remainders allocated sequentially to vanguard members', () => {
-      const retainedPool = { fighter: 4, rogue: 2, mage: 0 };
-      const result = autoFillPool(retainedPool, ['hero-a', 'hero-b', 'hero-c']);
+  describe('focusLevelUpPool algorithm', () => {
+    it('concentrates XP onto the staged units closest to crossing Req XP first', () => {
+      const heroWith3Frc = {
+        ...heroB,
+        progression: {
+          ...heroB.progression,
+          currentLevel: 0, // Req XP = 5
+          accumulatedXp: { fighter: 3, rogue: 0, mage: 0 }
+        }
+      };
+      const heroWith1Frc = {
+        ...heroC,
+        progression: {
+          ...heroC.progression,
+          currentLevel: 0, // Req XP = 5
+          accumulatedXp: { fighter: 1, rogue: 4, mage: 0 }
+        }
+      };
 
-      // 4 Fighter across 3 units: base 1 + 1 extra to hero-a -> { hero-a: 2, hero-b: 1, hero-c: 1 }
-      expect(result['hero-a'].fighter).toBe(2);
-      expect(result['hero-b'].fighter).toBe(1);
-      expect(result['hero-c'].fighter).toBe(1);
+      const retainedPool = { fighter: 6, rogue: 3, mage: 2 };
+      const result = focusLevelUpPool(retainedPool, [heroA, heroWith3Frc, heroWith1Frc]);
 
-      // 2 Rogue across 3 units: base 0 + 1 extra to hero-a and hero-b -> { hero-a: 1, hero-b: 1, hero-c: 0 }
-      expect(result['hero-a'].rogue).toBe(1);
-      expect(result['hero-b'].rogue).toBe(1);
-      expect(result['hero-c'].rogue).toBe(0);
+      // Fighter (6 XP): hero-b needs 2 (gets 2 -> threshold met), hero-c needs 4 (gets 4 -> threshold met), hero-a gets 0
+      expect(result['hero-b'].fighter).toBe(2);
+      expect(result['hero-c'].fighter).toBe(4);
+      expect(result['hero-a'].fighter).toBe(0);
 
-      expect(result['hero-a'].mage).toBe(0);
+      // Rogue (3 XP): hero-c needs 1 (gets 1 -> threshold met), hero-a needs 5 (gets remaining 2)
+      expect(result['hero-c'].rogue).toBe(1);
+      expect(result['hero-a'].rogue).toBe(2);
+      expect(result['hero-b'].rogue).toBe(0);
+
+      // Mage (2 XP): all tied at 0/5 -> deterministic squad order pours all 2 onto hero-a
+      expect(result['hero-a'].mage).toBe(2);
       expect(result['hero-b'].mage).toBe(0);
       expect(result['hero-c'].mage).toBe(0);
     });
 
+    it('allocates 100% of retained pool even when surplus exceeds every hero threshold', () => {
+      const result = focusLevelUpPool({ fighter: 18, rogue: 0, mage: 0 }, squad);
+      const totalAllocated =
+        result['hero-a'].fighter + result['hero-b'].fighter + result['hero-c'].fighter;
+      expect(totalAllocated).toBe(18);
+      // Each novice needs 5 (15 total), plus 3 leftover onto leading candidate hero-a
+      expect(result['hero-a'].fighter).toBe(8);
+      expect(result['hero-b'].fighter).toBe(5);
+      expect(result['hero-c'].fighter).toBe(5);
+    });
+
     it('handles empty retained pool gracefully', () => {
-      const result = autoFillPool({ fighter: 0, rogue: 0, mage: 0 }, ['hero-a', 'hero-b']);
+      const result = focusLevelUpPool({ fighter: 0, rogue: 0, mage: 0 }, [heroA, heroB]);
       expect(result['hero-a']).toEqual({ fighter: 0, rogue: 0, mage: 0 });
       expect(result['hero-b']).toEqual({ fighter: 0, rogue: 0, mage: 0 });
     });
 
     it('handles empty unit list gracefully', () => {
-      const result = autoFillPool({ fighter: 5, rogue: 5, mage: 5 }, []);
+      const result = focusLevelUpPool({ fighter: 5, rogue: 5, mage: 5 }, []);
       expect(result).toEqual({});
     });
   });
 
   describe('Markup Rendering', () => {
-    it('renders VICTORY modal with pool breakdown and disabled proceed button when pool has XP remaining', () => {
+    it('renders VICTORY modal with Focus Level-Ups, inline focus tip, guide trigger, and disabled confirm button', () => {
       const html = renderToStaticMarkup(
         <HarvestDistributionModal
           isOpen={true}
@@ -50,6 +79,7 @@ describe('HarvestDistributionModal Component & autoFillPool', () => {
           squadUnits={squad}
           earnedPool={{ fighter: 3, rogue: 2, mage: 1 }}
           onConfirm={vi.fn()}
+          onOpenGuide={vi.fn()}
         />
       );
 
@@ -57,6 +87,11 @@ describe('HarvestDistributionModal Component & autoFillPool', () => {
       expect(html).toContain('Share Trail Experience');
       expect(html).toContain('✦ Bout Triumph — Bells Sound Twice!');
       expect(html).toContain('6 XP remaining to allocate');
+      expect(html).toContain('⚡ Focus Level-Ups');
+      expect(html).not.toContain('Distribute Evenly');
+      expect(html).toContain('data-testid="harvest-focus-tip"');
+      expect(html).toContain('data-testid="harvest-help-btn"');
+      expect(html).toContain('data-testid="sprite-hint-harvest-xp"');
       expect(html).toContain('hero-a');
       expect(html).toContain('hero-b');
       expect(html).toContain('hero-c');
@@ -70,14 +105,14 @@ describe('HarvestDistributionModal Component & autoFillPool', () => {
           isOpen={true}
           outcome="DEFEAT"
           squadUnits={squad}
-          earnedPool={{ fighter: 5, rogue: 4, mage: 1 }} // Retains: fighter 2, rogue 2, mage 0
+          earnedPool={{ fighter: 5, rogue: 4, mage: 1 }}
           onConfirm={vi.fn()}
         />
       );
 
       expect(html).toContain('🏳️ Honorable Yield');
       expect(html).toContain('Lessons from a Tough Bout');
-      expect(html).toContain('4 XP remaining to allocate'); // 2 + 2 = 4
+      expect(html).toContain('4 XP remaining to allocate');
       expect(html).toContain('⛺ Regroup at The Nexus');
     });
 
@@ -94,7 +129,6 @@ describe('HarvestDistributionModal Component & autoFillPool', () => {
 
       expect(html).toContain('All XP distributed!');
       expect(html).not.toContain('✓ Ready to advance');
-      // Confirm button is not disabled
       expect(html).not.toContain('disabled="" data-testid="harvest-confirm-btn"');
     });
 
@@ -109,7 +143,6 @@ describe('HarvestDistributionModal Component & autoFillPool', () => {
         />
       );
 
-      // Squad members are Level 0 Novices -> threshold is 5 XP
       expect(html).toContain('Level 0 (Req: 5 XP)');
       expect(html).toContain('unit-level-badge');
     });
@@ -134,7 +167,6 @@ describe('HarvestDistributionModal Component & autoFillPool', () => {
         />
       );
 
-      // Hero already has 5 Fighter XP -> threshold-met and milestone star should render
       expect(html).toContain('threshold-met');
       expect(html).toContain('milestone-star');
       expect(html).toContain('★');
