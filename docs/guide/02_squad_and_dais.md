@@ -4,7 +4,7 @@ title: "Squad & Dais"
 category: guide
 order: 2
 tags: [camp, dais, squad, budget, recruiting]
-related_entries: [quick-start, living-pyramid-and-conjunction, xp-and-ascension]
+related_entries: [quick-start, living-pyramid-and-conjunction, xp-and-ascension, attributes-and-stats]
 unlock_condition: default
 summary: "How the Staging Dais, squad weight capacity, and welcoming new Novices work in The Nexus."
 ---
@@ -35,4 +35,4 @@ The badge at the top of The Staging Dais (`40 / 80 Pts`) is your **Squad Weight 
 
 ## Inspecting Your Wayfarers
 
-Click any Wayfarer card to open their **Constellation Drawer**, where you can view their full stats, Resonant abilities, personal wish, and [Ascend](06_xp_and_ascension.md) when ready.
+Click any Wayfarer card to open their **Constellation Drawer**, where you can view their [attributes and combat stats](07_attributes_and_stats.md), Resonant abilities, personal wish, and [Ascend](06_xp_and_ascension.md) when ready.

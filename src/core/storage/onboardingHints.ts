@@ -5,7 +5,8 @@ export const ONBOARDING_HINT_IDS = [
   'nexus-intro',
   'pyramid-intro',
   'combat-ap-move',
-  'harvest-xp'
+  'harvest-xp',
+  'hero-stats'
 ] as const;
 
 export type OnboardingHintId = (typeof ONBOARDING_HINT_IDS)[number];

@@ -9,6 +9,7 @@ import { CampaignState } from '../../core/campaign/types';
 import { createCampaign } from '../../core/campaign/campaignFactory';
 import { CLASS_CATALOG } from '../../data/classes';
 import { getClassPackage } from '../../data/packages';
+import { dismissHint, resetAllHints } from '../../core/storage/onboardingHints';
 
 interface MockUnitOverrides extends Omit<Partial<Unit>, 'progression'> {
   progression?: Partial<UnitProgression>;
@@ -1037,6 +1038,99 @@ describe('HeroProgressionDrawer Component', () => {
 
       expect(html).not.toContain('data-testid="drawer-hero-origin"');
       expect(html).not.toContain('data-testid="drawer-hero-wish-strip"');
+    });
+  });
+
+  describe('Attributes & Combat Stats Onboarding Hint', () => {
+    function createMemoryStorage(): Storage {
+      const map = new Map<string, string>();
+      return {
+        get length() {
+          return map.size;
+        },
+        clear() {
+          map.clear();
+        },
+        getItem(key: string) {
+          return map.has(key) ? map.get(key)! : null;
+        },
+        key(index: number) {
+          return Array.from(map.keys())[index] ?? null;
+        },
+        removeItem(key: string) {
+          map.delete(key);
+        },
+        setItem(key: string, value: string) {
+          map.set(key, String(value));
+        }
+      };
+    }
+
+    it('renders the dismissible hero-stats SpriteHintBanner when onOpenGuide is wired and hides once dismissed', () => {
+      const storage = createMemoryStorage();
+      vi.stubGlobal('localStorage', storage);
+      vi.stubGlobal('window', {
+        localStorage: storage,
+        dispatchEvent: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn()
+      });
+
+      try {
+        const hero = makeMockUnit();
+        const campaign = makeMockCampaign(hero);
+
+        const withoutGuideHtml = renderToStaticMarkup(
+          <HeroProgressionDrawer
+            hero={hero}
+            campaign={campaign}
+            onClose={vi.fn()}
+            onUpdateCampaign={vi.fn()}
+          />
+        );
+        expect(withoutGuideHtml).not.toContain('data-testid="sprite-hint-hero-stats"');
+
+        const withGuideHtml = renderToStaticMarkup(
+          <HeroProgressionDrawer
+            hero={hero}
+            campaign={campaign}
+            onClose={vi.fn()}
+            onUpdateCampaign={vi.fn()}
+            onOpenGuide={vi.fn()}
+          />
+        );
+        expect(withGuideHtml).toContain('data-testid="sprite-hint-hero-stats"');
+        expect(withGuideHtml).toContain('drawer-stats-hint');
+        expect(withGuideHtml).toContain('Force raises Armor');
+        expect(withGuideHtml).toContain('data-testid="sprite-hint-guide-hero-stats"');
+        expect(withGuideHtml).toContain('data-testid="sprite-hint-dismiss-hero-stats"');
+
+        dismissHint('hero-stats');
+        const dismissedHtml = renderToStaticMarkup(
+          <HeroProgressionDrawer
+            hero={hero}
+            campaign={campaign}
+            onClose={vi.fn()}
+            onUpdateCampaign={vi.fn()}
+            onOpenGuide={vi.fn()}
+          />
+        );
+        expect(dismissedHtml).not.toContain('data-testid="sprite-hint-hero-stats"');
+
+        resetAllHints();
+        const restoredHtml = renderToStaticMarkup(
+          <HeroProgressionDrawer
+            hero={hero}
+            campaign={campaign}
+            onClose={vi.fn()}
+            onUpdateCampaign={vi.fn()}
+            onOpenGuide={vi.fn()}
+          />
+        );
+        expect(restoredHtml).toContain('data-testid="sprite-hint-hero-stats"');
+      } finally {
+        vi.unstubAllGlobals();
+      }
     });
   });
 });

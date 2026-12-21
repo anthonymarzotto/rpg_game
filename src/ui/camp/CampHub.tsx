@@ -47,6 +47,7 @@ export interface CampHubProps {
   readonly onSaveCampaign?: () => Promise<void> | void;
   readonly initialTab?: CampHubTab;
   readonly initialStandingsOpen?: boolean;
+  readonly initialInspectingHeroId?: string | null;
 }
 
 export function CampHub({
@@ -56,11 +57,12 @@ export function CampHub({
   onExitToTitle,
   onSaveCampaign,
   initialTab = 'camp',
-  initialStandingsOpen = false
+  initialStandingsOpen = false,
+  initialInspectingHeroId = null
 }: CampHubProps) {
   const [activeTab, setActiveTab] = useState<CampHubTab>(initialTab);
   const [swappingHeroId, setSwappingHeroId] = useState<string | null>(null);
-  const [inspectingHeroId, setInspectingHeroId] = useState<string | null>(null);
+  const [inspectingHeroId, setInspectingHeroId] = useState<string | null>(initialInspectingHeroId);
   const [hoveredHeroId, setHoveredHeroId] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [codexState, setCodexState] = useState<{
@@ -567,6 +569,7 @@ export function CampHub({
           campaign={campaign}
           onClose={() => setInspectingHeroId(null)}
           onUpdateCampaign={onUpdateCampaign}
+          onOpenGuide={openGuide}
         />
       )}
 
