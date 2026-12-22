@@ -501,5 +501,18 @@ describe('CampHub Integration Test Suite', () => {
 
     expect(pyramidHtml).toContain('data-testid="sprite-hint-pyramid-intro"');
     expect(pyramidHtml).toContain('data-testid="lp-help-btn"');
+
+    const drawerHtml = renderToStaticMarkup(
+      <CampHub
+        campaign={campaign}
+        onDeploySquad={vi.fn()}
+        onUpdateCampaign={vi.fn()}
+        initialInspectingHeroId={campaign.roster[0].id}
+      />
+    );
+
+    expect(drawerHtml).toContain('data-testid="sprite-hint-hero-stats"');
+    expect(drawerHtml).toContain('data-testid="sprite-hint-guide-hero-stats"');
+    expect(drawerHtml).toContain('Read Guide');
   });
 });

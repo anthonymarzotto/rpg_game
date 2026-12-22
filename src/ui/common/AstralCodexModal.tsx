@@ -424,7 +424,7 @@ export function AstralCodexModal({
         {isGuideShelf ? (
           <div className="codex-guide-subbar" data-testid="codex-guide-subbar">
             <span className="codex-guide-subbar-note font-ui">
-              Follow topics 1–6 in order for a complete Round 1 walkthrough, or jump straight to any system.
+              Follow topics 1–{allGuideEntries.length} in order for a complete Round 1 walkthrough, or jump straight to any system.
             </span>
             <button
               type="button"

@@ -4,21 +4,22 @@ import { loadGuideEntries, loadGuideEntriesFromMap } from './guideLoader';
 import { CodexInlineToken } from './types';
 
 describe('guideLoader', () => {
-  it('loads all 6 journey-ordered Field Guide articles in exact order', () => {
+  it('loads all 7 journey-ordered Field Guide articles in exact order', () => {
     const entries = loadGuideEntries();
-    expect(entries).toHaveLength(6);
+    expect(entries).toHaveLength(7);
     expect(entries.map((e) => e.id)).toEqual([
       'quick-start',
       'squad-and-dais',
       'living-pyramid-and-conjunction',
       'combat-and-ap',
       'positioning-and-tactics',
-      'xp-and-ascension'
+      'xp-and-ascension',
+      'attributes-and-stats'
     ]);
-    expect(entries.map((e) => e.order)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(entries.map((e) => e.order)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
-  it('resolves every related_entries reference and inline link across all 6 guide files', () => {
+  it('resolves every related_entries reference and inline link across all 7 guide files', () => {
     const entries = loadGuideEntries();
 
     for (const entry of entries) {

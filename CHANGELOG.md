@@ -2,6 +2,12 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.42.1] - 2026-12-21
+
+### Attributes & Combat Stats Field Guide
+- **New Field Guide Topic — Attributes & Combat Stats**: Added a seventh section to the in-game **Field Guide** explaining how **Force**, **Finesse**, and **Focus** shape your Wayfarers' stats on Ascension, what every combat stat (**HP**, **AP**, **EVA**, **RES**, **ARM**, **WRD**, **MOV**, and **SPD**) does during a bout, and how attack rolls, Grazes, Critical Hits, Armor, and Ward resolve—complete with quick cross-links from **Squad & Dais**, **Positioning & Tactics**, and **XP & Ascension**.
+- **Hero Progression Drawer Cosmic Sprite Tip**: Opening a Wayfarer's **Constellation Drawer** now shows a gentle, dismissible Cosmic Sprite tip summarizing Force, Finesse, and Focus with a one-click **Read Guide** button that opens **Attributes & Combat Stats** right over the drawer without losing your place.
+
 ## [0.42.0] - 2026-12-19
 
 ### Field Guide, Unified Astral Codex & First-Time Wayfarer Onboarding

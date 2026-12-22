@@ -34,6 +34,8 @@ describe('AstralCodexModal', () => {
     expect(html).toContain('data-testid="codex-entry-btn-combat-and-ap"');
     expect(html).toContain('data-testid="codex-entry-btn-positioning-and-tactics"');
     expect(html).toContain('data-testid="codex-entry-btn-xp-and-ascension"');
+    expect(html).toContain('data-testid="codex-entry-btn-attributes-and-stats"');
+    expect(html).toContain('Follow topics 1–7 in order');
 
     // Field Guide sidebar omits verbose summary subtext and renders attributed epigraph
     expect(html).not.toContain('codex-sidebar-item-cat');
@@ -47,6 +49,7 @@ describe('AstralCodexModal', () => {
   it('deep-links directly to a requested Field Guide article', () => {
     const guides = loadGuideEntries();
     expect(getDefaultEntryId(guides, 'combat-and-ap', 'all', 'guide')).toBe('combat-and-ap');
+    expect(getDefaultEntryId(guides, 'attributes-and-stats', 'all', 'guide')).toBe('attributes-and-stats');
 
     const html = renderToStaticMarkup(
       <AstralCodexModal
@@ -71,6 +74,21 @@ describe('AstralCodexModal', () => {
       />
     );
     expect(xpHtml).toContain('<ol class="codex-list font-ui codex-list--ordered">');
+
+    const statsHtml = renderToStaticMarkup(
+      <AstralCodexModal
+        isOpen={true}
+        onClose={vi.fn()}
+        initialShelf="guide"
+        initialEntryId="attributes-and-stats"
+      />
+    );
+    expect(statsHtml).toContain('Attributes &amp; Combat Stats');
+    expect(statsHtml).toContain('The Three Core Attributes');
+    expect(statsHtml).toContain('What Each Combat Stat Does');
+    expect(statsHtml).toContain('data-testid="codex-diagram"');
+    expect(statsHtml).toContain('<ol class="codex-list font-ui codex-list--ordered">');
+    expect(statsHtml).not.toContain('`');
   });
 
   it('renders World Lore shelf with World Overview default, category chips, and Related Entries', () => {

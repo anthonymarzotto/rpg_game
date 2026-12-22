@@ -147,6 +147,11 @@
   font-style: italic;
 }
 
+.drawer-stats-hint {
+  margin: 0.65rem 1.5rem 0;
+  flex-shrink: 0;
+}
+
 .drawer-name-row {
   display: inline-flex;
   align-items: center;

@@ -39,6 +39,7 @@ import { isLocalhost } from '../../core/config/environment';
 import { resolvePropertyTier } from '../../core/combat/modifiers';
 import { EffectiveAbility, PropertyAttribution } from '../../core/types/modifier';
 import { AbilityHybridBody } from '../common/AbilityDescriptionBlock';
+import { SpriteHintBanner } from '../common/SpriteHintBanner';
 
 function getAbilityAttributions(ability: Ability | EffectiveAbility): readonly PropertyAttribution[] {
   return 'attributions' in ability && Array.isArray(ability.attributions)
@@ -52,6 +53,7 @@ export interface HeroProgressionDrawerProps {
   readonly campaign: CampaignState;
   readonly onClose: () => void;
   readonly onUpdateCampaign: (updatedCampaign: CampaignState) => void;
+  readonly onOpenGuide?: (entryId: string) => void;
   readonly initialHoveredClassId?: string | null;
   readonly initialHoveredWaypointKey?: string | null;
   readonly initialSelectedWaypointKey?: string | null;
@@ -351,6 +353,7 @@ export function HeroProgressionDrawer({
   campaign,
   onClose,
   onUpdateCampaign,
+  onOpenGuide,
   initialHoveredClassId,
   initialHoveredWaypointKey,
   initialSelectedWaypointKey,
@@ -1040,6 +1043,16 @@ export function HeroProgressionDrawer({
               — {hero.background.wish.summary}
             </span>
           </div>
+        )}
+
+        {onOpenGuide && (
+          <SpriteHintBanner
+            hintId="hero-stats"
+            message="Force raises Armor & physical damage, Finesse boosts Evasion, Speed, Move & accuracy, and Focus strengthens Resolve, Ward & spells—every Level adds +5 Max HP."
+            guideEntryId="attributes-and-stats"
+            onOpenGuide={onOpenGuide}
+            className="drawer-stats-hint"
+          />
         )}
 
         {/* 2-Column Responsive Body */}

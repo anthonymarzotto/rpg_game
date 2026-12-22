@@ -73,14 +73,17 @@ describe('onboardingHints', () => {
   it('clears all dismissed hints on resetAllHints and dispatches update event', () => {
     dismissHint('pyramid-intro');
     dismissHint('harvest-xp');
-    expect(readDismissedHints()).toHaveLength(2);
+    dismissHint('hero-stats');
+    expect(readDismissedHints()).toEqual(['pyramid-intro', 'harvest-xp', 'hero-stats']);
+    expect(isHintDismissed('hero-stats')).toBe(true);
 
     resetAllHints();
     expect(readDismissedHints()).toEqual([]);
     expect(isHintDismissed('pyramid-intro')).toBe(false);
+    expect(isHintDismissed('hero-stats')).toBe(false);
 
     const dispatchMock = window.dispatchEvent as unknown as ReturnType<typeof vi.fn>;
-    expect(dispatchMock).toHaveBeenCalledTimes(3);
+    expect(dispatchMock).toHaveBeenCalledTimes(4);
     expect(dispatchMock.mock.calls[0][0].type).toBe(ONBOARDING_HINTS_UPDATED_EVENT);
   });
 

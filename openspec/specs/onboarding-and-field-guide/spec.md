@@ -6,11 +6,11 @@ Provides a journey-ordered in-game Field Guide, contextual deep-link help trigge
 ## Requirements
 
 ### Requirement: Journey-Ordered Field Guide Compendium
-The system SHALL load playable gameplay guide markdown documents from a dedicated guide directory separate from the worldbuilding lore compendium, presenting six core articles ordered along a player's first-round journey.
+The system SHALL load playable gameplay guide markdown documents from a dedicated guide directory separate from the worldbuilding lore compendium, presenting seven core articles ordered along a player's first-round journey.
 
 #### Scenario: Loading the six journey-ordered guide articles
 - **WHEN** the Field Guide compendium is loaded
-- **THEN** it provides six articles in exact order:
+- **THEN** the six core Round-1 journey articles appear first in exact order:
   1. `Quick Start` (`quick-start`)
   2. `Squad & Dais` (`squad-and-dais`)
   3. `Living Pyramid & Conjunction` (`living-pyramid-and-conjunction`)
@@ -18,12 +18,16 @@ The system SHALL load playable gameplay guide markdown documents from a dedicate
   5. `Positioning & Tactics` (`positioning-and-tactics`)
   6. `XP & Ascension` (`xp-and-ascension`)
 
+#### Scenario: Loading Part 7 Attributes & Combat Stats
+- **WHEN** the Field Guide compendium is loaded
+- **THEN** `Attributes & Combat Stats` (`attributes-and-stats`, `order: 7`) loads as the seventh article immediately after `XP & Ascension`, explaining how `Force`, `Finesse`, and `Focus` grow on Ascension and scale combat vitals (`ARM`, `EVA`, `SPD`, `MOV` per 3 Finesse, `RES`, `WRD`), clarifying that `Max HP` scales with Level (`12 + 5 * Level`) plus off-node Wayfarer Attunements, defining `HP`, `AP`, `EVA`, `RES`, `ARM`, `WRD`, `MOV`, and `SPD`, and explaining attack rolls (`d20` vs. `EVA`/`RES`), Hit/Graze/Crit/Miss outcomes, and `ARM`/`WRD` mitigation
+
 #### Scenario: Keeping lore compendium strictly worldbuilding
 - **WHEN** the World Lore compendium loads entries from `docs/lore/`
 - **THEN** no Field Guide gameplay-mechanics articles appear in the World Lore shelf, and no gameplay mechanics are added to `docs/lore/`
 
 #### Scenario: Cross-linking between Field Guide articles
-- **WHEN** a player clicks an inline relative markdown link or related-entry chip inside a Field Guide article
+- **WHEN** a player clicks an inline relative markdown link or related-entry chip inside a Field Guide article (including links from `Squad & Dais`, `Positioning & Tactics`, and `XP & Ascension` to `Attributes & Combat Stats`)
 - **THEN** the reader navigates directly to the referenced Field Guide article and scrolls to the top
 
 ### Requirement: Contextual Field Guide Deep-Link Triggers
@@ -68,7 +72,7 @@ The system SHALL replace the Harvest Distribution modal's `Distribute Evenly` co
 - **THEN** a concise inline tip advises focusing XP into a single stat to reach a Wayfarer's `Req XP` threshold for Ascension, paired with a `?` link to `XP & Ascension`
 
 ### Requirement: Dismissible First-Time Cosmic Sprite Hints
-The system SHALL display a non-blocking, dismissible Cosmic Sprite hint card once at four key first-time moments, each pairing a concise tip with a `Read Guide` action that opens its matching Field Guide article.
+The system SHALL display a non-blocking, dismissible Cosmic Sprite hint card once at five key first-time moments, each pairing a concise tip with a `Read Guide` action that opens its matching Field Guide article.
 
 #### Scenario: First visit to The Nexus
 - **WHEN** a player enters The Nexus camp hub and the `nexus-intro` hint has not been dismissed
@@ -86,9 +90,13 @@ The system SHALL display a non-blocking, dismissible Cosmic Sprite hint card onc
 - **WHEN** a player opens the Harvest Distribution modal and the `harvest-xp` hint has not been dismissed
 - **THEN** a non-blocking Cosmic Sprite hint explains sharing the company XP pool and focusing one stat to cross `Req XP`, with a `Read Guide` action opening `XP & Ascension`
 
+#### Scenario: First inspection in the Hero Progression Drawer
+- **WHEN** a player opens the Hero Progression Drawer in The Nexus and the `hero-stats` hint has not been dismissed
+- **THEN** a non-blocking Cosmic Sprite hint summarizes how `Force`, `Finesse`, and `Focus` shape a Wayfarer's combat stats, with a `Read Guide` action opening `Attributes & Combat Stats` (`attributes-and-stats`) above the drawer without closing the drawer or discarding inspection state, and a dismiss control
+
 #### Scenario: Dismissing a hint never blocks gameplay
 - **WHEN** any Cosmic Sprite hint is visible
-- **THEN** the player can still interact with all underlying Camp, Pyramid, Combat, or Harvest controls without dismissing it, and clicking the dismiss button hides that hint immediately
+- **THEN** the player can still interact with all underlying Camp, Pyramid, Hero Progression Drawer, Combat, or Harvest controls without dismissing it, and clicking the dismiss button hides that hint immediately
 
 ### Requirement: Browser-Scoped Hint Persistence and Reset
 The system SHALL persist dismissed Cosmic Sprite hint IDs in browser `localStorage` independently of saved campaigns and SHALL provide a `Reset Tips` action inside the Field Guide shelf to re-enable all hints.

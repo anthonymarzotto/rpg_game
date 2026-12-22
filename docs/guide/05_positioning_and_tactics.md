@@ -4,7 +4,7 @@ title: "Positioning & Tactics"
 category: guide
 order: 5
 tags: [tactics, facing, flanking, elevation, armor, ward]
-related_entries: [combat-and-ap, xp-and-ascension]
+related_entries: [combat-and-ap, xp-and-ascension, attributes-and-stats]
 unlock_condition: default
 summary: "Facing, Flanking, Allied Pincers, High Ground elevation modifiers, Armor vs. Ward, and Advantage/Disadvantage."
 ---
@@ -34,7 +34,7 @@ Defenses split cleanly between physical and arcane pressure:
 
 * **Armor** reduces incoming **Physical** damage (typically **Force** and **Finesse** attacks).
 * **Ward** reduces incoming **Arcane** damage (typically **Focus** spells and curses).
-* Attacks roll `d20` against **Evasion** or **Resolve** depending on the ability—hover any target while aiming to preview exact hit odds, Advantage/Disadvantage, and expected damage after Armor or Ward.
+* Attacks roll `d20` against **Evasion** or **Resolve** depending on the ability—hover any target while aiming to preview exact hit odds, Advantage/Disadvantage, and expected damage after Armor or Ward. See [Attributes & Combat Stats](07_attributes_and_stats.md) for full stat scaling and Graze/Crit rules.
 
 ## Advantage, Disadvantage & Statuses
 
