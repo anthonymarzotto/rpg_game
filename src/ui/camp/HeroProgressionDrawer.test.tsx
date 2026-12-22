@@ -1133,6 +1133,193 @@ describe('HeroProgressionDrawer Component', () => {
       }
     });
   });
+
+  describe('Vitals & Disciplines Strip and Read-Only Battle Inspection (UX.27 + UX.31)', () => {
+    it('always renders derived combat vitals (including passive bonuses) and discipline XP progress bars even when below threshold', () => {
+      const hero = makeMockUnit({
+        effectiveVitals: {
+          maxHp: 22,
+          maxAp: 3,
+          speed: 10,
+          move: 3,
+          evasion: 11,
+          resolve: 10,
+          armor: 2,
+          ward: 0
+        },
+        progression: {
+          unitId: 'hero-1',
+          currentLevel: 1,
+          constellation: ['warrior'],
+          accumulatedXp: { fighter: 3, rogue: 1, mage: 0 },
+          archetypePoints: { fighter: 1, rogue: 0, mage: 0 }
+        },
+        loadout: {
+          activeClassId: 'warrior',
+          wildcardAbilityIds: [],
+          wildcardPassiveIds: ['quickstep']
+        }
+      });
+      const campaign = makeMockCampaign(hero);
+
+      const html = renderToStaticMarkup(
+        <HeroProgressionDrawer
+          hero={hero}
+          campaign={campaign}
+          onClose={vi.fn()}
+          onUpdateCampaign={vi.fn()}
+        />
+      );
+
+      expect(html).toContain('data-testid="drawer-vitals-disciplines-strip"');
+      expect(html).toContain('data-testid="drawer-vital-hp"');
+      expect(html).toContain('data-testid="drawer-vital-evasion"');
+      expect(html).toContain('data-testid="drawer-vital-resolve"');
+      expect(html).toContain('data-testid="drawer-vital-armor"');
+      expect(html).toContain('data-testid="drawer-vital-ward"');
+      expect(html).toContain('data-testid="drawer-vital-move"');
+      expect(html).toContain('data-testid="drawer-vital-speed"');
+      // Base armor 2 + Unyielding (+1) = 3; base speed 10 + Quickstep (+2) = 12
+      expect(html).toMatch(/data-testid="drawer-vital-armor"[^>]*>.*?<span class="vital-v">3<\/span>/);
+      expect(html).toMatch(/data-testid="drawer-vital-speed"[^>]*>.*?<span class="vital-v">12<\/span>/);
+      // Always-visible XP progress even when below next-level threshold (10 XP at level 1)
+      expect(html).toContain('data-testid="drawer-xp-fighter"');
+      expect(html).toContain('3 / 10 XP');
+      expect(html).toContain('1 / 10 XP');
+      expect(html).toContain('0 / 10 XP');
+    });
+
+    it('renders read-only battle mode for an allied CombatUnit with live HP, modified stats, conditions, and in-trial ability modifiers while hiding Camp edit controls', async () => {
+      const { STRIKE } = await import('../../data/packages/novice');
+      const { UNYIELDING } = await import('../../data/packages/warrior');
+      const hero = makeMockUnit({
+        effectiveVitals: {
+          maxHp: 22,
+          maxAp: 3,
+          speed: 10,
+          move: 3,
+          evasion: 11,
+          resolve: 10,
+          armor: 1,
+          ward: 0
+        },
+        progression: {
+          unitId: 'hero-1',
+          currentLevel: 0,
+          constellation: [],
+          accumulatedXp: { fighter: 5, rogue: 1, mage: 0 },
+          archetypePoints: { fighter: 0, rogue: 0, mage: 0 }
+        },
+        loadout: {
+          activeClassId: 'novice',
+          wildcardAbilityIds: [],
+          wildcardPassiveIds: [],
+          earnedShards: ['starlight_lens'],
+          slotAugments: { 0: ['starlight_lens'] }
+        }
+      });
+
+      const combatUnit = {
+        unit: hero,
+        faction: 'PLAYER' as const,
+        currentHp: 14,
+        currentAp: 2,
+        initiativeGauge: 60,
+        isDefeated: false,
+        inBattleXp: { fighter: 0, rogue: 0, mage: 0 },
+        activeModifiers: [
+          { stat: 'armor' as const, value: 2, durationTurns: 2 }
+        ],
+        activeConditions: [
+          { type: 'EXPOSED' as const, durationTurns: 1, sourceUnitId: 'enemy-1' }
+        ],
+        abilityModifiers: [
+          {
+            id: 'blood_frenzy',
+            name: 'Blood Frenzy',
+            targetDamageTypes: ['PHYSICAL' as const],
+            deltas: { attackRoll: 2 },
+            effectPatches: { diceStep: 1 }
+          }
+        ],
+        abilities: [STRIKE],
+        passives: [UNYIELDING],
+        facing: 0 as const
+      };
+
+      const html = renderToStaticMarkup(
+        <HeroProgressionDrawer
+          hero={hero}
+          readOnly={true}
+          combatUnit={combatUnit}
+          onClose={vi.fn()}
+        />
+      );
+
+      expect(html).not.toContain('In Bout · Read-Only');
+      expect(html).not.toContain('data-testid="drawer-battle-badge"');
+      expect(html).toContain('14 / 22');
+      expect(html).toContain('2 / 3');
+      // Base armor 1 + Unyielding (+1) + Iron Guard (+2) = 4 with buffed class
+      expect(html).toContain('vital-v stat-buffed');
+      expect(html).toContain('data-testid="drawer-active-conditions"');
+      expect(html).toContain('EXPOSED');
+      // In-trial ability modifier reflected (Strike 1d6 -> 1d8 via Blood Frenzy)
+      expect(html).toContain('1d8');
+      // Player XP progress still visible for allies
+      expect(html).toContain('5 / 5 XP');
+      // Camp edit controls are hidden
+      expect(html).not.toContain('data-testid="hero-rename-trigger"');
+      expect(html).not.toContain('data-testid="hero-drawer-dev-xp-btn"');
+      expect(html).not.toContain('data-testid="drawer-level-up-box"');
+      expect(html).not.toContain('data-testid="select-active-class"');
+      expect(html).not.toContain('data-testid="select-wildcard-1"');
+      expect(html).not.toContain('data-testid="btn-equip-active-class"');
+      expect(html).not.toContain('btn-unsocket');
+      expect(html).toContain('data-testid="readonly-active-class"');
+    });
+
+    it('renders read-only battle mode for a hostile CombatUnit without XP progress bars, wish strip, or Camp edit controls', async () => {
+      const { createEnemyUnit } = await import('../../core/campaign/encounterGenerator');
+      const enemy = createEnemyUnit('enemy-knight-1', 'knight', undefined, 'Sir Malakor');
+      const combatUnit = {
+        unit: enemy,
+        faction: 'ENEMY' as const,
+        currentHp: 11,
+        currentAp: 3,
+        initiativeGauge: 45,
+        isDefeated: false,
+        inBattleXp: { fighter: 0, rogue: 0, mage: 0 },
+        activeModifiers: [],
+        activeConditions: [],
+        abilityModifiers: [],
+        abilities: [],
+        passives: [],
+        facing: 0 as const
+      };
+
+      const html = renderToStaticMarkup(
+        <HeroProgressionDrawer
+          hero={enemy}
+          readOnly={true}
+          combatUnit={combatUnit}
+          onClose={vi.fn()}
+        />
+      );
+
+      expect(html).toContain('Sir Malakor');
+      expect(html).toContain('Opposing Contender');
+      expect(html).toContain(`11 / ${enemy.effectiveVitals.maxHp}`);
+      expect(html).toContain(`Force: ${enemy.baseAttributes.force}`);
+      expect(html).toContain(`Finesse: ${enemy.baseAttributes.finesse}`);
+      expect(html).toContain(`Focus: ${enemy.baseAttributes.focus}`);
+      // Hostile units omit player XP progress bars, wish strip, and all Camp editors
+      expect(html).not.toContain('data-testid="drawer-xp-fighter"');
+      expect(html).not.toContain('data-testid="drawer-hero-wish-strip"');
+      expect(html).not.toContain('data-testid="select-active-class"');
+      expect(html).not.toContain('data-testid="hero-rename-trigger"');
+    });
+  });
 });
 
 

@@ -55,7 +55,6 @@ export interface HexGridSvgProps {
   readonly facingCompassCoord?: HexCoord | null;
   readonly onSelectFacing?: (direction: HexDirection) => void;
   readonly highlightedUnitId?: string | null;
-  readonly pinnedUnitId?: string | null;
   readonly deploymentZoneCoords?: readonly HexCoord[];
   readonly selectedDeploymentUnitId?: string | null;
   readonly terrainSeed?: number;
@@ -157,7 +156,6 @@ export function HexGridSvg({
   candidateTargetCoords,
   hoveredCoord,
   highlightedUnitId,
-  pinnedUnitId,
   deploymentZoneCoords = [],
   selectedDeploymentUnitId = null,
   terrainSeed = DEFAULT_TERRAIN_SEED,
@@ -1220,23 +1218,6 @@ export function HexGridSvg({
                         filter={isPlayer ? 'url(#tile-glow-cyan)' : 'url(#tile-glow-amber)'}
                         className="unit-hover-halo"
                         data-testid={`unit-hover-halo-${unitId}`}
-                      />
-                    )}
-
-                    {/* Pinned Unit Celestial Selection Bracket */}
-                    {unitId === pinnedUnitId && (
-                      <ellipse
-                        cx="0"
-                        cy="2"
-                        rx="25"
-                        ry="9.5"
-                        fill="none"
-                        stroke="#38bdf8"
-                        strokeWidth="2"
-                        strokeDasharray="6 3"
-                        filter="url(#tile-glow-cyan)"
-                        className="unit-pinned-ring"
-                        data-testid={`unit-pinned-ring-${unitId}`}
                       />
                     )}
 

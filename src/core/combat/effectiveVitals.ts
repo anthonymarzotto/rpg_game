@@ -6,13 +6,28 @@ import { isBastionStanceActive } from './bastionStance';
 import { isDisplacementImmune } from './displacementImmunity';
 
 /**
- * Computes a combat unit's dynamic effective stat value after applying active modifiers,
- * respecting minimum stat floors (speed and move floor at 1, other stats floor at 0).
- * Units with active Bastion Stance are locked in place with effective move of 0.
+ * Minimal structural unit view accepted by `getEffectiveStat` and its stat wrappers.
+ * Allows both full in-combat `CombatUnit` instances and out-of-combat `{ unit, passives }`
+ * snapshots (Camp Dais / Hero Drawer) to reuse the exact same passive-inclusive math.
  */
-export function getEffectiveStat(cu: CombatUnit, stat: ModifiableCombatStat): number {
+export type EffectiveStatUnit = Pick<CombatUnit, 'unit'> &
+  Partial<
+    Pick<
+      CombatUnit,
+      'passives' | 'activeModifiers' | 'activeConditions' | 'zeroedInStacks' | 'isDefeated'
+    >
+  >;
+
+/**
+ * Computes a unit's dynamic effective stat value after applying equipped passives and any
+ * active combat modifiers/conditions, respecting minimum stat floors (speed and move floor
+ * at 1, other stats floor at 0). Units with active Bastion Stance are locked in place with
+ * effective move of 0.
+ */
+export function getEffectiveStat(cu: EffectiveStatUnit, stat: ModifiableCombatStat): number {
+  const modifiers = cu.activeModifiers ?? [];
   if (stat === 'attackRoll') {
-    const modSum = cu.activeModifiers
+    const modSum = modifiers
       .filter((m) => m.stat === 'attackRoll')
       .reduce((sum, m) => sum + m.value, 0);
     const condSum = getConditionStatModifier(cu.activeConditions, 'attackRoll');
@@ -24,8 +39,8 @@ export function getEffectiveStat(cu: CombatUnit, stat: ModifiableCombatStat): nu
   if (stat === 'displacementImmunity') {
     return isDisplacementImmune(cu) ? 1 : 0;
   }
-  const base = cu.unit.effectiveVitals[stat];
-  const modSum = cu.activeModifiers
+  const base = cu.unit.effectiveVitals?.[stat] ?? 0;
+  const modSum = modifiers
     .filter((m) => m.stat === stat)
     .reduce((sum, m) => sum + m.value, 0);
   const condSum = getConditionStatModifier(cu.activeConditions, stat);
@@ -48,27 +63,27 @@ export function getEffectiveStat(cu: CombatUnit, stat: ModifiableCombatStat): nu
   return Math.max(0, total);
 }
 
-export function getEffectiveSpeed(cu: CombatUnit): number {
+export function getEffectiveSpeed(cu: EffectiveStatUnit): number {
   return getEffectiveStat(cu, 'speed');
 }
 
-export function getEffectiveMove(cu: CombatUnit): number {
+export function getEffectiveMove(cu: EffectiveStatUnit): number {
   return getEffectiveStat(cu, 'move');
 }
 
-export function getEffectiveArmor(cu: CombatUnit): number {
+export function getEffectiveArmor(cu: EffectiveStatUnit): number {
   return getEffectiveStat(cu, 'armor');
 }
 
-export function getEffectiveWard(cu: CombatUnit): number {
+export function getEffectiveWard(cu: EffectiveStatUnit): number {
   return getEffectiveStat(cu, 'ward');
 }
 
-export function getEffectiveEvasion(cu: CombatUnit): number {
+export function getEffectiveEvasion(cu: EffectiveStatUnit): number {
   return getEffectiveStat(cu, 'evasion');
 }
 
-export function getEffectiveResolve(cu: CombatUnit): number {
+export function getEffectiveResolve(cu: EffectiveStatUnit): number {
   return getEffectiveStat(cu, 'resolve');
 }
 

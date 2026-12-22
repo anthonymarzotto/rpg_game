@@ -245,6 +245,27 @@ describe('HarvestDistributionModal Component & focusLevelUpPool', () => {
       expect(html).toContain(`data-testid="dock-star-${heroWithXp.id}"`);
     });
 
+    it('displays each hero current Force, Finesse, and Focus attribute rank alongside the XP steppers', () => {
+      const seasonedHero = {
+        ...heroA,
+        baseAttributes: { force: 2, finesse: 1, focus: 3 }
+      };
+
+      const html = renderToStaticMarkup(
+        <HarvestDistributionModal
+          isOpen={true}
+          outcome="VICTORY"
+          squadUnits={[seasonedHero]}
+          earnedPool={{ fighter: 1, rogue: 1, mage: 1 }}
+          onConfirm={vi.fn()}
+        />
+      );
+
+      expect(html).toContain(`data-testid="stepper-rank-${seasonedHero.id}-fighter">2<`);
+      expect(html).toContain(`data-testid="stepper-rank-${seasonedHero.id}-rogue">1<`);
+      expect(html).toContain(`data-testid="stepper-rank-${seasonedHero.id}-mage">3<`);
+    });
+
     it('returns null when isOpen is false', () => {
       const html = renderToStaticMarkup(
         <HarvestDistributionModal

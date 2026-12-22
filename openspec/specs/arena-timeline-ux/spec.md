@@ -26,39 +26,49 @@ The system SHALL support bidirectional hover highlighting between the CTB initia
 - **WHEN** a player hovers over any timeline chip or battlefield unit
 - **THEN** the camera viewport SHALL NOT automatically pan or re-center, maintaining stable visual anchoring
 
-### Requirement: Transient Unit Status Preview on Hover
-The combat status overlay card SHALL temporarily preview the vitals, defenses, and conditions of any visible hovered combatant, and support locking the preview into a persistent pinned inspection card upon selection, optionally centering the camera on the selected combatant. Hostile units concealed in `STEALTH` SHALL NOT be hover-previewed, pinned, or camera-centered.
+### Requirement: Unified Combat Hero Card and Read-Only Battle Inspection
+The combat status overlay SHALL render both the active combatant and any hovered visible combatant using the unified Hero Card layout (portrait token, name, level/class badge, live HP bar, Initiative readout, 6-column derived stat strip `EVA`/`RES`/`ARM`/`WRD`/`MOV`/`SPD`, passives, and active conditions). Clicking an Initiative Ribbon chip SHALL only pan the camera to that visible unit, while clicking a visible battlefield unit in `IDLE` mode SHALL open the read-only Hero Progression Drawer.
 
-When a combatant is pinned, each skill in the `EQUIPPED ABILITIES` list SHALL be evaluated through `getEffectiveAbility` against the unit's active `abilityModifiers`, rendering a concise **Compact Mechanical 1-Liner** directly on the skill row (with `Normal -> Shard -> In-Trial` provenance color highlights) and displaying the full **Hybrid Ability Tooltip** (flavor text, Stat Strip pills, Effect Clauses, and active augments footer) when hovered.
+#### Scenario: Active and hovered combatants share the unified Hero Card layout
+- **WHEN** the player hovers over a visible combatant on the hex battlefield or their chip on the Initiative Ribbon
+- **THEN** the hovered unit card renders the same unified Hero Card layout as the active unit card—including portrait token, live HP bar, Initiative readout (`Initiative: X/100`), all 6 effective combat stats (`EVA`, `RES`, `ARM`, `WRD`, `MOV`, `SPD`) with buff/debuff emphasis, passives, and active condition badges
 
-#### Scenario: Hovering timeline chip previews unit in status card
-- **WHEN** the player hovers over an initiative chip on the timeline ribbon for a visible combatant
-- **THEN** the `UnitStatusCard` SHALL display the hovered unit's current HP, maximum HP, defense attributes (EVA, RES, ARM, WRD, MOV, SPD), CTB gauge, and active conditions
+#### Scenario: Hover ends and secondary card clears
+- **WHEN** the cursor leaves the timeline chip or battlefield unit while not in `ABILITY` targeting mode
+- **THEN** the hovered unit card immediately clears so only the active unit card remains visible
 
-#### Scenario: Hover ends and view reverts to active or pinned unit
-- **WHEN** the cursor leaves the timeline chip or battlefield unit
-- **THEN** the `UnitStatusCard` SHALL immediately revert to displaying the pinned unit if one is selected, or the currently active unit otherwise
+#### Scenario: Clicking Initiative Ribbon chip pans camera only
+- **WHEN** the player clicks a visible combatant's chip in the Initiative Ribbon
+- **THEN** the camera viewport smoothly centers on that combatant's hex position
+- **AND** no pinned unit card or Hero Progression Drawer is opened
 
-#### Scenario: Clicking unit or timeline chip in IDLE mode pins inspection card
-- **WHEN** the player clicks any visible allied or hostile combatant on the hex battlefield or their chip in the timeline ribbon while in `IDLE` action mode
-- **THEN** the system SHALL set that combatant as the pinned unit
-- **AND** the inspection card SHALL remain persistently displayed under the active unit card even as the cursor moves across the screen
-- **AND** the pinned unit on the battlefield SHALL display a distinct selection ring
-- **AND** clicking a timeline chip SHALL center the camera viewport on the combatant's hex position
+#### Scenario: Clicking a visible battlefield unit in IDLE mode opens read-only Hero Drawer
+- **WHEN** the player clicks any visible allied or hostile combatant on the hex battlefield while in `IDLE` mode (not `MOVE` or `ABILITY` targeting)
+- **THEN** the system opens the Hero Progression Drawer in read-only battle mode displaying that combatant's live HP, effective stats, active conditions, Triad attributes, Constellation, and in-trial modified Combat Manifest
+- **AND** no persistent pinned inspection card is rendered under the active unit card
 
-#### Scenario: Dismissing pinned unit card
-- **WHEN** the player clicks an empty tile on the battlefield, clicks the active unit, presses the `Escape` key, or clicks the close button on the pinned card
-- **THEN** the system SHALL clear the pinned unit and unpin the inspection card
+#### Scenario: Deployment Phase hover scouting and click handling
+- **WHEN** the combat arena is in the Opening Formation `DEPLOYMENT` phase
+- **THEN** hovering any allied or hostile unit previews their unified Hero Card
+- **AND** left-clicking an allied unit continues to select or swap their deployment hex position
+- **AND** left-clicking a visible hostile unit opens their read-only Hero Progression Drawer for pre-bout scouting
 
-#### Scenario: Pinned inspection card displays active skill loadout and AP
-- **WHEN** a combatant is pinned in the inspection card
-- **THEN** the card SHALL display the combatant's remaining AP and CTB gauge
-- **AND** the card SHALL evaluate each equipped ability with the unit's active modifiers and display the ability name, effective AP/HP cost, and a compact mechanical 1-liner reflecting any shard or in-trial modifications
-- **AND** hovering over any equipped ability row on the pinned card SHALL display the full Hybrid Ability Tooltip with flavor text, Stat Strip pills, Effect Clauses, and active augments
+### Requirement: Target Preview Vitals and Mitigation Labels
+When hovering a valid ability target during `ABILITY` targeting mode, the Target Preview card SHALL display the primary target's current and maximum HP alongside a slim HP bar, and SHALL label flat damage mitigation accurately as `Armor` for physical attacks or `Ward` for magical attacks rather than generic `Soak`.
 
-#### Scenario: Entering an action mode clears or suspends pinned card
-- **WHEN** the player initiates a `MOVE` action or selects an `ABILITY` to enter targeting mode
-- **THEN** the pinned inspector card SHALL yield the secondary card slot to the targeting or movement preview
+#### Scenario: Single-target physical attack preview shows target HP and Armor
+- **WHEN** the active player unit aims a physical damaging ability at a visible target unit
+- **THEN** the Target Preview card displays the target's current and maximum HP (e.g., `HP: 14 / 22`) with a visual HP bar
+- **AND** the damage profile labels flat mitigation as `(Armor: N)` rather than `(Soak: N)`
+
+#### Scenario: Single-target magical attack preview shows target HP and Ward
+- **WHEN** the active player unit aims a magical damaging ability at a visible target unit
+- **THEN** the Target Preview card displays the target's current and maximum HP with a visual HP bar
+- **AND** the damage profile labels flat mitigation as `(Ward: N)` rather than `(Soak: N)`
+
+#### Scenario: Ground-targeted AoE preview without center unit preserves splash list
+- **WHEN** the active player unit aims a ground-targeted AoE or cone ability at an unoccupied hex affecting secondary targets
+- **THEN** the Target Preview card omits a single-target HP bar and continues to render the `Blast Targets` summary list with hit chances
 
 ### Requirement: Streamlined Initiative Ribbon Layout and Turn Order Display
 The CTB initiative ribbon SHALL present a minimalist queue anchor, spaced turn chips, and prominent turn order numerals.
@@ -473,7 +483,7 @@ When a combatant has accumulated `Zeroed In` stationary calibration stacks (`zer
 - **THEN** the Target Preview header SHALL display an active `🔭 Zeroed In` indicator badge summarizing its current hit, range, and (at 3 stacks) AoE bonuses
 
 ### Requirement: Hostile Stealth Battlefield Concealment
-When a hostile (`ENEMY`) combatant holds the `STEALTH` condition, the combat arena UI SHALL conceal their battlefield presence from the player across the hex grid, inspection cards, target previews, initiative ribbon interactions, turn-start callouts, and movement logs, while continuing to render player-faction (`PLAYER`) stealthed units with translucent stealth styling (`0.52` opacity and purple smoke aura).
+When a hostile (`ENEMY`) combatant holds the `STEALTH` condition, the combat arena UI SHALL conceal their battlefield presence across the hex grid, hover previews, read-only battle inspection, target previews, initiative ribbon clicks, turn-start callouts, and movement logs, while continuing to render player-faction (`PLAYER`) stealthed units with translucent stealth styling (`0.52` opacity and purple smoke aura).
 
 #### Scenario: Hostile stealthed unit is hidden on hex battlefield while allied stealthed unit remains translucent
 - **WHEN** an `ENEMY` combatant holds `STEALTH` and a `PLAYER` combatant holds `STEALTH`
@@ -481,16 +491,16 @@ When a hostile (`ENEMY`) combatant holds the `STEALTH` condition, the combat are
 - **AND** the `PLAYER` combatant SHALL continue to render visibly with translucent stealth opacity and smoke aura
 
 #### Scenario: Hovering or pinning does not reveal a hostile stealthed unit
-- **WHEN** the player hovers over the hex occupied by a hostile `STEALTH` unit
-- **THEN** no hover highlight halo or `UnitStatusCard` inspection preview SHALL appear for that unit
-- **WHEN** a pinned enemy unit activates `STEALTH` (such as `Smoke Veil`)
-- **THEN** the pinned unit state SHALL automatically clear so the inspection card does not track the concealed enemy
+- **WHEN** the player hovers or clicks the hex occupied by a hostile `STEALTH` unit
+- **THEN** no hover highlight halo, `UnitStatusCard` preview, or read-only Hero Progression Drawer SHALL appear for that unit
+- **WHEN** a hostile unit currently open in the read-only Hero Progression Drawer enters `STEALTH`
+- **THEN** the read-only Hero Progression Drawer SHALL automatically close so inspection does not track the concealed enemy
 
 #### Scenario: Initiative ribbon displays veiled enemy chip without leaking hex location
 - **WHEN** a hostile combatant holds `STEALTH`
 - **THEN** their chip SHALL remain visible in the Initiative Ribbon turn order with subtle veiled styling so turn cadence remains legible
 - **AND** hovering their ribbon chip SHALL NOT highlight a hex or token on the battlefield or reveal their status card
-- **AND** clicking their ribbon chip SHALL NOT pin them or pan/center the arena camera onto their hex
+- **AND** clicking their ribbon chip SHALL NOT pan or center the arena camera onto their hex
 
 #### Scenario: Stealthed enemy movement obscures coordinates in Combat Log
 - **WHEN** a hostile `STEALTH` unit executes a movement action while concealed

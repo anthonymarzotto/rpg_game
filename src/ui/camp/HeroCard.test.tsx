@@ -17,7 +17,16 @@ function makeMockUnit(overrides: MockUnitOverrides = {}): Unit {
     race: 'human',
     faction: 'PLAYER',
     baseAttributes: { force: 1, finesse: 0, focus: 0 },
-    effectiveVitals: { maxHp: 20, maxAp: 3, movement: 3, armor: 0, defenseDc: 10 },
+    effectiveVitals: {
+      maxHp: 20,
+      maxAp: 3,
+      speed: 10,
+      move: 3,
+      evasion: 10,
+      resolve: 10,
+      armor: 1,
+      ward: 0
+    },
     progression: {
       unitId: 'hero-1',
       currentLevel: 0,
@@ -29,7 +38,6 @@ function makeMockUnit(overrides: MockUnitOverrides = {}): Unit {
     },
     loadout: {
       activeClassId: 'novice',
-      signatureAbilityId: 'strike',
       wildcardAbilityIds: [],
       wildcardPassiveIds: []
     },
@@ -39,7 +47,7 @@ function makeMockUnit(overrides: MockUnitOverrides = {}): Unit {
 }
 
 describe('HeroCard Component', () => {
-  it('renders hero information, vitals, attributes, and inspect CTA', () => {
+  it('renders derived combat stats, compact HP pill, passives, and inspect CTA without XP bars', () => {
     const unit = makeMockUnit();
     const onInspect = vi.fn();
     const html = renderToStaticMarkup(
@@ -50,12 +58,47 @@ describe('HeroCard Component', () => {
     expect(html).toContain('Lv 0 Novice');
     expect(html).toContain('10 Pts');
     expect(html).toContain('data-testid="hero-threat-hero-1"');
-    expect(html).toContain('20 / 20');
-    expect(html).toContain('Force 1');
-    expect(html).toContain('Finesse 0');
-    expect(html).toContain('Focus 0');
+    expect(html).toContain('❤️ 20 HP');
+    expect(html).not.toContain('data-testid="unit-card-hp-bar"');
+    expect(html).toContain('EVA');
+    expect(html).toContain('RES');
+    expect(html).toContain('ARM');
+    expect(html).toContain('WRD');
+    expect(html).toContain('MOV');
+    expect(html).toContain('SPD');
+    expect(html).toContain('Momentum');
+    // Force/Finesse/Focus XP progress bars are removed from Staging Dais cards
+    expect(html).not.toContain('xp-bar-track');
+    expect(html).not.toContain('Force 1');
     expect(html).toContain('Inspect');
     expect(html).not.toContain('✦ ASCENSION READY!');
+  });
+
+  it('includes equipped passive stat bonuses in the Dais derived stat strip', () => {
+    const unit = makeMockUnit({
+      progression: {
+        unitId: 'hero-1',
+        currentLevel: 1,
+        constellation: ['warrior'],
+        accumulatedXp: { fighter: 0, rogue: 0, mage: 0 },
+        archetypePoints: { fighter: 1, rogue: 0, mage: 0 }
+      },
+      loadout: {
+        activeClassId: 'warrior',
+        wildcardAbilityIds: [],
+        wildcardPassiveIds: ['quickstep']
+      }
+    });
+
+    const html = renderToStaticMarkup(
+      <HeroCard unit={unit} onInspect={vi.fn()} />
+    );
+
+    // Base armor 1 + Unyielding (+1 armor) = 2; base speed 10 + Quickstep (+2 speed) = 12
+    expect(html).toContain('Unyielding');
+    expect(html).toContain('Quickstep');
+    expect(html).toMatch(/data-testid="unit-stat-armor"[^>]*>.*?<span class="unit-card-stat-val">2<\/span>/);
+    expect(html).toMatch(/data-testid="unit-stat-speed"[^>]*>.*?<span class="unit-card-stat-val">12<\/span>/);
   });
 
   it('renders Wayfarer title on hero card when off-node milestones are achieved', () => {

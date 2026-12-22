@@ -41,8 +41,37 @@ describe('Target Preview Calculation', () => {
 
     // Min dmg: 1 (min 1d6) + 3 (force) - 2 (armor) = 2
     // Max dmg: 6 (max 1d6) + 3 (force) - 2 (armor) = 7
-    expect(preview!.damageRange).toBe('2 – 7 (Soak: 2)');
+    expect(preview!.mitigationType).toBe('Armor');
+    expect(preview!.targetCurrentHp).toBe(enemy.effectiveVitals.maxHp);
+    expect(preview!.targetMaxHp).toBe(enemy.effectiveVitals.maxHp);
+    expect(preview!.damageRange).toBe('2 – 7 (Armor: 2)');
     expect(preview!.diceDescription).toBe('1d6 + force');
+  });
+
+  it('labels magical attack mitigation as Ward and reports live target HP', () => {
+    const arena = createRadialArena(3);
+    const caster = createRecruit('caster', 'Caster', { faction: 'PLAYER' });
+    (caster as any).baseAttributes = { force: 0, finesse: 0, focus: 3 };
+
+    const enemy = createRecruit('enemy', 'Enemy', { faction: 'ENEMY' });
+    (enemy as any).effectiveVitals = {
+      ...enemy.effectiveVitals,
+      resolve: 12,
+      ward: 2
+    };
+
+    arena.setUnitPosition('caster', { q: 0, r: 0 });
+    arena.setUnitPosition('enemy', { q: 2, r: 0 });
+
+    const state = createCombatState(arena, [caster, enemy], 'caster');
+    state.units.get('enemy')!.currentHp = 7;
+
+    const preview = computeTargetPreview(state, 'caster', SPARK, { q: 2, r: 0 });
+    expect(preview).not.toBeNull();
+    expect(preview!.mitigationType).toBe('Ward');
+    expect(preview!.targetCurrentHp).toBe(7);
+    expect(preview!.targetMaxHp).toBe(enemy.effectiveVitals.maxHp);
+    expect(preview!.damageRange).toContain('(Ward: 2)');
   });
 
   it('detects blocked Line of Sight when a terrain obstacle screens the target', () => {
@@ -366,7 +395,7 @@ describe('Target Preview Calculation', () => {
     expect(previewWithoutChallenge!.diceDescription).toBe('1d6 + force');
     // Min dmg: 1 (1d6) + 2 (force) - 1 (armor) = 2
     // Max dmg: 6 (1d6) + 2 (force) - 1 (armor) = 7
-    expect(previewWithoutChallenge!.damageRange).toBe('2 – 7 (Soak: 1)');
+    expect(previewWithoutChallenge!.damageRange).toBe('2 – 7 (Armor: 1)');
 
     // Apply CHALLENGED condition
     enemyCu.activeConditions.push({
@@ -381,7 +410,7 @@ describe('Target Preview Calculation', () => {
     expect(previewWithChallenge!.diceDescription).toBe('1d6 + force (+1d4)');
     // Min dmg: 1 (1d6) + 1 (1d4) + 2 (force) - 1 (armor) = 3
     // Max dmg: 6 (1d6) + 4 (1d4) + 2 (force) - 1 (armor) = 11
-    expect(previewWithChallenge!.damageRange).toBe('3 – 11 (Soak: 1)');
+    expect(previewWithChallenge!.damageRange).toBe('3 – 11 (Armor: 1)');
   });
 
   it('rejects targets inside minRange deadzone in preview and allows targets at or beyond minRange', () => {
@@ -457,7 +486,7 @@ describe('Target Preview Calculation', () => {
     expect(preview!.rollAdvantage).toBe('NORMAL');
     expect(preview!.toHitChance).toBe(55);
     // 1d6 + 2 force + 2 Apex Strike - 1 armor = 4 .. 9
-    expect(preview!.damageRange).toBe('4 – 9 (Soak: 1)');
+    expect(preview!.damageRange).toBe('4 – 9 (Armor: 1)');
   });
 
   it('includes allies with isAlly: true in Target Preview for Dragon Dive, Wyrmflame Breath, and Piercing Thrust (B.20)', async () => {

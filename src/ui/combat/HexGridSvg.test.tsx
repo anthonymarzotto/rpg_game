@@ -515,7 +515,7 @@ describe('HexGridSvg 2.5D Elevation & Tactical Rendering', () => {
     expect(html).toContain('>Ash Novice<');
   });
 
-  it('renders celestial selection ring unit-pinned-ring around pinned combatant', () => {
+  it('omits legacy unit-pinned-ring selection brackets after replacing pinned cards with the read-only drawer (UX.31)', () => {
     const { state } = setupTestState();
     const html = renderToStaticMarkup(
       <HexGridSvg
@@ -524,7 +524,6 @@ describe('HexGridSvg 2.5D Elevation & Tactical Rendering', () => {
         abilityRangeCoords={[]}
         candidateTargetCoords={[]}
         hoveredCoord={null}
-        pinnedUnitId="e1"
         floatingTexts={[]}
         targetPreview={null}
         onTileClick={vi.fn()}
@@ -532,7 +531,7 @@ describe('HexGridSvg 2.5D Elevation & Tactical Rendering', () => {
       />
     );
 
-    expect(html).toContain('unit-pinned-ring');
+    expect(html).not.toContain('unit-pinned-ring');
   });
 
   it('renders interactive standee status bubble with rich condition tooltip text', () => {

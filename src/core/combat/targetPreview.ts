@@ -53,6 +53,9 @@ export interface AbilityMetrics {
   readonly blockReason?: string;
   readonly diceDescription: string;
   readonly mitigation: number;
+  readonly mitigationType?: 'Armor' | 'Ward';
+  readonly targetCurrentHp?: number;
+  readonly targetMaxHp?: number;
   readonly isDamaging: boolean;
   readonly rollAdvantage?: RollAdvantage;
   readonly elevationVantageRange?: number;
@@ -77,6 +80,9 @@ export interface TargetPreview {
   readonly isFlankAdvantage: boolean;
   readonly hasLoS: boolean;
   readonly mitigation: number;
+  readonly mitigationType?: 'Armor' | 'Ward';
+  readonly targetCurrentHp?: number;
+  readonly targetMaxHp?: number;
   readonly rollAdvantage?: RollAdvantage;
   readonly elevationVantageRange?: number;
   readonly splashUnits?: readonly SplashTargetMetrics[];
@@ -459,8 +465,10 @@ export function computeAbilityMetrics(
     diceDesc += ` (+${bonusCount}d${bonusSides})`;
   }
 
+  const mitigationType: 'Armor' | 'Ward' =
+    effectiveAbility.damageType === 'PHYSICAL' ? 'Armor' : 'Ward';
   const mitigation =
-    effectiveAbility.damageType === 'PHYSICAL'
+    mitigationType === 'Armor'
       ? getEffectiveArmor(targetCu)
       : getEffectiveWard(targetCu);
 
@@ -479,6 +487,8 @@ export function computeAbilityMetrics(
       hasLoS,
       diceDescription: diceDesc,
       mitigation: 0,
+      targetCurrentHp: targetCu.currentHp,
+      targetMaxHp: targetCu.unit.effectiveVitals.maxHp,
       isDamaging: false,
       rollAdvantage: 'NORMAL',
       elevationVantageRange,
@@ -526,6 +536,9 @@ export function computeAbilityMetrics(
     blockReason,
     diceDescription: diceDesc,
     mitigation,
+    mitigationType,
+    targetCurrentHp: targetCu.currentHp,
+    targetMaxHp: targetCu.unit.effectiveVitals.maxHp,
     isDamaging: true,
     rollAdvantage: rollContext.finalAdvantage,
     elevationVantageRange,
@@ -551,7 +564,8 @@ export function computeTargetPreview(
     if (!metrics.targetUnitId) {
       damageRange = `${metrics.minDamage} – ${metrics.maxDamage} (Splash)`;
     } else {
-      damageRange = `${metrics.minDamage} – ${metrics.maxDamage} (Soak: ${metrics.mitigation})`;
+      const mitigationLabel = metrics.mitigationType ?? 'Armor';
+      damageRange = `${metrics.minDamage} – ${metrics.maxDamage} (${mitigationLabel}: ${metrics.mitigation})`;
     }
   }
 
@@ -570,6 +584,9 @@ export function computeTargetPreview(
     isFlankAdvantage: metrics.isFlankAdvantage,
     hasLoS: metrics.hasLoS,
     mitigation: metrics.mitigation,
+    mitigationType: metrics.mitigationType,
+    targetCurrentHp: metrics.targetCurrentHp,
+    targetMaxHp: metrics.targetMaxHp,
     rollAdvantage: metrics.rollAdvantage,
     elevationVantageRange: metrics.elevationVantageRange,
     splashUnits: metrics.splashUnits

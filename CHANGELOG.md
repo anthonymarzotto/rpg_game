@@ -2,6 +2,14 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.43.0] - 2026-12-21
+
+### Unified Wayfarer Cards & In-Battle Contender Inspection
+- **Consistent Wayfarer Cards Across Camp & Battle**: The Staging Dais, Active Unit HUD, and Hovered Unit HUD now share one cohesive Wayfarer Card showcasing portrait, level and class, compact HP (or a live HP bar and Initiative readout in battle), all six derived combat stats (**EVA**, **RES**, **ARM**, **WRD**, **MOV**, and **SPD**—including equipped passive bonuses), and active passives. Staging Dais cards stay clean and tactical, highlighting **Ascension Ready** without cluttering cards with XP bars.
+- **Full Vitals & Always-Visible XP in the Constellation Drawer**: Opening a Wayfarer's **Constellation Drawer** now displays a dedicated **Combat Vitals & Disciplines** strip with every derived stat alongside always-visible **Force**, **Finesse**, and **Focus** ranks and XP progress bars—even before a Wayfarer is ready to Ascend.
+- **Read-Only Constellation Inspection in Battle**: Replaced the cramped pinned unit card with direct battle inspection—click any visible ally or opposing contender on the battlefield to open their full read-only **Constellation Drawer** showing live HP, buffed or debuffed stats, active conditions, passives, and abilities. Clicking portraits along the **Initiative Ribbon** now smoothly centers the camera on that contender.
+- **Clearer Target Previews & Post-Bout XP Allocation**: Target Previews now display the target's current and maximum HP with a visual bar and label flat damage reduction accurately as **Armor** (physical) or **Ward** (magical) instead of generic Soak. On the **Share Trail Experience** screen, each Wayfarer's current **Force**, **Finesse**, and **Focus** ranks now appear alongside their XP steppers.
+
 ## [0.42.1] - 2026-12-21
 
 ### Attributes & Combat Stats Field Guide

@@ -282,6 +282,197 @@
   flex-shrink: 0;
 }
 
+.drawer-readonly-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #7dd3fc;
+}
+
+.drawer-readonly-pill.enemy {
+  background: rgba(244, 63, 94, 0.16);
+  border-color: rgba(244, 63, 94, 0.45);
+  color: #fda4af;
+}
+
+/* Dedicated 2-Row Vitals & Disciplines Strip */
+.drawer-vitals-disciplines-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.65rem 1.5rem;
+  background: rgba(13, 15, 34, 0.78);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.drawer-strip-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 0.9rem;
+}
+
+.drawer-strip-label {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  min-width: 92px;
+  flex-shrink: 0;
+}
+
+.drawer-combat-vitals-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.drawer-vital-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  background: rgba(30, 41, 59, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 0.76rem;
+}
+
+.drawer-vital-chip .vital-k {
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 0.03em;
+}
+
+.drawer-vital-chip .vital-v {
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.drawer-vital-chip.hp .vital-v {
+  color: var(--color-vital-hp, #34d399);
+}
+
+.drawer-vital-chip.ap .vital-v {
+  color: var(--color-player-active, #fbbf24);
+}
+
+.drawer-vital-chip .vital-v.stat-buffed {
+  color: #34d399;
+}
+
+.drawer-vital-chip .vital-v.stat-debuffed {
+  color: #fb7185;
+}
+
+.drawer-conditions-inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.drawer-disciplines-grid {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  flex: 1;
+}
+
+.drawer-discipline-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: 6px;
+  background: rgba(30, 41, 59, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.76rem;
+  min-width: 0;
+}
+
+.drawer-discipline-item.ready {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.drawer-discipline-label {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.drawer-discipline-label.fighter {
+  color: var(--color-archetype-fighter);
+}
+
+.drawer-discipline-label.rogue {
+  color: var(--color-archetype-rogue);
+}
+
+.drawer-discipline-label.mage {
+  color: var(--color-archetype-mage);
+}
+
+.drawer-discipline-xp-track {
+  width: 68px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(15, 23, 42, 0.9);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.drawer-discipline-xp-fill {
+  height: 100%;
+  transition: width 0.25s ease;
+}
+
+.drawer-discipline-xp-fill.fighter {
+  background: var(--color-archetype-fighter);
+}
+
+.drawer-discipline-xp-fill.rogue {
+  background: var(--color-archetype-rogue);
+}
+
+.drawer-discipline-xp-fill.mage {
+  background: var(--color-archetype-mage);
+}
+
+.drawer-discipline-xp-val {
+  font-size: 0.7rem;
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
+.drawer-discipline-ready-star {
+  color: #fbbf24;
+  font-size: 0.78rem;
+}
+
+.drawer-readonly-value {
+  display: inline-block;
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  background: rgba(30, 41, 59, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.45rem;
+}
+
 .btn-dev-grant-xp {
   background: rgba(245, 158, 11, 0.15);
   border: 1px dashed rgba(245, 158, 11, 0.5);

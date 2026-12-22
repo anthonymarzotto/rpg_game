@@ -29,14 +29,7 @@ Nothing in progress.
 
 ## 🎨 UX Updates
 - [ ] **UX.15**: Make Vanguard Squad area in Post Trial XP distribution dialog scrollable.
-- [ ] **UX.27**: Most Character Cards don't show the most relevant information.
-   - In the Vanguard I want to see important stats like Force/Finesse/Focus, Armor, Ward, Evasion, etc. The HP bar is much too prominent given that all units are full HP here. XP is not too important.
-   - In the Character Details dialog, here I do want to see more info about XP. It would also be nice to see all their stats in here as well.
-   - In a Trial, the Target Preview card does not show the target's HP even though many other cards here do. It also says "Soak" which could probably be more accurately Armor/Ward depending the type of attack.
-   - None of the Unit detail cards inside a Trial seem to show Force/Focus/Finesse.
-   - Need a general pass over all the places that we show unit stats and assess what really is important to see there.
 - [ ] **UX.29**: Gender-Aware Class Sprite Preview: When inspecting unlocked or upcoming class nodes in the Hero Progression Drawer's Constellation Chart, preview the pixel sprite rendered with that Wayfarer's gender so players can see what their hero will look like before ascending.
-- [ ] **UX.31**: Remove the pin details card in a bout. Replace with launching the full Unit Details dialog.
 - [ ] **UX.32**: Consolidate Attack Roll/Damage tooltips in Combat Log to one tooltip.
 - [ ] **UX.33**: In the "Room on the Dais" square in the Staging Dais, maybe we can show some recommended units that would fit.
 - [ ] **UX.34**: Upgrade The Nexus Hearth. Have it show all units on the Dais around the campfire, all other units around the outside. They can be milling about, moving around. Hovering a unit shows their stats, clicking opens the unit details as now.

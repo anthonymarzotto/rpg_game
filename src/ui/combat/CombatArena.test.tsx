@@ -167,4 +167,22 @@ describe('CombatArena', () => {
     expect(actionHtml).toContain('data-testid="sprite-hint-combat-ap-move"');
     expect(actionHtml).toContain('Each Wayfarer has 3 AP per turn.');
   });
+
+  it('opens read-only HeroProgressionDrawer in battle when a visible unit is inspected and renders no pinned card (UX.31)', () => {
+    const encounter = createNoviceSandboxEncounter();
+    const targetEnemyId = encounter.units.find((u) => u.unit.faction === 'ENEMY')!.unit.id;
+
+    const html = renderToStaticMarkup(
+      <CombatArena
+        encounter={encounter}
+        initialInspectedUnitId={targetEnemyId}
+        onExit={vi.fn()}
+      />
+    );
+
+    expect(html).toContain('data-testid="hero-progression-drawer"');
+    expect(html).toContain('Opposing Contender');
+    expect(html).not.toContain('data-testid="pinned-unit-card"');
+    expect(html).not.toContain('data-testid="select-active-class"');
+  });
 });

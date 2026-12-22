@@ -32,7 +32,7 @@ Every Novice starts at `0` in **Force**, **Finesse**, and **Focus**. Each time a
 
 ## What Each Combat Stat Does
 
-On the unit HUD during a bout, a Wayfarer's derived stats work together like this:
+On **The Staging Dais** and the **Combat HUD**, every Wayfarer card shows the same derived combat stats (including equipped passive bonuses) so you can read a fighter at a glance—while **Force**, **Finesse**, **Focus**, and XP progress live in the **Constellation Drawer** and **Share Trail Experience** screen:
 
 * **HP (Health):** Stamina remaining before a Wayfarer **Yields** (`0 HP`). Starts at `12` and grows by `+5` every Level.
 * **AP (Action Points):** Always `3 AP` per turn, spent on **Move** (`1 AP`) and abilities (`1–3 AP`). See [Combat & AP](04_combat_and_ap.md).
@@ -41,7 +41,7 @@ On the unit HUD during a bout, a Wayfarer's derived stats work together like thi
 * **ARM (Armor):** Flat reduction subtracted from every incoming **Physical** hit (minimum `1` damage if the attack connects; does not reduce fall or Poison/Burn damage).
 * **WRD (Ward):** Flat reduction subtracted from every incoming **Magical** hit (minimum `1` damage if the attack connects).
 * **MOV (Move):** Hexes traversed per `1 AP` spent on **Move** (starts at `3`; stepping up `+1` elevation costs `2`, and `+2` costs `3`).
-* **SPD (Speed):** How quickly a Wayfarer's **Initiative Gauge** (`0–100`) fills each tick (starts at `10`). Higher Speed means acting earlier and taking turns more often.
+* **SPD (Speed):** How quickly a Wayfarer's **Initiative** (`0–100`) fills each tick (starts at `10`). Higher Speed means acting earlier and taking turns more often.
 
 ## How Attacks Use These Stats
 

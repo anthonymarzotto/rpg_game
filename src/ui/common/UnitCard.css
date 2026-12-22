@@ -1,0 +1,394 @@
+/* ==========================================================================
+   Unified Unit Card (Shared across Camp Staging Dais & Combat Arena HUD)
+   ========================================================================== */
+
+.unit-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+  background: var(--surface-panel-elevated, rgba(15, 23, 42, 0.86));
+  box-shadow: var(--shadow-glass, 0 10px 25px rgba(0, 0, 0, 0.5));
+  backdrop-filter: var(--blur-panel, blur(14px));
+  -webkit-backdrop-filter: var(--blur-panel, blur(14px));
+  position: relative;
+  overflow: visible;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.unit-card:hover,
+.unit-card:focus-within {
+  z-index: 30;
+}
+
+.unit-card--camp {
+  padding: 1.05rem 1.15rem;
+}
+
+.unit-card--camp:hover {
+  border-color: var(--border-highlight, rgba(255, 255, 255, 0.24));
+  transform: translateY(-2px);
+}
+
+.unit-card--combat {
+  pointer-events: all;
+  width: 280px;
+  padding: 0.78rem 0.9rem;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.86);
+}
+
+.unit-card--combat.unit-card--faction-player {
+  border-color: rgba(56, 189, 248, 0.32);
+}
+
+.unit-card--combat.unit-card--faction-enemy {
+  border-color: rgba(244, 63, 94, 0.42);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.52), 0 0 12px rgba(244, 63, 94, 0.12);
+}
+
+.unit-card--combat.unit-card--faction-neutral {
+  border-color: rgba(245, 158, 11, 0.38);
+}
+
+/* Optional Combat Kicker (e.g., ACTIVE / INSPECTED + Initiative) */
+.unit-card-kicker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-bottom: 0.42rem;
+}
+
+.unit-card-kicker {
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+}
+
+.unit-card--faction-player .unit-card-kicker {
+  color: #38bdf8;
+}
+
+.unit-card--faction-enemy .unit-card-kicker {
+  color: #fda4af;
+}
+
+/* Header with Avatar & Identity */
+.unit-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.78rem;
+  margin-bottom: 0.65rem;
+}
+
+.unit-card--combat .unit-card-header {
+  gap: 0.65rem;
+  margin-bottom: 0.55rem;
+}
+
+.unit-card-avatar-wrap {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  background: var(--bg-deep, rgba(8, 11, 24, 0.9));
+  border: 1px solid var(--border-highlight, rgba(255, 255, 255, 0.2));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.unit-card--combat .unit-card-avatar-wrap {
+  width: 40px;
+  height: 40px;
+}
+
+.unit-card-token {
+  width: 40px;
+  height: 40px;
+  image-rendering: pixelated;
+}
+
+.unit-card--combat .unit-card-token {
+  width: 34px;
+  height: 34px;
+}
+
+.unit-card-avatar-fallback {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--color-player-active, #f59e0b);
+  font-family: var(--font-display);
+}
+
+.unit-card-identity {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.unit-card-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.unit-card-name {
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: var(--color-text-main, #f8fafc);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+.unit-card--combat .unit-card-name {
+  font-size: 0.98rem;
+}
+
+.unit-card-subtitle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.unit-card-role-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 0.14rem 0.42rem;
+  border-radius: 4px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Compact HP Pill (Camp Dais Option A) */
+.unit-card-hp-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.32);
+  padding: 0.12rem 0.42rem;
+  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Combat HP Bar */
+.unit-card-hp-bar-block {
+  margin-bottom: 0.55rem;
+}
+
+.unit-card-hp-track {
+  height: 6px;
+  background: rgba(0, 0, 0, 0.52);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 0.2rem;
+}
+
+.unit-card-hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #10b981, #34d399);
+  transition: width 0.3s ease;
+}
+
+.unit-card-hp-fill.critical {
+  background: linear-gradient(90deg, #ef4444, #f87171);
+}
+
+.unit-card-hp-label {
+  font-size: 0.7rem;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+/* Unified 6-Column Derived Stat Strip */
+.unit-card-stats-strip {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.22rem;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 0.38rem 0.22rem;
+  border-radius: 6px;
+  margin-bottom: 0.5rem;
+}
+
+.unit-card-stat-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.06rem;
+  cursor: help;
+}
+
+.unit-card-stat-label {
+  font-size: 0.58rem;
+  color: #94a3b8;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.unit-card-stat-val {
+  font-size: 0.8rem;
+  color: #f1f5f9;
+  font-weight: 700;
+}
+
+.unit-card-stat-val.stat-buffed {
+  color: #34d399;
+  text-shadow: 0 0 8px rgba(52, 211, 153, 0.4);
+}
+
+.unit-card-stat-val.stat-debuffed {
+  color: #fb7185;
+  text-shadow: 0 0 8px rgba(251, 113, 133, 0.4);
+}
+
+/* Passives Row & Tooltips (self-contained so Camp & Combat render identically) */
+.unit-card-passives-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-bottom: 0.55rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.unit-card--combat .unit-card-passives-row {
+  margin-bottom: 0.35rem;
+}
+
+.unit-card .passives-row-label {
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: #64748b;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.unit-card .passive-chip-badge {
+  position: relative;
+  cursor: help;
+  user-select: none;
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  padding: 0.12rem 0.38rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.unit-card .passive-chip-badge:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.unit-card .passive-chip-badge.ready-glow {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.15);
+  border-color: rgba(245, 158, 11, 0.5);
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.3);
+}
+
+.unit-card .passive-chip-count {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: #fbbf24;
+}
+
+.unit-card .passive-chip-badge .passive-hover-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  width: 240px;
+  background: rgba(15, 23, 42, 0.96);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  padding: 0.55rem 0.75rem;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  z-index: 200;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.65);
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
+  text-align: left;
+}
+
+.unit-card .passive-chip-badge:hover .passive-hover-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(-2px);
+}
+
+.unit-card .passive-hover-tooltip .tooltip-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding-bottom: 0.25rem;
+  margin-bottom: 0.35rem;
+}
+
+.unit-card .passive-hover-tooltip .tooltip-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.unit-card .passive-hover-tooltip .tooltip-desc {
+  font-size: 0.7rem;
+  color: #cbd5e1;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+.unit-card .passive-hover-tooltip .tooltip-tag.ready-tag {
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 0.08rem 0.32rem;
+  border-radius: 4px;
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.2);
+}
+
+/* Combat Initiative & AP Meta */
+.unit-card-initiative-meta {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  white-space: nowrap;
+}

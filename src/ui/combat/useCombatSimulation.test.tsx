@@ -393,27 +393,34 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
     expect(capturedHook).not.toBeNull();
     // Skip opening animation so tile clicks interact normally with arena
     capturedHook!.skipOpeningInitiative();
-    expect(capturedHook!.pinnedUnitId).toBeNull();
+    expect(capturedHook!.inspectedUnitId).toBeNull();
 
-    // Click on enemy tile in IDLE mode -> pins enemy
+    // Click on enemy tile in IDLE mode -> opens read-only drawer for enemy
     capturedHook!.handleTileClick({ q: 2, r: 0 });
-    expect(capturedHook!.pinnedUnitId).toBe('e1');
+    expect(capturedHook!.inspectedUnitId).toBe('e1');
 
-    // Click on enemy tile again -> unpins enemy (toggle)
-    capturedHook!.handleTileClick({ q: 2, r: 0 });
-    expect(capturedHook!.pinnedUnitId).toBeNull();
+    // Click on allied tile in IDLE mode -> switches read-only drawer to ally
+    capturedHook!.handleTileClick({ q: 0, r: 0 });
+    expect(capturedHook!.inspectedUnitId).toBe('p1');
 
-    // Pin enemy again, then click empty ground tile { q: 1, r: 0 } -> unpins
-    capturedHook!.handleTileClick({ q: 2, r: 0 });
-    expect(capturedHook!.pinnedUnitId).toBe('e1');
+    // Click empty ground tile { q: 1, r: 0 } -> clears inspectedUnitId
     capturedHook!.handleTileClick({ q: 1, r: 0 });
-    expect(capturedHook!.pinnedUnitId).toBeNull();
+    expect(capturedHook!.inspectedUnitId).toBeNull();
 
     // Direct setter works
-    capturedHook!.setPinnedUnitId('p1');
-    expect(capturedHook!.pinnedUnitId).toBe('p1');
-    capturedHook!.setPinnedUnitId(null);
-    expect(capturedHook!.pinnedUnitId).toBeNull();
+    capturedHook!.setInspectedUnitId('e1');
+    expect(capturedHook!.inspectedUnitId).toBe('e1');
+    capturedHook!.setInspectedUnitId(null);
+    expect(capturedHook!.inspectedUnitId).toBeNull();
+
+    // Hostile STEALTH enemy cannot be opened via battlefield click
+    capturedHook!.state.units.get('e1')!.activeConditions.push({
+      type: 'STEALTH',
+      durationTurns: 2,
+      sourceUnitId: 'e1'
+    });
+    capturedHook!.handleTileClick({ q: 2, r: 0 });
+    expect(capturedHook!.inspectedUnitId).toBeNull();
   });
 
   it('manages isDiceTrayEnabled state and toggles persistence', () => {
@@ -804,9 +811,9 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
       expect(capturedHook!.state.arena.getUnitPosition('p2')).toEqual(emptyDeployHex);
       expect(capturedHook!.selectedDeploymentUnitId).toBeNull();
 
-      // 5. Clicking enemy unit pins/inspects enemy without moving player units
+      // 5. Clicking enemy unit during deployment opens read-only inspection without moving player units
       capturedHook!.handleTileClick({ q: 2, r: 0 });
-      expect(capturedHook!.pinnedUnitId).toBe('e1');
+      expect(capturedHook!.inspectedUnitId).toBe('e1');
 
       // 6. Auto-arrange resets positions to tactical formation
       capturedHook!.handleAutoArrangeDeployment();

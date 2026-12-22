@@ -19,7 +19,7 @@ summary: "Opening Formation, the 3 AP action economy, Move as a 1 AP action, and
 Before the opening bell rings, you can arrange your squad on the highlighted West hexes:
 
 * Click a companion, then click any highlighted West hex to reposition them or click another companion to swap places.
-* Use **Auto-Arrange** for a quick role-aware formation, then click **Begin Trial** to roll initiative.
+* Use **Auto-Arrange** for a quick role-aware formation, then click **Begin Bout** to roll initiative.
 
 ## The 3 AP Economy
 
@@ -31,7 +31,8 @@ Every Wayfarer receives **3 Action Points (AP)** at the start of their turn. You
 
 ## Initiative & Saving AP
 
-* The **Initiative Ribbon** at the top of the arena shows the upcoming turn order. Hover any portrait to highlight that unit on the field, or click to inspect them.
+* The **Initiative Ribbon** at the top of the arena shows the upcoming turn order. Hover any portrait to highlight that unit on the field and preview their combat card, or click a portrait to center the camera on them.
+* **Inspecting Contenders in Battle:** Click any visible ally or opposing contender on the battlefield (when not moving or aiming an ability) to open their full read-only **Constellation Drawer**, displaying live HP, modified stats, active conditions, passives, and abilities.
 * **Unspent AP carries momentum:** Ending a turn early banks **+20 Initiative per unspent AP**, bringing that Wayfarer's next turn noticeably sooner.
 
 ## Triumph & Honorable Yield

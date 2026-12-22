@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { CampaignState } from '../../core/campaign/types';
 import { Unit } from '../../core/types/unit';
+import { CombatUnit } from '../../core/combat/types';
 import { Archetype, ArchetypePoints, ClassDefinition } from '../../core/types/class';
 import { Ability } from '../../core/types/ability';
 import { UnitLoadout } from '../../core/types/loadout';
@@ -13,7 +14,12 @@ import {
   isClassLockedOut,
   getEligibleClassAtLevel
 } from '../../core/progression/pyramid';
-import { checkHeroLevelReady, getHeroDisplayTitle } from './heroUtils';
+import {
+  checkHeroLevelReady,
+  getArchetypeProgress,
+  getHeroDisplayTitle,
+  resolveUnitEquippedPassives
+} from './heroUtils';
 import { resolveTokenAssetPath } from '../combat/tokenAssets';
 import { ConstellationSvg } from '../pyramid/ConstellationSvg';
 import { POINTS_BY_ID, getOffNodeWaypoint, parseCoordKey } from '../pyramid/geometry';
@@ -36,10 +42,13 @@ import { getClassPackage, getAbilityById, getPassiveById, MOMENTUM } from '../..
 import { OffNodeChoiceModal } from './OffNodeChoiceModal';
 import { formatDisciplineName, formatDisciplineBadge } from '../combat/combatXpUtils';
 import { isLocalhost } from '../../core/config/environment';
-import { resolvePropertyTier } from '../../core/combat/modifiers';
+import { getEffectiveAbility, resolvePropertyTier } from '../../core/combat/modifiers';
 import { EffectiveAbility, PropertyAttribution } from '../../core/types/modifier';
 import { AbilityHybridBody } from '../common/AbilityDescriptionBlock';
 import { SpriteHintBanner } from '../common/SpriteHintBanner';
+import { buildUnitStatEntries } from '../common/UnitCard';
+import { getUnitStatusBadges } from '../combat/conditionBadges';
+import { ConditionBadgeItem } from '../combat/UnitStatusCard';
 
 function getAbilityAttributions(ability: Ability | EffectiveAbility): readonly PropertyAttribution[] {
   return 'attributions' in ability && Array.isArray(ability.attributions)
@@ -50,10 +59,13 @@ import './HeroProgressionDrawer.css';
 
 export interface HeroProgressionDrawerProps {
   readonly hero: Unit;
-  readonly campaign: CampaignState;
+  readonly campaign?: CampaignState;
   readonly onClose: () => void;
-  readonly onUpdateCampaign: (updatedCampaign: CampaignState) => void;
+  readonly onUpdateCampaign?: (updatedCampaign: CampaignState) => void;
   readonly onOpenGuide?: (entryId: string) => void;
+  readonly readOnly?: boolean;
+  readonly combatUnit?: CombatUnit;
+  readonly allCombatUnits?: ReadonlyMap<string, CombatUnit>;
   readonly initialHoveredClassId?: string | null;
   readonly initialHoveredWaypointKey?: string | null;
   readonly initialSelectedWaypointKey?: string | null;
@@ -354,12 +366,19 @@ export function HeroProgressionDrawer({
   onClose,
   onUpdateCampaign,
   onOpenGuide,
+  readOnly = false,
+  combatUnit,
+  allCombatUnits,
   initialHoveredClassId,
   initialHoveredWaypointKey,
   initialSelectedWaypointKey,
   initialLoadoutError,
   initialOpenShardPickerSlot
 }: HeroProgressionDrawerProps) {
+  const isReadOnly = Boolean(readOnly || !campaign || !onUpdateCampaign);
+  const resolvedFaction = combatUnit?.faction ?? hero.faction ?? 'PLAYER';
+  const isEnemyUnit = resolvedFaction === 'ENEMY';
+
   const [selectedWaypointKey, setSelectedWaypointKey] = useState<string | null>(initialSelectedWaypointKey ?? null);
   const [selectedClassId, setSelectedClassId] = useState<string | null>(initialSelectedWaypointKey ? null : hero.loadout.activeClassId);
   const [loadoutError, setLoadoutError] = useState<string | null>(initialLoadoutError ?? null);
@@ -374,6 +393,17 @@ export function HeroProgressionDrawer({
   const [isRenaming, setIsRenaming] = useState(false);
   const [draftName, setDraftName] = useState(hero.name);
   const prevHeroIdRef = useRef(hero.id);
+
+  useEffect(() => {
+    const handleEscapeClose = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (pendingOffNode || openShardPickerSlot !== null || isRenaming) return;
+      e.stopPropagation();
+      onClose();
+    };
+    document.addEventListener('keydown', handleEscapeClose);
+    return () => document.removeEventListener('keydown', handleEscapeClose);
+  }, [onClose, pendingOffNode, openShardPickerSlot, isRenaming]);
 
   useEffect(() => {
     if (prevHeroIdRef.current !== hero.id) {
@@ -541,6 +571,7 @@ export function HeroProgressionDrawer({
   // Handle Level-up archetype spend (canonical class coordinate)
   const handleLevelUp = useCallback(
     (archetype: Archetype) => {
+      if (!campaign || !onUpdateCampaign || isReadOnly) return;
       try {
         const nextState = allocateCampArchetypePoint(campaign, hero.id, archetype);
         onUpdateCampaign(nextState);
@@ -548,7 +579,7 @@ export function HeroProgressionDrawer({
         console.warn('Level up rejected', err);
       }
     },
-    [campaign, hero.id, onUpdateCampaign]
+    [campaign, hero.id, onUpdateCampaign, isReadOnly]
   );
 
   // Evaluate impending level-up preview (Off-Node Milestone vs. Class Unlock)
@@ -590,7 +621,7 @@ export function HeroProgressionDrawer({
       readonly unlockedAbilityId?: string;
       readonly earnedShardId?: string;
     }) => {
-      if (!pendingOffNode) return;
+      if (!pendingOffNode || !campaign || !onUpdateCampaign || isReadOnly) return;
       try {
         const nextState = allocateCampArchetypePoint(
           campaign,
@@ -604,7 +635,7 @@ export function HeroProgressionDrawer({
         console.warn('Off-node level up rejected', err);
       }
     },
-    [campaign, hero.id, pendingOffNode, onUpdateCampaign]
+    [campaign, hero.id, pendingOffNode, onUpdateCampaign, isReadOnly]
   );
 
   const baseSlotAbilities = useMemo(
@@ -619,6 +650,7 @@ export function HeroProgressionDrawer({
   // Handle loadout updates (delegating incompatible-shard pruning to updateCampUnitLoadout)
   const handleUpdateLoadout = useCallback(
     (changed: Partial<UnitLoadout>) => {
+      if (!campaign || !onUpdateCampaign || isReadOnly) return;
       const res = commitHeroLoadoutChange(campaign, hero, changed);
       if (res.ok) {
         setLoadoutError(null);
@@ -632,7 +664,7 @@ export function HeroProgressionDrawer({
         console.warn('Loadout update rejected', res.error);
       }
     },
-    [campaign, hero, onUpdateCampaign]
+    [campaign, hero, onUpdateCampaign, isReadOnly]
   );
 
   // Socket a shard into an ability slot (0..4)
@@ -751,6 +783,26 @@ export function HeroProgressionDrawer({
     const allSocketed = new Set(Object.values(hero.loadout.slotAugments ?? {}).flat());
     const availableToSocket = (hero.loadout.earnedShards ?? []).filter((sid) => !allSocketed.has(sid));
 
+    if (isReadOnly) {
+      if (slotShards.length === 0) return null;
+      return (
+        <div className="slot-sockets-container font-mono" data-testid={`slot-sockets-${slotIdx}`}>
+          {slotShards.map((sid) => {
+            const shard = getShardById(sid);
+            return (
+              <span
+                key={sid}
+                className="socket-pip filled font-mono"
+                title={`${shard?.name}: ${shard?.description}`}
+              >
+                ✦ {shard?.icon} {shard?.name}
+              </span>
+            );
+          })}
+        </div>
+      );
+    }
+
     return (
       <div className="slot-sockets-container font-mono" data-testid={`slot-sockets-${slotIdx}`}>
         {slotShards.map((sid) => {
@@ -862,6 +914,7 @@ export function HeroProgressionDrawer({
   };
 
   const handleDevGrantXp = useCallback(() => {
+    if (!campaign || !onUpdateCampaign || isReadOnly) return;
     const currentXp = hero.progression.accumulatedXp ?? { fighter: 0, rogue: 0, mage: 0 };
     const updatedHero: Unit = {
       ...hero,
@@ -880,12 +933,13 @@ export function HeroProgressionDrawer({
       roster: nextRoster,
       updatedAt: Date.now()
     });
-  }, [hero, campaign, onUpdateCampaign]);
+  }, [hero, campaign, onUpdateCampaign, isReadOnly]);
 
   const handleStartRename = useCallback(() => {
+    if (isReadOnly) return;
     setDraftName(hero.name);
     setIsRenaming(true);
-  }, [hero.name]);
+  }, [hero.name, isReadOnly]);
 
   const handleCancelRename = useCallback(() => {
     setDraftName(hero.name);
@@ -893,6 +947,10 @@ export function HeroProgressionDrawer({
   }, [hero.name]);
 
   const handleCommitRename = useCallback(() => {
+    if (!campaign || !onUpdateCampaign || isReadOnly) {
+      setIsRenaming(false);
+      return;
+    }
     const trimmed = draftName.trim();
     if (trimmed.length >= 2 && trimmed.length <= 24) {
       if (trimmed !== hero.name) {
@@ -912,7 +970,7 @@ export function HeroProgressionDrawer({
       setDraftName(hero.name);
       setIsRenaming(false);
     }
-  }, [draftName, hero, campaign, onUpdateCampaign]);
+  }, [draftName, hero, campaign, onUpdateCampaign, isReadOnly]);
 
   const handleRenameKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -927,10 +985,106 @@ export function HeroProgressionDrawer({
     [handleCommitRename, handleCancelRename]
   );
 
+  // Derived combat vitals (reusing shared effectiveVitals.ts helpers for both Camp & Battle)
+  const equippedCampPassives = useMemo(() => resolveUnitEquippedPassives(hero), [hero]);
+  const drawerCombatStats = useMemo(() => {
+    if (combatUnit) {
+      return buildUnitStatEntries(combatUnit, {
+        unit: combatUnit.unit,
+        passives: combatUnit.passives
+      });
+    }
+    return buildUnitStatEntries({ unit: hero, passives: equippedCampPassives });
+  }, [combatUnit, hero, equippedCampPassives]);
+
+  const drawerConditionBadges = useMemo(() => {
+    if (!combatUnit) return [];
+    const getUnitName = (id: string) => allCombatUnits?.get(id)?.unit.name ?? id;
+    return getUnitStatusBadges(combatUnit, getUnitName);
+  }, [combatUnit, allCombatUnits]);
+
+  const combatAbilityById = useMemo(() => {
+    const map = new Map<string, Ability>();
+    for (const a of combatUnit?.abilities ?? []) {
+      map.set(a.id, a);
+    }
+    return map;
+  }, [combatUnit]);
+
+  const resolveDisplayedAbility = useCallback(
+    (fallbackAbility: Ability): Ability | EffectiveAbility => {
+      if (combatUnit) {
+        const runtimeAbility = combatAbilityById.get(fallbackAbility.id) ?? fallbackAbility;
+        return getEffectiveAbility(runtimeAbility, combatUnit.abilityModifiers);
+      }
+      return fallbackAbility;
+    },
+    [combatUnit, combatAbilityById]
+  );
+
+  const displayedCoreAbilities = useMemo(() => {
+    if (coreAbilities.length > 0) {
+      return coreAbilities.map((a, idx) =>
+        resolveDisplayedAbility(resolvedLoadout?.coreAbilities[idx] ?? a)
+      );
+    }
+    if (combatUnit && combatUnit.abilities.length > 0) {
+      const wildcardIds = new Set(hero.loadout.wildcardAbilityIds ?? []);
+      return combatUnit.abilities
+        .filter((a) => !wildcardIds.has(a.id))
+        .map((a) => getEffectiveAbility(a, combatUnit.abilityModifiers));
+    }
+    return [];
+  }, [coreAbilities, resolvedLoadout, resolveDisplayedAbility, combatUnit, hero.loadout.wildcardAbilityIds]);
+
+  const displayedInnatePassive = combatUnit?.passives?.[0] ?? innatePassive;
+  const displayedWildcardPassive =
+    equippedWildcardPassive ??
+    (combatUnit?.passives && combatUnit.passives.length > 1
+      ? combatUnit.passives.find((p) => p.id !== displayedInnatePassive?.id)
+      : undefined);
+
+  const displayMaxHp = hero.effectiveVitals.maxHp;
+  const displayCurrentHp = combatUnit ? combatUnit.currentHp : displayMaxHp;
+  const displayMaxAp = hero.effectiveVitals.maxAp ?? 3;
+  const displayCurrentAp = combatUnit ? combatUnit.currentAp : displayMaxAp;
+
+  const disciplineEntries = [
+    {
+      key: 'fighter' as const,
+      icon: '⚔️',
+      label: 'Force',
+      rank: hero.baseAttributes.force,
+      xpVal: xp.fighter
+    },
+    {
+      key: 'rogue' as const,
+      icon: '🗡️',
+      label: 'Finesse',
+      rank: hero.baseAttributes.finesse,
+      xpVal: xp.rogue
+    },
+    {
+      key: 'mage' as const,
+      icon: '🔮',
+      label: 'Focus',
+      rank: hero.baseAttributes.focus,
+      xpVal: xp.mage
+    }
+  ];
+
   return (
-    <div className="hero-drawer-backdrop" data-testid="hero-progression-drawer">
+    <div
+      className="hero-drawer-backdrop"
+      data-testid="hero-progression-drawer"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+    >
       <div className="hero-drawer-panel glass-panel-elevated">
-        {/* Modal Header with Hero Vitals */}
+        {/* Modal Header */}
         <header className="hero-drawer-header">
           <div className="drawer-header-left">
             <div className="drawer-avatar-wrap">
@@ -942,7 +1096,7 @@ export function HeroProgressionDrawer({
             </div>
             <div className="drawer-header-titles">
               <div className="drawer-overview-class font-ui">
-                {isRenaming ? (
+                {!isReadOnly && isRenaming ? (
                   <span className="drawer-rename-wrap" data-testid="drawer-rename-wrap">
                     <input
                       type="text"
@@ -976,20 +1130,22 @@ export function HeroProgressionDrawer({
                 ) : (
                   <span className="drawer-name-row">
                     <span className="drawer-overview-name" data-testid="drawer-hero-name">{hero.name}</span>
-                    <button
-                      type="button"
-                      className="btn-rename-hero"
-                      onClick={handleStartRename}
-                      data-testid="hero-rename-trigger"
-                      title="Rename Wayfarer"
-                    >
-                      ✎
-                    </button>
+                    {!isReadOnly && (
+                      <button
+                        type="button"
+                        className="btn-rename-hero"
+                        onClick={handleStartRename}
+                        data-testid="hero-rename-trigger"
+                        title="Rename Wayfarer"
+                      >
+                        ✎
+                      </button>
+                    )}
                   </span>
                 )}
                 {' '}— Level {hero.progression.currentLevel} {getHeroDisplayTitle(hero)}
               </div>
-              {hero.background && (
+              {hero.background && !isEnemyUnit && (
                 <div className="drawer-hero-origin font-ui" data-testid="drawer-hero-origin">
                   {hero.background.origin} of{' '}
                   {getMortalRegionById(hero.background.wish.regionId)?.name ??
@@ -999,18 +1155,16 @@ export function HeroProgressionDrawer({
             </div>
           </div>
 
-          <div className="drawer-header-center font-mono">
-            <div className="drawer-vitals-pills">
-              <span className="attr-item force">⚔️ Force: {hero.baseAttributes.force}</span>
-              <span className="attr-item finesse">🗡️ Finesse: {hero.baseAttributes.finesse}</span>
-              <span className="attr-item focus">🔮 Focus: {hero.baseAttributes.focus}</span>
-              <span className="attr-item hp">❤️ HP: {hero.effectiveVitals.maxHp}</span>
-              <span className="attr-item ap">⚡ AP: {hero.effectiveVitals.maxAp}</span>
-            </div>
-          </div>
-
           <div className="drawer-header-right">
-            {isLocalhost() && (
+            {combatUnit && isEnemyUnit && (
+              <span
+                className="drawer-readonly-pill enemy font-mono"
+                data-testid="drawer-battle-badge"
+              >
+                Opposing Contender
+              </span>
+            )}
+            {!isReadOnly && isLocalhost() && (
               <button
                 type="button"
                 className="btn-dev-grant-xp font-mono"
@@ -1033,7 +1187,114 @@ export function HeroProgressionDrawer({
           </div>
         </header>
 
-        {hero.background && (
+        {/* Dedicated 2-Row Vitals & Disciplines Strip */}
+        <div
+          className="drawer-vitals-disciplines-strip font-mono"
+          data-testid="drawer-vitals-disciplines-strip"
+        >
+          {/* Row 1: Derived Combat Vitals (+ live conditions in battle) */}
+          <div className="drawer-strip-row" data-testid="drawer-combat-vitals">
+            <span className="drawer-strip-label font-ui">Combat Vitals</span>
+            <div className="drawer-combat-vitals-pills">
+              <span className="drawer-vital-chip hp" data-testid="drawer-vital-hp">
+                <span className="vital-k">❤️ HP</span>
+                <span className="vital-v">
+                  {combatUnit ? `${displayCurrentHp} / ${displayMaxHp}` : displayMaxHp}
+                </span>
+              </span>
+              <span className="drawer-vital-chip ap" data-testid="drawer-vital-ap">
+                <span className="vital-k">⚡ AP</span>
+                <span className="vital-v">
+                  {combatUnit ? `${displayCurrentAp} / ${displayMaxAp}` : displayMaxAp}
+                </span>
+              </span>
+              {drawerCombatStats.map((stat) => {
+                const delta =
+                  stat.baseValue !== undefined ? stat.value - stat.baseValue : 0;
+                const toneClass =
+                  delta > 0 ? 'stat-buffed' : delta < 0 ? 'stat-debuffed' : '';
+                return (
+                  <span
+                    key={stat.key}
+                    className="drawer-vital-chip"
+                    title={
+                      delta !== 0
+                        ? `${stat.title} (Base ${stat.baseValue}, ${delta > 0 ? `+${delta}` : delta})`
+                        : stat.title
+                    }
+                    data-testid={`drawer-vital-${stat.key}`}
+                  >
+                    <span className="vital-k">{stat.label}</span>
+                    <span className={`vital-v ${toneClass}`.trim()}>{stat.value}</span>
+                  </span>
+                );
+              })}
+            </div>
+            {drawerConditionBadges.length > 0 && (
+              <div className="drawer-conditions-inline" data-testid="drawer-active-conditions">
+                {drawerConditionBadges.map((entry) => (
+                  <ConditionBadgeItem
+                    key={`drawer-${entry.key}`}
+                    badge={entry.badge}
+                    testId={`drawer-cond-${entry.key}`}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Row 2: Triad Disciplines & Always-Visible XP Progress (Player heroes) */}
+          <div className="drawer-strip-row" data-testid="drawer-disciplines-row">
+            <span className="drawer-strip-label font-ui">Disciplines</span>
+            <div className="drawer-disciplines-grid">
+              {disciplineEntries.map(({ key, icon, label, rank, xpVal }) => {
+                const isThresholdMet = !levelStatus.isMaxLevel && xpVal >= levelStatus.threshold;
+                const progressPct = levelStatus.isMaxLevel
+                  ? 100
+                  : getArchetypeProgress(xpVal, levelStatus.threshold);
+                return (
+                  <div
+                    key={key}
+                    className={`drawer-discipline-item ${!isEnemyUnit && isThresholdMet ? 'ready' : ''}`.trim()}
+                    data-testid={`drawer-discipline-${key}`}
+                  >
+                    <span className={`drawer-discipline-label ${key}`}>
+                      {icon} {label}: {rank}
+                    </span>
+                    {!isEnemyUnit && (
+                      <>
+                        <div className="drawer-discipline-xp-track">
+                          <div
+                            className={`drawer-discipline-xp-fill ${key}`}
+                            style={{ width: `${progressPct}%` }}
+                          />
+                        </div>
+                        <span
+                          className="drawer-discipline-xp-val"
+                          data-testid={`drawer-xp-${key}`}
+                        >
+                          {levelStatus.isMaxLevel
+                            ? 'MAX'
+                            : `${xpVal} / ${levelStatus.threshold} XP`}
+                        </span>
+                        {isThresholdMet && (
+                          <span
+                            className="drawer-discipline-ready-star"
+                            title="Ready to Ascend in Camp"
+                          >
+                            ✦
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {hero.background && !isEnemyUnit && (
           <div className="drawer-hero-wish-strip font-ui" data-testid="drawer-hero-wish-strip">
             <span className="drawer-wish-kicker font-mono">✦ Quiet Hope</span>
             <strong className="drawer-wish-title" data-testid="drawer-hero-wish-title">
@@ -1045,7 +1306,7 @@ export function HeroProgressionDrawer({
           </div>
         )}
 
-        {onOpenGuide && (
+        {!isReadOnly && onOpenGuide && (
           <SpriteHintBanner
             hintId="hero-stats"
             message="Force raises Armor & physical damage, Finesse boosts Evasion, Speed, Move & accuracy, and Focus strengthens Resolve, Ward & spells—every Level adds +5 Max HP."
@@ -1060,7 +1321,7 @@ export function HeroProgressionDrawer({
           {/* Left Column: Level Up CTA, Constellation Chart, and Class Inspector Card */}
           <div className="drawer-left-col">
             {/* Level Up Spend Banner */}
-            {levelStatus.isReady && (
+            {!isReadOnly && levelStatus.isReady && (
               <div className="drawer-level-up-box" data-testid="drawer-level-up-box">
                 <h4 className="level-up-box-title font-ui">
                   ✦ Ascension Ready: Follow a Guiding Star (+1 Tradition Point • {levelStatus.threshold} XP)
@@ -1368,36 +1629,38 @@ export function HeroProgressionDrawer({
                 </div>
 
                 {/* Inspector Action Button */}
-                <div className="inspector-card-actions">
-                  {isSelectedUnlocked ? (
-                    isSelectedActive ? (
-                      <button type="button" className="btn-equip-class equipped font-ui" disabled>
-                        ✓ Attuned Class
-                      </button>
+                {!isReadOnly && (
+                  <div className="inspector-card-actions">
+                    {isSelectedUnlocked ? (
+                      isSelectedActive ? (
+                        <button type="button" className="btn-equip-class equipped font-ui" disabled>
+                          ✓ Attuned Class
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn-equip-class font-ui"
+                          onClick={() => handleUpdateLoadout({ activeClassId: selectedClassDef.id })}
+                          data-testid="btn-equip-active-class"
+                        >
+                          ✦ Attune Class
+                        </button>
+                      )
+                    ) : isSelectedEligible ? (
+                      <div className="inspector-instruction font-ui">
+                        ✦ Ascend to unlock this class.
+                      </div>
+                    ) : isSelectedLocked ? (
+                      <div className="inspector-instruction locked font-ui">
+                        ✕ Locked Out: This wayfarer's ascension path cannot reach this class.
+                      </div>
                     ) : (
-                      <button
-                        type="button"
-                        className="btn-equip-class font-ui"
-                        onClick={() => handleUpdateLoadout({ activeClassId: selectedClassDef.id })}
-                        data-testid="btn-equip-active-class"
-                      >
-                        ✦ Attune Class
-                      </button>
-                    )
-                  ) : isSelectedEligible ? (
-                    <div className="inspector-instruction font-ui">
-                      ✦ Ascend to unlock this class.
-                    </div>
-                  ) : isSelectedLocked ? (
-                    <div className="inspector-instruction locked font-ui">
-                      ✕ Locked Out: This wayfarer's ascension path cannot reach this class.
-                    </div>
-                  ) : (
-                    <div className="inspector-instruction locked font-ui">
-                      ○ Future Pathway: Further ascensions required.
-                    </div>
-                  )}
-                </div>
+                      <div className="inspector-instruction locked font-ui">
+                        ○ Future Pathway: Further ascensions required.
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -1407,7 +1670,7 @@ export function HeroProgressionDrawer({
             <div className="drawer-loadout-section" data-testid="drawer-loadout-section">
               <span className="drawer-section-title font-ui">Combat Manifest</span>
 
-              {loadoutError && (
+              {!isReadOnly && loadoutError && (
                 <div
                   className="drawer-loadout-error font-ui"
                   role="alert"
@@ -1428,35 +1691,52 @@ export function HeroProgressionDrawer({
               {/* Active Class */}
               <div className="drawer-loadout-field">
                 <label className="drawer-field-label font-ui">Attuned Class:</label>
-                <select
-                  className="drawer-select font-ui"
-                  value={hero.loadout.activeClassId}
-                  onChange={(e) => {
-                    const newClassId = e.target.value;
-                    setSelectedClassId(newClassId);
-                    handleUpdateLoadout({ activeClassId: newClassId });
-                  }}
-                  data-testid="select-active-class"
-                >
-                  {unlockedClasses.map((clsId) => {
-                    const def = resolveClassDef(clsId);
-                    return (
-                      <option key={clsId} value={clsId}>
-                        {def ? def.name : clsId.charAt(0).toUpperCase() + clsId.slice(1)}
-                      </option>
-                    );
-                  })}
-                </select>
+                {isReadOnly ? (
+                  <div className="drawer-readonly-value font-ui" data-testid="readonly-active-class">
+                    {activeClassDef.name}
+                  </div>
+                ) : (
+                  <select
+                    className="drawer-select font-ui"
+                    value={hero.loadout.activeClassId}
+                    onChange={(e) => {
+                      const newClassId = e.target.value;
+                      setSelectedClassId(newClassId);
+                      handleUpdateLoadout({ activeClassId: newClassId });
+                    }}
+                    data-testid="select-active-class"
+                  >
+                    {unlockedClasses.map((clsId) => {
+                      const def = resolveClassDef(clsId);
+                      return (
+                        <option key={clsId} value={clsId}>
+                          {def ? def.name : clsId.charAt(0).toUpperCase() + clsId.slice(1)}
+                        </option>
+                      );
+                    })}
+                  </select>
+                )}
 
                 {/* Core Abilities for Active Class */}
                 <div className="drawer-core-abilities-summary font-ui">
-                  {coreAbilities.map((a, idx) => {
-                    const effectiveAbility = resolvedLoadout?.coreAbilities[idx] ?? a;
+                  {displayedCoreAbilities.map((effectiveAbility, idx) => {
                     const attributions = getAbilityAttributions(effectiveAbility);
                     const apTier = resolvePropertyTier(attributions, 'apCost');
                     const hpTier = resolvePropertyTier(attributions, 'hpCost');
+                    const apTierClass =
+                      apTier === 'TRIAL'
+                        ? 'cost-tier-trial'
+                        : apTier === 'SHARD'
+                          ? 'cost-tier-shard'
+                          : '';
+                    const hpTierClass =
+                      hpTier === 'TRIAL'
+                        ? 'cost-tier-trial'
+                        : hpTier === 'SHARD'
+                          ? 'cost-tier-shard'
+                          : '';
                     return (
-                      <div key={a.id} className="drawer-ability-mini-card">
+                      <div key={effectiveAbility.id} className="drawer-ability-mini-card">
                         <div className="mini-card-head font-ui">
                           <span className={`slot-tag ${effectiveAbility.archetypeTag?.toLowerCase() ?? 'fighter'} font-mono`}>
                             {formatDisciplineBadge(effectiveAbility.archetypeTag)}
@@ -1465,10 +1745,10 @@ export function HeroProgressionDrawer({
                             {effectiveAbility.name}
                             {attributions.length > 0 && <span className="tooltip-augment-glyph"> ✦</span>}
                           </span>
-                          <span className={`mini-card-ap font-mono ${apTier === 'SHARD' ? 'cost-tier-shard' : ''}`.trim()}>
+                          <span className={`mini-card-ap font-mono ${apTierClass}`.trim()}>
                             {effectiveAbility.apCost} AP
                             {effectiveAbility.hpCost && effectiveAbility.hpCost > 0 ? (
-                              <span className={hpTier === 'SHARD' ? 'cost-tier-shard' : ''}>
+                              <span className={hpTierClass}>
                                 {' + '}{effectiveAbility.hpCost} HP
                               </span>
                             ) : null}
@@ -1479,182 +1759,222 @@ export function HeroProgressionDrawer({
                       </div>
                     );
                   })}
-                  {innatePassive && (
+                  {displayedInnatePassive && (
                     <div className="drawer-passive-mini-card font-ui">
                       <div className="mini-card-head">
-                        <span className="mini-card-name font-display">🛡️ {innatePassive.name}</span>
+                        <span className="mini-card-name font-display">🛡️ {displayedInnatePassive.name}</span>
                         <span className="mini-card-tag font-mono">INNATE</span>
                       </div>
-                      <span className="mini-card-desc">{innatePassive.description}</span>
+                      <span className="mini-card-desc">{displayedInnatePassive.description}</span>
                     </div>
                   )}
                 </div>
               </div>
 
               {/* Wildcard Ability 1 */}
-              <div className="drawer-loadout-field">
-                <label className="drawer-field-label font-ui">Resonant Ability I:</label>
-                <select
-                  className="drawer-select font-ui"
-                  value={currentWildcard1}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    const newWildcards = [val, currentWildcard2].filter(Boolean);
-                    handleUpdateLoadout({ wildcardAbilityIds: newWildcards });
-                  }}
-                  data-testid="select-wildcard-1"
-                >
-                  <option value="">(None)</option>
-                  {eligibleWildcardAbilities
-                    .filter((a) => a.id !== currentWildcard2)
-                    .map((a) => {
-                      const archLabel = formatDisciplineName(a.archetypeTag);
-                      return (
-                        <option key={a.id} value={a.id}>
-                          {a.name} ({archLabel} · {a.apCost} AP)
-                        </option>
-                      );
-                    })}
-                </select>
+              {(!isReadOnly || equippedWildcard1Ability) && (
+                <div className="drawer-loadout-field">
+                  <label className="drawer-field-label font-ui">Resonant Ability I:</label>
+                  {!isReadOnly && (
+                    <select
+                      className="drawer-select font-ui"
+                      value={currentWildcard1}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        const newWildcards = [val, currentWildcard2].filter(Boolean);
+                        handleUpdateLoadout({ wildcardAbilityIds: newWildcards });
+                      }}
+                      data-testid="select-wildcard-1"
+                    >
+                      <option value="">(None)</option>
+                      {eligibleWildcardAbilities
+                        .filter((a) => a.id !== currentWildcard2)
+                        .map((a) => {
+                          const archLabel = formatDisciplineName(a.archetypeTag);
+                          return (
+                            <option key={a.id} value={a.id}>
+                              {a.name} ({archLabel} · {a.apCost} AP)
+                            </option>
+                          );
+                        })}
+                    </select>
+                  )}
 
-                {equippedWildcard1Ability ? (() => {
-                  const effectiveAbility = resolvedLoadout?.wildcardAbilities[0] ?? equippedWildcard1Ability;
-                  const attributions = getAbilityAttributions(effectiveAbility);
-                  const apTier = resolvePropertyTier(attributions, 'apCost');
-                  const hpTier = resolvePropertyTier(attributions, 'hpCost');
-                  return (
-                    <div className="drawer-tactical-slot-card">
-                      <div className="slot-card-header font-ui">
-                        <span className={`slot-tag ${effectiveAbility.archetypeTag?.toLowerCase() ?? 'fighter'} font-mono`}>
-                          {formatDisciplineBadge(effectiveAbility.archetypeTag)}
-                        </span>
-                        <span className="slot-name font-display">
-                          {effectiveAbility.name}
-                          {attributions.length > 0 && <span className="tooltip-augment-glyph"> ✦</span>}
-                        </span>
-                        <span className={`slot-ap font-mono ${apTier === 'SHARD' ? 'cost-tier-shard' : ''}`.trim()}>
-                          {effectiveAbility.apCost} AP
-                          {effectiveAbility.hpCost && effectiveAbility.hpCost > 0 ? (
-                            <span className={hpTier === 'SHARD' ? 'cost-tier-shard' : ''}>
-                              {' + '}{effectiveAbility.hpCost} HP
-                            </span>
-                          ) : null}
-                        </span>
+                  {equippedWildcard1Ability ? (() => {
+                    const effectiveAbility = resolveDisplayedAbility(
+                      resolvedLoadout?.wildcardAbilities[0] ?? equippedWildcard1Ability
+                    );
+                    const attributions = getAbilityAttributions(effectiveAbility);
+                    const apTier = resolvePropertyTier(attributions, 'apCost');
+                    const hpTier = resolvePropertyTier(attributions, 'hpCost');
+                    const apTierClass =
+                      apTier === 'TRIAL'
+                        ? 'cost-tier-trial'
+                        : apTier === 'SHARD'
+                          ? 'cost-tier-shard'
+                          : '';
+                    const hpTierClass =
+                      hpTier === 'TRIAL'
+                        ? 'cost-tier-trial'
+                        : hpTier === 'SHARD'
+                          ? 'cost-tier-shard'
+                          : '';
+                    return (
+                      <div className="drawer-tactical-slot-card">
+                        <div className="slot-card-header font-ui">
+                          <span className={`slot-tag ${effectiveAbility.archetypeTag?.toLowerCase() ?? 'fighter'} font-mono`}>
+                            {formatDisciplineBadge(effectiveAbility.archetypeTag)}
+                          </span>
+                          <span className="slot-name font-display">
+                            {effectiveAbility.name}
+                            {attributions.length > 0 && <span className="tooltip-augment-glyph"> ✦</span>}
+                          </span>
+                          <span className={`slot-ap font-mono ${apTierClass}`.trim()}>
+                            {effectiveAbility.apCost} AP
+                            {effectiveAbility.hpCost && effectiveAbility.hpCost > 0 ? (
+                              <span className={hpTierClass}>
+                                {' + '}{effectiveAbility.hpCost} HP
+                              </span>
+                            ) : null}
+                          </span>
+                        </div>
+                        <AbilityHybridBody ability={effectiveAbility} showFlavor={true} />
+                        {renderSlotSockets(3)}
                       </div>
-                      <AbilityHybridBody ability={effectiveAbility} showFlavor={true} />
+                    );
+                  })() : (
+                    <div className="drawer-tactical-empty-slot font-mono">
+                      (No resonant ability slotted)
                       {renderSlotSockets(3)}
                     </div>
-                  );
-                })() : (
-                  <div className="drawer-tactical-empty-slot font-mono">
-                    (No resonant ability slotted)
-                    {renderSlotSockets(3)}
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
 
               {/* Wildcard Ability 2 */}
-              <div className="drawer-loadout-field">
-                <label className="drawer-field-label font-ui">Resonant Ability II:</label>
-                <select
-                  className="drawer-select font-ui"
-                  value={currentWildcard2}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    const newWildcards = [currentWildcard1, val].filter(Boolean);
-                    handleUpdateLoadout({ wildcardAbilityIds: newWildcards });
-                  }}
-                  data-testid="select-wildcard-2"
-                >
-                  <option value="">(None)</option>
-                  {eligibleWildcardAbilities
-                    .filter((a) => a.id !== currentWildcard1)
-                    .map((a) => {
-                      const archLabel = formatDisciplineName(a.archetypeTag);
-                      return (
-                        <option key={a.id} value={a.id}>
-                          {a.name} ({archLabel} · {a.apCost} AP)
-                        </option>
-                      );
-                    })}
-                </select>
+              {(!isReadOnly || equippedWildcard2Ability) && (
+                <div className="drawer-loadout-field">
+                  <label className="drawer-field-label font-ui">Resonant Ability II:</label>
+                  {!isReadOnly && (
+                    <select
+                      className="drawer-select font-ui"
+                      value={currentWildcard2}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        const newWildcards = [currentWildcard1, val].filter(Boolean);
+                        handleUpdateLoadout({ wildcardAbilityIds: newWildcards });
+                      }}
+                      data-testid="select-wildcard-2"
+                    >
+                      <option value="">(None)</option>
+                      {eligibleWildcardAbilities
+                        .filter((a) => a.id !== currentWildcard1)
+                        .map((a) => {
+                          const archLabel = formatDisciplineName(a.archetypeTag);
+                          return (
+                            <option key={a.id} value={a.id}>
+                              {a.name} ({archLabel} · {a.apCost} AP)
+                            </option>
+                          );
+                        })}
+                    </select>
+                  )}
 
-                {equippedWildcard2Ability ? (() => {
-                  const effectiveAbility = resolvedLoadout?.wildcardAbilities[1] ?? equippedWildcard2Ability;
-                  const attributions = getAbilityAttributions(effectiveAbility);
-                  const apTier = resolvePropertyTier(attributions, 'apCost');
-                  const hpTier = resolvePropertyTier(attributions, 'hpCost');
-                  return (
-                    <div className="drawer-tactical-slot-card">
-                      <div className="slot-card-header font-ui">
-                        <span className={`slot-tag ${effectiveAbility.archetypeTag?.toLowerCase() ?? 'fighter'} font-mono`}>
-                          {formatDisciplineBadge(effectiveAbility.archetypeTag)}
-                        </span>
-                        <span className="slot-name font-display">
-                          {effectiveAbility.name}
-                          {attributions.length > 0 && <span className="tooltip-augment-glyph"> ✦</span>}
-                        </span>
-                        <span className={`slot-ap font-mono ${apTier === 'SHARD' ? 'cost-tier-shard' : ''}`.trim()}>
-                          {effectiveAbility.apCost} AP
-                          {effectiveAbility.hpCost && effectiveAbility.hpCost > 0 ? (
-                            <span className={hpTier === 'SHARD' ? 'cost-tier-shard' : ''}>
-                              {' + '}{effectiveAbility.hpCost} HP
-                            </span>
-                          ) : null}
-                        </span>
+                  {equippedWildcard2Ability ? (() => {
+                    const effectiveAbility = resolveDisplayedAbility(
+                      resolvedLoadout?.wildcardAbilities[1] ?? equippedWildcard2Ability
+                    );
+                    const attributions = getAbilityAttributions(effectiveAbility);
+                    const apTier = resolvePropertyTier(attributions, 'apCost');
+                    const hpTier = resolvePropertyTier(attributions, 'hpCost');
+                    const apTierClass =
+                      apTier === 'TRIAL'
+                        ? 'cost-tier-trial'
+                        : apTier === 'SHARD'
+                          ? 'cost-tier-shard'
+                          : '';
+                    const hpTierClass =
+                      hpTier === 'TRIAL'
+                        ? 'cost-tier-trial'
+                        : hpTier === 'SHARD'
+                          ? 'cost-tier-shard'
+                          : '';
+                    return (
+                      <div className="drawer-tactical-slot-card">
+                        <div className="slot-card-header font-ui">
+                          <span className={`slot-tag ${effectiveAbility.archetypeTag?.toLowerCase() ?? 'fighter'} font-mono`}>
+                            {formatDisciplineBadge(effectiveAbility.archetypeTag)}
+                          </span>
+                          <span className="slot-name font-display">
+                            {effectiveAbility.name}
+                            {attributions.length > 0 && <span className="tooltip-augment-glyph"> ✦</span>}
+                          </span>
+                          <span className={`slot-ap font-mono ${apTierClass}`.trim()}>
+                            {effectiveAbility.apCost} AP
+                            {effectiveAbility.hpCost && effectiveAbility.hpCost > 0 ? (
+                              <span className={hpTierClass}>
+                                {' + '}{effectiveAbility.hpCost} HP
+                              </span>
+                            ) : null}
+                          </span>
+                        </div>
+                        <AbilityHybridBody ability={effectiveAbility} showFlavor={true} />
+                        {renderSlotSockets(4)}
                       </div>
-                      <AbilityHybridBody ability={effectiveAbility} showFlavor={true} />
+                    );
+                  })() : (
+                    <div className="drawer-tactical-empty-slot font-mono">
+                      (No resonant ability slotted)
                       {renderSlotSockets(4)}
                     </div>
-                  );
-                })() : (
-                  <div className="drawer-tactical-empty-slot font-mono">
-                    (No resonant ability slotted)
-                    {renderSlotSockets(4)}
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
 
               {/* Wildcard Passive */}
-              <div className="drawer-loadout-field">
-                <label className="drawer-field-label font-ui">Resonant Passive:</label>
-                <select
-                  className="drawer-select font-ui"
-                  value={currentWildcardPassive}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    handleUpdateLoadout({ wildcardPassiveIds: val ? [val] : [] });
-                  }}
-                  data-testid="select-wildcard-passive"
-                >
-                  <option value="">(None)</option>
-                  {eligibleWildcardPassives.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
+              {(!isReadOnly || displayedWildcardPassive) && (
+                <div className="drawer-loadout-field">
+                  <label className="drawer-field-label font-ui">Resonant Passive:</label>
+                  {!isReadOnly && (
+                    <select
+                      className="drawer-select font-ui"
+                      value={currentWildcardPassive}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        handleUpdateLoadout({ wildcardPassiveIds: val ? [val] : [] });
+                      }}
+                      data-testid="select-wildcard-passive"
+                    >
+                      <option value="">(None)</option>
+                      {eligibleWildcardPassives.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
 
-                {equippedWildcardPassive ? (
-                  <div className="drawer-tactical-slot-card">
-                    <div className="slot-card-header font-ui">
-                      <span className="slot-tag passive font-mono">PASSIVE</span>
-                      <span className="slot-name font-display">🛡️ {equippedWildcardPassive.name}</span>
+                  {displayedWildcardPassive ? (
+                    <div className="drawer-tactical-slot-card">
+                      <div className="slot-card-header font-ui">
+                        <span className="slot-tag passive font-mono">PASSIVE</span>
+                        <span className="slot-name font-display">🛡️ {displayedWildcardPassive.name}</span>
+                      </div>
+                      <p className="slot-desc font-ui">{displayedWildcardPassive.description}</p>
                     </div>
-                    <p className="slot-desc font-ui">{equippedWildcardPassive.description}</p>
-                  </div>
-                ) : (
-                  <div className="drawer-tactical-empty-slot font-mono">
-                    (No resonant passive slotted)
-                  </div>
-                )}
-              </div>
+                  ) : (
+                    <div className="drawer-tactical-empty-slot font-mono">
+                      (No resonant passive slotted)
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
       </div>
 
-      {pendingOffNode && (
+      {!isReadOnly && pendingOffNode && (
         <OffNodeChoiceModal
           isOpen={Boolean(pendingOffNode)}
           hero={hero}

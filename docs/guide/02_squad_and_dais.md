@@ -35,4 +35,4 @@ The badge at the top of The Staging Dais (`40 / 80 Pts`) is your **Squad Weight 
 
 ## Inspecting Your Wayfarers
 
-Click any Wayfarer card to open their **Constellation Drawer**, where you can view their [attributes and combat stats](07_attributes_and_stats.md), Resonant abilities, personal wish, and [Ascend](06_xp_and_ascension.md) when ready.
+Each card on **The Staging Dais** displays a Wayfarer's combat stats (`HP`, `EVA`, `RES`, `ARM`, `WRD`, `MOV`, `SPD`) and equipped passives at a glance so you can compare squad readiness directly. Click **Inspect** (or **✦ Ascend**) on any card to open their **Constellation Drawer**, where you can review their full [attributes, XP progress, and combat stats](07_attributes_and_stats.md), Resonant abilities, personal wish, and [Ascend](06_xp_and_ascension.md) when ready.

@@ -17,10 +17,16 @@ export interface HarvestDistributionModalProps {
   readonly onOpenGuide?: (entryId: string) => void;
 }
 
-const ARCHETYPES: { key: keyof InBattleXp; label: string; icon: string; tag: string }[] = [
-  { key: 'fighter', label: 'Force', icon: '⚔️', tag: 'FORCE' },
-  { key: 'rogue', label: 'Finesse', icon: '🗡️', tag: 'FINESSE' },
-  { key: 'mage', label: 'Focus', icon: '✨', tag: 'FOCUS' }
+const ARCHETYPES: {
+  key: keyof InBattleXp;
+  attrKey: keyof Unit['baseAttributes'];
+  label: string;
+  icon: string;
+  tag: string;
+}[] = [
+  { key: 'fighter', attrKey: 'force', label: 'Force', icon: '⚔️', tag: 'FORCE' },
+  { key: 'rogue', attrKey: 'finesse', label: 'Finesse', icon: '🗡️', tag: 'FINESSE' },
+  { key: 'mage', attrKey: 'focus', label: 'Focus', icon: '✨', tag: 'FOCUS' }
 ];
 
 export function focusLevelUpPool(
@@ -358,9 +364,10 @@ export function HarvestDistributionModal({
                 </div>
 
                 <div className="unit-stepper-list">
-                  {ARCHETYPES.map(({ key, label, icon, tag }) => {
+                  {ARCHETYPES.map(({ key, attrKey, label, icon, tag }) => {
                     const currentAlloc = unitAlloc[key] ?? 0;
                     const baseVal = baseAcc[key] ?? 0;
+                    const attrRank = unit.baseAttributes?.[attrKey] ?? 0;
                     const canAdd = remainingPool[key] > 0;
                     const canSubtract = currentAlloc > 0;
                     const projectedVal = baseVal + currentAlloc;
@@ -371,6 +378,13 @@ export function HarvestDistributionModal({
                         <div className="stepper-label">
                           <span className="stepper-icon">{icon}</span>
                           <span className="stepper-tag">{tag}</span>
+                          <span
+                            className="stepper-attr-rank font-mono"
+                            title={`Current ${label} Rank: ${attrRank}`}
+                            data-testid={`stepper-rank-${unit.id}-${key}`}
+                          >
+                            {attrRank}
+                          </span>
                         </div>
 
                         <div className="stepper-controls">

@@ -6,7 +6,9 @@ import { hasTelemetryMark } from './conditions';
 /**
  * Checks if a combat unit currently has an active Bastion Stance modifier.
  */
-export function isBastionStanceActive(cu: CombatUnit): boolean {
+export function isBastionStanceActive(
+  cu: Partial<Pick<CombatUnit, 'isDefeated' | 'activeModifiers'>>
+): boolean {
   if (cu.isDefeated) return false;
   return (cu.activeModifiers ?? []).some((m) => m.stat === 'bastionStance' && m.durationTurns > 0);
 }

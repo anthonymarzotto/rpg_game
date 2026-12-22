@@ -242,6 +242,7 @@ export interface UseCombatSimulationOptions {
   readonly encounter: EncounterDefinition;
   readonly initialActionMode?: ActionMode;
   readonly initialSelectedAbility?: Ability | null;
+  readonly initialInspectedUnitId?: string | null;
   readonly startInDeployment?: boolean;
 }
 
@@ -252,6 +253,7 @@ export function useCombatSimulation({
   encounter,
   initialActionMode,
   initialSelectedAbility,
+  initialInspectedUnitId,
   startInDeployment
 }: UseCombatSimulationOptions) {
   const defaultStartInDeployment = useMemo(() => {
@@ -309,14 +311,16 @@ export function useCombatSimulation({
   const [selectedAbility, setSelectedAbility] = useState<Ability | null>(initialSelectedAbility ?? null);
   const [facingCompassCoord, setFacingCompassCoord] = useState<HexCoord | null>(null);
   const [hoveredCoord, setHoveredCoord] = useState<HexCoord | null>(null);
-  const pinnedUnitIdRef = useRef<string | null>(null);
-  const [pinnedUnitId, setPinnedUnitIdState] = useState<string | null>(null);
+  const inspectedUnitIdRef = useRef<string | null>(initialInspectedUnitId ?? null);
+  const [inspectedUnitId, setInspectedUnitIdState] = useState<string | null>(
+    initialInspectedUnitId ?? null
+  );
 
-  const setPinnedUnitId = useCallback(
+  const setInspectedUnitId = useCallback(
     (action: string | null | ((prev: string | null) => string | null)) => {
-      const next = typeof action === 'function' ? action(pinnedUnitIdRef.current) : action;
-      pinnedUnitIdRef.current = next;
-      setPinnedUnitIdState(next);
+      const next = typeof action === 'function' ? action(inspectedUnitIdRef.current) : action;
+      inspectedUnitIdRef.current = next;
+      setInspectedUnitIdState(next);
     },
     []
   );
@@ -561,14 +565,14 @@ export function useCombatSimulation({
     return computeWalkableDeploymentCoords(encounter);
   }, [isDeploymentPhase, encounter]);
 
-  // Auto-unpin if the currently pinned unit becomes a concealed hostile unit (B.4)
+  // Auto-close read-only drawer if the currently inspected unit becomes a concealed hostile unit (B.4)
   useEffect(() => {
-    if (!pinnedUnitId) return;
-    const pinnedCu = state.units.get(pinnedUnitId);
-    if (isUnitConcealedFromPlayer(pinnedCu)) {
-      setPinnedUnitId(null);
+    if (!inspectedUnitId) return;
+    const inspectedCu = state.units.get(inspectedUnitId);
+    if (isUnitConcealedFromPlayer(inspectedCu)) {
+      setInspectedUnitId(null);
     }
-  }, [pinnedUnitId, state]);
+  }, [inspectedUnitId, state, setInspectedUnitId]);
 
   // Computes reachable tiles when in MOVE mode for currently active player unit
   const reachableCoords = useMemo<HexCoord[]>(() => {
@@ -1027,10 +1031,8 @@ export function useCombatSimulation({
         if (isClickedPlayer && clickedUnitId) {
           if (!currentSelectedId) {
             setSelectedDeploymentUnitId(clickedUnitId);
-            setPinnedUnitId(clickedUnitId);
           } else if (currentSelectedId === clickedUnitId) {
             setSelectedDeploymentUnitId(null);
-            setPinnedUnitId(null);
           } else {
             // Swap Unit A (currentSelectedId) and Unit B (clickedUnitId)
             state.arena.swapUnits(currentSelectedId, clickedUnitId);
@@ -1038,7 +1040,6 @@ export function useCombatSimulation({
             if (cuA) cuA.facing = HEX_DIRECTIONS.EAST;
             if (clickedCu) clickedCu.facing = HEX_DIRECTIONS.EAST;
             setSelectedDeploymentUnitId(null);
-            setPinnedUnitId(null);
             setState({ ...state });
           }
           return;
@@ -1053,13 +1054,13 @@ export function useCombatSimulation({
           return;
         }
 
-        if (isClickedEnemy && clickedUnitId) {
-          setPinnedUnitId((prev) => (prev === clickedUnitId ? null : clickedUnitId));
+        if (isClickedEnemy && clickedUnitId && !isUnitConcealedFromPlayer(clickedCu)) {
+          setInspectedUnitId(clickedUnitId);
           return;
         }
 
         if (!clickedUnitId) {
-          setPinnedUnitId(null);
+          setInspectedUnitId(null);
         }
         return;
       }
@@ -1069,6 +1070,17 @@ export function useCombatSimulation({
         if (actionMode === 'IDLE') {
           return;
         }
+      }
+
+      if (actionMode === 'IDLE' && phase === 'HOSTILE_TURN') {
+        const clickedUnitId = state.arena.getUnitAt(coord);
+        const clickedCu = clickedUnitId ? state.units.get(clickedUnitId) : undefined;
+        if (clickedUnitId && clickedCu && !isUnitConcealedFromPlayer(clickedCu)) {
+          setInspectedUnitId(clickedUnitId);
+        } else {
+          setInspectedUnitId(null);
+        }
+        return;
       }
 
       if (phase !== 'PLAYER_ACTION' || !activeCu || !activeCoord) return;
@@ -1094,9 +1106,9 @@ export function useCombatSimulation({
         const clickedUnitId = state.arena.getUnitAt(coord);
         const clickedCu = clickedUnitId ? state.units.get(clickedUnitId) : undefined;
         if (clickedUnitId && clickedCu && !isUnitConcealedFromPlayer(clickedCu)) {
-          setPinnedUnitId((prev) => (prev === clickedUnitId ? null : clickedUnitId));
+          setInspectedUnitId(clickedUnitId);
         } else {
-          setPinnedUnitId(null);
+          setInspectedUnitId(null);
         }
       } else if (actionMode === 'ABILITY' && selectedAbility) {
         const targetUnitId = state.arena.getUnitAt(coord);
@@ -1228,7 +1240,7 @@ export function useCombatSimulation({
       isOpeningInitiativeActive,
       deploymentZoneCoords,
       setSelectedDeploymentUnitId,
-      setPinnedUnitId,
+      setInspectedUnitId,
       skipOpeningInitiative,
       addFloatingText,
       dispatchResolutionFeedback,
@@ -1388,10 +1400,10 @@ export function useCombatSimulation({
       setSelectedAbility(null);
       setFacingCompassCoord(null);
       setHoveredCoord(null);
-      setPinnedUnitId(null);
+      setInspectedUnitId(null);
       clearFloatingTexts();
     },
-    [encounter, defaultStartInDeployment, clearFloatingTexts, setSelectedDeploymentUnitId, setIsDeploymentPhase, setIsOpeningInitiativeActive]
+    [encounter, defaultStartInDeployment, clearFloatingTexts, setSelectedDeploymentUnitId, setIsDeploymentPhase, setIsOpeningInitiativeActive, setInspectedUnitId]
   );
 
   // Full reset back to encounter start
@@ -1422,21 +1434,21 @@ export function useCombatSimulation({
     setSelectedAbility(null);
     setFacingCompassCoord(null);
     setHoveredCoord(null);
-    setPinnedUnitId(null);
+    setInspectedUnitId(null);
     clearFloatingTexts();
-  }, [encounter, defaultStartInDeployment, clearFloatingTexts, setSelectedDeploymentUnitId, setIsDeploymentPhase, setIsOpeningInitiativeActive]);
+  }, [encounter, defaultStartInDeployment, clearFloatingTexts, setSelectedDeploymentUnitId, setIsDeploymentPhase, setIsOpeningInitiativeActive, setInspectedUnitId]);
 
-  // Global keydown listener for Escape (dismiss ability targeting / unpin unit / clear deployment selection)
+  // Global keydown listener for Escape (close read-only drawer / dismiss ability targeting / clear deployment selection)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (isDeploymentPhaseRef.current && selectedDeploymentUnitIdRef.current) {
+        if (inspectedUnitId) {
+          setInspectedUnitId(null);
+        } else if (isDeploymentPhaseRef.current && selectedDeploymentUnitIdRef.current) {
           setSelectedDeploymentUnitId(null);
         } else if (actionMode === 'ABILITY' || actionMode === 'MOVE') {
           setActionMode('IDLE');
           setSelectedAbility(null);
-        } else if (pinnedUnitId) {
-          setPinnedUnitId(null);
         }
       }
     };
@@ -1444,7 +1456,7 @@ export function useCombatSimulation({
       window.addEventListener('keydown', handleKeyDown);
       return () => window.removeEventListener('keydown', handleKeyDown);
     }
-  }, [actionMode, pinnedUnitId, setSelectedDeploymentUnitId]);
+  }, [actionMode, inspectedUnitId, setInspectedUnitId, setSelectedDeploymentUnitId]);
 
   return {
     get state() {
@@ -1488,10 +1500,10 @@ export function useCombatSimulation({
     selectedAbility,
     hoveredCoord,
     setHoveredCoord,
-    get pinnedUnitId() {
-      return pinnedUnitIdRef.current;
+    get inspectedUnitId() {
+      return inspectedUnitIdRef.current;
     },
-    setPinnedUnitId,
+    setInspectedUnitId,
     diceMode,
     setDiceMode,
     get diceTrayMode() {

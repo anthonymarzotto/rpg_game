@@ -21,6 +21,7 @@ import { TrialErrorBoundary } from './TrialErrorBoundary';
 import { HarvestDistributionModal } from './HarvestDistributionModal';
 import { AstralCodexModal, CodexShelf } from '../common/AstralCodexModal';
 import { SpriteHintBanner } from '../common/SpriteHintBanner';
+import { HeroProgressionDrawer } from '../camp/HeroProgressionDrawer';
 import { resolveArenaBackground, computeBackgroundTransform, hashString } from './arenaBackground';
 import { DiceTumblerTray } from './DiceTumblerTray';
 import { isLocalhost } from '../../core/config/environment';
@@ -35,6 +36,7 @@ import './CombatArena.css';
 export interface CombatArenaProps {
   readonly encounter?: EncounterDefinition;
   readonly startInDeployment?: boolean;
+  readonly initialInspectedUnitId?: string | null;
   readonly onVictory?: (result: { state: CombatState; unitXpGains?: Record<string, InBattleXp>; summaries?: readonly SquadMemberVictorySummary[] }) => void;
   readonly onDefeat?: (result: { state: CombatState; unitXpGains?: Record<string, InBattleXp> }) => void;
   readonly onExit?: () => void;
@@ -55,6 +57,7 @@ export function handleArenaContextMenu(
 export function CombatArena({
   encounter,
   startInDeployment,
+  initialInspectedUnitId,
   onVictory,
   onDefeat,
   onExit
@@ -110,8 +113,8 @@ export function CombatArena({
     selectedAbility,
     hoveredCoord,
     setHoveredCoord,
-    pinnedUnitId,
-    setPinnedUnitId,
+    inspectedUnitId,
+    setInspectedUnitId,
     diceMode,
     setDiceMode,
     diceTrayMode,
@@ -136,7 +139,7 @@ export function CombatArena({
     handleEndTurn,
     handleRematch,
     handleResetEncounter
-  } = useCombatSimulation({ encounter: activeEncounter, startInDeployment });
+  } = useCombatSimulation({ encounter: activeEncounter, startInDeployment, initialInspectedUnitId });
 
   const isCampaignVictory = isVictoryModalOpen;
   const isCampaignDefeat = Boolean(onDefeat && isDefeatModalOpen);
@@ -305,11 +308,11 @@ export function CombatArena({
     return hoveredUnitCu;
   }, [visibleRibbonHoverId, hoveredUnitCu, state.units]);
 
-  const pinnedUnitCu = useMemo(() => {
-    if (!pinnedUnitId) return undefined;
-    const cu = state.units.get(pinnedUnitId);
+  const inspectedDrawerCu = useMemo(() => {
+    if (!inspectedUnitId) return undefined;
+    const cu = state.units.get(inspectedUnitId);
     return cu && !isUnitConcealedFromPlayer(cu) ? cu : undefined;
-  }, [pinnedUnitId, state.units]);
+  }, [inspectedUnitId, state.units]);
 
   // Squad members for defeat modal display
   const playerSquadUnits = useMemo(() => {
@@ -521,7 +524,6 @@ export function CombatArena({
             <InitiativeRibbon
               state={state}
               highlightedUnitId={highlightedUnitId}
-              pinnedUnitId={pinnedUnitId}
               onHoverUnit={(id) => {
                 if (id && isUnitConcealedFromPlayer(state.units.get(id))) {
                   setRibbonHoveredUnitId(null);
@@ -529,11 +531,10 @@ export function CombatArena({
                 }
                 setRibbonHoveredUnitId(id);
               }}
-              onPinUnit={(id) => {
+              onSelectUnit={(id) => {
                 if (isUnitConcealedFromPlayer(state.units.get(id))) {
                   return;
                 }
-                setPinnedUnitId((prev) => (prev === id ? null : id));
                 const unitCoord = state.arena.getUnitPosition(id);
                 if (unitCoord) {
                   const elev = state.arena.getElevation(unitCoord) ?? 0;
@@ -549,8 +550,6 @@ export function CombatArena({
             activeCu={activeCu}
             targetPreview={targetPreview}
             hoveredUnitCu={effectiveHoveredUnitCu}
-            pinnedUnitCu={pinnedUnitCu}
-            onUnpinUnit={() => setPinnedUnitId(null)}
             allUnits={state.units}
           />
 
@@ -570,7 +569,6 @@ export function CombatArena({
               candidateTargetCoords={candidateTargetCoords}
               hoveredCoord={hoveredCoord}
               highlightedUnitId={highlightedUnitId}
-              pinnedUnitId={pinnedUnitId}
               deploymentZoneCoords={deploymentZoneCoords}
               selectedDeploymentUnitId={selectedDeploymentUnitId}
               terrainSeed={terrainSeed}
@@ -746,6 +744,17 @@ export function CombatArena({
           encounterName={activeEncounter.name}
           onClose={() => setIsExportModalOpen(false)}
         />
+
+        {/* Read-Only Hero Progression Drawer (In-Battle Unit Details) */}
+        {inspectedDrawerCu && (
+          <HeroProgressionDrawer
+            hero={inspectedDrawerCu.unit}
+            readOnly={true}
+            combatUnit={inspectedDrawerCu}
+            allCombatUnits={state.units}
+            onClose={() => setInspectedUnitId(null)}
+          />
+        )}
 
         {/* Unified Field Guide & World Lore Modal */}
         <AstralCodexModal

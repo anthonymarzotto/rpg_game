@@ -8,9 +8,21 @@ import './InitiativeRibbon.css';
 export interface InitiativeRibbonProps {
   readonly state: CombatState;
   readonly highlightedUnitId?: string | null;
-  readonly pinnedUnitId?: string | null;
   readonly onHoverUnit?: (unitId: string | null) => void;
-  readonly onPinUnit?: (unitId: string) => void;
+  readonly onSelectUnit?: (unitId: string) => void;
+}
+
+/**
+ * Invokes the Initiative Ribbon camera-pan callback only for visible (non-concealed) units.
+ */
+export function dispatchRibbonUnitSelect(
+  unitId: string,
+  isConcealed: boolean,
+  onSelectUnit?: (unitId: string) => void
+): void {
+  if (!isConcealed) {
+    onSelectUnit?.(unitId);
+  }
 }
 
 const RING_RADIUS = 18;
@@ -19,9 +31,8 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 export function InitiativeRibbon({
   state,
   highlightedUnitId,
-  pinnedUnitId,
   onHoverUnit,
-  onPinUnit
+  onSelectUnit
 }: InitiativeRibbonProps) {
   const projectedTurns = useMemo(() => {
     return predictTurnOrder(state, 8);
@@ -45,7 +56,6 @@ export function InitiativeRibbon({
           const isPlayer = turn.faction === 'PLAYER';
           const isConcealed = isUnitConcealedFromPlayer(cu);
           const isHighlighted = !isConcealed && highlightedUnitId != null && turn.unitId === highlightedUnitId;
-          const isPinned = !isConcealed && pinnedUnitId != null && turn.unitId === pinnedUnitId;
           const level = unit?.progression?.currentLevel ?? 0;
           const classId = unit?.loadout?.activeClassId ?? 'novice';
           const className = classId.charAt(0).toUpperCase() + classId.slice(1);
@@ -75,16 +85,12 @@ export function InitiativeRibbon({
                 turn.isCurrentActive ? 'chip-active' : ''
               } ${isPlayer ? 'chip-player' : 'chip-enemy'} ${
                 isHighlighted ? 'chip-highlighted' : ''
-              } ${isPinned ? 'chip-pinned' : ''} ${
-                isConcealed ? 'chip-stealthed' : ''
-              }`}
+              } ${isConcealed ? 'chip-stealthed' : ''}`}
               onMouseEnter={() => {
                 if (!isConcealed) onHoverUnit?.(turn.unitId);
               }}
               onMouseLeave={() => onHoverUnit?.(null)}
-              onClick={() => {
-                if (!isConcealed) onPinUnit?.(turn.unitId);
-              }}
+              onClick={() => dispatchRibbonUnitSelect(turn.unitId, isConcealed, onSelectUnit)}
               data-testid={`initiative-chip-${turn.unitId}-${index}`}
               title={tooltip}
             >

@@ -2,8 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { UnitStatusCard } from './UnitStatusCard';
 import { createRecruit } from '../../core/units/unitFactory';
-import { getEffectiveAbility } from '../../core/combat/modifiers';
-import { STRIKE } from '../../data/packages/novice';
 import { CombatUnit } from '../../core/combat/types';
 import { TargetPreview } from '../../core/combat/targetPreview';
 
@@ -12,8 +10,8 @@ function createMockCombatUnit(overrides: Partial<CombatUnit> = {}): CombatUnit {
   return {
     unit: recruit,
     faction: 'PLAYER',
-    currentHp: 20,
-    currentAp: 4,
+    currentHp: 12,
+    currentAp: 3,
     initiativeGauge: 50,
     isDefeated: false,
     inBattleXp: { fighter: 0, rogue: 0, mage: 0 },
@@ -35,19 +33,22 @@ function createMockTargetPreview(rollAdvantage?: 'ADVANTAGE' | 'DISADVANTAGE' | 
     targetDefense: 14,
     defenseType: 'Evasion',
     diceDescription: '1d6 + force',
-    damageRange: '3 – 8 (Soak: 1)',
+    damageRange: '3 – 8 (Armor: 1)',
     isBlockedLoS: false,
     expectedDamage: 4.5,
     combatArc: 'FRONT',
     isFlankAdvantage: false,
     hasLoS: true,
     mitigation: 1,
+    mitigationType: 'Armor',
+    targetCurrentHp: 9,
+    targetMaxHp: 15,
     rollAdvantage
   };
 }
 
 describe('UnitStatusCard Component', () => {
-  it('renders (Adv) badge when target preview has Advantage', () => {
+  it('renders (Adv) badge, target HP bar, and Armor label on physical Target Preview', () => {
     const activeCu = createMockCombatUnit();
     const targetPreview = createMockTargetPreview('ADVANTAGE');
 
@@ -59,6 +60,39 @@ describe('UnitStatusCard Component', () => {
     expect(html).toContain('(Adv)');
     expect(html).toContain('roll-advantage-badge adv');
     expect(html).not.toContain('(Disadv)');
+    expect(html).toContain('data-testid="target-preview-hp"');
+    expect(html).toContain('HP: 9 / 15');
+    expect(html).toContain('(Armor: 1)');
+    expect(html).not.toContain('(Soak:');
+  });
+
+  it('renders Ward label on magical Target Preview and omits target HP for ground AoE without center target', () => {
+    const activeCu = createMockCombatUnit();
+    const magicalPreview: TargetPreview = {
+      ...createMockTargetPreview('NORMAL'),
+      defenseType: 'Resolve',
+      mitigationType: 'Ward',
+      damageRange: '4 – 9 (Ward: 2)'
+    };
+
+    const html = renderToStaticMarkup(
+      <UnitStatusCard activeCu={activeCu} targetPreview={magicalPreview} />
+    );
+    expect(html).toContain('(Ward: 2)');
+    expect(html).toContain('HP: 9 / 15');
+
+    const groundAoePreview: TargetPreview = {
+      ...createMockTargetPreview('NORMAL'),
+      targetUnitId: '',
+      targetName: 'Ground Blast (2 targets)',
+      targetCurrentHp: undefined,
+      targetMaxHp: undefined,
+      damageRange: '2 – 6 (Splash)'
+    };
+    const aoeHtml = renderToStaticMarkup(
+      <UnitStatusCard activeCu={activeCu} targetPreview={groundAoePreview} />
+    );
+    expect(aoeHtml).not.toContain('data-testid="target-preview-hp"');
   });
 
   it('renders (Disadv) badge when target preview has Disadvantage', () => {
@@ -121,7 +155,6 @@ describe('UnitStatusCard Component', () => {
     expect(html).toContain('debuff');
     expect(html).toContain('condition-rich-tooltip');
     expect(html).toContain('Incoming attacks against this unit gain Advantage.');
-    // Browser native title attribute is omitted to avoid conflicting native OS tooltip
     expect(html).not.toContain('title="EXPOSED');
   });
 
@@ -151,53 +184,14 @@ describe('UnitStatusCard Component', () => {
     expect(html).toContain('Must attack Garrick. Attacks directed at any other target suffer Disadvantage');
   });
 
-  it('renders persistent Pinned Unit card with loadout abilities and unpin control', () => {
-    const activeCu = createMockCombatUnit();
-    const pinnedCu: CombatUnit = {
-      ...createMockCombatUnit(),
-      faction: 'ENEMY' as const,
-      unit: createRecruit('enemy-boss', 'High Inquisitor', { faction: 'ENEMY' }),
-      abilities: [
-        {
-          id: 'smite',
-          name: 'Holy Smite',
-          apCost: 2,
-          range: 1,
-          reach: 1,
-          damageType: 'RADIANT',
-          description: 'Strikes the target with searing divine light.'
-        } as any
-      ],
-      currentAp: 3,
-      initiativeGauge: 85
-    };
-
-    const html = renderToStaticMarkup(
-      <UnitStatusCard
-        activeCu={activeCu}
-        targetPreview={null}
-        pinnedUnitCu={pinnedCu}
-        onUnpinUnit={() => {}}
-      />
-    );
-
-    // Redundant "PINNED UNIT" pill is omitted in favor of clean unpin controls and loadout
-    expect(html).not.toContain('📌 Pinned Unit');
-    expect(html).toContain('High Inquisitor');
-    expect(html).toContain('AP: 3 • Gauge: 85/100');
-    expect(html).toContain('btn-unpin');
-    expect(html).toContain('EQUIPPED ABILITIES:');
-    expect(html).toContain('Holy Smite');
-    expect(html).toContain('2 AP');
-    expect(html).toContain('Strikes the target with searing divine light.');
-  });
-
-  it('renders transient Inspected Unit card when hoveredUnitCu is provided and not targeting', () => {
-    const activeCu = createMockCombatUnit();
+  it('renders unified Hero Card for both Active Unit and Hovered Unit with HP bar, Initiative, and all 6 derived stats including SPD', () => {
+    const activeCu = createMockCombatUnit({ initiativeGauge: 64 });
     const hoveredCu: CombatUnit = {
       ...createMockCombatUnit(),
       faction: 'ENEMY' as const,
       unit: createRecruit('enemy-goblin', 'Sneaky Goblin', { faction: 'ENEMY' }),
+      currentHp: 7,
+      currentAp: 2,
       initiativeGauge: 78
     };
 
@@ -209,13 +203,21 @@ describe('UnitStatusCard Component', () => {
       />
     );
 
+    expect(html).toContain('data-testid="active-unit-card"');
+    expect(html).toContain('Initiative: 64/100');
+    expect(html).toContain('data-testid="inspected-unit-card"');
     expect(html).toContain('Inspected Unit');
-    expect(html).toContain('preview-target-title');
     expect(html).toContain('Sneaky Goblin');
-    expect(html).toContain('unit-role-badge');
     expect(html).toContain('Level 0 Novice');
-    expect(html).toContain('Gauge: 78/100');
-    // Per-unit XP progress bars are removed from in-combat cards in favor of the shared party pool ribbon
+    expect(html).toContain('Initiative: 78/100');
+    expect(html).toContain('HP: 7 / 12');
+    // Both cards share the 6-column stat strip including SPD
+    const spdMatches = html.match(/data-testid="unit-stat-speed"/g) ?? [];
+    expect(spdMatches).toHaveLength(2);
+    // Pinned card controls and old CTB Gauge wording are gone
+    expect(html).not.toContain('btn-unpin');
+    expect(html).not.toContain('EQUIPPED ABILITIES:');
+    expect(html).not.toContain('Gauge:');
     expect(html).not.toContain('hud-xp-tracker');
   });
 
@@ -296,7 +298,6 @@ describe('UnitStatusCard Component', () => {
         <UnitStatusCard activeCu={activeCu} targetPreview={null} />
       );
 
-      // Verify passive chip and custom tooltip structure
       expect(html).toContain('passive-chip-badge');
       expect(html).toContain('ready-glow');
       expect(html).toContain('passive-hover-tooltip');
@@ -305,15 +306,13 @@ describe('UnitStatusCard Component', () => {
       expect(html).toContain('Moving 2 or more hexes in a turn grants Advantage on your next attack.');
       expect(html).toContain('🛡️ Unyielding');
       expect(html).toContain('Gain +2 Armor while at or below 50% HP.');
-
-      // Verify browser native title attributes are omitted to prevent duplicate native OS tooltips
       expect(html).not.toContain('title="Moving 2 or more hexes');
       expect(html).not.toContain('title="Gain +2 Armor');
     });
 
-    it('renders passive chips with rich tooltips on inspected/pinned units without title attributes', () => {
+    it('renders passive chips with rich tooltips on hovered units without title attributes', () => {
       const activeCu = createMockCombatUnit({ unit: createRecruit('p1', 'Active Hero') });
-      const pinnedCu = createMockCombatUnit({
+      const hoveredCu = createMockCombatUnit({
         faction: 'ENEMY',
         unit: createRecruit('e1', 'Shadow Stalker', { faction: 'ENEMY' }),
         passives: [
@@ -327,7 +326,7 @@ describe('UnitStatusCard Component', () => {
       });
 
       const html = renderToStaticMarkup(
-        <UnitStatusCard activeCu={activeCu} targetPreview={null} pinnedUnitCu={pinnedCu} />
+        <UnitStatusCard activeCu={activeCu} targetPreview={null} hoveredUnitCu={hoveredCu} />
       );
 
       expect(html).toContain('inspected-passive-chip-elusive_stride');
@@ -337,44 +336,7 @@ describe('UnitStatusCard Component', () => {
       expect(html).not.toContain('title="Disengaging or moving through');
     });
 
-    it('renders compact 1-liner and hybrid hover tooltip with Shard and In-Trial precedence on pinned abilities', () => {
-      const activeCu = createMockCombatUnit({ unit: createRecruit('p1', 'Active Hero') });
-      const shardStrike = getEffectiveAbility(STRIKE, [
-        {
-          id: 'shard_starlight_lens',
-          name: 'Starlight Lens',
-          isPermanent: true,
-          effectPatches: { diceStep: 1 }
-        }
-      ]);
-      const pinnedCu = createMockCombatUnit({
-        faction: 'PLAYER',
-        unit: createRecruit('p2', 'Pinned Hero'),
-        abilities: [shardStrike],
-        abilityModifiers: [
-          {
-            id: 'blood_frenzy',
-            name: 'Blood Frenzy',
-            targetDamageTypes: ['PHYSICAL'],
-            deltas: { attackRoll: 2 },
-            effectPatches: { diceStep: 1 }
-          }
-        ]
-      });
-
-      const html = renderToStaticMarkup(
-        <UnitStatusCard activeCu={activeCu} targetPreview={null} pinnedUnitCu={pinnedCu} />
-      );
-
-      expect(html).toContain('pinned-ability-compact');
-      expect(html).toContain('pinned-ability-tooltip');
-      expect(html).toContain('1d10 + FRC Physical');
-      expect(html).toContain('compact-seg tier-trial');
-      expect(html).toContain('Starlight Lens');
-      expect(html).toContain('Blood Frenzy');
-    });
-
-    it('surfaces armed Coiled Apex virtual height on passive chip, buff pill, inspected card, and target preview (B.18)', () => {
+    it('surfaces armed Coiled Apex virtual height on passive chip, buff pill, hovered card, and target preview (B.18)', () => {
       const coiledPassive = {
         id: 'coiled_apex',
         name: 'Coiled Apex',
@@ -387,8 +349,8 @@ describe('UnitStatusCard Component', () => {
         virtualElevation: 1,
         passives: [coiledPassive]
       });
-      const pinnedCu = createMockCombatUnit({
-        unit: createRecruit('p2', 'Pinned Dragoon'),
+      const hoveredCu = createMockCombatUnit({
+        unit: createRecruit('p2', 'Hovered Dragoon'),
         virtualElevation: 1,
         passives: [coiledPassive]
       });
@@ -405,14 +367,14 @@ describe('UnitStatusCard Component', () => {
       expect(previewHtml).toContain('target-preview-coiled-apex');
       expect(previewHtml).toContain('🐉 Coiled Apex (+1 Height, +2 Dmg)');
 
-      const pinnedHtml = renderToStaticMarkup(
-        <UnitStatusCard activeCu={activeCu} targetPreview={null} pinnedUnitCu={pinnedCu} />
+      const hoveredHtml = renderToStaticMarkup(
+        <UnitStatusCard activeCu={activeCu} targetPreview={null} hoveredUnitCu={hoveredCu} />
       );
-      expect(pinnedHtml).toContain('inspected-passive-chip-coiled_apex');
-      expect(pinnedHtml).toContain('insp-virtual-elevation');
+      expect(hoveredHtml).toContain('inspected-passive-chip-coiled_apex');
+      expect(hoveredHtml).toContain('insp-virtual-elevation');
     });
 
-    it('surfaces Zeroed In calibration stacks on passive chip, buff pill, inspected card, and target preview', () => {
+    it('surfaces Zeroed In calibration stacks on passive chip, buff pill, hovered card, and target preview', () => {
       const zeroedInPassive = {
         id: 'zeroed_in',
         name: 'Zeroed In',
@@ -424,8 +386,8 @@ describe('UnitStatusCard Component', () => {
         zeroedInStacks: 3,
         passives: [zeroedInPassive]
       });
-      const pinnedCu = createMockCombatUnit({
-        unit: createRecruit('p2', 'Pinned Ballistician'),
+      const hoveredCu = createMockCombatUnit({
+        unit: createRecruit('p2', 'Hovered Ballistician'),
         zeroedInStacks: 2,
         passives: [zeroedInPassive]
       });
@@ -443,13 +405,13 @@ describe('UnitStatusCard Component', () => {
       expect(previewHtml).toContain('target-preview-zeroed-in');
       expect(previewHtml).toContain('🔭 Zeroed In (+3 Hit, +3 Rng, +1 AoE)');
 
-      const pinnedHtml = renderToStaticMarkup(
-        <UnitStatusCard activeCu={activeCu} targetPreview={null} pinnedUnitCu={pinnedCu} />
+      const hoveredHtml = renderToStaticMarkup(
+        <UnitStatusCard activeCu={activeCu} targetPreview={null} hoveredUnitCu={hoveredCu} />
       );
-      expect(pinnedHtml).toContain('inspected-passive-chip-zeroed_in');
-      expect(pinnedHtml).toContain('(2/3)');
-      expect(pinnedHtml).toContain('insp-zeroed-in');
-      expect(pinnedHtml).toContain('🔭 ZEROED IN (2/3)');
+      expect(hoveredHtml).toContain('inspected-passive-chip-zeroed_in');
+      expect(hoveredHtml).toContain('(2/3)');
+      expect(hoveredHtml).toContain('insp-zeroed-in');
+      expect(hoveredHtml).toContain('🔭 ZEROED IN (2/3)');
     });
   });
 });

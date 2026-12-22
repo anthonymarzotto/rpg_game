@@ -119,11 +119,15 @@ When reconfiguring the active combat squad in Camp while a trial ground is stage
 - **THEN** the enemy hostiles, enemy count, and arena terrain in the Living Pyramid Staged Recon remain identical, with only the player's deployed units updated
 
 ### Requirement: Post-Trial Harvest XP Allocation Interface
-The system SHALL present a post-trial XP distribution interface for deployed squad units that displays each unit's progression status, provides aligned non-negative integer steppers, previews advancement thresholds, and validates full pool allocation.
+The system SHALL present a post-trial XP distribution interface for deployed squad units that displays each unit's progression status and current `Force`, `Finesse`, and `Focus` attribute ranks, provides aligned non-negative integer steppers, previews advancement thresholds, and validates full pool allocation.
 
 #### Scenario: Clean stepper display without sign prefix
 - **WHEN** a player views the harvest allocation modal
 - **THEN** stepper values display plain integers without a leading `+` prefix (e.g. `0`, `1`, `2`), with horizontal spacing separating decrement and increment buttons from labels and total badges
+
+#### Scenario: Current Triad attribute ranks displayed alongside XP steppers
+- **WHEN** a player selects a deployed hero in the harvest allocation modal
+- **THEN** each discipline stepper row (`Force`, `Finesse`, `Focus`) displays that hero's current permanent attribute rank (from `baseAttributes`) alongside the discipline label so players can see their existing attribute build while allocating XP
 
 #### Scenario: Unit level requirement display
 - **WHEN** a deployed unit is displayed in the allocation grid

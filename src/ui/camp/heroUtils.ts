@@ -1,8 +1,10 @@
 import { Unit } from '../../core/types/unit';
 import { Archetype } from '../../core/types/class';
+import { PassiveTrait } from '../../core/types/passive';
 import { LEVEL_XP_THRESHOLDS } from '../../core/config/balance';
 import { MAX_LEVEL } from '../../core/progression/pyramid';
 import { CLASSES_BY_ID } from '../../data/classes';
+import { getClassPackage, getPassiveById, MOMENTUM } from '../../data/packages';
 
 export interface LevelReadyStatus {
   readonly isReady: boolean;
@@ -67,5 +69,35 @@ export function getHeroDisplayTitle(unit: Unit): string {
   }
 
   return className;
+}
+
+/**
+ * Resolves a unit's equipped innate + wildcard passives safely for Camp UI display
+ * (Staging Dais HeroCard and Hero Progression Drawer), without throwing on partial test fixtures.
+ */
+export function resolveUnitEquippedPassives(unit: Unit): readonly PassiveTrait[] {
+  const activeClassId = unit.loadout?.activeClassId ?? 'novice';
+  const passives: PassiveTrait[] = [];
+  const seen = new Set<string>();
+
+  const innate =
+    activeClassId === 'novice'
+      ? MOMENTUM
+      : (getClassPackage(activeClassId)?.passive ?? MOMENTUM);
+
+  if (innate && !seen.has(innate.id)) {
+    seen.add(innate.id);
+    passives.push(innate);
+  }
+
+  for (const pid of unit.loadout?.wildcardPassiveIds ?? []) {
+    const p = getPassiveById(pid);
+    if (p && !seen.has(p.id)) {
+      seen.add(p.id);
+      passives.push(p);
+    }
+  }
+
+  return passives;
 }
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { InitiativeRibbon } from './InitiativeRibbon';
+import { InitiativeRibbon, dispatchRibbonUnitSelect } from './InitiativeRibbon';
 import { createRadialArena } from '../../core/grid/templates';
 import { createRecruit } from '../../core/units/unitFactory';
 import { createCombatState } from '../../core/combat/resolver';
@@ -155,7 +155,6 @@ describe('InitiativeRibbon Component', () => {
       <InitiativeRibbon
         state={state}
         highlightedUnitId={bandit.id}
-        pinnedUnitId={bandit.id}
       />
     );
 
@@ -163,6 +162,18 @@ describe('InitiativeRibbon Component', () => {
     expect(html).toContain('Bandit A • Concealed');
     expect(html).not.toContain('chip-highlighted');
     expect(html).not.toContain('chip-pinned');
+  });
+
+  it('dispatches onSelectUnit (camera pan only) for visible units and suppresses it for concealed STEALTH enemies', () => {
+    const onSelectUnit = vi.fn();
+
+    dispatchRibbonUnitSelect('hero-1', false, onSelectUnit);
+    expect(onSelectUnit).toHaveBeenCalledTimes(1);
+    expect(onSelectUnit).toHaveBeenCalledWith('hero-1');
+
+    onSelectUnit.mockClear();
+    dispatchRibbonUnitSelect('bandit-stealthed', true, onSelectUnit);
+    expect(onSelectUnit).not.toHaveBeenCalled();
   });
 });
 
