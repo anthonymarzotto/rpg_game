@@ -16,13 +16,13 @@ summary: "How Force, Finesse, and Focus shape your Wayfarers' combat stats—and
 
 ## The Three Core Attributes
 
-Every Novice starts at `0` in **Force**, **Finesse**, and **Focus**. Each time a Wayfarer [Ascends](06_xp_and_ascension.md) along a discipline, they permanently gain **`+1`** to that attribute—along with **`+5 Max HP`** from gaining a level:
+Every Novice starts at `0` in **Force**, **Finesse**, and **Focus**. Each time a Wayfarer [Ascends](06_xp_and_ascension.md) along a discipline, they permanently gain `+1` to that attribute—along with `+5 Max HP` from gaining a level:
 
 ```text
-  Force   -->  +1 ARM  |  Physical damage & wall-slam bonus (+ hit on heavy skills)
-  Finesse -->  +1 EVA, +1 SPD, +1 MOV per 3 pts  |  Physical accuracy (& agile dmg)
-  Focus   -->  +1 RES, +1 WRD  |  Spell accuracy & magical damage
-  Level   -->  +5 Max HP (any discipline)
+  Force   --> +1 ARM | Physical dmg & wall-slam
+  Finesse --> +1 EVA, +1 SPD, +1 MOV/3 | Physical hit
+  Focus   --> +1 RES, +1 WRD | Spell hit & damage
+  Level   --> +5 Max HP (any discipline)
 ```
 
 * **Force (Crimson Star):** Fuels physical durability and impact. Every point adds `+1 Armor` and boosts the damage of most physical strikes and knockback wall-slams. Heavy martial classes also use Force for their attack rolls.
@@ -53,7 +53,7 @@ When you target a contender, the game checks **accuracy** first, then **damage**
 
 ### Hit Outcomes
 
-* **Critical Hit (`20` or expanded crit range):** Maximum dice + normal roll + modifiers.
-* **Solid Hit (meet or beat defense):** Full damage after Armor or Ward (minimum `1`).
-* **Graze (miss by `1–5`):** Half damage after Armor or Ward (minimum `1`).
-* **Miss (miss by `6+`, or natural `1`):** `0` damage.
+* **Critical Hit** (`20` or expanded crit range): Maximum dice + normal roll + modifiers.
+* **Solid Hit** (meet or beat defense): Full damage after Armor or Ward (minimum `1`).
+* **Graze** (miss by `1–5`): Half damage after Armor or Ward (minimum `1`).
+* **Miss** (miss by `6+`, or natural `1`): `0` damage.

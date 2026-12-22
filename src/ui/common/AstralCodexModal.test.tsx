@@ -88,6 +88,7 @@ describe('AstralCodexModal', () => {
     expect(statsHtml).toContain('What Each Combat Stat Does');
     expect(statsHtml).toContain('data-testid="codex-diagram"');
     expect(statsHtml).toContain('<ol class="codex-list font-ui codex-list--ordered">');
+    expect(statsHtml).not.toContain('`');
   });
 
   it('renders World Lore shelf with World Overview default, category chips, and Related Entries', () => {

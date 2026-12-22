@@ -29,7 +29,7 @@ Back in **The Nexus**, any Wayfarer with a glowing **Ascension Ready** badge can
 
 1. Click the Wayfarer's card to open their **Constellation Drawer**.
 2. Choose an eligible node along the **Class Pyramid** matching the discipline that crossed `Req XP`.
-3. Confirm Ascension to gain **`+1`** in that discipline and **`+5 Max HP`** (see [Attributes & Combat Stats](07_attributes_and_stats.md)), plus unlock new core abilities and passives for that class.
+3. Confirm Ascension to gain `+1` in that discipline and `+5 Max HP` (see [Attributes & Combat Stats](07_attributes_and_stats.md)), plus unlock new core abilities and passives for that class.
 
 ## Off-Node Choices & Squad Weight
 
