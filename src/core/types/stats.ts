@@ -49,3 +49,64 @@ export const BLANK_SLATE_ATTRIBUTES: TriadAttributes = {
   focus: 0
 };
 
+export interface StatMetadataEntry {
+  readonly key: keyof DerivedCombatVitals;
+  readonly abbr: string;
+  readonly label: string;
+  readonly description: string;
+}
+
+/**
+ * Single-source presentation metadata for derived combat vitals.
+ */
+export const STAT_METADATA: Readonly<Record<keyof DerivedCombatVitals, StatMetadataEntry>> = {
+  maxHp: {
+    key: 'maxHp',
+    abbr: 'HP',
+    label: 'Max HP',
+    description: 'Stamina capacity before yielding on the trial grounds.'
+  },
+  maxAp: {
+    key: 'maxAp',
+    abbr: 'AP',
+    label: 'Action Points',
+    description: 'Action budget granted at the start of each turn.'
+  },
+  evasion: {
+    key: 'evasion',
+    abbr: 'EVA',
+    label: 'Evasion',
+    description: 'Target DC for incoming physical attacks.'
+  },
+  resolve: {
+    key: 'resolve',
+    abbr: 'RES',
+    label: 'Resolve',
+    description: 'Target DC for incoming magical spells and curses.'
+  },
+  armor: {
+    key: 'armor',
+    abbr: 'ARM',
+    label: 'Armor',
+    description: 'Flat physical damage mitigation.'
+  },
+  ward: {
+    key: 'ward',
+    abbr: 'WRD',
+    label: 'Ward',
+    description: 'Flat magical damage mitigation.'
+  },
+  move: {
+    key: 'move',
+    abbr: 'MOV',
+    label: 'Move',
+    description: 'Hex movement range per 1 AP.'
+  },
+  speed: {
+    key: 'speed',
+    abbr: 'SPD',
+    label: 'Speed',
+    description: 'Initiative clock rate determining turn frequency.'
+  }
+};
+

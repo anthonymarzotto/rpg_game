@@ -102,10 +102,26 @@ export const STAR_POINTS: readonly StarPoint[] = Object.freeze(
   })
 );
 
-// Map for fast coord lookup of star points
+// Map for fast lookup of star points by class ID and coordinate key
 export const POINTS_BY_ID: ReadonlyMap<string, StarPoint> = new Map(
   STAR_POINTS.map((p) => [p.cls.id, p])
 );
+
+export const POINTS_BY_COORD: ReadonlyMap<string, StarPoint> = new Map(
+  STAR_POINTS.map((p) => [
+    `${p.cls.requirements.fighter},${p.cls.requirements.rogue},${p.cls.requirements.mage}`,
+    p
+  ])
+);
+
+/** Tier-1 corner class IDs derived dynamically from CLASS_CATALOG. */
+export const CORNER_CLASS_IDS: ReadonlySet<string> = new Set(
+  STAR_POINTS.filter((p) => p.cls.totalPoints === 1).map((p) => p.cls.id)
+);
+
+const FIGHTER_CORNER_POINT = POINTS_BY_COORD.get('1,0,0')!;
+const ROGUE_CORNER_POINT = POINTS_BY_COORD.get('0,1,0')!;
+const MAGE_CORNER_POINT = POINTS_BY_COORD.get('0,0,1')!;
 
 export interface StarlightWaypoint {
   readonly coordKey: string;
@@ -128,9 +144,9 @@ export function parseCoordKey(key: string): ArchetypePoints {
 
 /**
  * Calculates star chart (x, y) coordinates for an off-node point.
- * When rootClassId is provided (e.g. 'warrior', 'thief', 'wizard'), applies tier-scaled
- * anchor interpolation so early-game waypoints (like Level 2 (1,1,0)) remain adjacent
- * to their origin and destination classes instead of leaping to the center of the chart.
+ * When rootClassId is provided (a Tier-1 corner class), applies tier-scaled
+ * anchor interpolation derived from CLASS_CATALOG coordinates so early-game waypoints
+ * remain adjacent to their origin and Tier-3 destination classes instead of leaping to center.
  * Falls back to global barycentric midpoint when rootClassId is omitted.
  */
 export function getOffNodeWaypointPosition(
@@ -141,68 +157,30 @@ export function getOffNodeWaypointPosition(
   if (total === 0) {
     return { x: 0, y: 0 };
   }
-  const warriorPoint = POINTS_BY_ID.get('warrior')!;
-  const thiefPoint = POINTS_BY_ID.get('thief')!;
-  const wizardPoint = POINTS_BY_ID.get('wizard')!;
 
   if (rootClassId) {
-    // Level 2 off-nodes (1,1,0), (1,0,1), (0,1,1)
-    if (total === 2) {
-      if (rootClassId === 'warrior') {
-        if (points.rogue === 1) {
-          const cavalier = POINTS_BY_ID.get('cavalier')!;
-          return {
-            x: Number(((warriorPoint.x + cavalier.x) / 2).toFixed(1)),
-            y: Number(((warriorPoint.y + cavalier.y) / 2).toFixed(1))
-          };
-        }
-        if (points.mage === 1) {
-          const berserker = POINTS_BY_ID.get('berserker')!;
-          return {
-            x: Number(((warriorPoint.x + berserker.x) / 2).toFixed(1)),
-            y: Number(((warriorPoint.y + berserker.y) / 2).toFixed(1))
-          };
-        }
-      } else if (rootClassId === 'thief') {
-        if (points.fighter === 1) {
-          const highwayman = POINTS_BY_ID.get('highwayman')!;
-          return {
-            x: Number(((thiefPoint.x + highwayman.x) / 2).toFixed(1)),
-            y: Number(((thiefPoint.y + highwayman.y) / 2).toFixed(1))
-          };
-        }
-        if (points.mage === 1) {
-          const catBurglar = POINTS_BY_ID.get('cat-burglar')!;
-          return {
-            x: Number(((thiefPoint.x + catBurglar.x) / 2).toFixed(1)),
-            y: Number(((thiefPoint.y + catBurglar.y) / 2).toFixed(1))
-          };
-        }
-      } else if (rootClassId === 'wizard') {
-        if (points.fighter === 1) {
-          const warlock = POINTS_BY_ID.get('warlock')!;
-          return {
-            x: Number(((wizardPoint.x + warlock.x) / 2).toFixed(1)),
-            y: Number(((wizardPoint.y + warlock.y) / 2).toFixed(1))
-          };
-        }
-        if (points.rogue === 1) {
-          const witch = POINTS_BY_ID.get('witch')!;
-          return {
-            x: Number(((wizardPoint.x + witch.x) / 2).toFixed(1)),
-            y: Number(((wizardPoint.y + witch.y) / 2).toFixed(1))
-          };
-        }
+    const rootPoint = POINTS_BY_ID.get(rootClassId);
+    // Level 2 off-nodes (1,1,0), (1,0,1), (0,1,1): midpoint between Tier-1 root and its
+    // corresponding Tier-3 branch node (root.requirements + offNodePoints).
+    if (total === 2 && rootPoint) {
+      const req = rootPoint.cls.requirements;
+      const targetKey = `${points.fighter + req.fighter},${points.rogue + req.rogue},${points.mage + req.mage}`;
+      const targetPoint = POINTS_BY_COORD.get(targetKey);
+      if (targetPoint) {
+        return {
+          x: Number(((rootPoint.x + targetPoint.x) / 2).toFixed(1)),
+          y: Number(((rootPoint.y + targetPoint.y) / 2).toFixed(1))
+        };
       }
     }
 
     // Level 3 Tri-Hybrid off-node (1,1,1)
     if (total === 3 && points.fighter === 1 && points.rogue === 1 && points.mage === 1) {
-      const rootPoint = POINTS_BY_ID.get(rootClassId) ?? warriorPoint;
+      const anchor = rootPoint ?? FIGHTER_CORNER_POINT;
       // Interpolates 1/3 of the way from the root class toward the pyramid center (0, 0)
       return {
-        x: Number(((rootPoint.x * 2) / 3).toFixed(1)),
-        y: Number(((rootPoint.y * 2) / 3).toFixed(1))
+        x: Number(((anchor.x * 2) / 3).toFixed(1)),
+        y: Number(((anchor.y * 2) / 3).toFixed(1))
       };
     }
   }
@@ -212,8 +190,12 @@ export function getOffNodeWaypointPosition(
   const wR = points.rogue / total;
   const wM = points.mage / total;
 
-  const x = Number((wF * warriorPoint.x + wR * thiefPoint.x + wM * wizardPoint.x).toFixed(1));
-  const y = Number((wF * warriorPoint.y + wR * thiefPoint.y + wM * wizardPoint.y).toFixed(1));
+  const x = Number(
+    (wF * FIGHTER_CORNER_POINT.x + wR * ROGUE_CORNER_POINT.x + wM * MAGE_CORNER_POINT.x).toFixed(1)
+  );
+  const y = Number(
+    (wF * FIGHTER_CORNER_POINT.y + wR * ROGUE_CORNER_POINT.y + wM * MAGE_CORNER_POINT.y).toFixed(1)
+  );
 
   return { x, y };
 }

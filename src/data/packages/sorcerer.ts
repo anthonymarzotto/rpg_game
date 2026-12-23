@@ -97,5 +97,12 @@ export const SORCERER_PACKAGE: ClassPackage = {
   signatureAbility: SPELL_SCULPT,
   domainAbilities: [IGNITE, GUST],
   passive: WILD_SURGE,
-  aiProfile: 'SNIPER'
+  aiProfile: 'SNIPER',
+  badgePalette: { primary: '#6d28d9', border: '#a78bfa' },
+  shortCode: 'SOR',
+  defaultResonantLoadout: {
+    wildcardAbilityIds: ['spark', 'minor_ward'],
+    wildcardPassiveIds: ['arcane_aegis']
+  },
+  hasPixelTokens: true
 };

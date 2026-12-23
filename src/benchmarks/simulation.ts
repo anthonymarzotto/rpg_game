@@ -1,13 +1,13 @@
-import { Unit, Faction } from '../types/unit';
-import { TriadAttributes } from '../types/stats';
-import { HexCoord } from '../grid/hex';
-import { createRecruit } from '../units/unitFactory';
-import { computeDerivedVitals } from '../units/vitals';
-import { CLASS_CATALOG } from '../../data/classes';
-import { buildEncounterState, EncounterDefinition } from './encounter';
-import { executeAiTurn } from '../ai/decisionEngine';
-import { SeededDiceRoller } from './dice';
-import { InBattleXp } from './types';
+import { Unit, Faction } from '../core/types/unit';
+import { TriadAttributes } from '../core/types/stats';
+import { HexCoord } from '../core/grid/hex';
+import { createRecruit } from '../core/units/unitFactory';
+import { computeDerivedVitals } from '../core/units/vitals';
+import { CLASS_CATALOG } from '../data/classes';
+import { buildEncounterState, EncounterDefinition } from '../core/combat/encounter';
+import { executeAiTurn } from '../core/ai/decisionEngine';
+import { SeededDiceRoller } from '../core/combat/dice';
+import { InBattleXp } from '../core/combat/types';
 
 export interface SimulationCombatantConfig {
   readonly id?: string;

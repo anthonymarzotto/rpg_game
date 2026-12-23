@@ -3,6 +3,15 @@ import { Faction } from '../types/unit';
 import { ActiveCondition, CombatState, CombatUnit, ModifiableCombatStat } from './types';
 import { getCombatArc, hexDistance, HexCoord, HexDirection } from '../grid/hex';
 import { combatLogger } from './combatLogger';
+import {
+  CONDITION_PRESENTATION_METADATA,
+  ConditionPolarity,
+  ConditionPresentationMetadata,
+  formatConditionStatModifiers
+} from './conditionMetadata';
+
+export { formatConditionStatModifiers };
+export type { ConditionPolarity, ConditionPresentationMetadata };
 
 /**
  * Returns a combat unit's permanent base faction before any temporary CHARMED allegiance flip.
@@ -62,7 +71,7 @@ export interface ConditionAttackRollModifier {
 
 export type ConditionTickTiming = 'TURN_START' | 'TURN_END' | 'NEVER';
 
-export interface ConditionDefinition {
+export interface ConditionDefinition extends ConditionPresentationMetadata {
   readonly type: ConditionType;
   readonly stackingPolicy: StackingPolicy;
   readonly tickTiming?: ConditionTickTiming;
@@ -134,6 +143,7 @@ export interface ConditionDefinition {
 
 export const CONDITION_REGISTRY: Readonly<Record<ConditionType, ConditionDefinition>> = {
   CHALLENGED: {
+    ...CONDITION_PRESENTATION_METADATA.CHALLENGED,
     type: 'CHALLENGED',
     stackingPolicy: 'OVERRIDE_SOURCE',
     tickTiming: 'TURN_START',
@@ -178,6 +188,7 @@ export const CONDITION_REGISTRY: Readonly<Record<ConditionType, ConditionDefinit
     }
   },
   STEALTH: {
+    ...CONDITION_PRESENTATION_METADATA.STEALTH,
     type: 'STEALTH',
     stackingPolicy: 'REFRESH_DURATION',
     tickTiming: 'NEVER',
@@ -212,6 +223,7 @@ export const CONDITION_REGISTRY: Readonly<Record<ConditionType, ConditionDefinit
     }
   },
   POISON: {
+    ...CONDITION_PRESENTATION_METADATA.POISON,
     type: 'POISON',
     stackingPolicy: 'STACK_INTENSITY',
     tickTiming: 'TURN_START',
@@ -224,6 +236,7 @@ export const CONDITION_REGISTRY: Readonly<Record<ConditionType, ConditionDefinit
     })
   },
   BURN: {
+    ...CONDITION_PRESENTATION_METADATA.BURN,
     type: 'BURN',
     stackingPolicy: 'STACK_INTENSITY',
     tickTiming: 'TURN_START',
@@ -236,6 +249,7 @@ export const CONDITION_REGISTRY: Readonly<Record<ConditionType, ConditionDefinit
     })
   },
   EXPOSED: {
+    ...CONDITION_PRESENTATION_METADATA.EXPOSED,
     type: 'EXPOSED',
     stackingPolicy: 'REFRESH_DURATION',
     tickTiming: 'TURN_START',
@@ -246,12 +260,14 @@ export const CONDITION_REGISTRY: Readonly<Record<ConditionType, ConditionDefinit
     })
   },
   TELEMETRY: {
+    ...CONDITION_PRESENTATION_METADATA.TELEMETRY,
     type: 'TELEMETRY',
     stackingPolicy: 'REFRESH_DURATION',
     tickTiming: 'TURN_START',
     purgeableByCleanse: true
   },
   CHARMED: {
+    ...CONDITION_PRESENTATION_METADATA.CHARMED,
     type: 'CHARMED',
     stackingPolicy: 'OVERRIDE_SOURCE',
     tickTiming: 'TURN_END',
@@ -262,6 +278,7 @@ export const CONDITION_REGISTRY: Readonly<Record<ConditionType, ConditionDefinit
     }
   },
   BLINDED: {
+    ...CONDITION_PRESENTATION_METADATA.BLINDED,
     type: 'BLINDED',
     stackingPolicy: 'REFRESH_DURATION',
     tickTiming: 'TURN_END',
@@ -272,6 +289,7 @@ export const CONDITION_REGISTRY: Readonly<Record<ConditionType, ConditionDefinit
     })
   },
   HENOSIS: {
+    ...CONDITION_PRESENTATION_METADATA.HENOSIS,
     type: 'HENOSIS',
     stackingPolicy: 'OVERRIDE_SOURCE',
     tickTiming: 'TURN_END',
@@ -296,6 +314,7 @@ export const CONDITION_REGISTRY: Readonly<Record<ConditionType, ConditionDefinit
     }
   },
   MORTAL_EBB: {
+    ...CONDITION_PRESENTATION_METADATA.MORTAL_EBB,
     type: 'MORTAL_EBB',
     stackingPolicy: 'REFRESH_DURATION',
     tickTiming: 'TURN_END',

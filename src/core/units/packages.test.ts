@@ -151,7 +151,7 @@ describe('Class Packages & Catalog Verification', () => {
     expect(getClassPackage('highwayman')).toBe(HIGHWAYMAN_PACKAGE);
     expect(getClassPackage('witch')).toBe(WITCH_PACKAGE);
     expect(getClassPackage('cat-burglar')).toBe(CAT_BURGLAR_PACKAGE);
-    expect(getClassPackage('catburglar')).toBe(CAT_BURGLAR_PACKAGE);
+    expect(getClassPackage('catburglar')).toBeUndefined();
     expect(getClassPackage('unknown')).toBeUndefined();
   });
 
@@ -232,7 +232,7 @@ describe('Class Packages & Catalog Verification', () => {
 
   it('correctly maps Shield-bearer abilities, passive, and profile', () => {
     expect(SHIELD_BEARER_PACKAGE.classId).toBe('shield-bearer');
-    expect(SHIELD_BEARER_PACKAGE.className).toBe('Shield-bearer');
+    expect(SHIELD_BEARER_PACKAGE.className).toBe('Shield-Bearer');
     expect(SHIELD_BEARER_PACKAGE.signatureAbility.id).toBe('bastion_plant');
     expect(SHIELD_BEARER_PACKAGE.signatureAbility.apCost).toBe(2);
     expect(SHIELD_BEARER_PACKAGE.signatureAbility.effects?.some((e) => e.type === 'ARMOR_BUFF' && e.magnitude === 3)).toBe(true);
@@ -260,7 +260,7 @@ describe('Class Packages & Catalog Verification', () => {
     expect(getAbilityById('concussive_slam')).toBeDefined();
     expect(getPassiveById('unyielding_stance')).toBeDefined();
     expect(getClassPackage('shield-bearer')).toBe(SHIELD_BEARER_PACKAGE);
-    expect(getClassPackage('shieldbearer')).toBe(SHIELD_BEARER_PACKAGE);
+    expect(getClassPackage('shieldbearer')).toBeUndefined();
   });
 
   it('correctly maps Dragoon abilities, passive, and profile', () => {

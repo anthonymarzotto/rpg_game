@@ -69,5 +69,12 @@ export const THIEF_PACKAGE: ClassPackage = {
   signatureAbility: SNEAK_ATTACK,
   domainAbilities: [SHADOW_STEP, SKIRMISH],
   passive: QUICKSTEP,
-  aiProfile: 'SKIRMISHER'
+  aiProfile: 'SKIRMISHER',
+  badgePalette: { primary: '#059669', border: '#10b981' },
+  shortCode: 'THF',
+  defaultResonantLoadout: {
+    wildcardAbilityIds: ['throw_dart', 'shield_bash'],
+    wildcardPassiveIds: ['momentum']
+  },
+  hasPixelTokens: true
 };

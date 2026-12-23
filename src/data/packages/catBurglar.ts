@@ -120,9 +120,16 @@ export const FELINE_GRACE: PassiveTrait = {
 
 export const CAT_BURGLAR_PACKAGE: ClassPackage = {
   classId: 'cat-burglar',
-  className: 'Cat-burglar',
+  className: 'Cat-Burglar',
   signatureAbility: ROOFTOP_VAULT,
   domainAbilities: [PILFER, FLASH_POWDER],
   passive: FELINE_GRACE,
-  aiProfile: 'SKIRMISHER'
+  aiProfile: 'SKIRMISHER',
+  badgePalette: { primary: '#0f766e', border: '#14b8a6' },
+  shortCode: 'CTB',
+  defaultResonantLoadout: {
+    wildcardAbilityIds: ['skirmish', 'smoke_veil'],
+    wildcardPassiveIds: ['quickstep']
+  },
+  hasPixelTokens: true
 };

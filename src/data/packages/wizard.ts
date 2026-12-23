@@ -48,5 +48,12 @@ export const WIZARD_PACKAGE: ClassPackage = {
   signatureAbility: ARCANE_BLAST,
   domainAbilities: [SPARK, FROSTBITE],
   passive: ARCANE_AEGIS,
-  aiProfile: 'SNIPER'
+  aiProfile: 'SNIPER',
+  badgePalette: { primary: '#7c3aed', border: '#8b5cf6' },
+  shortCode: 'WIZ',
+  defaultResonantLoadout: {
+    wildcardAbilityIds: ['minor_ward', 'skirmish'],
+    wildcardPassiveIds: ['momentum']
+  },
+  hasPixelTokens: true
 };

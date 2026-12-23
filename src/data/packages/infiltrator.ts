@@ -96,5 +96,12 @@ export const INFILTRATOR_PACKAGE: ClassPackage = {
   signatureAbility: EXPOSE_WEAKNESS,
   domainAbilities: [SMOKE_VEIL, TOXIC_SHIV],
   passive: ELUSIVE_STRIDE,
-  aiProfile: 'SKIRMISHER'
+  aiProfile: 'SKIRMISHER',
+  badgePalette: { primary: '#047857', border: '#34d399' },
+  shortCode: 'INF',
+  defaultResonantLoadout: {
+    wildcardAbilityIds: ['skirmish', 'shadow_step'],
+    wildcardPassiveIds: ['quickstep']
+  },
+  hasPixelTokens: true
 };

@@ -84,7 +84,7 @@ describe('Living Pyramid Class-Themed Encounters (2A.3)', () => {
       expect(unit.baseAttributes).toEqual({ force: 3, finesse: 2, focus: 0 });
       expect(computeUnitThreat(unit)).toBe(85);
       expect(unit.loadout.activeClassId).toBe('shield-bearer');
-      expect(unit.name).toBe('Shield-bearer');
+      expect(unit.name).toBe('Shield-Bearer');
       expect(unit.name).not.toContain('Pugilist');
       expect(unit.loadout.earnedShards ?? []).toHaveLength(0);
       expect(Object.keys(unit.loadout.slotAugments ?? {})).toHaveLength(0);

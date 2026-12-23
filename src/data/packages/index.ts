@@ -66,13 +66,17 @@ export const CLASS_PACKAGES: Readonly<Record<string, ClassPackage>> = {
 };
 
 /**
- * Returns the ClassPackage for a given class ID, or undefined if not authored yet.
+ * Returns the ClassPackage for a given canonical kebab-case class ID, or undefined if not authored yet.
  */
 export function getClassPackage(classId: string): ClassPackage | undefined {
-  const normalized = classId.toLowerCase();
-  if (normalized === 'catburglar') return CLASS_PACKAGES['cat-burglar'];
-  if (normalized === 'shieldbearer') return CLASS_PACKAGES['shield-bearer'];
-  return CLASS_PACKAGES[normalized];
+  return CLASS_PACKAGES[classId.toLowerCase()];
+}
+
+/**
+ * Returns the default resonant wildcard loadout declared on an authored ClassPackage, if any.
+ */
+export function getDefaultResonantLoadout(classId: string) {
+  return getClassPackage(classId)?.defaultResonantLoadout;
 }
 
 /**

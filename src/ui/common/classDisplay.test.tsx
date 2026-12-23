@@ -8,8 +8,8 @@ describe('UI formatting & SVG ID integrity (Phase 1)', () => {
   it('formats canonical class display names from CLASSES_BY_ID including hyphenated classes and Novice', () => {
     expect(getClassDisplayName(undefined)).toBe('Novice');
     expect(getClassDisplayName('novice')).toBe('Novice');
-    expect(getClassDisplayName('cat-burglar')).toBe('Cat-burglar');
-    expect(getClassDisplayName('shield-bearer')).toBe('Shield-bearer');
+    expect(getClassDisplayName('cat-burglar')).toBe('Cat-Burglar');
+    expect(getClassDisplayName('shield-bearer')).toBe('Shield-Bearer');
     expect(getClassDisplayName('weapon-master')).toBe('Weapon Master');
     expect(getClassDisplayName('dark-knight')).toBe('Dark Knight');
   });
