@@ -15,7 +15,9 @@ const LazyRivalCampLab = import.meta.env.DEV
   : null;
 import {
   beginCampaignRoundResolution,
+  canDeployCampaignSquad,
   grantFallingStarWish,
+  resolveCampaignEntryView,
   syncEncounterPlayerUnits,
   CampaignBattleResult,
   PendingRoundResolution
@@ -30,14 +32,13 @@ import {
   getSlotSummaries,
   getFirstOpenSlot
 } from './core/storage/saveManager';
-import { computeSquadThreat, getStageDeploymentBudget } from './core/campaign/threatBudget';
-import {
-  triggerSaveDownload,
-  importCampaignJson
-} from './core/storage/exportImport';
+import { importCampaignJson } from './core/storage/exportImport';
 import { SaveSlotId, SlotSummary } from './core/storage/types';
-import { isLocalhost } from './core/config/environment';
+import { triggerSaveDownload } from './ui/common/downloadUtils';
+import { isLocalhost } from './ui/common/environment';
 import './App.css';
+
+export { canDeployCampaignSquad, resolveCampaignEntryView };
 
 export type AppView =
   | 'START'
@@ -46,16 +47,6 @@ export type AppView =
   | 'ARENA'
   | 'DEV_SANDBOX'
   | 'DEV_RIVAL_LAB';
-
-/**
- * Resolves the active entry view for a loaded or finalized campaign:
- * concluded campaigns route directly to the Conjunction Summary screen.
- */
-export function resolveCampaignEntryView(
-  campaign: CampaignState
-): 'CAMP' | 'CONJUNCTION_SUMMARY' {
-  return campaign.conjunctionResult ? 'CONJUNCTION_SUMMARY' : 'CAMP';
-}
 
 /**
  * Launches a brand-new Round 1 Conjunction directly in the active bound save slot
@@ -81,27 +72,6 @@ export async function beginNewConjunctionInSlot(
     await deps.refreshSlotsFn();
   }
   return { slotId: targetSlot, campaign: fresh };
-}
-
-/**
- * Validates whether a campaign is eligible to embark into the Combat Arena:
- * requires a staged Living Pyramid triangle with generated encounter, at least 1 active unit,
- * and active squad threat within the stage budget (unless overridden in localhost dev mode).
- */
-export function canDeployCampaignSquad(
-  campaignState: CampaignState | null,
-  isDevEnvironment: boolean
-): boolean {
-  if (!campaignState) return false;
-  if (!campaignState.pyramidBoard.stagedTriangleId || !campaignState.currentEncounter) {
-    return false;
-  }
-  const activeSquad = campaignState.roster.filter((u) =>
-    campaignState.activeSquadIds.includes(u.id)
-  );
-  const budget = getStageDeploymentBudget(campaignState.stage);
-  const threat = computeSquadThreat(activeSquad);
-  return activeSquad.length >= 1 && (isDevEnvironment || threat <= budget);
 }
 
 /**
@@ -242,15 +212,9 @@ export async function commitCompletedRoundAutoSave(
   return true;
 }
 
-export function App({
-  initialView = 'START',
-  initialCampaign = null
-}: {
-  readonly initialView?: AppView;
-  readonly initialCampaign?: CampaignState | null;
-} = {}) {
-  const [currentView, setCurrentView] = useState<AppView>(initialView);
-  const [campaignState, setCampaignState] = useState<CampaignState | null>(initialCampaign);
+export function App() {
+  const [currentView, setCurrentView] = useState<AppView>('START');
+  const [campaignState, setCampaignState] = useState<CampaignState | null>(null);
   const [activeSlotId, setActiveSlotId] = useState<SaveSlotId | null>(null);
   const [slotSummaries, setSlotSummaries] = useState<readonly SlotSummary[]>([]);
   const [isDevMenuOpen, setIsDevMenuOpen] = useState<boolean>(false);
@@ -400,13 +364,16 @@ export function App({
   }, [activeSlotId, campaignState, refreshSlots]);
 
   // Combat Reconciliation Actions -> Open Frame-Stepped Round Results Modal over Camp Hub
-  const handleCombatVictory = useCallback(
-    (result: { state: CombatState; unitXpGains?: Record<string, InBattleXp> }) => {
+  const handleCombatOutcome = useCallback(
+    (
+      outcome: 'VICTORY' | 'DEFEAT',
+      result: { state: CombatState; unitXpGains?: Record<string, InBattleXp> }
+    ) => {
       if (!campaignState) {
         setCurrentView('CAMP');
         return;
       }
-      const battleResult = buildCampaignBattleResultFromCombat(campaignState, 'VICTORY', result);
+      const battleResult = buildCampaignBattleResultFromCombat(campaignState, outcome, result);
       const pending = beginCampaignRoundResolution(campaignState, battleResult);
       setIsRoundAutoSaved(false);
       setPendingRound(pending);
@@ -415,19 +382,16 @@ export function App({
     [campaignState]
   );
 
+  const handleCombatVictory = useCallback(
+    (result: { state: CombatState; unitXpGains?: Record<string, InBattleXp> }) =>
+      handleCombatOutcome('VICTORY', result),
+    [handleCombatOutcome]
+  );
+
   const handleCombatDefeat = useCallback(
-    (result: { state: CombatState; unitXpGains?: Record<string, InBattleXp> }) => {
-      if (!campaignState) {
-        setCurrentView('CAMP');
-        return;
-      }
-      const battleResult = buildCampaignBattleResultFromCombat(campaignState, 'DEFEAT', result);
-      const pending = beginCampaignRoundResolution(campaignState, battleResult);
-      setIsRoundAutoSaved(false);
-      setPendingRound(pending);
-      setCurrentView('CAMP');
-    },
-    [campaignState]
+    (result: { state: CombatState; unitXpGains?: Record<string, InBattleXp> }) =>
+      handleCombatOutcome('DEFEAT', result),
+    [handleCombatOutcome]
   );
 
   const handleRoundResultsResolved = useCallback(
@@ -473,16 +437,17 @@ export function App({
   const handleGrantWish = useCallback(
     (unitId: string) => {
       if (!campaignState) return;
-      const updated = grantFallingStarWish(campaignState, unitId);
-      setCampaignState(updated);
-      void commitCompletedRoundAutoSave(
-        activeSlotId,
-        updated,
-        saveCampaignSlot,
-        refreshSlots
-      ).catch(() => {
-        // Storage unavailable or blocked
-      });
+      void commitFallingStarWishGrant(campaignState, unitId, activeSlotId, {
+        saveSlotFn: saveCampaignSlot,
+        refreshSlotsFn: refreshSlots
+      })
+        .then((updated) => {
+          setCampaignState(updated);
+        })
+        .catch(() => {
+          // Storage unavailable or blocked — still apply in-memory wish update
+          setCampaignState(grantFallingStarWish(campaignState, unitId));
+        });
     },
     [campaignState, activeSlotId, refreshSlots]
   );

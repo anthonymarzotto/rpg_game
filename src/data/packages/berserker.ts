@@ -16,8 +16,23 @@ export const BLOOD_FRENZY: Ability = {
   oncePerTurn: true,
   effects: [
     {
-      type: 'BLOOD_FRENZY',
-      magnitude: 1
+      type: 'PRIME_MODIFIER',
+      targetScope: 'SELF',
+      applyOn: 'ALWAYS',
+      primeNote: 'Next physical attack',
+      primeModifier: {
+        id: 'blood_frenzy',
+        name: 'Blood Frenzy',
+        targetDamageTypes: ['PHYSICAL'],
+        deltas: {
+          attackRoll: 2
+        },
+        effectPatches: {
+          diceStep: 1
+        },
+        consumesOnUse: true,
+        expiresAtTurnEnd: true
+      }
     }
   ],
   aiHint: {
@@ -58,7 +73,6 @@ export const RECKLESS_CLEAVE: Ability = {
     },
     {
       type: 'STAT_MODIFIER',
-      magnitude: 2,
       durationTurns: 1,
       targetScope: 'SELF',
       statModifiers: {

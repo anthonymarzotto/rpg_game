@@ -48,7 +48,6 @@ export const STAND_AND_DELIVER: Ability = {
     },
     {
       type: 'STAT_MODIFIER',
-      magnitude: 2,
       durationTurns: 2,
       statModifiers: {
         armor: -2
@@ -90,7 +89,6 @@ export const GALLANT_FLOURISH: Ability = {
     },
     {
       type: 'STAT_MODIFIER',
-      magnitude: 2,
       durationTurns: 1,
       targetScope: 'SELF',
       statModifiers: {

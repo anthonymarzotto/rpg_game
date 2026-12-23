@@ -1,17 +1,15 @@
 import { CombatUnit, CombatState } from '../combat/types';
-import { CombatArc, HexCoord, hexDistance, getHexLine } from '../grid/hex';
-import { calculateRawFallDamage } from '../grid/arena';
-import { DISPLACEMENT_CONFIG } from '../config/balance';
+import { CombatArc, HexCoord, hexDistance, toHexKey } from '../grid/hex';
 import { AbilityMetrics } from '../combat/targetPreview';
 import { Ability } from '../types/ability';
 import { AIProfile, AIArchetypeWeights } from './types';
 import { getClassPackage } from '../../data/packages';
-import { getEffectiveMove } from '../combat/effectiveVitals';
+import { getEffectiveArmor, getEffectiveMove } from '../combat/effectiveVitals';
 import { getConditionDefinition } from '../combat/conditions';
 import { getEffectiveAbility } from '../combat/modifiers';
 import { isBastionStanceActive } from '../combat/bastionStance';
 import { getRoughTerrainHexKeys, getPendingBombardmentHexKeys } from '../combat/battlefieldZones';
-import { toHexKey } from '../grid/hex';
+import { computePullDestination } from '../combat/effects/pullHandler';
 
 export const DEFAULT_ARCHETYPE_WEIGHTS: Record<AIProfile, AIArchetypeWeights> = {
   BRAWLER: {
@@ -411,8 +409,8 @@ export function scoreBuffAbility(
     return { score: 0 };
   }
 
-  // Bastion Plant evaluation (prioritize when hostiles are within frontline engagement distance <= 2)
-  const isBastion = ability.id === 'bastion_plant' || ability.effects?.some((e) => e.type === 'BASTION_STANCE');
+  // Bastion stance evaluation (prioritize when hostiles are within frontline engagement distance <= 2)
+  const isBastion = Boolean(ability.effects?.some((e) => e.type === 'BASTION_STANCE'));
   if (isBastion) {
     if (!isSelf) return { score: 0 };
     if (isBastionStanceActive(actorCu)) return { score: 0 };
@@ -450,25 +448,10 @@ export function scoreBuffAbility(
     };
   }
 
-  // 1. Guard against re-applying active modifier
-  const buffEffect = ability.effects?.find((e) => e.type === 'WARD_BUFF' || e.type === 'ARMOR_BUFF' || e.type === 'SLOW');
-  const targetStat =
-    buffEffect?.type === 'WARD_BUFF'
-      ? 'ward'
-      : buffEffect?.type === 'ARMOR_BUFF'
-      ? 'armor'
-      : buffEffect?.type === 'SLOW'
-      ? 'move'
-      : undefined;
-
-  if (targetStat && targetCu.activeModifiers.some((m) => m.stat === targetStat)) {
-    return { score: 0 };
-  }
-
-  // Guard against re-applying positive stat modifiers from STAT_MODIFIER effects
-  const statModEffect = ability.effects?.find((e) => e.type === 'STAT_MODIFIER');
-  if (statModEffect?.statModifiers) {
-    for (const [statKey, val] of Object.entries(statModEffect.statModifiers)) {
+  // 1. Guard against re-applying positive stat modifiers from STAT_MODIFIER effects
+  const statModEffects = (ability.effects ?? []).filter((e) => e.type === 'STAT_MODIFIER' && e.statModifiers);
+  for (const statModEffect of statModEffects) {
+    for (const [statKey, val] of Object.entries(statModEffect.statModifiers!)) {
       if ((val ?? 0) > 0 && targetCu.activeModifiers.some((m) => m.stat === statKey && m.value > 0)) {
         return { score: 0 };
       }
@@ -611,8 +594,14 @@ export function scoreBuffAbility(
     };
   }
 
-  // 2. INITIATIVE_BOOST or Witch's Talisman (Speed/Ward buff) evaluation
-  const isTalisman = ability.id === 'witchs_talisman' || Boolean(initiativeEffect);
+  // 2. INITIATIVE_BOOST or single-ally positive Speed buff (e.g. Witch's Talisman) evaluation
+  const hasAllySpeedBuff = Boolean(
+    ability.targetType === 'ALLY' &&
+      ability.effects?.some(
+        (e) => e.type === 'STAT_MODIFIER' && (e.statModifiers?.speed ?? 0) > 0
+      )
+  );
+  const isTalisman = Boolean(initiativeEffect) || hasAllySpeedBuff;
   if (isTalisman) {
     if (isSelf) return { score: 0 };
     if (targetCu.initiativeGauge >= 80) return { score: 0 };
@@ -720,10 +709,12 @@ export function scoreBuffAbility(
   }
 
   // AoE positive stat buff rally scaling (e.g. Lead the Charge)
-  if ((ability.aoeRadius ?? 0) > 0 && statModEffect?.statModifiers) {
-    const positiveStats = Object.entries(statModEffect.statModifiers)
-      .filter(([, val]) => typeof val === 'number' && val > 0)
-      .map(([statKey]) => statKey);
+  if ((ability.aoeRadius ?? 0) > 0 && statModEffects.length > 0) {
+    const positiveStats = statModEffects.flatMap((e) =>
+      Object.entries(e.statModifiers ?? {})
+        .filter(([, val]) => typeof val === 'number' && val > 0)
+        .map(([statKey]) => statKey)
+    );
 
     if (positiveStats.length > 0) {
       let unbuffedAlliesInRadius = 0;
@@ -873,7 +864,7 @@ export function scoreDebuffAndUtility(
           hasNonRedundantDebuff = true;
           if (!isShortSetupDebuff || teamCanFollowUp) {
             if (statKey === 'armor') {
-              if (targetCu.unit.effectiveVitals.armor > 0) {
+              if (getEffectiveArmor(targetCu) > 0) {
                 score += 8.0;
                 reasons.push(`Shred target Armor (-${mag})`);
               }
@@ -906,8 +897,14 @@ export function scoreDebuffAndUtility(
     }
   }
 
-  // 2b. Movement denial / SLOW debuff (e.g. Frostbite)
-  const slowEffect = ability.effects?.find((e) => e.type === 'SLOW' && (!e.targetScope || e.targetScope === 'TARGET'));
+  // 2b. Movement denial / negative Move debuff (e.g. Frostbite, Concussive Slam)
+  const slowEffect = ability.effects?.find(
+    (e) =>
+      e.type === 'STAT_MODIFIER' &&
+      (!e.targetScope || e.targetScope === 'TARGET') &&
+      typeof e.statModifiers?.move === 'number' &&
+      e.statModifiers.move < 0
+  );
   if (slowEffect) {
     const hasExistingSlow = targetCu.activeModifiers.some(
       (m) => m.stat === 'move' && m.value < 0
@@ -916,7 +913,7 @@ export function scoreDebuffAndUtility(
     if (!hasExistingSlow) {
       const targetMove = getEffectiveMove(targetCu);
       if (targetMove >= 2) {
-        const mag = slowEffect.magnitude ?? 1;
+        const mag = Math.abs(slowEffect.statModifiers?.move ?? -1);
         score += 6.0;
         reasons.push(`Impair target Move (-${mag} Move)`);
 
@@ -1110,7 +1107,7 @@ export function scoreDebuffAndUtility(
   // 7. Declarative Melee contingency evaluation (e.g. Pact Blade)
   if (ability.aiHint?.meleeContingency && dist === 1 && isCurrentlyInMelee) {
     const contingency = ability.aiHint.meleeContingency;
-    const targetArmor = targetCu.unit.effectiveVitals.armor;
+    const targetArmor = getEffectiveArmor(targetCu);
     const matchesProfile = !contingency.preferredProfiles || contingency.preferredProfiles.includes(profile);
     const matchesArmor = contingency.minTargetArmor === undefined || targetArmor >= contingency.minTargetArmor;
 
@@ -1238,24 +1235,21 @@ export function scoreDebuffAndUtility(
       return { score: 0 };
     }
     if (dist >= 2) {
-      const line = getHexLine(targetCoord, actorCoord);
-      const nextCoord = line[1];
-      const nextTile = nextCoord ? state.arena.getTile(nextCoord) : undefined;
-      const targetTile = state.arena.getTile(targetCoord);
-      if (
-        nextTile &&
-        nextTile.isWalkable &&
-        !nextTile.occupiedByUnitId &&
-        targetTile &&
-        nextTile.elevation - targetTile.elevation <= DISPLACEMENT_CONFIG.maxClimbElevation
-      ) {
+      const pullResult = computePullDestination(
+        state,
+        actorCoord,
+        targetCu,
+        pullEffect.magnitude ?? 1,
+        targetCoord
+      );
+      if (pullResult && pullResult.stepsMoved > 0) {
         score += 12.0;
-        reasons.push(`Pull ${targetCu.unit.name} 1 hex out of position`);
-        const dh = nextTile.elevation - targetTile.elevation;
-        const fallDmg = calculateRawFallDamage(dh);
-        if (fallDmg > 0) {
-          score += Math.min(16.0, 8.0 + fallDmg * 2.0);
-          reasons.push(`Pull target off ledge (+${fallDmg} fall dmg)`);
+        reasons.push(
+          `Pull ${targetCu.unit.name} ${pullResult.stepsMoved} hex${pullResult.stepsMoved === 1 ? '' : 'es'} out of position`
+        );
+        if (pullResult.totalFallDamage > 0) {
+          score += Math.min(16.0, 8.0 + pullResult.totalFallDamage * 2.0);
+          reasons.push(`Pull target off ledge (+${pullResult.totalFallDamage} fall dmg)`);
         }
       }
     }

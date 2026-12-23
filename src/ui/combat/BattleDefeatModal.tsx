@@ -1,5 +1,5 @@
 import { Unit } from '../../core/types/unit';
-import { resolveTokenAssetPath } from './tokenAssets';
+import { resolveTokenAssetPath } from '../common/tokenAssets';
 import './BattleDefeatModal.css';
 
 export interface BattleDefeatModalProps {

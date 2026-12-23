@@ -107,6 +107,17 @@ export function exportTrialJson(state: CombatState): string {
   return JSON.stringify(serialized, null, 2);
 }
 
+function isValidHexCoord(value: unknown): value is HexCoord {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const coord = value as Record<string, unknown>;
+  return (
+    typeof coord.q === 'number' &&
+    Number.isFinite(coord.q) &&
+    typeof coord.r === 'number' &&
+    Number.isFinite(coord.r)
+  );
+}
+
 /**
  * Parses and validates an imported JSON string into a functional CombatState.
  */
@@ -118,13 +129,67 @@ export function importTrialJson(jsonString: string): CombatState {
     throw new Error('Malformed trial JSON: Unable to parse string.');
   }
 
-  if (!parsed || typeof parsed !== 'object') {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('Invalid trial JSON: Expected root object.');
   }
 
   const payload = parsed as Partial<SerializedCombatState>;
-  if (!payload.arena || !payload.units) {
-    throw new Error('Invalid trial JSON: Missing arena or units payload.');
+
+  if (payload.version !== TRIAL_SERIALIZATION_VERSION) {
+    throw new Error(
+      `Incompatible trial version: Expected version ${TRIAL_SERIALIZATION_VERSION}, received ${String(payload.version)}.`
+    );
+  }
+
+  if (!payload.arena || typeof payload.arena !== 'object' || Array.isArray(payload.arena)) {
+    throw new Error('Invalid trial JSON: Missing or malformed arena payload.');
+  }
+
+  if (
+    !Array.isArray(payload.arena.tiles) ||
+    !payload.arena.tiles.every((tile) => {
+      if (!tile || typeof tile !== 'object' || Array.isArray(tile)) return false;
+      const t = tile as unknown as Record<string, unknown>;
+      return (
+        isValidHexCoord(t.coord) &&
+        typeof t.elevation === 'number' &&
+        Number.isFinite(t.elevation) &&
+        typeof t.isWalkable === 'boolean'
+      );
+    })
+  ) {
+    throw new Error('Invalid trial JSON: Malformed arena.tiles array.');
+  }
+
+  if (
+    !Array.isArray(payload.arena.unitPositions) ||
+    !payload.arena.unitPositions.every(
+      (entry) =>
+        Array.isArray(entry) &&
+        entry.length === 2 &&
+        typeof entry[0] === 'string' &&
+        isValidHexCoord(entry[1])
+    )
+  ) {
+    throw new Error('Invalid trial JSON: Malformed arena.unitPositions array.');
+  }
+
+  if (
+    !payload.units ||
+    typeof payload.units !== 'object' ||
+    Array.isArray(payload.units) ||
+    !Object.values(payload.units).every((cu) => {
+      if (!cu || typeof cu !== 'object' || Array.isArray(cu)) return false;
+      const unitObj = (cu as unknown as Record<string, unknown>).unit;
+      return (
+        Boolean(unitObj) &&
+        typeof unitObj === 'object' &&
+        !Array.isArray(unitObj) &&
+        typeof (unitObj as Record<string, unknown>).id === 'string'
+      );
+    })
+  ) {
+    throw new Error('Invalid trial JSON: Missing or malformed units payload.');
   }
 
   return deserializeCombatState(payload as SerializedCombatState);

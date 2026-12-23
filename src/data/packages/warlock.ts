@@ -100,7 +100,6 @@ export const SOUL_CARAPACE: PassiveTrait = {
   },
   effect: {
     type: 'STAT_MODIFIER',
-    magnitude: 1,
     durationTurns: 1,
     targetScope: 'SELF',
     statModifiers: {

@@ -5,7 +5,7 @@ import { CombatState, CombatUnit } from '../../core/combat/types';
 import { isUnitConcealedFromPlayer } from '../../core/combat/conditions';
 import { TargetPreview } from '../../core/combat/targetPreview';
 import { FloatingText, FloatingTextTier, getDefaultFloaterTier } from './useFloatingCombatText';
-import { resolveTokenAssetPath } from './tokenAssets';
+import { resolveTokenAssetPath } from '../common/tokenAssets';
 import { getObstacleRotation, resolveObstacleAssetPath } from './obstacleAssets';
 import {
   DEFAULT_HEX_RADIUS,
@@ -27,9 +27,9 @@ import {
   getTileMicroProps
 } from './terrainTextures';
 import { MovePathPreview } from './useCombatSimulation';
-import { getUnitStatusBadges } from './conditionBadges';
+import { getUnitStatusBadges } from '../common/conditionBadges';
 import { ConditionTooltipContent } from './UnitStatusCard';
-import { PortalConditionTooltip } from './PortalConditionTooltip';
+import { PortalConditionTooltip } from '../common/PortalConditionTooltip';
 import { computeArenaCamera, PanOffset } from './cameraGeometry';
 
 export const FLOATER_TIER_STYLES: Record<
@@ -593,6 +593,7 @@ export function HexGridSvg({
               key={key}
               className={`hex-tile-group ${isPathStep ? 'path-step-tile' : ''} ${pathInfo?.isDestination ? 'path-step-destination-tile' : ''} ${isReachable ? 'reachable' : ''} ${isRange ? 'in-range' : ''} ${isCandidate ? 'candidate' : ''} ${isDeploymentZone ? 'deployment-zone-tile' : ''} ${isCutaway ? 'cutaway-translucent' : ''}`}
               data-testid={isDeploymentZone ? `deployment-hex-${coord.q}-${coord.r}` : undefined}
+              data-hex-coord={`${coord.q},${coord.r}`}
               data-terrain={surface}
               data-elevation-tier={tierIndex}
               style={isCutaway ? { opacity: 0.35, transition: 'opacity 0.15s ease' } : undefined}

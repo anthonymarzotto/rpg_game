@@ -197,14 +197,39 @@ describe('abilityFormatter', () => {
       { type: 'FORCE_FACING' },
       { type: 'FORCE_FACING_AWAY' },
       { type: 'CONDITION', conditionType: 'BURN', magnitude: 2, durationTurns: 2 },
-      { type: 'ARMOR_BUFF', magnitude: 2, durationTurns: 1, targetScope: 'SELF' },
-      { type: 'WARD_BUFF', magnitude: 2, durationTurns: 1 },
-      { type: 'SLOW', magnitude: 1, durationTurns: 1 },
+      { type: 'STAT_MODIFIER', statModifiers: { armor: 2 }, durationTurns: 1, targetScope: 'SELF' },
+      { type: 'STAT_MODIFIER', statModifiers: { ward: 2 }, durationTurns: 1 },
+      { type: 'STAT_MODIFIER', statModifiers: { move: -1 }, durationTurns: 1 },
+      { type: 'STAT_MODIFIER', statModifiers: { armor: 3 }, locksMovement: true, durationTurns: 1, targetScope: 'SELF' },
       { type: 'STAT_MODIFIER', statModifiers: { evasion: 2 }, durationTurns: 1, targetScope: 'SELF' },
       { type: 'BASTION_STANCE', durationTurns: 1, targetScope: 'SELF' },
       { type: 'CRIT_BOOST', magnitude: 1 },
-      { type: 'SPELL_SCULPT', magnitude: 1 },
-      { type: 'BLOOD_FRENZY', magnitude: 1 },
+      {
+        type: 'PRIME_MODIFIER',
+        targetScope: 'SELF',
+        primeModifier: {
+          id: 'spell_sculpt_active',
+          name: 'Spell Sculpt',
+          targetArchetypes: ['MAGE'],
+          minBaseRange: 1,
+          deltas: { range: 1, aoeRadius: 1 },
+          consumesOnUse: true,
+          durationTurns: 1
+        }
+      },
+      {
+        type: 'PRIME_MODIFIER',
+        targetScope: 'SELF',
+        primeModifier: {
+          id: 'blood_frenzy_active',
+          name: 'Blood Frenzy',
+          targetDamageTypes: ['PHYSICAL', 'MAGICAL'],
+          deltas: { attackRoll: 2 },
+          effectPatches: { diceCount: 1 },
+          consumesOnUse: true,
+          durationTurns: 1
+        }
+      },
       { type: 'WILD_SURGE', magnitude: 1 },
       { type: 'PULL', magnitude: 1 },
       { type: 'CONDITION', conditionType: 'CHARMED', durationTurns: 1, applyOn: 'HIT_ONLY' },

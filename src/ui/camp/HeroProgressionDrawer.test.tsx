@@ -1,4 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, fireEvent, cleanup } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { HeroProgressionDrawer, commitHeroLoadoutChange, buildSlotShardPickerOptions } from './HeroProgressionDrawer';
 import { ConstellationSvg } from '../pyramid/ConstellationSvg';
@@ -9,7 +11,7 @@ import { CampaignState } from '../../core/campaign/types';
 import { createCampaign } from '../../core/campaign/campaignFactory';
 import { CLASS_CATALOG } from '../../data/classes';
 import { getClassPackage } from '../../data/packages';
-import { dismissHint, resetAllHints } from '../../core/storage/onboardingHints';
+import { dismissHint, resetAllHints } from '../common/onboardingHints';
 
 interface MockUnitOverrides extends Omit<Partial<Unit>, 'progression'> {
   progression?: Partial<UnitProgression>;
@@ -54,6 +56,10 @@ function makeMockCampaign(unit: Unit): CampaignState {
 }
 
 describe('HeroProgressionDrawer Component', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
   it('renders hero overview, attributes, and constellation section', () => {
     const hero = makeMockUnit();
     const campaign = makeMockCampaign(hero);
@@ -312,15 +318,16 @@ describe('HeroProgressionDrawer Component', () => {
       }
     });
     const campaign = makeMockCampaign(hero);
-    const html = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <HeroProgressionDrawer
         hero={hero}
         campaign={campaign}
         onClose={vi.fn()}
         onUpdateCampaign={vi.fn()}
-        initialHoveredClassId="warrior"
       />
     );
+    fireEvent.mouseEnter(getByTestId('tile-warrior'));
+    const html = container.innerHTML;
 
     expect(html).toContain('✦ Next Ascension • +1 Force');
     expect(html).toContain('Warrior');
@@ -338,15 +345,16 @@ describe('HeroProgressionDrawer Component', () => {
       }
     });
     const campaign = makeMockCampaign(hero);
-    const html = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <HeroProgressionDrawer
         hero={hero}
         campaign={campaign}
         onClose={vi.fn()}
         onUpdateCampaign={vi.fn()}
-        initialHoveredWaypointKey="1,0,1"
       />
     );
+    fireEvent.mouseEnter(getByTestId('waypoint-1,0,1'));
+    const html = container.innerHTML;
 
     expect(html).toContain('◇ Waypoint (1,0,1)');
     expect(html).toContain('Tier 2');
@@ -373,15 +381,16 @@ describe('HeroProgressionDrawer Component', () => {
       }
     });
     const campaign = makeMockCampaign(hero);
-    const html = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <HeroProgressionDrawer
         hero={hero}
         campaign={campaign}
         onClose={vi.fn()}
         onUpdateCampaign={vi.fn()}
-        initialHoveredWaypointKey="1,1,0"
       />
     );
+    fireEvent.mouseEnter(getByTestId('waypoint-1,1,0'));
+    const html = container.innerHTML;
 
     expect(html).toContain('★ Waypoint (1,1,0)');
     expect(html).toContain('Tier 2');
@@ -401,8 +410,8 @@ describe('HeroProgressionDrawer Component', () => {
       milestoneSelections: {}
     };
 
-    // 1. Verify selection ring SVG markup
-    const htmlSelected = renderToStaticMarkup(
+    const onClickWaypoint = vi.fn();
+    const { container, getByTestId, rerender } = render(
       <ConstellationSvg
         progression={progression}
         unlockedSet={new Set(['warrior'])}
@@ -410,12 +419,16 @@ describe('HeroProgressionDrawer Component', () => {
         constellationPathD=""
         onHoverNode={vi.fn()}
         selectedWaypointKey="1,1,0"
+        onClickWaypoint={onClickWaypoint}
       />
     );
-    expect(htmlSelected).toContain('waypoint-selected-ring');
-    expect(htmlSelected).toContain('starlight-waypoint unlocked  selected');
+    expect(container.innerHTML).toContain('waypoint-selected-ring');
+    expect(container.innerHTML).toContain('starlight-waypoint unlocked  selected');
 
-    const htmlUnselected = renderToStaticMarkup(
+    fireEvent.click(getByTestId('waypoint-1,1,0'));
+    expect(onClickWaypoint).toHaveBeenCalledWith('1,1,0');
+
+    rerender(
       <ConstellationSvg
         progression={progression}
         unlockedSet={new Set(['warrior'])}
@@ -425,39 +438,7 @@ describe('HeroProgressionDrawer Component', () => {
         selectedWaypointKey={null}
       />
     );
-    expect(htmlUnselected).not.toContain('waypoint-selected-ring');
-
-    // 2. Verify onClickWaypoint callback fires on waypoint click
-    const onClickWaypoint = vi.fn();
-    const tree = ConstellationSvg({
-      progression,
-      unlockedSet: new Set(['warrior']),
-      hoveredClassId: null,
-      constellationPathD: '',
-      onHoverNode: vi.fn(),
-      selectedWaypointKey: '1,1,0',
-      onClickWaypoint
-    });
-
-    function findByTestId(el: unknown, testId: string): { props: { onClick: () => void } } | null {
-      if (!el || typeof el !== 'object') return null;
-      const maybeNode = el as { props?: { 'data-testid'?: string; children?: unknown; onClick?: () => void } };
-      if (maybeNode.props?.['data-testid'] === testId) return maybeNode as { props: { onClick: () => void } };
-      if (Array.isArray(maybeNode.props?.children)) {
-        for (const child of maybeNode.props.children) {
-          const found = findByTestId(child, testId);
-          if (found) return found;
-        }
-      } else if (maybeNode.props?.children) {
-        return findByTestId(maybeNode.props.children, testId);
-      }
-      return null;
-    }
-
-    const wpNode = findByTestId(tree, 'waypoint-1,1,0');
-    expect(wpNode).toBeTruthy();
-    wpNode?.props.onClick();
-    expect(onClickWaypoint).toHaveBeenCalledWith('1,1,0');
+    expect(container.innerHTML).not.toContain('waypoint-selected-ring');
   });
 
   it('Task 4.1 & 4.2: renders persistent WaypointInspectorCard with exact attuned selections and shard reward', () => {
@@ -485,15 +466,16 @@ describe('HeroProgressionDrawer Component', () => {
       }
     });
     const campaign = makeMockCampaign(hero);
-    const html = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <HeroProgressionDrawer
         hero={hero}
         campaign={campaign}
         onClose={vi.fn()}
         onUpdateCampaign={vi.fn()}
-        initialSelectedWaypointKey="1,1,0"
       />
     );
+    fireEvent.click(getByTestId('waypoint-1,1,0'));
+    const html = container.innerHTML;
 
     // Inspector card renders in waypoint mode
     expect(html).toContain('data-testid="drawer-waypoint-inspector-card"');
@@ -547,15 +529,16 @@ describe('HeroProgressionDrawer Component', () => {
       }
     });
     const campaign = makeMockCampaign(hero);
-    const html = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <HeroProgressionDrawer
         hero={hero}
         campaign={campaign}
         onClose={vi.fn()}
         onUpdateCampaign={vi.fn()}
-        initialSelectedWaypointKey="1,1,0"
       />
     );
+    fireEvent.click(getByTestId('waypoint-1,1,0'));
+    const html = container.innerHTML;
 
     expect(html).toContain('ATTUNED DEFENSE');
     expect(html).toContain('Stride');
@@ -576,15 +559,16 @@ describe('HeroProgressionDrawer Component', () => {
       }
     });
     const campaign = makeMockCampaign(hero);
-    const html = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <HeroProgressionDrawer
         hero={hero}
         campaign={campaign}
         onClose={vi.fn()}
         onUpdateCampaign={vi.fn()}
-        initialSelectedWaypointKey="1,0,1"
       />
     );
+    fireEvent.click(getByTestId('waypoint-1,0,1'));
+    const html = container.innerHTML;
 
     expect(html).toContain('data-testid="drawer-waypoint-inspector-card"');
     expect(html).not.toContain('data-testid="drawer-class-inspector-card"');
@@ -765,15 +749,16 @@ describe('HeroProgressionDrawer Component', () => {
 
       const unauthoredClass = CLASS_CATALOG.find((cls) => !getClassPackage(cls.id))?.id;
       expect(unauthoredClass).toBeDefined();
-      const htmlUnauthored = renderToStaticMarkup(
+      const { container, getByTestId } = render(
         <HeroProgressionDrawer
           hero={hero}
           campaign={campaign}
           onClose={vi.fn()}
           onUpdateCampaign={vi.fn()}
-          initialHoveredClassId={unauthoredClass!}
         />
       );
+      fireEvent.mouseEnter(getByTestId(`tile-${unauthoredClass}`));
+      const htmlUnauthored = container.innerHTML;
 
       // Unauthored tile has unauthored class (and not the removed Option 4 glyph)
       expect(htmlUnauthored).toContain(`data-testid="tile-${unauthoredClass}"`);
@@ -784,16 +769,8 @@ describe('HeroProgressionDrawer Component', () => {
       expect(htmlUnauthored).toContain('No Kit Yet');
 
       // Authored class hover should NOT display the No Kit Yet badge
-      const htmlAuthored = renderToStaticMarkup(
-        <HeroProgressionDrawer
-          hero={hero}
-          campaign={campaign}
-          onClose={vi.fn()}
-          onUpdateCampaign={vi.fn()}
-          initialHoveredClassId="knight"
-        />
-      );
-      expect(htmlAuthored).not.toContain('data-testid="scanner-unauthored-badge"');
+      fireEvent.mouseEnter(getByTestId('tile-knight'));
+      expect(container.innerHTML).not.toContain('data-testid="scanner-unauthored-badge"');
     });
   });
 
@@ -830,15 +807,16 @@ describe('HeroProgressionDrawer Component', () => {
         'supernova_flare'
       ]);
 
-      const html = renderToStaticMarkup(
+      const { container, getByTestId } = render(
         <HeroProgressionDrawer
           hero={hero}
           campaign={campaign}
           onClose={vi.fn()}
           onUpdateCampaign={vi.fn()}
-          initialOpenShardPickerSlot={1}
         />
       );
+      fireEvent.click(getByTestId('open-shard-picker-1'));
+      const html = container.innerHTML;
 
       // Trigger button replaces native <select>
       expect(html).toContain('data-testid="open-shard-picker-1"');
@@ -863,7 +841,7 @@ describe('HeroProgressionDrawer Component', () => {
       expect(html).toContain('+1 AP');
       expect(html).toContain('Requires damaging attack');
       expect(html).toContain('Requires hostile AoE ability');
-      expect(html).toMatch(/disabled=""[^>]*data-testid="shard-picker-option-1-starlight_lens"/);
+      expect((getByTestId('shard-picker-option-1-starlight_lens') as HTMLButtonElement).disabled).toBe(true);
     });
 
     it('allows passive edits on a hero with a legacy incompatible shard (auto-pruning it) and surfaces rejection messages on invalid edits', () => {
@@ -904,32 +882,37 @@ describe('HeroProgressionDrawer Component', () => {
       expect(invalidUpdate.ok).toBe(false);
       if (!invalidUpdate.ok) {
         expect(invalidUpdate.error).toContain('dragoon');
+      }
 
-        const htmlError = renderToStaticMarkup(
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        const { container, getByTestId } = render(
           <HeroProgressionDrawer
             hero={legacyHero}
             campaign={campaign}
             onClose={vi.fn()}
             onUpdateCampaign={vi.fn()}
-            initialLoadoutError={invalidUpdate.error}
           />
         );
+        // Clean drawer omits the error banner initially
+        expect(container.innerHTML).not.toContain('data-testid="loadout-error-banner"');
+
+        // Dispatching a locked class change triggers handleUpdateLoadout rejection -> inline alert banner
+        const activeClassSelect = getByTestId('select-active-class') as HTMLSelectElement;
+        const lockedOption = document.createElement('option');
+        lockedOption.value = 'dragoon';
+        lockedOption.textContent = 'Dragoon';
+        activeClassSelect.appendChild(lockedOption);
+        fireEvent.change(activeClassSelect, { target: { value: 'dragoon' } });
+
+        const htmlError = container.innerHTML;
         expect(htmlError).toContain('data-testid="loadout-error-banner"');
         expect(htmlError).toContain('class="drawer-loadout-error font-ui"');
         expect(htmlError).toContain('role="alert"');
         expect(htmlError).toContain('dragoon');
+      } finally {
+        warnSpy.mockRestore();
       }
-
-      // 3) Clean drawer omits the error banner
-      const htmlClean = renderToStaticMarkup(
-        <HeroProgressionDrawer
-          hero={legacyHero}
-          campaign={campaign}
-          onClose={vi.fn()}
-          onUpdateCampaign={vi.fn()}
-        />
-      );
-      expect(htmlClean).not.toContain('data-testid="loadout-error-banner"');
     });
 
     it('delegates mouseLeave to mosaic-layer while preserving hover glow styling', () => {
@@ -945,47 +928,30 @@ describe('HeroProgressionDrawer Component', () => {
       });
 
       const onHoverNode = vi.fn();
-      const tree = ConstellationSvg({
-        progression: hero.progression,
-        unlockedSet: new Set(['warrior']),
-        hoveredClassId: 'knight',
-        selectedClassId: 'warrior',
-        constellationPathD: '',
-        onHoverNode
-      });
+      const { container, getByTestId } = render(
+        <ConstellationSvg
+          progression={hero.progression}
+          unlockedSet={new Set(['warrior'])}
+          hoveredClassId="knight"
+          selectedClassId="warrior"
+          constellationPathD=""
+          onHoverNode={onHoverNode}
+        />
+      );
 
-      function findNode(
-        el: unknown,
-        predicate: (props: Record<string, unknown>) => boolean
-      ): { props: Record<string, unknown> } | null {
-        if (!el || typeof el !== 'object') return null;
-        const node = el as { props?: Record<string, unknown> };
-        if (node.props && predicate(node.props)) {
-          return node as { props: Record<string, unknown> };
-        }
-        const children = node.props?.children;
-        if (Array.isArray(children)) {
-          for (const child of children) {
-            const match = findNode(child, predicate);
-            if (match) return match;
-          }
-        } else if (children) {
-          return findNode(children, predicate);
-        }
-        return null;
-      }
-
-      // Per-tile mouseLeave is omitted so crossing between touching triangles avoids double re-renders
-      const hoveredTile = findNode(tree, (p) => p['data-testid'] === 'tile-knight');
-      expect(hoveredTile).not.toBeNull();
-      expect(hoveredTile?.props.onMouseLeave).toBeUndefined();
-      const hoveredPoly = findNode(hoveredTile, (p) => p.className === 'tile-polygon');
-      expect(hoveredPoly?.props.filter).toMatch(/^url\(#.*star-glow\)$/);
+      // Crossing from one tile to an adjacent tile inside mosaic-layer transitions directly without a null flicker
+      const hoveredTile = getByTestId('tile-knight');
+      const adjacentTile = getByTestId('tile-warrior');
+      const hoveredPoly = hoveredTile.querySelector('polygon.tile-polygon');
+      expect(hoveredPoly?.getAttribute('filter')).toMatch(/^url\(#.*star-glow\)$/);
+      fireEvent.mouseOut(hoveredTile, { relatedTarget: adjacentTile });
+      expect(onHoverNode).toHaveBeenCalledWith('warrior');
+      expect(onHoverNode).not.toHaveBeenCalledWith(null);
 
       // Clearing hover happens once on mosaic-layer mouseLeave
-      const mosaicLayer = findNode(tree, (p) => p.className === 'mosaic-layer');
-      expect(typeof mosaicLayer?.props.onMouseLeave).toBe('function');
-      (mosaicLayer?.props.onMouseLeave as () => void)();
+      const mosaicLayer = container.querySelector('g.mosaic-layer');
+      expect(mosaicLayer).not.toBeNull();
+      fireEvent.mouseLeave(mosaicLayer!);
       expect(onHoverNode).toHaveBeenCalledWith(null);
     });
   });
@@ -1042,95 +1008,61 @@ describe('HeroProgressionDrawer Component', () => {
   });
 
   describe('Attributes & Combat Stats Onboarding Hint', () => {
-    function createMemoryStorage(): Storage {
-      const map = new Map<string, string>();
-      return {
-        get length() {
-          return map.size;
-        },
-        clear() {
-          map.clear();
-        },
-        getItem(key: string) {
-          return map.has(key) ? map.get(key)! : null;
-        },
-        key(index: number) {
-          return Array.from(map.keys())[index] ?? null;
-        },
-        removeItem(key: string) {
-          map.delete(key);
-        },
-        setItem(key: string, value: string) {
-          map.set(key, String(value));
-        }
-      };
-    }
-
     it('renders the dismissible hero-stats SpriteHintBanner when onOpenGuide is wired and hides once dismissed', () => {
-      const storage = createMemoryStorage();
-      vi.stubGlobal('localStorage', storage);
-      vi.stubGlobal('window', {
-        localStorage: storage,
-        dispatchEvent: vi.fn(),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn()
-      });
+      window.localStorage.clear();
 
-      try {
-        const hero = makeMockUnit();
-        const campaign = makeMockCampaign(hero);
+      const hero = makeMockUnit();
+      const campaign = makeMockCampaign(hero);
 
-        const withoutGuideHtml = renderToStaticMarkup(
-          <HeroProgressionDrawer
-            hero={hero}
-            campaign={campaign}
-            onClose={vi.fn()}
-            onUpdateCampaign={vi.fn()}
-          />
-        );
-        expect(withoutGuideHtml).not.toContain('data-testid="sprite-hint-hero-stats"');
+      const { container, rerender } = render(
+        <HeroProgressionDrawer
+          hero={hero}
+          campaign={campaign}
+          onClose={vi.fn()}
+          onUpdateCampaign={vi.fn()}
+        />
+      );
+      expect(container.innerHTML).not.toContain('data-testid="sprite-hint-hero-stats"');
 
-        const withGuideHtml = renderToStaticMarkup(
-          <HeroProgressionDrawer
-            hero={hero}
-            campaign={campaign}
-            onClose={vi.fn()}
-            onUpdateCampaign={vi.fn()}
-            onOpenGuide={vi.fn()}
-          />
-        );
-        expect(withGuideHtml).toContain('data-testid="sprite-hint-hero-stats"');
-        expect(withGuideHtml).toContain('drawer-stats-hint');
-        expect(withGuideHtml).toContain('Force raises Armor');
-        expect(withGuideHtml).toContain('data-testid="sprite-hint-guide-hero-stats"');
-        expect(withGuideHtml).toContain('data-testid="sprite-hint-dismiss-hero-stats"');
+      rerender(
+        <HeroProgressionDrawer
+          hero={hero}
+          campaign={campaign}
+          onClose={vi.fn()}
+          onUpdateCampaign={vi.fn()}
+          onOpenGuide={vi.fn()}
+        />
+      );
+      expect(container.innerHTML).toContain('data-testid="sprite-hint-hero-stats"');
+      expect(container.innerHTML).toContain('drawer-stats-hint');
+      expect(container.innerHTML).toContain('Force raises Armor');
+      expect(container.innerHTML).toContain('data-testid="sprite-hint-guide-hero-stats"');
+      expect(container.innerHTML).toContain('data-testid="sprite-hint-dismiss-hero-stats"');
 
-        dismissHint('hero-stats');
-        const dismissedHtml = renderToStaticMarkup(
-          <HeroProgressionDrawer
-            hero={hero}
-            campaign={campaign}
-            onClose={vi.fn()}
-            onUpdateCampaign={vi.fn()}
-            onOpenGuide={vi.fn()}
-          />
-        );
-        expect(dismissedHtml).not.toContain('data-testid="sprite-hint-hero-stats"');
+      dismissHint('hero-stats');
+      rerender(
+        <HeroProgressionDrawer
+          hero={hero}
+          campaign={campaign}
+          onClose={vi.fn()}
+          onUpdateCampaign={vi.fn()}
+          onOpenGuide={vi.fn()}
+        />
+      );
+      expect(container.innerHTML).not.toContain('data-testid="sprite-hint-hero-stats"');
 
-        resetAllHints();
-        const restoredHtml = renderToStaticMarkup(
-          <HeroProgressionDrawer
-            hero={hero}
-            campaign={campaign}
-            onClose={vi.fn()}
-            onUpdateCampaign={vi.fn()}
-            onOpenGuide={vi.fn()}
-          />
-        );
-        expect(restoredHtml).toContain('data-testid="sprite-hint-hero-stats"');
-      } finally {
-        vi.unstubAllGlobals();
-      }
+      resetAllHints();
+      rerender(
+        <HeroProgressionDrawer
+          hero={hero}
+          campaign={campaign}
+          onClose={vi.fn()}
+          onUpdateCampaign={vi.fn()}
+          onOpenGuide={vi.fn()}
+        />
+      );
+      expect(container.innerHTML).toContain('data-testid="sprite-hint-hero-stats"');
+      window.localStorage.clear();
     });
   });
 

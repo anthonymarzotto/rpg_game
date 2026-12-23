@@ -443,7 +443,7 @@ describe('harmonization domain engine', () => {
         intent: 'FRIENDLY' as const,
         defenseTarget: 'NONE' as const,
         damageType: 'NONE' as const,
-        effects: [{ type: 'ARMOR_BUFF' as const, magnitude: 2, durationTurns: 1 }]
+        effects: [{ type: 'STAT_MODIFIER' as const, statModifiers: { armor: 2 }, durationTurns: 1 }]
       };
       const unannotatedGroundAoe = {
         ...friendlyGroundAoe,

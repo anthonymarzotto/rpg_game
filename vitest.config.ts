@@ -14,11 +14,15 @@ export const COMBAT_BENCHMARK_EXCLUDES = [
   'src/benchmarks/tierPeerBenchmarks.test.ts',
 ];
 
+const includeBenchmarks = process.env.RUN_BENCHMARKS === '1';
+
 export default mergeConfig(
   viteConfig,
   defineConfig({
     test: {
-      exclude: [...configDefaults.exclude, ...COMBAT_BENCHMARK_EXCLUDES],
+      exclude: includeBenchmarks
+        ? [...configDefaults.exclude]
+        : [...configDefaults.exclude, ...COMBAT_BENCHMARK_EXCLUDES],
     },
   })
 );

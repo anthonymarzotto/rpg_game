@@ -3,7 +3,7 @@ import { Ability } from '../../core/types/ability';
 import { EffectiveAbility, ModifierProvenanceTier, PropertyAttribution } from '../../core/types/modifier';
 import { formatAbilityDescription } from '../../core/combat/abilityFormatter';
 import { resolvePropertyTier } from '../../core/combat/modifiers';
-import { formatDisciplineName } from '../combat/combatXpUtils';
+import { formatDisciplineName } from './combatXpUtils';
 import './AbilityDescriptionBlock.css';
 
 export function getTierClass(tier: ModifierProvenanceTier): string {

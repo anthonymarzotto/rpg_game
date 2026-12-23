@@ -16,7 +16,7 @@ import { formatAbilityDescription } from '../../core/combat/abilityFormatter';
 import { Ability } from '../../core/types/ability';
 import { createRecruit } from '../../core/units/unitFactory';
 import { validateUnitLoadout } from '../../core/units/loadout';
-import { PIXEL_ROTATIONS } from '../../ui/combat/tokenAssets';
+import { PIXEL_ROTATIONS } from '../../ui/common/tokenAssets';
 
 describe('Ability Catalog Flavor & Formatting Guardrails', () => {
   const allAbilities: Ability[] = [...ALL_NOVICE_ABILITIES];

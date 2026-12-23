@@ -8,12 +8,14 @@ import { AbilityModifier } from '../types/modifier';
 import { getEffectiveAbility } from '../combat/modifiers';
 import { getShardById, evaluateShardCompatibility } from '../progression/harmonization';
 import { getAbilityById } from '../../data/packages';
+import { LOADOUT_LIMITS } from '../config/balance';
 
 export type { ValidationResult };
 export { NOVICE_CLASS_ID };
 
-export const MAX_WILDCARD_ABILITIES = 2;
-export const MAX_WILDCARD_PASSIVES = 1;
+export const MAX_WILDCARD_ABILITIES = LOADOUT_LIMITS.maxWildcardAbilities;
+export const MAX_WILDCARD_PASSIVES = LOADOUT_LIMITS.maxWildcardPassives;
+export const MAX_SHARDS_PER_SLOT = LOADOUT_LIMITS.maxShardsPerSlot;
 export const NOVICE_PASSIVE_ID = 'momentum';
 
 export interface LoadoutLookupProviders {
@@ -324,16 +326,17 @@ export function validateUnitLoadout(
         continue;
       }
       const slotNum = Number(slotKey);
-      if (isNaN(slotNum) || slotNum < 0 || slotNum > 4) {
+      const maxSlotIdx = LOADOUT_LIMITS.maxAbilitySlots - 1;
+      if (isNaN(slotNum) || slotNum < 0 || slotNum > maxSlotIdx) {
         return {
           valid: false,
-          reason: `Invalid slot index '${slotKey}'. Must be an integer between 0 and 4.`
+          reason: `Invalid slot index '${slotKey}'. Must be an integer between 0 and ${maxSlotIdx}.`
         };
       }
-      if (shardIds.length > 2) {
+      if (shardIds.length > MAX_SHARDS_PER_SLOT) {
         return {
           valid: false,
-          reason: `Slot ${slotKey} cannot hold more than 2 augment shards.`
+          reason: `Slot ${slotKey} cannot hold more than ${MAX_SHARDS_PER_SLOT} augment shards.`
         };
       }
       const slotAbility = slotAbilities[slotNum];

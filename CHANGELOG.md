@@ -2,6 +2,14 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.44.0] - 2026-12-23
+
+### Tactical Preview Accuracy & Smarter Combat AI
+- **Accurate Augmented Attack Previews**: Hovering targets in battle now accurately previews Astral Shard effects—including expanded breath cones, piercing lines, and clustered burst damage—as well as conditional passive bonuses so predicted hit rates and damage ranges match live combat resolution.
+- **Smarter AI Tactical Awareness**: Opposing contenders and rival companies now account for in-combat ability augmentations (such as **Spell Sculpt** and **Zeroed In**), honor active **Charmed** allegiances when choosing targets, and factor live movement and defensive modifiers into their decisions.
+- **Smoother Combat Roll & Tooltip Presentation**: Battlefield defeat visuals now remain synchronized until the dice clash animation finishes, and hover tooltips layer cleanly across Camp and Combat screens.
+- **Consistent Save & Bout Import Validation**: Corrupted or incomplete saved campaigns and exported bout snapshots are now detected consistently when loading or importing.
+
 ## [0.43.2] - 2026-12-23
 
 ### Class Title & Description Polish

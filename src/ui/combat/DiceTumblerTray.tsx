@@ -3,7 +3,7 @@ import { DiceRollBreakdown, DamageDieRoll } from '../../core/combat/types';
 import { Unit } from '../../core/types/unit';
 import { DEFAULT_TERRAIN_BIOME, TerrainBiome, TerrainSurface } from '../../core/grid/terrain';
 import { ArenaBackgroundConfig } from './arenaBackground';
-import { resolvePixelRotationPath } from './tokenAssets';
+import { resolvePixelRotationPath } from '../common/tokenAssets';
 import {
   DEFAULT_TERRAIN_SEED,
   TERRAIN_PATTERN_SIZE,
@@ -46,8 +46,6 @@ export interface DiceTumblerTrayProps {
   readonly terrainSeed?: number;
   /** Instant completion without animation for unit testing */
   readonly instant?: boolean;
-  /** Initial stage override (useful for testing settle states) */
-  readonly initialStage?: RollStage;
 }
 
 export type RollStage =
@@ -455,16 +453,13 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
   targetElevation = 0,
   backgroundConfig,
   terrainSeed = DEFAULT_TERRAIN_SEED,
-  instant = false,
-  initialStage
+  instant = false
 }) => {
   const [stage, setStage] = useState<RollStage>(
-    instant ? 'COMPLETE' : (initialStage ?? 'STAGE1_TUMBLE')
+    instant ? 'COMPLETE' : 'STAGE1_TUMBLE'
   );
   const [d20DisplayNumbers, setD20DisplayNumbers] = useState<number[]>(
-    initialStage === 'STAGE1_SETTLE' || initialStage === 'STAGE2_TUMBLE' || initialStage === 'STAGE2_SETTLE'
-      ? [...diceBreakdown.d20Rolls]
-      : diceBreakdown.d20Rolls.map(() => 10)
+    diceBreakdown.d20Rolls.map(() => 10)
   );
   const [damageDisplayNumbers, setDamageDisplayNumbers] = useState<number[]>(
     diceBreakdown.damageDice.map((d) => d.roll)

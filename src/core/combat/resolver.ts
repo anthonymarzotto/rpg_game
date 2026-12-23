@@ -23,7 +23,9 @@ import {
   HitOutcome,
   DiceRollBreakdown,
   EffectOutcome,
-  InBattleXp
+  InBattleXp,
+  AbilityPresentationSnapshot,
+  CombatUnitVisualSnapshot
 } from './types';
 import { canMove, canExecuteAbility } from './validator';
 import {
@@ -36,16 +38,19 @@ import { clearZeroedInStacks } from './zeroedIn';
 import { getRoughTerrainHexKeys } from './battlefieldZones';
 import { getEffectiveAbility } from './modifiers';
 import { isFlankOrRear } from './flanking';
+import { EffectiveAbility } from '../types/modifier';
 import { DiceRoller, SeededDiceRoller, RollAdvantage } from './dice';
-import { ACTION_ECONOMY_CONFIG, COMBAT_RESOLUTION_CONFIG } from '../config/balance';
+import { ACTION_ECONOMY_CONFIG } from '../config/balance';
 import { advanceTurnClock, predictTurnOrder } from './turnClock';
 import {
   resolveAttackRoll,
   resolveGroundAttackRoll,
   resolveTargetDefense,
   calculateElevationAttackModifier,
-  AttackRollResult
+  AttackRollResult,
+  ElevationAttackModifierResult
 } from './attackRoll';
+import { classifySecondaryHitOutcome } from './hitOutcome';
 import { resolveDamage, resolveFallDamage, DamageResult } from './damageEngine';
 import {
   executeAbilityEffects,
@@ -75,7 +80,6 @@ import {
 } from './conditions';
 import { getBastionZocHexKeys, evaluateZoneOfControl, hasBastionRangedCover } from './bastionStance';
 import { resolveAerialVaultLandingHex } from './aerialVault';
-import { applyConditionToUnit } from './effects/conditionHandler';
 import { combatLogger, formatEffectOutcomes } from './combatLogger';
 
 const defaultDiceRoller = new SeededDiceRoller();
@@ -677,24 +681,33 @@ function runLaunchSelfPhases(
   };
 }
 
+interface SplashHitEntry {
+  readonly cu: CombatUnit;
+  readonly outcome: HitOutcome;
+  readonly coord: HexCoord;
+  readonly damageDealt: number;
+  readonly damageType: 'PHYSICAL' | 'MAGICAL';
+  readonly defenseTarget: number;
+  outcomeIndex?: number;
+}
+
+interface ActionTargetInput {
+  readonly coord?: HexCoord;
+  readonly targetUnitId?: string;
+}
+
 /**
- * Resolves an ability execution including to-hit roll, damage, mitigation,
- * pluggable effect dispatch, state event application, and in-battle archetype XP award.
+ * Applies ability AP/HP costs, cooldowns, ephemeral modifier consumption,
+ * actor facing update, and in-battle archetype XP awards.
  */
-export function executeAbility(
+function applyAbilityActionCostsAndXp(
   state: CombatState,
   actorUnitId: string,
-  ability: Ability,
-  target?: { coord?: HexCoord; targetUnitId?: string },
-  diceRoller: DiceRoller = defaultDiceRoller
-): AbilityResolution {
-  const validation = canExecuteAbility(state, actorUnitId, ability, target);
-  if (!validation.valid) {
-    throw new Error(`Cannot execute ability ${ability.name}: ${validation.reason}`);
-  }
-
-  const actorCu = requireCombatUnit(state, actorUnitId);
-  const effectiveAbility = getEffectiveAbility(ability, actorCu.abilityModifiers);
+  actorCu: CombatUnit,
+  effectiveAbility: EffectiveAbility,
+  actorCoord: HexCoord | undefined,
+  targetCoord: HexCoord | undefined
+): AbilityPresentationSnapshot['awardedXp'] {
   actorCu.currentAp -= effectiveAbility.apCost;
 
   // Deduct HP cost if specified (e.g. Blood Frenzy self-sacrifice); defeat unit if HP reaches 0
@@ -720,8 +733,6 @@ export function executeAbility(
   }
 
   // Turn actor to face target
-  const actorCoord = state.arena.getUnitPosition(actorUnitId);
-  const targetCoord = target?.coord ?? (target?.targetUnitId ? state.arena.getUnitPosition(target.targetUnitId) : undefined);
   if (actorCoord && targetCoord && !hexEquals(actorCoord, targetCoord)) {
     actorCu.facing = getDirectionBetween(actorCoord, targetCoord);
   }
@@ -738,6 +749,7 @@ export function executeAbility(
         fighter: state.partyXpPool.fighter + xpEarned
       };
     }
+    return { archetype: 'FIGHTER', amount: xpEarned, isPlayer };
   } else if (effectiveAbility.archetypeTag === 'ROGUE') {
     actorCu.inBattleXp.rogue += xpEarned;
     if (isPlayer) {
@@ -746,6 +758,7 @@ export function executeAbility(
         rogue: state.partyXpPool.rogue + xpEarned
       };
     }
+    return { archetype: 'ROGUE', amount: xpEarned, isPlayer };
   } else if (effectiveAbility.archetypeTag === 'MAGE') {
     actorCu.inBattleXp.mage += xpEarned;
     if (isPlayer) {
@@ -754,9 +767,23 @@ export function executeAbility(
         mage: state.partyXpPool.mage + xpEarned
       };
     }
+    return { archetype: 'MAGE', amount: xpEarned, isPlayer };
   }
+  return undefined;
+}
 
-  // 0. Battlefield Zone abilities: Delayed Bombardment (Siege Barrage) & Shrapnel Rubble (Shrapnel Canister)
+/**
+ * ZONE_DEPLOY phase: resolves battlefield zone deployments (Delayed Bombardment & Shrapnel Rubble).
+ */
+function resolveZoneDeployPhase(
+  state: CombatState,
+  actorUnitId: string,
+  actorCu: CombatUnit,
+  effectiveAbility: EffectiveAbility,
+  actorCoord: HexCoord | undefined,
+  targetCoord: HexCoord | undefined,
+  diceRoller: DiceRoller
+): AbilityResolution | null {
   const delayedBombardmentEffect = effectiveAbility.effects?.find((e) => e.type === 'DELAYED_BOMBARDMENT');
   if (delayedBombardmentEffect && targetCoord) {
     const blastRadius = effectiveAbility.aoeRadius ?? 1;
@@ -890,98 +917,91 @@ export function executeAbility(
     };
   }
 
-  // 1. Support / Buff abilities (DamageType === 'NONE' and uncontested/no defense target)
-  if (effectiveAbility.damageType === 'NONE' && (effectiveAbility.defenseTarget === 'NONE' || !effectiveAbility.defenseTarget)) {
-    // AoE aura / blast resolution (friendly buffs or hostile utility/displacement)
-    if (effectiveAbility.aoeRadius && effectiveAbility.aoeRadius > 0) {
-      const centerCoord =
-        target?.coord ??
-        (target?.targetUnitId
-          ? state.arena.getUnitPosition(target.targetUnitId)
-          : actorCoord);
+  return null;
+}
 
-      const affectedHexes = centerCoord
-        ? getHexesInRange(centerCoord, effectiveAbility.aoeRadius)
-        : [];
+/**
+ * Resolves uncontested non-damaging support / buff / utility abilities (AoE aura or single target).
+ */
+function resolveSupportAbilityPhase(
+  state: CombatState,
+  actorUnitId: string,
+  actorCu: CombatUnit,
+  effectiveAbility: EffectiveAbility,
+  actorCoord: HexCoord | undefined,
+  target: ActionTargetInput | undefined,
+  diceRoller: DiceRoller
+): AbilityResolution | null {
+  if (
+    effectiveAbility.damageType !== 'NONE' ||
+    (effectiveAbility.defenseTarget !== 'NONE' && Boolean(effectiveAbility.defenseTarget))
+  ) {
+    return null;
+  }
 
-      // Determine target alignment based on targetType and targeted unit
-      const primaryTargetId = target?.targetUnitId;
-      const primaryTargetCu = primaryTargetId ? state.units.get(primaryTargetId) : undefined;
-      const isFriendlyTargeting =
-        effectiveAbility.targetType === 'SELF' ||
-        effectiveAbility.targetType === 'ALLY' ||
-        (primaryTargetCu ? primaryTargetCu.faction === actorCu.faction : false);
+  // AoE aura / blast resolution (friendly buffs or hostile utility/displacement)
+  if (effectiveAbility.aoeRadius && effectiveAbility.aoeRadius > 0) {
+    const centerCoord =
+      target?.coord ??
+      (target?.targetUnitId
+        ? state.arena.getUnitPosition(target.targetUnitId)
+        : actorCoord);
 
-      const targetCus: CombatUnit[] = [];
+    const affectedHexes = centerCoord
+      ? getHexesInRange(centerCoord, effectiveAbility.aoeRadius)
+      : [];
 
-      // If friendly AoE aura centered on self (e.g. Lead the Charge), include actor
-      if (effectiveAbility.targetType === 'SELF' && actorCoord) {
-        targetCus.push(actorCu);
-      }
+    const primaryTargetId = target?.targetUnitId;
+    const primaryTargetCu = primaryTargetId ? state.units.get(primaryTargetId) : undefined;
+    const isFriendlyTargeting =
+      effectiveAbility.targetType === 'SELF' ||
+      effectiveAbility.targetType === 'ALLY' ||
+      (primaryTargetCu ? primaryTargetCu.faction === actorCu.faction : false);
 
-      for (const hex of affectedHexes) {
-        const unitIdAtHex = state.arena.getUnitAt(hex);
-        if (unitIdAtHex && (unitIdAtHex !== actorUnitId || isFriendlyTargeting)) {
-          const cu = state.units.get(unitIdAtHex);
-          if (cu && !cu.isDefeated) {
-            const matchesAlignment = isFriendlyTargeting
-              ? (!actorCu.faction || !cu.faction || actorCu.faction === cu.faction)
-              : (!actorCu.faction || !cu.faction || actorCu.faction !== cu.faction);
+    const targetCus: CombatUnit[] = [];
 
-            if (matchesAlignment && !targetCus.some((t) => t.unit.id === cu.unit.id)) {
-              targetCus.push(cu);
-            }
+    // If friendly AoE aura centered on self (e.g. Lead the Charge), include actor
+    if (effectiveAbility.targetType === 'SELF' && actorCoord) {
+      targetCus.push(actorCu);
+    }
+
+    for (const hex of affectedHexes) {
+      const unitIdAtHex = state.arena.getUnitAt(hex);
+      if (unitIdAtHex && (unitIdAtHex !== actorUnitId || isFriendlyTargeting)) {
+        const cu = state.units.get(unitIdAtHex);
+        if (cu && !cu.isDefeated) {
+          const matchesAlignment = isFriendlyTargeting
+            ? (!actorCu.faction || !cu.faction || actorCu.faction === cu.faction)
+            : (!actorCu.faction || !cu.faction || actorCu.faction !== cu.faction);
+
+          if (matchesAlignment && !targetCus.some((t) => t.unit.id === cu.unit.id)) {
+            targetCus.push(cu);
           }
         }
       }
+    }
 
-      const allEvents: CombatEvent[] = [];
-      const combinedEffects: EffectOutcome[] = [];
-      const seenEffectKeys = new Set<string>();
-      const pushUniqueEffects = (outcomes?: readonly EffectOutcome[]) => {
-        for (const outcome of outcomes ?? []) {
-          const key = JSON.stringify(outcome);
-          if (!seenEffectKeys.has(key)) {
-            seenEffectKeys.add(key);
-            combinedEffects.push(outcome);
-          }
+    const allEvents: CombatEvent[] = [];
+    const combinedEffects: EffectOutcome[] = [];
+    const seenEffectKeys = new Set<string>();
+    const pushUniqueEffects = (outcomes?: readonly EffectOutcome[]) => {
+      for (const outcome of outcomes ?? []) {
+        const key = JSON.stringify(outcome);
+        if (!seenEffectKeys.has(key)) {
+          seenEffectKeys.add(key);
+          combinedEffects.push(outcome);
         }
-      };
-
-      // Target-scoped ON_RESOLVE effects per affected unit
-      for (const tCu of targetCus) {
-        const effResult = executeAbilityEffects(
-          effectiveAbility,
-          {
-            state,
-            actorCu,
-            targetCu: tCu,
-            targetCoord: centerCoord,
-            ability: effectiveAbility,
-            hitOutcome: 'SOLID_HIT',
-            diceRoller
-          },
-          defaultEffectRegistry,
-          (e) =>
-            getEffectTiming(e) === 'ON_RESOLVE' &&
-            isDispatchableEffect(e) &&
-            !isSelfScopedEffect(e) &&
-            !isPrimaryTargetOnlyEffect(e)
-        );
-        if (effResult.events.length > 0) {
-          allEvents.push(...effResult.events);
-          applyCombatEvents(state, effResult.events, { claimed: true });
-        }
-        pushUniqueEffects(effResult.effects);
       }
+    };
 
-      // Self-scoped ON_RESOLVE effects once per action
-      const selfOnResolve = executeAbilityEffects(
+    // Target-scoped ON_RESOLVE effects per affected unit
+    for (const tCu of targetCus) {
+      const effResult = executeAbilityEffects(
         effectiveAbility,
         {
           state,
           actorCu,
-          targetCu: actorCu,
+          targetCu: tCu,
           targetCoord: centerCoord,
           ability: effectiveAbility,
           hitOutcome: 'SOLID_HIT',
@@ -991,16 +1011,20 @@ export function executeAbility(
         (e) =>
           getEffectTiming(e) === 'ON_RESOLVE' &&
           isDispatchableEffect(e) &&
-          isSelfScopedEffect(e)
+          !isSelfScopedEffect(e) &&
+          !isPrimaryTargetOnlyEffect(e)
       );
-      if (selfOnResolve.events.length > 0) {
-        allEvents.push(...selfOnResolve.events);
-        applyCombatEvents(state, selfOnResolve.events, { claimed: true });
+      if (effResult.events.length > 0) {
+        allEvents.push(...effResult.events);
+        applyCombatEvents(state, effResult.events, { claimed: true });
       }
-      pushUniqueEffects(selfOnResolve.effects);
+      pushUniqueEffects(effResult.effects);
+    }
 
-      // POST_ACTION effects once after resolution
-      const postRes = runPostActionPhase(state, {
+    // Self-scoped ON_RESOLVE effects once per action
+    const selfOnResolve = executeAbilityEffects(
+      effectiveAbility,
+      {
         state,
         actorCu,
         targetCu: actorCu,
@@ -1008,72 +1032,79 @@ export function executeAbility(
         ability: effectiveAbility,
         hitOutcome: 'SOLID_HIT',
         diceRoller
-      });
-      allEvents.push(...postRes.events);
-      pushUniqueEffects(postRes.effects);
-
-      state.outcome = evaluateEncounterOutcome(state.objectives, state);
-
-      const externalTargets = targetCus.filter((c) => c.unit.id !== actorCu.unit.id);
-      const targetClause =
-        externalTargets.length > 0
-          ? ` on ${externalTargets.map((c) => c.unit.name).join(', ')}`
-          : '';
-
-      const aoeDamageEvents = allEvents.filter(
-        (e): e is Extract<CombatEvent, { type: 'DAMAGE' }> => e.type === 'DAMAGE'
-      );
-      const totalAoeDamage = aoeDamageEvents.reduce((acc, d) => acc + d.amount, 0);
-      const isAoeHostile = !isFriendlyTargeting || totalAoeDamage > 0;
-      const combinedEffectsText = formatEffectOutcomes(combinedEffects);
-
-      if (isAoeHostile) {
-        combatLogger.logUtility(state, {
-          actorCu,
-          ability: effectiveAbility,
-          damageTotal: totalAoeDamage > 0 ? String(totalAoeDamage) : undefined,
-          effects: combinedEffects.length > 0 ? combinedEffects : undefined,
-          affectedUnitIds: targetCus.map((c) => c.unit.id),
-          message: `${actorCu.unit.name} used ${effectiveAbility.name}${targetClause}.${combinedEffectsText ? ` ${combinedEffectsText}` : ''}`
-        });
-      } else {
-        combatLogger.logBuff(state, {
-          actorCu,
-          ability: effectiveAbility,
-          effects: combinedEffects.length > 0 ? combinedEffects : undefined,
-          message: `${actorCu.unit.name} used ${effectiveAbility.name}${targetClause}.${combinedEffectsText ? ` ${combinedEffectsText}` : ''}`
-        });
-      }
-
-      return {
-        type: 'SUPPORT',
-        targetUnitIds: targetCus.map((c) => c.unit.id),
-        events: allEvents
-      };
-    }
-
-    // Single-target Buff / Support
-    const targetId = target?.targetUnitId ?? actorUnitId;
-    const targetCu = requireCombatUnit(state, targetId);
-
-    const effectResult = executeAbilityEffects(
-      effectiveAbility,
-      {
-        state,
-        actorCu,
-        targetCu,
-        targetCoord: target?.coord,
-        ability: effectiveAbility,
-        hitOutcome: 'SOLID_HIT',
-        diceRoller
       },
       defaultEffectRegistry,
-      (e) => getEffectTiming(e) === 'ON_RESOLVE' && isDispatchableEffect(e)
+      (e) =>
+        getEffectTiming(e) === 'ON_RESOLVE' &&
+        isDispatchableEffect(e) &&
+        isSelfScopedEffect(e)
     );
+    if (selfOnResolve.events.length > 0) {
+      allEvents.push(...selfOnResolve.events);
+      applyCombatEvents(state, selfOnResolve.events, { claimed: true });
+    }
+    pushUniqueEffects(selfOnResolve.effects);
 
-    applyCombatEvents(state, effectResult.events, { claimed: true });
+    // POST_ACTION effects once after resolution
+    const postRes = runPostActionPhase(state, {
+      state,
+      actorCu,
+      targetCu: actorCu,
+      targetCoord: centerCoord,
+      ability: effectiveAbility,
+      hitOutcome: 'SOLID_HIT',
+      diceRoller
+    });
+    allEvents.push(...postRes.events);
+    pushUniqueEffects(postRes.effects);
 
-    const postActionResult = runPostActionPhase(state, {
+    state.outcome = evaluateEncounterOutcome(state.objectives, state);
+
+    const externalTargets = targetCus.filter((c) => c.unit.id !== actorCu.unit.id);
+    const targetClause =
+      externalTargets.length > 0
+        ? ` on ${externalTargets.map((c) => c.unit.name).join(', ')}`
+        : '';
+
+    const aoeDamageEvents = allEvents.filter(
+      (e): e is Extract<CombatEvent, { type: 'DAMAGE' }> => e.type === 'DAMAGE'
+    );
+    const totalAoeDamage = aoeDamageEvents.reduce((acc, d) => acc + d.amount, 0);
+    const isAoeHostile = !isFriendlyTargeting || totalAoeDamage > 0;
+    const combinedEffectsText = formatEffectOutcomes(combinedEffects);
+
+    if (isAoeHostile) {
+      combatLogger.logUtility(state, {
+        actorCu,
+        ability: effectiveAbility,
+        damageTotal: totalAoeDamage > 0 ? String(totalAoeDamage) : undefined,
+        effects: combinedEffects.length > 0 ? combinedEffects : undefined,
+        affectedUnitIds: targetCus.map((c) => c.unit.id),
+        message: `${actorCu.unit.name} used ${effectiveAbility.name}${targetClause}.${combinedEffectsText ? ` ${combinedEffectsText}` : ''}`
+      });
+    } else {
+      combatLogger.logBuff(state, {
+        actorCu,
+        ability: effectiveAbility,
+        effects: combinedEffects.length > 0 ? combinedEffects : undefined,
+        message: `${actorCu.unit.name} used ${effectiveAbility.name}${targetClause}.${combinedEffectsText ? ` ${combinedEffectsText}` : ''}`
+      });
+    }
+
+    return {
+      type: 'SUPPORT',
+      targetUnitIds: targetCus.map((c) => c.unit.id),
+      events: allEvents
+    };
+  }
+
+  // Single-target Buff / Support
+  const targetId = target?.targetUnitId ?? actorUnitId;
+  const targetCu = requireCombatUnit(state, targetId);
+
+  const effectResult = executeAbilityEffects(
+    effectiveAbility,
+    {
       state,
       actorCu,
       targetCu,
@@ -1081,88 +1112,101 @@ export function executeAbility(
       ability: effectiveAbility,
       hitOutcome: 'SOLID_HIT',
       diceRoller
+    },
+    defaultEffectRegistry,
+    (e) => getEffectTiming(e) === 'ON_RESOLVE' && isDispatchableEffect(e)
+  );
+
+  applyCombatEvents(state, effectResult.events, { claimed: true });
+
+  const postActionResult = runPostActionPhase(state, {
+    state,
+    actorCu,
+    targetCu,
+    targetCoord: target?.coord,
+    ability: effectiveAbility,
+    hitOutcome: 'SOLID_HIT',
+    diceRoller
+  });
+
+  const combinedSingleEvents = [...effectResult.events, ...postActionResult.events];
+  const combinedSingleEffects: EffectOutcome[] = [
+    ...(effectResult.effects ?? []),
+    ...(postActionResult.effects ?? [])
+  ];
+
+  state.outcome = evaluateEncounterOutcome(state.objectives, state);
+
+  const statusEvent = combinedSingleEvents.find(
+    (e): e is Extract<CombatEvent, { type: 'STATUS_APPLIED' }> => e.type === 'STATUS_APPLIED'
+  );
+  const appliedModifier = statusEvent?.modifier ?? {
+    stat: 'armor',
+    value: 0,
+    durationTurns: 0
+  };
+
+  const isSelfTarget = targetCu.unit.id === actorCu.unit.id;
+  const isFriendlyTargeting =
+    effectiveAbility.targetType === 'SELF' ||
+    effectiveAbility.targetType === 'ALLY' ||
+    (isSelfTarget ? true : (actorCu.faction && targetCu.faction ? actorCu.faction === targetCu.faction : false));
+
+  const damageEvents = combinedSingleEvents.filter(
+    (e): e is Extract<CombatEvent, { type: 'DAMAGE' }> => e.type === 'DAMAGE'
+  );
+  const totalDamage = damageEvents.reduce((acc, d) => acc + d.amount, 0);
+  const isHostile = !isFriendlyTargeting || totalDamage > 0;
+  const effectSummaryText = formatEffectOutcomes(combinedSingleEffects);
+
+  const targetClause = isSelfTarget ? '' : ` on ${targetCu.unit.name}`;
+  if (isHostile) {
+    combatLogger.logUtility(state, {
+      actorCu,
+      ability: effectiveAbility,
+      targetCu: isSelfTarget ? undefined : targetCu,
+      damageTotal: totalDamage > 0 ? String(totalDamage) : undefined,
+      targetHp: totalDamage > 0 ? targetCu.currentHp : undefined,
+      targetMaxHp: totalDamage > 0 ? targetCu.unit.effectiveVitals.maxHp : undefined,
+      effects: combinedSingleEffects.length > 0 ? combinedSingleEffects : undefined,
+      affectedUnitIds: isSelfTarget ? [actorCu.unit.id] : [actorCu.unit.id, targetCu.unit.id],
+      message: `${actorCu.unit.name} used ${effectiveAbility.name}${targetClause}.${effectSummaryText ? ` ${effectSummaryText}` : ''}`
     });
-
-    const combinedSingleEvents = [...effectResult.events, ...postActionResult.events];
-    const combinedSingleEffects: EffectOutcome[] = [
-      ...(effectResult.effects ?? []),
-      ...(postActionResult.effects ?? [])
-    ];
-
-    state.outcome = evaluateEncounterOutcome(state.objectives, state);
-
-    const statusEvent = combinedSingleEvents.find(
-      (e): e is Extract<CombatEvent, { type: 'STATUS_APPLIED' }> => e.type === 'STATUS_APPLIED'
-    );
-    const appliedModifier = statusEvent?.modifier ?? {
-      stat: 'armor',
-      value: 0,
-      durationTurns: 0
-    };
-
-    const isSelfTarget = targetCu.unit.id === actorCu.unit.id;
-    const isFriendlyTargeting =
-      effectiveAbility.targetType === 'SELF' ||
-      effectiveAbility.targetType === 'ALLY' ||
-      (isSelfTarget ? true : (actorCu.faction && targetCu.faction ? actorCu.faction === targetCu.faction : false));
-
-    const damageEvents = combinedSingleEvents.filter(
-      (e): e is Extract<CombatEvent, { type: 'DAMAGE' }> => e.type === 'DAMAGE'
-    );
-    const totalDamage = damageEvents.reduce((acc, d) => acc + d.amount, 0);
-    const isHostile = !isFriendlyTargeting || totalDamage > 0;
-    const effectSummaryText = formatEffectOutcomes(combinedSingleEffects);
-
-    const targetClause = isSelfTarget ? '' : ` on ${targetCu.unit.name}`;
-    if (isHostile) {
-      combatLogger.logUtility(state, {
-        actorCu,
-        ability: effectiveAbility,
-        targetCu: isSelfTarget ? undefined : targetCu,
-        damageTotal: totalDamage > 0 ? String(totalDamage) : undefined,
-        targetHp: totalDamage > 0 ? targetCu.currentHp : undefined,
-        targetMaxHp: totalDamage > 0 ? targetCu.unit.effectiveVitals.maxHp : undefined,
-        effects: combinedSingleEffects.length > 0 ? combinedSingleEffects : undefined,
-        affectedUnitIds: isSelfTarget ? [actorCu.unit.id] : [actorCu.unit.id, targetCu.unit.id],
-        message: `${actorCu.unit.name} used ${effectiveAbility.name}${targetClause}.${effectSummaryText ? ` ${effectSummaryText}` : ''}`
-      });
-    } else {
-      combatLogger.logBuff(state, {
-        actorCu,
-        ability: effectiveAbility,
-        targetCu: isSelfTarget ? undefined : targetCu,
-        effects: combinedSingleEffects.length > 0 ? combinedSingleEffects : undefined,
-        message: `${actorCu.unit.name} used ${effectiveAbility.name}${targetClause}.${effectSummaryText ? ` ${effectSummaryText}` : ''}`
-      });
-    }
-
-    return {
-      type: 'BUFF',
-      targetUnitId: targetId,
-      modifierApplied: appliedModifier,
-      events: combinedSingleEvents
-    };
+  } else {
+    combatLogger.logBuff(state, {
+      actorCu,
+      ability: effectiveAbility,
+      targetCu: isSelfTarget ? undefined : targetCu,
+      effects: combinedSingleEffects.length > 0 ? combinedSingleEffects : undefined,
+      message: `${actorCu.unit.name} used ${effectiveAbility.name}${targetClause}.${effectSummaryText ? ` ${effectSummaryText}` : ''}`
+    });
   }
 
-  // 2. Damaging Attack Resolution
-  const rawTargetUnitId = effectiveAbility.targetType === 'HEX'
-    ? (targetCoord ? state.arena.getUnitAt(targetCoord) : undefined)
-    : target?.targetUnitId;
-  const rawTargetCu = rawTargetUnitId ? state.units.get(rawTargetUnitId) : undefined;
-  if (!rawTargetCu && effectiveAbility.targetType !== 'HEX') {
-    throw new Error(`Target combat unit ${target?.targetUnitId} not found in state.`);
-  }
-  const excludeFriendlyAoE =
-    hasFriendlyAoEExclusion(actorCu) ||
-    Boolean(effectiveAbility.effects?.some((e) => e.type === 'ALLY_REFRACTION'));
-  const isSparedCenterAlly =
-    effectiveAbility.targetType === 'HEX' &&
-    effectiveAbility.damageType !== 'NONE' &&
-    Boolean(rawTargetCu) &&
-    excludeFriendlyAoE &&
-    isFriendlyUnit(actorCu, rawTargetCu);
-  const targetCu = isSparedCenterAlly ? undefined : rawTargetCu;
+  return {
+    type: 'BUFF',
+    targetUnitId: targetId,
+    modifierApplied: appliedModifier,
+    events: combinedSingleEvents
+  };
+}
 
+interface PreActionPhaseResult {
+  readonly attackOriginCoord: HexCoord | undefined;
+  readonly events: CombatEvent[];
+  readonly hasAerialVault: boolean;
+}
+
+/**
+ * PRE_ACTION phase: resolves pre-roll positioning effects (RUSH_CHARGE, AERIAL_VAULT).
+ */
+function resolvePreActionPhase(
+  state: CombatState,
+  actorUnitId: string,
+  actorCu: CombatUnit,
+  effectiveAbility: EffectiveAbility,
+  actorCoord: HexCoord | undefined,
+  targetCu: CombatUnit | undefined
+): PreActionPhaseResult {
   const events: CombatEvent[] = [];
   let attackOriginCoord = actorCoord;
 
@@ -1225,13 +1269,40 @@ export function executeAbility(
     }
   }
 
-  // PRE_ACTION movements already updated arena positions; track cursor so subsequent events apply exactly once
-  let appliedEventsCursor = events.length;
+  return {
+    attackOriginCoord,
+    events,
+    hasAerialVault: Boolean(vaultEffect)
+  };
+}
 
+interface PrimaryAttackPhaseResult {
+  readonly rollResult: AttackRollResult;
+  readonly damageResult: DamageResult;
+  readonly elevMod: ElevationAttackModifierResult;
+  readonly auraEval: { readonly attackRollPenalty: number; readonly sourceAuraNames: readonly string[] };
+  readonly distributiveEffect: AbilityEffect | undefined;
+  readonly distributiveMode: 'ISOLATED' | 'CLUSTERED' | undefined;
+}
+
+/**
+ * PRIMARY_ATTACK phase: evaluates conditional/passive/aura/elevation modifiers,
+ * resolves the primary or ground attack roll, consumes EXPOSED, and rolls primary damage.
+ */
+function resolvePrimaryAttackPhase(
+  state: CombatState,
+  actorUnitId: string,
+  actorCu: CombatUnit,
+  targetCu: CombatUnit | undefined,
+  effectiveAbility: EffectiveAbility,
+  attackOriginCoord: HexCoord | undefined,
+  targetCoord: HexCoord | undefined,
+  diceRoller: DiceRoller,
+  events: CombatEvent[]
+): PrimaryAttackPhaseResult {
   // Tactical condition evaluation (e.g. Sneak Attack)
   let rollAdvantage: RollAdvantage = 'NORMAL';
   let bonusDamageProfile = undefined;
-
   let conditionalRollBonus = 0;
 
   const flankEffect = effectiveAbility.effects?.find((e) => e.condition === 'FLANK_OR_REAR');
@@ -1383,21 +1454,48 @@ export function executeAbility(
     }
   }
 
-  // Secondary AoE Splash / Cone Resolution
+  return {
+    rollResult,
+    damageResult,
+    elevMod,
+    auraEval,
+    distributiveEffect,
+    distributiveMode
+  };
+}
+
+interface SecondaryGeometryPhaseResult {
+  readonly splashOutcomes: EffectOutcome[];
+  readonly splashHitEntries: SplashHitEntry[];
+  readonly splashTitle: string;
+}
+
+/**
+ * SECONDARY_GEOMETRY phase: resolves AoE splash, forward cones, Ally Refraction,
+ * and Distributive Proof collateral hits using shared secondary hit classification.
+ */
+function resolveSecondaryGeometryPhase(
+  state: CombatState,
+  actorCu: CombatUnit,
+  targetCu: CombatUnit | undefined,
+  effectiveAbility: EffectiveAbility,
+  actorCoord: HexCoord | undefined,
+  attackOriginCoord: HexCoord | undefined,
+  targetCoord: HexCoord | undefined,
+  hasAerialVault: boolean,
+  excludeFriendlyAoE: boolean,
+  rollResult: AttackRollResult,
+  distributiveEffect: AbilityEffect | undefined,
+  distributiveMode: 'ISOLATED' | 'CLUSTERED' | undefined,
+  diceRoller: DiceRoller,
+  events: CombatEvent[]
+): SecondaryGeometryPhaseResult {
   const isCone = Boolean(effectiveAbility.coneTemplate);
   const splashOutcomes: EffectOutcome[] = [];
-  const splashHitEntries: {
-    readonly cu: CombatUnit;
-    readonly outcome: HitOutcome;
-    readonly coord: HexCoord;
-    readonly damageDealt: number;
-    readonly damageType: 'PHYSICAL' | 'MAGICAL';
-    readonly defenseTarget: number;
-    outcomeIndex?: number;
-  }[] = [];
+  const splashHitEntries: SplashHitEntry[] = [];
   const splashLabel = effectiveAbility.splashLabel ?? (isCone ? 'BREATH' : 'SPLASH');
   const splashTitle = splashLabel.charAt(0).toUpperCase() + splashLabel.slice(1).toLowerCase();
-  const splashOrigin = vaultEffect ? attackOriginCoord : targetCoord;
+  const splashOrigin = hasAerialVault ? attackOriginCoord : targetCoord;
   const aoeHexes = isCone && actorCoord && actorCu.facing !== undefined
     ? getForwardConeHexes(actorCoord, actorCu.facing)
     : (effectiveAbility.aoeRadius && effectiveAbility.aoeRadius > 0 && splashOrigin
@@ -1415,20 +1513,17 @@ export function executeAbility(
           if (excludeFriendlyAoE && isFriendlyUnit(actorCu, splashCu)) {
             continue;
           }
-          // Secondary unit contests the spellcast attack roll against their defense
           const splashDefense = resolveTargetDefense(splashCu, effectiveAbility.defenseTarget).value;
-
-          let splashOutcome: HitOutcome = 'MISS';
-          if (rollResult.totalScore >= splashDefense) {
-            splashOutcome = 'SOLID_HIT';
-          } else if (rollResult.totalScore >= splashDefense - COMBAT_RESOLUTION_CONFIG.grazeMargin) {
-            splashOutcome = 'GRAZE';
-          }
+          const splashOutcome = classifySecondaryHitOutcome(rollResult.totalScore, splashDefense);
 
           if (splashOutcome !== 'MISS') {
             const primaryDamageEffect = effectiveAbility.effects?.find((e) => e.type === 'DAMAGE');
             const defaultSplashProfile = primaryDamageEffect?.damageProfile
-              ? { count: primaryDamageEffect.damageProfile.count, sides: primaryDamageEffect.damageProfile.sides, modifierAttribute: primaryDamageEffect.damageProfile.modifierAttribute }
+              ? {
+                  count: primaryDamageEffect.damageProfile.count,
+                  sides: primaryDamageEffect.damageProfile.sides,
+                  modifierAttribute: primaryDamageEffect.damageProfile.modifierAttribute
+                }
               : undefined;
             const splashProfile = effectiveAbility.splashDamageProfile ?? defaultSplashProfile;
             const splashEffect: AbilityEffect = {
@@ -1555,12 +1650,7 @@ export function executeAbility(
       refractHitsReceived.set(recipientCu.unit.id, (refractHitsReceived.get(recipientCu.unit.id) ?? 0) + 1);
 
       const refractDefense = resolveTargetDefense(recipientCu, effectiveAbility.defenseTarget).value;
-      let refractOutcome: HitOutcome = 'MISS';
-      if (rollResult.totalScore >= refractDefense) {
-        refractOutcome = 'SOLID_HIT';
-      } else if (rollResult.totalScore >= refractDefense - COMBAT_RESOLUTION_CONFIG.grazeMargin) {
-        refractOutcome = 'GRAZE';
-      }
+      const refractOutcome = classifySecondaryHitOutcome(rollResult.totalScore, refractDefense);
 
       if (refractOutcome !== 'MISS') {
         const refractHasCover = hasBastionRangedCover(state, recipientCu, attackOriginCoord, effectiveAbility);
@@ -1627,12 +1717,20 @@ export function executeAbility(
     ) {
       const condType = distributiveEffect.conditionType;
       const dur = distributiveEffect.durationTurns ?? 1;
-      const condRes = applyConditionToUnit(targetCu, condType, dur, actorCu.unit.id);
-      events.push(condRes.event);
+      events.push({
+        type: 'STATUS_APPLIED',
+        targetUnitId: targetCu.unit.id,
+        condition: {
+          type: condType,
+          durationTurns: dur,
+          sourceUnitId: actorCu.unit.id
+        },
+        sourceFaction: actorCu.faction
+      });
       splashOutcomes.push({
         kind: 'CONDITION',
         condition: condType,
-        durationTurns: condRes.condition.durationTurns
+        durationTurns: dur
       });
     } else if (distributiveMode === 'CLUSTERED') {
       const isFlatShardSplash = distributiveEffect.clusteredFlatDamage !== undefined;
@@ -1684,12 +1782,7 @@ export function executeAbility(
           if (excludeFriendlyAoE && isFriendlyUnit(actorCu, adjCu)) continue;
 
           const adjDefense = resolveTargetDefense(adjCu, effectiveAbility.defenseTarget).value;
-          let adjOutcome: HitOutcome = 'MISS';
-          if (rollResult.totalScore >= adjDefense) {
-            adjOutcome = 'SOLID_HIT';
-          } else if (rollResult.totalScore >= adjDefense - COMBAT_RESOLUTION_CONFIG.grazeMargin) {
-            adjOutcome = 'GRAZE';
-          }
+          const adjOutcome = classifySecondaryHitOutcome(rollResult.totalScore, adjDefense);
 
           if (adjOutcome !== 'MISS') {
             const adjHasCover = hasBastionRangedCover(state, adjCu, attackOriginCoord, effectiveAbility);
@@ -1747,6 +1840,39 @@ export function executeAbility(
     }
   }
 
+  return {
+    splashOutcomes,
+    splashHitEntries,
+    splashTitle
+  };
+}
+
+interface OnResolvePhaseResult {
+  readonly primaryEffectOutcomes: EffectOutcome[];
+  readonly bestHitOutcome: HitOutcome;
+  readonly knockbackResult: any;
+  readonly wallSlamDamage: number | undefined;
+  readonly fallDamage: number | undefined;
+}
+
+/**
+ * ON_RESOLVE phase: commits primary/secondary damage events, dispatches target-scoped
+ * and self-scoped ON_RESOLVE effects via the effect registry, and triggers ON_HIT / ON_CRIT passives.
+ */
+function resolveOnResolvePhase(
+  state: CombatState,
+  actorCu: CombatUnit,
+  targetCu: CombatUnit | undefined,
+  effectiveAbility: EffectiveAbility,
+  targetCoord: HexCoord | undefined,
+  rollResult: AttackRollResult,
+  secondary: SecondaryGeometryPhaseResult,
+  diceRoller: DiceRoller,
+  events: CombatEvent[],
+  initialAppliedCursor: number
+): OnResolvePhaseResult {
+  let appliedEventsCursor = initialAppliedCursor;
+
   // Commit primary, splash, refraction, and distributive damage/status events once before ON_RESOLVE infusions
   // so units defeated by damage are removed from the arena before subsequent knockbacks calculate occupancy.
   if (events.length > appliedEventsCursor) {
@@ -1761,9 +1887,6 @@ export function executeAbility(
     appliedEventsCursor = events.length;
   };
 
-  // Dispatch ON_RESOLVE effects via pluggable registry:
-  // 1) Target-scoped ON_RESOLVE effects execute per hit target sequentially (center + living AoE/Cone splash targets)
-  // 2) Self-scoped ON_RESOLVE effects execute at most once per action based on best hit outcome
   const isTargetOnResolveEffect = (e: AbilityEffect): boolean =>
     getEffectTiming(e) === 'ON_RESOLVE' &&
     isDispatchableEffect(e) &&
@@ -1800,7 +1923,7 @@ export function executeAbility(
     }
   }
 
-  for (const entry of splashHitEntries) {
+  for (const entry of secondary.splashHitEntries) {
     if (entry.cu.isDefeated) {
       continue;
     }
@@ -1839,17 +1962,17 @@ export function executeAbility(
 
     if (entryConditions.length > 0) {
       if (entry.outcomeIndex !== undefined) {
-        const existing = splashOutcomes[entry.outcomeIndex];
+        const existing = secondary.splashOutcomes[entry.outcomeIndex];
         if (existing && existing.kind === 'COLLATERAL_HIT') {
-          splashOutcomes[entry.outcomeIndex] = {
+          secondary.splashOutcomes[entry.outcomeIndex] = {
             ...existing,
             conditions: [...(existing.conditions ?? []), ...entryConditions]
           };
         }
       } else {
-        splashOutcomes.push({
+        secondary.splashOutcomes.push({
           kind: 'COLLATERAL_HIT',
-          sourceLabel: splashTitle,
+          sourceLabel: secondary.splashTitle,
           targetName: entry.cu.unit.name,
           damage: entry.damageDealt,
           damageType: entry.damageType,
@@ -1865,7 +1988,7 @@ export function executeAbility(
 
   const allTargetOutcomes: HitOutcome[] = [
     ...(targetCu ? [rollResult.hitOutcome] : []),
-    ...splashHitEntries.map((s) => s.outcome)
+    ...secondary.splashHitEntries.map((s) => s.outcome)
   ];
   const bestHitOutcome = pickBestHitOutcome(allTargetOutcomes);
 
@@ -1912,6 +2035,36 @@ export function executeAbility(
     });
     commitEvents(critEvents);
   }
+
+  return {
+    primaryEffectOutcomes,
+    bestHitOutcome,
+    knockbackResult,
+    wallSlamDamage,
+    fallDamage
+  };
+}
+
+/**
+ * POST_ACTION phase: updates defender facing, resolves post-action condition hooks and
+ * POST_ACTION registry effects, evaluates encounter outcome, logs combat output,
+ * consumes virtual elevation, and assembles the final Attack AbilityResolution.
+ */
+function resolvePostActionPhase(
+  state: CombatState,
+  actorCu: CombatUnit,
+  targetCu: CombatUnit | undefined,
+  ability: Ability,
+  effectiveAbility: EffectiveAbility,
+  attackOriginCoord: HexCoord | undefined,
+  targetCoord: HexCoord | undefined,
+  primary: PrimaryAttackPhaseResult,
+  secondary: SecondaryGeometryPhaseResult,
+  onResolve: OnResolvePhaseResult,
+  diceRoller: DiceRoller,
+  events: CombatEvent[]
+): AbilityResolution {
+  const { rollResult, damageResult, elevMod, auraEval } = primary;
 
   // When a unit is hit with an attack, their facing direction updates to face the attack (or away if FORCE_FACING_AWAY)
   if (
@@ -1996,11 +2149,11 @@ export function executeAbility(
     targetCu,
     targetCoord,
     ability: effectiveAbility,
-    hitOutcome: bestHitOutcome,
+    hitOutcome: onResolve.bestHitOutcome,
     diceRoller
   });
   events.push(...postActionRes.events);
-  primaryEffectOutcomes.push(...postActionRes.effects);
+  onResolve.primaryEffectOutcomes.push(...postActionRes.effects);
 
   // Evaluate encounter outcome
   state.outcome = evaluateEncounterOutcome(state.objectives, state);
@@ -2029,8 +2182,8 @@ export function executeAbility(
   }
 
   const secondaryOutcomes: EffectOutcome[] = [
-    ...primaryEffectOutcomes,
-    ...splashOutcomes
+    ...onResolve.primaryEffectOutcomes,
+    ...secondary.splashOutcomes
   ];
   const attackEffects: EffectOutcome[] = [...contextOutcomes, ...secondaryOutcomes];
   const secondaryText = formatEffectOutcomes(secondaryOutcomes);
@@ -2076,13 +2229,18 @@ export function executeAbility(
   for (const toApply of conditionsToApply) {
     const unitToApply = state.units.get(toApply.targetUnitId);
     if (unitToApply && !unitToApply.isDefeated) {
-      const { event } = applyConditionToUnit(
-        unitToApply,
-        toApply.conditionType,
-        toApply.durationTurns,
-        toApply.sourceUnitId ?? actorCu.unit.id
-      );
-      events.push(event);
+      const condEvent: CombatEvent = {
+        type: 'STATUS_APPLIED',
+        targetUnitId: unitToApply.unit.id,
+        condition: {
+          type: toApply.conditionType,
+          durationTurns: toApply.durationTurns,
+          sourceUnitId: toApply.sourceUnitId ?? actorCu.unit.id
+        },
+        sourceFaction: actorCu.faction
+      };
+      applyCombatEvents(state, [condEvent], { claimed: true });
+      events.push(condEvent);
       combatLogger.logConditionBroken(state, {
         cu: unitToApply,
         condition: 'CHALLENGED',
@@ -2114,7 +2272,12 @@ export function executeAbility(
     damageBreakdownComponents: damageResult.damageBreakdownComponents
   };
 
-  const resolution: AbilityResolution = {
+  // Consume actor's virtual elevation after completing attack resolution
+  if (actorCu.virtualElevation) {
+    actorCu.virtualElevation = undefined;
+  }
+
+  return {
     type: 'ATTACK',
     details: {
       hitOutcome: finalHitOutcome,
@@ -2127,20 +2290,193 @@ export function executeAbility(
       damageDealt: totalDamageDealt,
       damageBreakdown: damageResult.damageBreakdown,
       effectsApplied: effectiveAbility.effects,
-      knockbackResult,
-      wallSlamDamage,
-      fallDamage,
+      knockbackResult: onResolve.knockbackResult,
+      wallSlamDamage: onResolve.wallSlamDamage,
+      fallDamage: onResolve.fallDamage,
       events,
       diceBreakdown
     }
   };
+}
 
-  // Consume actor's virtual elevation after completing attack resolution
-  if (actorCu.virtualElevation) {
-    actorCu.virtualElevation = undefined;
+function capturePreActionUnits(state: CombatState): Readonly<Record<string, CombatUnitVisualSnapshot>> {
+  const snapshots: Record<string, CombatUnitVisualSnapshot> = {};
+  for (const cu of state.units.values()) {
+    const pos = state.arena.getUnitPosition(cu.unit.id);
+    snapshots[cu.unit.id] = {
+      unitId: cu.unit.id,
+      currentHp: cu.currentHp,
+      isDefeated: cu.isDefeated,
+      ...(pos ? { coord: { q: pos.q, r: pos.r } } : {}),
+      initiativeGauge: cu.initiativeGauge
+    };
+  }
+  return snapshots;
+}
+
+/**
+ * Resolves an ability execution across explicit lifecycle phases:
+ * action costs & XP -> ZONE_DEPLOY / SUPPORT -> PRE_ACTION -> PRIMARY_ATTACK
+ * -> SECONDARY_GEOMETRY -> ON_RESOLVE -> POST_ACTION.
+ */
+export function executeAbility(
+  state: CombatState,
+  actorUnitId: string,
+  ability: Ability,
+  target?: { coord?: HexCoord; targetUnitId?: string },
+  diceRoller: DiceRoller = defaultDiceRoller
+): AbilityResolution {
+  const validation = canExecuteAbility(state, actorUnitId, ability, target);
+  if (!validation.valid) {
+    throw new Error(`Cannot execute ability ${ability.name}: ${validation.reason}`);
   }
 
-  return resolution;
+  const actorCu = requireCombatUnit(state, actorUnitId);
+  const effectiveAbility = getEffectiveAbility(ability, actorCu.abilityModifiers);
+  const actorCoord = state.arena.getUnitPosition(actorUnitId);
+  const targetCoord =
+    target?.coord ??
+    (target?.targetUnitId ? state.arena.getUnitPosition(target.targetUnitId) : undefined);
+
+  const preActionUnits = capturePreActionUnits(state);
+  const preActionOutcome = state.outcome;
+  const resolvedTargetId =
+    target?.targetUnitId ??
+    (targetCoord ? state.arena.getUnitAt(targetCoord) : undefined);
+
+  const awardedXp = applyAbilityActionCostsAndXp(
+    state,
+    actorUnitId,
+    actorCu,
+    effectiveAbility,
+    actorCoord,
+    targetCoord
+  );
+
+  const presentation: AbilityPresentationSnapshot = {
+    actorId: actorUnitId,
+    ...(resolvedTargetId ? { targetUnitId: resolvedTargetId } : {}),
+    preActionUnits,
+    preActionOutcome,
+    ...(awardedXp ? { awardedXp } : {})
+  };
+
+  // Phase 0: ZONE_DEPLOY (Delayed Bombardment, Shrapnel Rubble)
+  const zoneResolution = resolveZoneDeployPhase(
+    state,
+    actorUnitId,
+    actorCu,
+    effectiveAbility,
+    actorCoord,
+    targetCoord,
+    diceRoller
+  );
+  if (zoneResolution) {
+    return { ...zoneResolution, presentation };
+  }
+
+  // Phase 1: Support / Buff abilities (uncontested non-damaging actions)
+  const supportResolution = resolveSupportAbilityPhase(
+    state,
+    actorUnitId,
+    actorCu,
+    effectiveAbility,
+    actorCoord,
+    target,
+    diceRoller
+  );
+  if (supportResolution) {
+    return { ...supportResolution, presentation };
+  }
+
+  // Phase 2: Damaging / Contested Attack Resolution
+  const rawTargetUnitId = effectiveAbility.targetType === 'HEX'
+    ? (targetCoord ? state.arena.getUnitAt(targetCoord) : undefined)
+    : target?.targetUnitId;
+  const rawTargetCu = rawTargetUnitId ? state.units.get(rawTargetUnitId) : undefined;
+  if (!rawTargetCu && effectiveAbility.targetType !== 'HEX') {
+    throw new Error(`Target combat unit ${target?.targetUnitId} not found in state.`);
+  }
+  const excludeFriendlyAoE =
+    hasFriendlyAoEExclusion(actorCu) ||
+    Boolean(effectiveAbility.effects?.some((e) => e.type === 'ALLY_REFRACTION'));
+  const isSparedCenterAlly =
+    effectiveAbility.targetType === 'HEX' &&
+    effectiveAbility.damageType !== 'NONE' &&
+    Boolean(rawTargetCu) &&
+    excludeFriendlyAoE &&
+    isFriendlyUnit(actorCu, rawTargetCu);
+  const targetCu = isSparedCenterAlly ? undefined : rawTargetCu;
+
+  const preAction = resolvePreActionPhase(
+    state,
+    actorUnitId,
+    actorCu,
+    effectiveAbility,
+    actorCoord,
+    targetCu
+  );
+  const events: CombatEvent[] = [...preAction.events];
+  const initialAppliedCursor = events.length;
+
+  const primary = resolvePrimaryAttackPhase(
+    state,
+    actorUnitId,
+    actorCu,
+    targetCu,
+    effectiveAbility,
+    preAction.attackOriginCoord,
+    targetCoord,
+    diceRoller,
+    events
+  );
+
+  const secondary = resolveSecondaryGeometryPhase(
+    state,
+    actorCu,
+    targetCu,
+    effectiveAbility,
+    actorCoord,
+    preAction.attackOriginCoord,
+    targetCoord,
+    preAction.hasAerialVault,
+    excludeFriendlyAoE,
+    primary.rollResult,
+    primary.distributiveEffect,
+    primary.distributiveMode,
+    diceRoller,
+    events
+  );
+
+  const onResolve = resolveOnResolvePhase(
+    state,
+    actorCu,
+    targetCu,
+    effectiveAbility,
+    targetCoord,
+    primary.rollResult,
+    secondary,
+    diceRoller,
+    events,
+    initialAppliedCursor
+  );
+
+  const attackResolution = resolvePostActionPhase(
+    state,
+    actorCu,
+    targetCu,
+    ability,
+    effectiveAbility,
+    preAction.attackOriginCoord,
+    targetCoord,
+    primary,
+    secondary,
+    onResolve,
+    diceRoller,
+    events
+  );
+
+  return { ...attackResolution, presentation };
 }
 
 /**

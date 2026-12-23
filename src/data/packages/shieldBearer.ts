@@ -14,20 +14,13 @@ export const BASTION_PLANT: Ability = {
   damageType: 'NONE',
   effects: [
     {
-      type: 'ARMOR_BUFF',
-      magnitude: 3,
-      durationTurns: 1,
-      targetScope: 'SELF',
-      applyOn: 'ALWAYS'
-    },
-    {
       type: 'STAT_MODIFIER',
-      magnitude: 0,
       durationTurns: 1,
       targetScope: 'SELF',
       statModifiers: {
-        move: -99
+        armor: 3
       },
+      locksMovement: true,
       applyOn: 'ALWAYS'
     },
     {
@@ -59,10 +52,12 @@ export const INTERCEPT_STEP: Ability = {
       shout: { actor: 'INTERCEPT!', target: null }
     },
     {
-      type: 'ARMOR_BUFF',
-      magnitude: 2,
+      type: 'STAT_MODIFIER',
       durationTurns: 1,
       targetScope: 'TARGET',
+      statModifiers: {
+        armor: 2
+      },
       applyOn: 'ALWAYS'
     }
   ],
@@ -92,9 +87,11 @@ export const CONCUSSIVE_SLAM: Ability = {
       }
     },
     {
-      type: 'SLOW',
-      magnitude: 2,
+      type: 'STAT_MODIFIER',
       durationTurns: 1,
+      statModifiers: {
+        move: -2
+      },
       applyOn: 'HIT_OR_CRIT'
     }
   ],

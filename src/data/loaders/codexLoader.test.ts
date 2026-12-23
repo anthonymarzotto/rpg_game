@@ -7,7 +7,7 @@ import {
   loadCodexEntriesFromMap,
   resolveCodexLink
 } from './codexLoader';
-import { CodexInlineToken } from './types';
+import { CodexInlineToken } from '../../core/lore/types';
 
 describe('codexLoader', () => {
   it('excludes README.md and templates/ paths', () => {

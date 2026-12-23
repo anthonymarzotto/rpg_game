@@ -7,6 +7,7 @@ import {
 } from '../../core/campaign/pyramidBoard';
 import { RivalCompany } from '../../core/campaign/rivalCompany';
 import { POINTS_BY_ID, STAR_POINTS } from './geometry';
+import { PyramidBackdrop, PyramidBackdropDefs } from './PyramidBackdropSvg';
 import './LivingPyramidSvg.css';
 
 export type PyramidLens = 'territory' | 'my-reach' | (string & {});
@@ -464,18 +465,15 @@ export const LivingPyramidSvg = memo(function LivingPyramidSvg({
       data-lens={activeLens}
     >
       <defs>
-        <filter id={lpGlowId} x="-40%" y="-40%" width="180%" height="180%">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="3.5" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-        <radialGradient id={lpNebulaId} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="rgba(139, 92, 246, 0.16)" />
-          <stop offset="60%" stopColor="rgba(245, 158, 11, 0.06)" />
-          <stop offset="100%" stopColor="transparent" />
-        </radialGradient>
+        <PyramidBackdropDefs
+          glowFilterId={lpGlowId}
+          nebulaGradientId={lpNebulaId}
+          filterOffset="-40%"
+          filterSize="180%"
+          blurStdDeviation={3.5}
+          nebulaInnerStopColor="rgba(139, 92, 246, 0.16)"
+          nebulaMidStopColor="rgba(245, 158, 11, 0.06)"
+        />
         <pattern
           id={lpRivalHatchId}
           width="8"
@@ -495,45 +493,15 @@ export const LivingPyramidSvg = memo(function LivingPyramidSvg({
         </pattern>
       </defs>
 
-      {/* Cosmic Nebula Backing */}
-      <circle cx="0" cy="-95" r="395" fill={`url(#${lpNebulaId})`} />
-
-      {/* Archetype Directional Apex Markers */}
-      <g opacity="0.95" className="lp-pointer-none">
-        <text
-          x="0"
-          y={-428}
-          fill="#ef4444"
-          fontSize="15"
-          fontWeight="900"
-          textAnchor="middle"
-          letterSpacing="0.08em"
-        >
-          ▲ FORCE
-        </text>
-        <text
-          x={-355}
-          y={244}
-          fill="#10b981"
-          fontSize="15"
-          fontWeight="900"
-          textAnchor="middle"
-          letterSpacing="0.08em"
-        >
-          ◀ FINESSE
-        </text>
-        <text
-          x={355}
-          y={244}
-          fill="#8b5cf6"
-          fontSize="15"
-          fontWeight="900"
-          textAnchor="middle"
-          letterSpacing="0.08em"
-        >
-          FOCUS ▶
-        </text>
-      </g>
+      <PyramidBackdrop
+        nebulaGradientId={lpNebulaId}
+        nebulaCy={-95}
+        nebulaRadius={395}
+        apexFontSize={15}
+        apexLetterSpacing="0.08em"
+        lowerApexY={244}
+        apexGroupClassName="lp-pointer-none"
+      />
 
       {/* 100 Constellation Ground Tiles */}
       <g className="lp-mosaic-layer" onMouseLeave={() => onHoverTile(null)}>

@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import { CombatState } from '../../core/combat/types';
 import { generateTrialMarkdownReport } from '../../core/combat/reportGenerator';
 import { exportTrialJson } from '../../core/combat/stateSerializer';
+import { copyTextToClipboard, downloadTextFile } from '../common/downloadUtils';
 import './TrialExportModal.css';
 
 export interface TrialExportModalProps {
@@ -64,38 +65,13 @@ export function TrialExportModal({
   };
 
   const handleCopy = async (text: string, label: string) => {
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text);
-      } else {
-        // Fallback for non-secure / test environments
-        const textArea = document.createElement('textarea');
-        textArea.value = text;
-        document.body.appendChild(textArea);
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-      }
-      setCopyFeedback(`Copied ${label}!`);
-      scheduleFeedbackClear();
-    } catch (err) {
-      console.warn('Failed to copy text:', err);
-      setCopyFeedback('Failed to copy');
-      scheduleFeedbackClear();
-    }
+    const ok = await copyTextToClipboard(text);
+    setCopyFeedback(ok ? `Copied ${label}!` : 'Failed to copy');
+    scheduleFeedbackClear();
   };
 
   const handleDownloadJson = () => {
-    if (typeof document === 'undefined' || typeof URL === 'undefined') return;
-    const blob = new Blob([jsonPayload], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `trial_export_turn${state.turnNumber}_${Date.now()}.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadTextFile(`trial_export_turn${state.turnNumber}_${Date.now()}.json`, jsonPayload);
   };
 
   const livingUnitsCount = Array.from(state.units.values()).filter((u) => !u.isDefeated).length;

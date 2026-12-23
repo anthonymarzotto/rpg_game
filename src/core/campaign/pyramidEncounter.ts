@@ -1,8 +1,13 @@
 import { Unit, UnitGender } from '../types/unit';
-import { Archetype, ArchetypePoints, ClassDefinition } from '../types/class';
+import {
+  ALL_DISCIPLINES,
+  ArchetypePoints,
+  ClassDefinition,
+  DISCIPLINE_TO_ARCHETYPE,
+  DisciplineKey
+} from '../types/class';
 import { ClassPackage } from '../types/classPackage';
-import { EncounterDefinition, PlacedUnit } from '../combat/encounter';
-import { PLAYABLE_BIOMES, TerrainBiome } from '../grid/terrain';
+import { EncounterDefinition } from '../combat/encounter';
 import { createRng, shuffle } from '../prng';
 import { createRecruit } from '../units/unitFactory';
 import { computeDerivedVitals } from '../units/vitals';
@@ -11,14 +16,14 @@ import {
   BASE_RECRUIT_THREAT,
   THREAT_PER_LEVEL,
   getStageDeploymentBudget,
-  getStageHostileBonusThreat
+  getStageHostileBonusThreat,
+  getThreatCostForLevel
 } from './threatBudget';
 import { PyramidChallengeStarRank } from './pyramidBoard';
 import {
-  getDeploymentZones,
-  generateArenaTerrain,
-  placeSquadTactically
-} from './encounterGenerator';
+  assembleEncounterDefinition,
+  selectEnemyWildcards
+} from './encounterBuilder';
 import { CLASS_CATALOG, CLASSES_BY_ID, CLASS_REGISTRY } from '../../data/classes';
 import {
   getClassPackage,
@@ -26,9 +31,10 @@ import {
   NOVICE_ROGUE_ABILITIES,
   NOVICE_MAGE_ABILITIES
 } from '../../data/packages';
-import { assignEnemyTitles, generateBoutTitle } from '../../data/names';
+import { assignEnemyTitles } from '../../data/names';
 
-export type DisciplineKey = keyof ArchetypePoints;
+export type { DisciplineKey };
+export { getThreatCostForLevel };
 
 export type ClassPackageProvider = (classId: string) => ClassPackage | undefined;
 
@@ -65,14 +71,6 @@ export function getPyramidStarThreatBudget(
   return Math.round(scaled / 5) * 5;
 }
 
-const ALL_DISCIPLINES: readonly DisciplineKey[] = ['fighter', 'rogue', 'mage'];
-
-const DISCIPLINE_TO_ARCHETYPE: Readonly<Record<DisciplineKey, Archetype>> = {
-  fighter: 'FIGHTER',
-  rogue: 'ROGUE',
-  mage: 'MAGE'
-};
-
 const DISCIPLINE_TO_TIER1_ID: Readonly<Record<DisciplineKey, string>> = {
   fighter: 'warrior',
   rogue: 'thief',
@@ -86,16 +84,6 @@ const DISCIPLINE_NOVICE_POOLS = {
 } as const;
 
 export const MAX_PYRAMID_ENEMY_UNITS = 18;
-
-/**
- * Computes unit threat cost for a given progression level (Novice 0 = 10, Tier k = 10 + 15*k).
- */
-export function getThreatCostForLevel(level: number): number {
-  if (level <= 0) {
-    return BASE_RECRUIT_THREAT;
-  }
-  return BASE_RECRUIT_THREAT + level * THREAT_PER_LEVEL;
-}
 
 /**
  * Returns all catalog classes that currently have an authored ClassPackage available.
@@ -455,54 +443,14 @@ export function createScaledEnemyUnit(
   };
   const effectiveVitals = computeDerivedVitals(baseAttributes, progression.currentLevel);
 
-  const activePkg = packageProvider(activeClassDef.id);
-  const activeCoreAbilityIds = new Set<string>(
-    activePkg
-      ? [activePkg.signatureAbility.id, ...activePkg.domainAbilities.map((a) => a.id)]
-      : []
-  );
-  const activeInnatePassiveId = activePkg?.passive.id;
-
-  const priorClassIds = progression.constellation.filter((c) => c !== activeClassDef.id);
-  const candidateDomainAbilities: string[] = [];
-  const candidatePassives: string[] = [];
-
-  for (const cId of priorClassIds) {
-    const pkg = packageProvider(cId);
-    if (!pkg) continue;
-    for (const dAbility of pkg.domainAbilities) {
-      if (
-        !activeCoreAbilityIds.has(dAbility.id) &&
-        !candidateDomainAbilities.includes(dAbility.id)
-      ) {
-        candidateDomainAbilities.push(dAbility.id);
-      }
-    }
-    if (
-      pkg.passive &&
-      pkg.passive.id !== activeInnatePassiveId &&
-      !candidatePassives.includes(pkg.passive.id)
-    ) {
-      candidatePassives.push(pkg.passive.id);
-    }
-  }
-
-  let wildcardAbilities: string[];
-  if (candidateDomainAbilities.length > 0) {
-    const ordered = rng ? shuffle(candidateDomainAbilities, rng) : candidateDomainAbilities;
-    wildcardAbilities = ordered.slice(0, 2);
-  } else {
-    wildcardAbilities = recruit.starterAbilityIds
-      .filter((aid) => aid !== 'strike' && !activeCoreAbilityIds.has(aid))
-      .slice(0, 2);
-  }
-
-  let wildcardPassive = 'momentum';
-  if (candidatePassives.length > 0) {
-    wildcardPassive = rng
-      ? candidatePassives[Math.floor(rng() * candidatePassives.length)]
-      : candidatePassives[0];
-  }
+  const { wildcardAbilityIds, wildcardPassiveIds } = selectEnemyWildcards({
+    activeClassId: activeClassDef.id,
+    constellation: progression.constellation,
+    starterAbilityIds: recruit.starterAbilityIds,
+    rng,
+    packageProvider,
+    excludeActiveCoreAbilities: true
+  });
 
   return {
     ...recruit,
@@ -512,8 +460,8 @@ export function createScaledEnemyUnit(
     effectiveVitals,
     loadout: {
       activeClassId: activeClassDef.id,
-      wildcardAbilityIds: wildcardAbilities,
-      wildcardPassiveIds: [wildcardPassive],
+      wildcardAbilityIds,
+      wildcardPassiveIds,
       earnedShards: [],
       slotAugments: {}
     }
@@ -833,54 +781,21 @@ export function generatePyramidEncounter(
     ...options,
     challengeStarRank
   });
-  const totalUnits = playerSquad.length + enemies.length;
-  const radius = totalUnits >= 7 ? 5 : (stage === 1 ? 3 : 4);
-  const { playerCoords, enemyCoords } = getDeploymentZones(radius);
-
-  const tileOverrides = generateArenaTerrain(radius, playerCoords, enemyCoords, rng);
-
-  const placedPlayerUnits = placeSquadTactically(
-    playerSquad,
-    playerCoords,
-    tileOverrides,
-    'PLAYER',
-    radius
-  );
-  const placedEnemyUnits = placeSquadTactically(
-    enemies,
-    enemyCoords,
-    tileOverrides,
-    'ENEMY',
-    radius
-  );
-  const placedUnits: PlacedUnit[] = [...placedPlayerUnits, ...placedEnemyUnits];
-
-  const boutTitle = generateBoutTitle(rng);
-  const biome: TerrainBiome =
-    PLAYABLE_BIOMES[Math.floor(rng() * PLAYABLE_BIOMES.length)] ?? 'meadow';
 
   const encounterId =
     challengeStarRank > 1
       ? `pyramid-${triangleId}-s${challengeStarRank}-stage-${stage}-${effectiveSeed}`
       : `pyramid-${triangleId}-stage-${stage}-${effectiveSeed}`;
 
-  return {
+  return assembleEncounterDefinition({
     id: encounterId,
-    name: boutTitle,
-    biome,
-    arenaRadius: radius,
-    tileOverrides,
-    units: placedUnits,
+    stage,
+    playerUnits: playerSquad,
+    enemyUnits: enemies,
+    rng,
     pyramidContext: {
       triangleId,
       starRank: challengeStarRank
-    },
-    objectives: [
-      {
-        id: 'rout_enemies',
-        description: 'Bring all rival contenders to yield',
-        condition: { kind: 'FACTION_DEFEATED', faction: 'ENEMY' }
-      }
-    ]
-  };
+    }
+  });
 }
