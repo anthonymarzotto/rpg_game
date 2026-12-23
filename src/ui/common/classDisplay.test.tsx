@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { getClassDisplayName } from './classDisplay';
-import { formatConditionBadge } from '../combat/conditionBadges';
+import { formatConditionBadge } from './conditionBadges';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SvgD20 } from '../combat/DiceTumblerTray';
 

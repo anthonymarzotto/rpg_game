@@ -24,3 +24,39 @@ export function shuffle<T>(arr: readonly T[], rng: () => number): T[] {
   }
   return result;
 }
+
+/**
+ * Deterministic 32-bit FNV-1a hash with Murmur3 finalizer avalanche.
+ * Returns an unsigned 32-bit integer in [0, 2^32 - 1].
+ */
+export function hashU32(inputs: readonly number[]): number {
+  let hash = 0x811c9dc5;
+  for (const val of inputs) {
+    hash ^= val >>> 0;
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  hash ^= hash >>> 16;
+  hash = Math.imul(hash, 0x85ebca6b) >>> 0;
+  hash ^= hash >>> 13;
+  return hash >>> 0;
+}
+
+/**
+ * Deterministic positive 32-bit seed derivation (guarantees non-zero seed).
+ */
+export function hashSeed(inputs: readonly number[]): number {
+  const positive = hashU32(inputs);
+  return positive === 0 ? 1 : positive;
+}
+
+/**
+ * Deterministic 32-bit seed mix combining a numeric seed and a string salt.
+ */
+export function hashSeedString(seed: number, text: string): number {
+  let hash = (seed | 0) ^ 0x9e3779b9;
+  for (let i = 0; i < text.length; i++) {
+    hash = Math.imul(hash ^ text.charCodeAt(i), 0x45d9f3b);
+    hash ^= hash >>> 16;
+  }
+  return hash >>> 0;
+}

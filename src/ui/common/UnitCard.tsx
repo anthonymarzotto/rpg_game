@@ -11,8 +11,8 @@ import {
   getEffectiveSpeed,
   getEffectiveWard
 } from '../../core/combat/effectiveVitals';
-import { getClassBadgePalette, resolveTokenAssetPath } from '../combat/tokenAssets';
-import { getHeroDisplayTitle } from '../camp/heroUtils';
+import { getClassBadgePalette, resolveTokenAssetPath } from './tokenAssets';
+import { getHeroDisplayTitle } from './heroUtils';
 import './UnitCard.css';
 
 export function getPassiveIcon(passiveId: string): string {

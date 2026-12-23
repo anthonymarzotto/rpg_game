@@ -96,30 +96,53 @@ export const conditionHandler: EffectHandler = {
     const events: CombatEvent[] = [];
     const effects: EffectOutcome[] = [];
 
-    // If conditionType is present, apply ActiveCondition using its stacking policy
+    // Emit pure STATUS_APPLIED event so applyCombatEvents owns all condition & faction mutations
     if (conditionType) {
       const durationTurns = effect.durationTurns ?? 1;
+      const def = getConditionDefinition(conditionType);
       const damagePerTurn =
         conditionType === 'POISON' || conditionType === 'BURN'
           ? (effect.magnitude !== undefined && effect.magnitude > 0 ? effect.magnitude : 2)
           : undefined;
+      const sourceFaction: Faction = actorCu.faction ?? actorCu.unit.faction ?? 'PLAYER';
 
-      const { condition: conditionToEmit, event } = applyConditionToUnit(
-        targetUnit,
-        conditionType,
+      const existing = targetUnit.activeConditions.find((c) => c.type === conditionType);
+      const policy = def?.stackingPolicy ?? 'REFRESH_DURATION';
+      let projectedDuration = durationTurns;
+      let projectedDpt = damagePerTurn;
+      if (existing) {
+        if (policy === 'STACK_INTENSITY') {
+          const incomingDmg = damagePerTurn ?? def?.defaultIntensity ?? 2;
+          const currentDmg = existing.damagePerTurn ?? def?.defaultIntensity ?? 2;
+          projectedDpt = Math.min(def?.maxIntensity ?? 8, currentDmg + incomingDmg);
+          projectedDuration = Math.max(existing.durationTurns, durationTurns);
+        } else if (policy === 'REFRESH_DURATION') {
+          projectedDuration = Math.max(existing.durationTurns, durationTurns);
+        } else if (policy === 'IGNORE') {
+          projectedDuration = existing.durationTurns;
+          projectedDpt = existing.damagePerTurn;
+        }
+      }
+
+      const incomingCondition: ActiveCondition = {
+        type: conditionType,
         durationTurns,
-        actorCu.unit.id,
-        damagePerTurn,
-        actorCu.faction ?? actorCu.unit.faction ?? 'PLAYER'
-      );
-      events.push(event);
+        sourceUnitId: actorCu.unit.id,
+        ...(damagePerTurn !== undefined ? { damagePerTurn } : {})
+      };
 
-      const resolvedDpt = conditionToEmit.damagePerTurn ?? damagePerTurn;
+      events.push({
+        type: 'STATUS_APPLIED',
+        targetUnitId: targetUnit.unit.id,
+        condition: incomingCondition,
+        ...(conditionType === 'CHARMED' ? { sourceFaction } : {})
+      });
+
       effects.push({
         kind: 'CONDITION',
         condition: conditionType,
-        durationTurns: conditionToEmit.durationTurns,
-        ...(resolvedDpt !== undefined ? { damagePerTurn: resolvedDpt } : {}),
+        durationTurns: projectedDuration,
+        ...(projectedDpt !== undefined ? { damagePerTurn: projectedDpt } : {}),
         ...(conditionType === 'CHALLENGED' || conditionType === 'CHARMED'
           ? { sourceName: actorCu.unit.name }
           : {}),
@@ -127,12 +150,16 @@ export const conditionHandler: EffectHandler = {
       });
     }
 
-    // Force facing: if explicit FORCE_FACING, turn target to face actor
+    // Emit pure FACING_CHANGED event for forced facing effects
     if (effect.type === 'FORCE_FACING') {
       const actorPos = state.arena.getUnitPosition(actorCu.unit.id);
       const targetPos = state.arena.getUnitPosition(targetUnit.unit.id);
       if (actorPos && targetPos && targetUnit.unit.id !== actorCu.unit.id) {
-        targetUnit.facing = getDirectionBetween(targetPos, actorPos);
+        events.push({
+          type: 'FACING_CHANGED',
+          targetUnitId: targetUnit.unit.id,
+          facing: getDirectionBetween(targetPos, actorPos)
+        });
         effects.push({
           kind: 'FORCED_FACING',
           direction: 'TOWARDS',
@@ -149,7 +176,11 @@ export const conditionHandler: EffectHandler = {
             : actorPos;
         if (originPos && !hexEquals(targetPos, originPos)) {
           const dirToOrigin = getDirectionBetween(targetPos, originPos);
-          targetUnit.facing = ((dirToOrigin + 3) % 6) as any;
+          events.push({
+            type: 'FACING_CHANGED',
+            targetUnitId: targetUnit.unit.id,
+            facing: ((dirToOrigin + 3) % 6) as any
+          });
           effects.push({
             kind: 'FORCED_FACING',
             direction: 'AWAY',

@@ -304,10 +304,6 @@ export const CONDITION_REGISTRY: Readonly<Record<ConditionType, ConditionDefinit
       move: 1,
       speed: 1
     },
-    onOutgoingAttackRoll: () => ({
-      attackRollBonus: 2,
-      description: 'Henosis (+2)'
-    }),
     onExpireApplyCondition: {
       type: 'MORTAL_EBB',
       durationTurns: 1
@@ -325,11 +321,7 @@ export const CONDITION_REGISTRY: Readonly<Record<ConditionType, ConditionDefinit
       ward: -1,
       move: -1,
       speed: -1
-    },
-    onOutgoingAttackRoll: () => ({
-      attackRollPenalty: 1,
-      description: 'Mortal Ebb (-1)'
-    })
+    }
   }
 };
 

@@ -4,7 +4,7 @@ import { createRecruit } from '../units/unitFactory';
 import { createCombatState } from './resolver';
 import { STRIKE, SPARK, QUICK_THRUST } from '../../data/abilities';
 import { ARCANE_BLAST } from '../../data/packages/wizard';
-import { computeTargetPreview } from './targetPreview';
+import { computeAbilityMetrics, computeTargetPreview } from './targetPreview';
 import { PassiveTrait } from '../types/passive';
 import { Ability } from '../types/ability';
 
@@ -550,5 +550,161 @@ describe('Target Preview Calculation', () => {
     const preview = computeTargetPreview(state, 'dragoon', WYRMFLAME_BREATH, { q: 1, r: 0 });
     expect(preview).not.toBeNull();
     expect(preview!.splashUnits?.some((s) => s.targetUnitId === 'hidden')).toBeFalsy();
+  });
+
+  it('uses the ability own name for breath_shard augmented cones instead of hardcoding Wyrmflame Breath', async () => {
+    const { SPARK } = await import('../../data/packages/novice');
+    const { ASTRAL_AUGMENT_SHARDS } = await import('../../data/shards');
+    const { getEffectiveAbility } = await import('./modifiers');
+
+    const arena = createRadialArena(3);
+    const caster = createRecruit('caster', 'Caster', { faction: 'PLAYER' });
+    const enemy = createRecruit('e1', 'Foe', { faction: 'ENEMY' });
+    arena.setUnitPosition('caster', { q: 0, r: 0 });
+    arena.setUnitPosition('e1', { q: 2, r: 0 });
+
+    const state = createCombatState(arena, [caster, enemy], 'caster');
+    const breathSpark = getEffectiveAbility(SPARK, [ASTRAL_AUGMENT_SHARDS.breath_shard.modifier]);
+
+    const preview = computeTargetPreview(state, 'caster', breathSpark, { q: 1, r: 0 });
+    expect(preview).not.toBeNull();
+    expect(preview!.targetName).toContain('Spark');
+    expect(preview!.targetName).not.toContain('Wyrmflame Breath');
+  });
+
+  it('respects unscaled LINE_PIERCE damageProfile and Ward mitigation for skewer_shard magical spells', async () => {
+    const { SPARK } = await import('../../data/packages/novice');
+    const { ASTRAL_AUGMENT_SHARDS } = await import('../../data/shards');
+    const { getEffectiveAbility } = await import('./modifiers');
+
+    const arena = createRadialArena(3);
+    const caster = {
+      ...createRecruit('caster', 'Caster', { faction: 'PLAYER' }),
+      baseAttributes: { force: 6, finesse: 1, focus: 3 }
+    };
+    const front = createRecruit('front', 'Front', { faction: 'ENEMY' });
+    const rear = {
+      ...createRecruit('rear', 'Rear', { faction: 'ENEMY' }),
+      effectiveVitals: {
+        ...createRecruit('rear', 'Rear', { faction: 'ENEMY' }).effectiveVitals,
+        armor: 5,
+        ward: 1
+      }
+    };
+    arena.setUnitPosition('caster', { q: 0, r: 0 });
+    arena.setUnitPosition('front', { q: 1, r: 0 });
+    arena.setUnitPosition('rear', { q: 2, r: 0 });
+
+    const state = createCombatState(arena, [caster, front, rear], 'caster');
+    const skewerSpark = getEffectiveAbility(SPARK, [ASTRAL_AUGMENT_SHARDS.skewer_shard.modifier]);
+
+    const preview = computeTargetPreview(state, 'caster', skewerSpark, { q: 1, r: 0 });
+    expect(preview).not.toBeNull();
+    const rearSplash = preview!.splashUnits?.find((s) => s.targetUnitId === 'rear');
+    expect(rearSplash).toBeDefined();
+    // Unscaled 1d4 vs Ward 1 => min 1, max 3 (does NOT add Force 6 or soak with Armor 5)
+    expect(rearSplash!.mitigation).toBe(1);
+    expect(rearSplash!.minDamage).toBe(1);
+    expect(rearSplash!.maxDamage).toBe(3);
+  });
+
+  it('includes isolatedFlatDamage, clusteredFlatDamage, and physical Armor for fractal_shard DISTRIBUTIVE_PROOF', async () => {
+    const { STRIKE } = await import('../../data/packages/novice');
+    const { ASTRAL_AUGMENT_SHARDS } = await import('../../data/shards');
+    const { getEffectiveAbility } = await import('./modifiers');
+
+    const arena = createRadialArena(3);
+    const attacker = {
+      ...createRecruit('atk', 'Attacker', { faction: 'PLAYER' }),
+      baseAttributes: { force: 2, finesse: 1, focus: 0 }
+    };
+    const isoTarget = createRecruit('iso', 'Solo Foe', { faction: 'ENEMY' });
+    arena.setUnitPosition('atk', { q: 0, r: 0 });
+    arena.setUnitPosition('iso', { q: 1, r: 0 });
+
+    const state = createCombatState(arena, [attacker, isoTarget], 'atk');
+    const fractalStrike = getEffectiveAbility(STRIKE, [ASTRAL_AUGMENT_SHARDS.fractal_shard.modifier]);
+
+    const baseMetrics = computeAbilityMetrics(state, 'atk', STRIKE, { q: 1, r: 0 });
+    const isoMetrics = computeAbilityMetrics(state, 'atk', fractalStrike, { q: 1, r: 0 });
+    expect(baseMetrics).not.toBeNull();
+    expect(isoMetrics).not.toBeNull();
+    // Isolated +2 flat damage added cleanly
+    expect(isoMetrics!.maxDamage).toBe(baseMetrics!.maxDamage + 2);
+
+    const clusterArena = createRadialArena(3);
+    const adjAlly = {
+      ...createRecruit('adj', 'Adjacent Foe', { faction: 'ENEMY' }),
+      effectiveVitals: {
+        ...createRecruit('adj', 'Adjacent Foe', { faction: 'ENEMY' }).effectiveVitals,
+        armor: 3,
+        ward: 0
+      }
+    };
+    clusterArena.setUnitPosition('atk', { q: 0, r: 0 });
+    clusterArena.setUnitPosition('iso', { q: 1, r: 0 });
+    clusterArena.setUnitPosition('adj', { q: 1, r: 1 });
+    const clusterState = createCombatState(clusterArena, [attacker, isoTarget, adjAlly], 'atk');
+
+    const clusterPreview = computeTargetPreview(clusterState, 'atk', fractalStrike, { q: 1, r: 0 });
+    expect(clusterPreview).not.toBeNull();
+    const adjSplash = clusterPreview!.splashUnits?.find((s) => s.targetUnitId === 'adj');
+    expect(adjSplash).toBeDefined();
+    expect(adjSplash!.minDamage).toBe(1);
+    expect(adjSplash!.maxDamage).toBe(1);
+    expect(adjSplash!.mitigation).toBe(3);
+  });
+
+  it('includes healthThreshold and targetForceBonus passive flat damage and returns LOS_BLOCKED code on LoS obstructions', async () => {
+    const { canExecuteAbility } = await import('./validator');
+    const { SPARK } = await import('../../data/packages/novice');
+
+    const arena = createRadialArena(3);
+    const caster = createRecruit('caster', 'Caster', { faction: 'PLAYER' });
+    const enemy = {
+      ...createRecruit('enemy', 'Heavy Foe', { faction: 'ENEMY' }),
+      baseAttributes: { force: 4, finesse: 1, focus: 0 }
+    };
+    arena.setUnitPosition('caster', { q: 0, r: 0 });
+    arena.setUnitPosition('enemy', { q: 2, r: 0 });
+    arena.setTile({ coord: { q: 1, r: 0 }, elevation: 2, isWalkable: false, label: 'RUINS' });
+
+    const state = createCombatState(arena, [caster, enemy], 'caster');
+    const actorCu = state.units.get('caster')!;
+    const testPassives: PassiveTrait[] = [
+      {
+        id: 'test_blood_fury',
+        name: 'Blood Fury',
+        description: '+2 damage below 50% HP',
+        hook: 'ALWAYS',
+        healthThreshold: { maxPercent: 0.5, flatDamageBonus: 2 }
+      },
+      {
+        id: 'test_giant_slayer',
+        name: 'Giant Slayer',
+        description: '+1 damage vs higher Force',
+        hook: 'ALWAYS',
+        targetForceBonus: { requireTargetForceExceedsActor: true, flatDamageBonus: 1 }
+      }
+    ];
+    state.units.set('caster', {
+      ...actorCu,
+      currentHp: Math.floor(caster.effectiveVitals.maxHp * 0.5),
+      passives: testPassives
+    });
+
+    const validation = canExecuteAbility(state, 'caster', SPARK, { targetUnitId: 'enemy' });
+    expect(validation.valid).toBe(false);
+    if (!validation.valid) {
+      expect(validation.code).toBe('LOS_BLOCKED');
+    }
+
+    const preview = computeTargetPreview(state, 'caster', SPARK, { q: 2, r: 0 });
+    const metrics = computeAbilityMetrics(state, 'caster', SPARK, { q: 2, r: 0 });
+    expect(preview).not.toBeNull();
+    expect(preview!.isBlockedLoS).toBe(true);
+    // Spark 1d6 + focus(0) + Blood Fury(2) + Giant Slayer(1) => 4 – 9
+    expect(metrics!.maxDamage).toBe(9);
+    expect(preview!.damageRange).toContain('4 – 9');
   });
 });

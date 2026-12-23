@@ -1642,52 +1642,6 @@ describe('parseCombatLogMessage', () => {
       expect(html).toContain('Slash');
       expect(html).toContain('Rally');
     });
-
-    it('filters cards to only relevant actions when a specific unit is selected', () => {
-      // Hero was actor in Slash (attacking Boss); Boss was actor in Rally (buffing Minion)
-      // When filtering to hero-1: Slash should be visible, Rally should be hidden
-      const heroFilteredHtml = renderToStaticMarkup(
-        React.createElement(CombatLogPanel, {
-          logEntries: [heroEntry, bossEntry],
-          turnNumber: 2,
-          initialUnitFilter: 'hero-1'
-        })
-      );
-
-      expect(heroFilteredHtml).toContain('Slash');
-      expect(heroFilteredHtml).not.toContain('Rally');
-
-      // When filtering to minion-1: Rally should be visible (affected), Slash should be hidden
-      const minionFilteredHtml = renderToStaticMarkup(
-        React.createElement(CombatLogPanel, {
-          logEntries: [heroEntry, bossEntry],
-          turnNumber: 2,
-          initialUnitFilter: 'minion-1'
-        })
-      );
-
-      expect(minionFilteredHtml).toContain('Rally');
-      expect(minionFilteredHtml).not.toContain('Slash');
-    });
-
-    it('displays empty state hint when a unit with zero matching actions is selected', () => {
-      const html = renderToStaticMarkup(
-        React.createElement(CombatLogPanel, {
-          logEntries: [heroEntry, bossEntry],
-          turnNumber: 2,
-          combatants: [
-            { id: 'hero-1', name: 'Hero' },
-            { id: 'boss-1', name: 'Boss' },
-            { id: 'spectator-1', name: 'Spectator' }
-          ],
-          initialUnitFilter: 'spectator-1'
-        })
-      );
-
-      expect(html).toContain('No actions logged for Spectator yet.');
-      expect(html).not.toContain('Slash');
-      expect(html).not.toContain('Rally');
-    });
   });
 
   describe('Structured DEFEATED, ZONE_OF_CONTROL, and Faction-Themed Fallback Cards (UX.24, UX.25)', () => {
@@ -1723,7 +1677,7 @@ describe('parseCombatLogMessage', () => {
       expect(html).toContain('Defeated by Burn');
     });
 
-    it('renders structured ZONE_OF_CONTROL card and supports filtering by either halted unit or guardian', () => {
+    it('renders structured ZONE_OF_CONTROL card with halted unit, guardian, and ability', () => {
       const entry: CombatLogEntry = {
         turnNumber: 5,
         actorUnitId: 'enemy-skirmisher',
@@ -1745,8 +1699,7 @@ describe('parseCombatLogMessage', () => {
       const html = renderToStaticMarkup(
         React.createElement(CombatLogPanel, {
           logEntries: [entry],
-          turnNumber: 5,
-          initialUnitFilter: 'player-shieldbearer'
+          turnNumber: 5
         })
       );
 

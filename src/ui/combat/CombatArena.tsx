@@ -9,7 +9,7 @@ import { UnitStatusCard } from './UnitStatusCard';
 import { CombatLogPanel } from './CombatLogPanel';
 import { BattleDefeatModal } from './BattleDefeatModal';
 import { InitiativeRibbon } from './InitiativeRibbon';
-import { preloadCombatUnitTokens } from './tokenAssets';
+import { preloadCombatUnitTokens } from '../common/tokenAssets';
 import { preloadObstacleTokens } from './obstacleAssets';
 import { AISpeedMode } from './asyncTurnSequencer';
 import { EncounterDefinition } from '../../core/combat/encounter';
@@ -24,7 +24,7 @@ import { SpriteHintBanner } from '../common/SpriteHintBanner';
 import { HeroProgressionDrawer } from '../camp/HeroProgressionDrawer';
 import { resolveArenaBackground, computeBackgroundTransform, hashString } from './arenaBackground';
 import { DiceTumblerTray } from './DiceTumblerTray';
-import { isLocalhost } from '../../core/config/environment';
+import { isLocalhost } from '../common/environment';
 import {
   computeArenaCamera,
   computeCenterUnitPan,
@@ -36,7 +36,6 @@ import './CombatArena.css';
 export interface CombatArenaProps {
   readonly encounter?: EncounterDefinition;
   readonly startInDeployment?: boolean;
-  readonly initialInspectedUnitId?: string | null;
   readonly onVictory?: (result: { state: CombatState; unitXpGains?: Record<string, InBattleXp>; summaries?: readonly SquadMemberVictorySummary[] }) => void;
   readonly onDefeat?: (result: { state: CombatState; unitXpGains?: Record<string, InBattleXp> }) => void;
   readonly onExit?: () => void;
@@ -57,7 +56,6 @@ export function handleArenaContextMenu(
 export function CombatArena({
   encounter,
   startInDeployment,
-  initialInspectedUnitId,
   onVictory,
   onDefeat,
   onExit
@@ -139,7 +137,7 @@ export function CombatArena({
     handleEndTurn,
     handleRematch,
     handleResetEncounter
-  } = useCombatSimulation({ encounter: activeEncounter, startInDeployment, initialInspectedUnitId });
+  } = useCombatSimulation({ encounter: activeEncounter, startInDeployment });
 
   const isCampaignVictory = isVictoryModalOpen;
   const isCampaignDefeat = Boolean(onDefeat && isDefeatModalOpen);

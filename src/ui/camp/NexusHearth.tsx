@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Unit } from '../../core/types/unit';
-import { resolvePixelRotationPath } from '../combat/tokenAssets';
+import { resolvePixelRotationPath } from '../common/tokenAssets';
+import { resolvePublicAssetUrl } from '../common/assetPaths';
 import { CosmicSprite } from '../common/CosmicSprite';
-import { checkHeroLevelReady, getHeroDisplayTitle } from './heroUtils';
+import { checkHeroLevelReady, getHeroDisplayTitle } from '../common/heroUtils';
 import {
   CAMPFIRE_POS,
   HearthSimulationState,
@@ -13,12 +14,7 @@ import {
 } from './hearthSimulation';
 import './NexusHearth.css';
 
-const rawBase =
-  typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL
-    ? import.meta.env.BASE_URL
-    : './';
-const BASE_URL = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
-export const CAMPFIRE_ASSET_URL = `${BASE_URL}assets/objects/campfire/campfire.gif`;
+export const CAMPFIRE_ASSET_URL = resolvePublicAssetUrl('assets/objects/campfire/campfire.gif');
 
 const SPRITE_PATROL_WAYPOINTS = [
   { x: 50, y: 26 },

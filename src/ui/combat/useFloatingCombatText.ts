@@ -4,7 +4,7 @@ import { CombatState, AbilityResolution, CombatEvent, DisplacementKind, HitOutco
 import { Ability } from '../../core/types/ability';
 import { predictTurnOrder } from '../../core/combat/turnClock';
 import { getConditionDefinition } from '../../core/combat/conditions';
-import { formatDisciplineName } from './combatXpUtils';
+import { formatDisciplineName } from '../common/combatXpUtils';
 
 /**
  * Exhaustive default floating combat text labels per displacement kind.
@@ -258,8 +258,18 @@ export function collectResolutionFloatingTexts(
     });
   }
 
-  // XP Gain Float (awarded to shared party pool on player ability execution)
-  if (selectedAbility.archetypeTag && playerCoord) {
+  // XP Gain Float (prefers authoritative core presentation payload, falling back for synthetic tests)
+  const coreXp = resolution.presentation?.awardedXp;
+  if (coreXp && coreXp.isPlayer && playerCoord) {
+    const discipline = formatDisciplineName(coreXp.archetype);
+    result.push({
+      text: `+${coreXp.amount} ${discipline} XP`,
+      type: 'xp',
+      tier: 'utility',
+      coord: playerCoord,
+      delay: 300
+    });
+  } else if (!resolution.presentation && selectedAbility.archetypeTag && playerCoord) {
     const actorCu = state.units.get(state.activeUnitId);
     const isPlayer = !actorCu || (actorCu.unit.faction ?? actorCu.faction ?? 'PLAYER') === 'PLAYER';
     if (isPlayer) {

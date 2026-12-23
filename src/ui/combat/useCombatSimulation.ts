@@ -4,14 +4,26 @@ import { TerrainBiome, TerrainSurface, resolveTileSurface } from '../../core/gri
 import { Ability } from '../../core/types/ability';
 import { Unit } from '../../core/types/unit';
 import { UnitLoadout } from '../../core/types/loadout';
-import { CombatState, InBattleXp, DiceRollBreakdown } from '../../core/combat/types';
+import {
+  CombatState,
+  CombatUnit,
+  CombatOutcome,
+  CombatUnitVisualSnapshot,
+  InBattleXp,
+  DiceRollBreakdown
+} from '../../core/combat/types';
+import { ACTION_ECONOMY_CONFIG } from '../../core/config/balance';
 import { canMove, canExecuteAbility, getAbilityRangeCoords } from '../../core/combat/validator';
 import { executeMove, executeSetFacing, executeAbility } from '../../core/combat/resolver';
-import { endActiveTurn, calculateTurnTransitionTicks } from '../../core/combat/turnClock';
-import { getEffectiveSpeed, getEffectiveMove } from '../../core/combat/effectiveVitals';
+import {
+  endActiveTurn,
+  previewTurnEndPresentation,
+  computeClockAdvancePreviewGauges,
+  calculateTurnTransitionTicks
+} from '../../core/combat/turnClock';
+import { getEffectiveMove } from '../../core/combat/effectiveVitals';
 import { getBastionZocHexKeys } from '../../core/combat/bastionStance';
 import { getRoughTerrainHexKeys } from '../../core/combat/battlefieldZones';
-import { hasZeroedInPassive, MAX_ZEROED_IN_STACKS } from '../../core/combat/zeroedIn';
 import { getConcealedOpposingUnitIds, isUnitConcealedFromPlayer } from '../../core/combat/conditions';
 import {
   EncounterDefinition,
@@ -238,11 +250,77 @@ export interface MovePathPreview {
   readonly path: readonly HexCoord[];
 }
 
+interface CombatVisualOverlay {
+  readonly units?: Readonly<Record<string, CombatUnitVisualSnapshot>>;
+  readonly outcome?: CombatOutcome;
+  readonly previewGauges?: Readonly<Record<string, number>>;
+}
+
+/**
+ * Produces a read-only projected CombatState for Clash Tray or CTB clock animations
+ * without mutating or rolling back the live authoritative CombatState.
+ */
+function createProjectedCombatState(
+  liveState: CombatState,
+  overlay: CombatVisualOverlay | null
+): CombatState {
+  if (!overlay) {
+    return liveState;
+  }
+
+  const projectedUnits = new Map<string, CombatUnit>();
+  for (const [id, cu] of liveState.units.entries()) {
+    const snap = overlay.units?.[id];
+    const gaugeOverride = overlay.previewGauges?.[id];
+    if (snap || gaugeOverride !== undefined) {
+      projectedUnits.set(id, {
+        ...cu,
+        ...(snap ? { currentHp: snap.currentHp, isDefeated: snap.isDefeated } : {}),
+        ...(gaugeOverride !== undefined ? { initiativeGauge: gaugeOverride } : {})
+      });
+    } else {
+      projectedUnits.set(id, cu);
+    }
+  }
+
+  let projectedArena = liveState.arena;
+  if (overlay.units) {
+    const coordByUnit = new Map<string, HexCoord>();
+    const unitByHexKey = new Map<string, string>();
+    for (const [id, snap] of Object.entries(overlay.units)) {
+      if (!snap.isDefeated && snap.coord) {
+        coordByUnit.set(id, snap.coord);
+        unitByHexKey.set(toHexKey(snap.coord), id);
+      }
+    }
+    projectedArena = new Proxy(liveState.arena, {
+      get(target, prop, receiver) {
+        if (prop === 'getUnitPosition') {
+          return (unitId: string) =>
+            unitId in overlay.units! ? coordByUnit.get(unitId) : target.getUnitPosition(unitId);
+        }
+        if (prop === 'getUnitAt') {
+          return (coord: HexCoord) => unitByHexKey.get(toHexKey(coord));
+        }
+        if (prop === 'getAllUnitPositions') {
+          return () => new Map(coordByUnit);
+        }
+        const value = Reflect.get(target, prop, receiver);
+        return typeof value === 'function' ? value.bind(target) : value;
+      }
+    });
+  }
+
+  return {
+    ...liveState,
+    units: projectedUnits,
+    arena: projectedArena,
+    outcome: overlay.outcome ?? liveState.outcome
+  };
+}
+
 export interface UseCombatSimulationOptions {
   readonly encounter: EncounterDefinition;
-  readonly initialActionMode?: ActionMode;
-  readonly initialSelectedAbility?: Ability | null;
-  readonly initialInspectedUnitId?: string | null;
   readonly startInDeployment?: boolean;
 }
 
@@ -251,9 +329,6 @@ export interface UseCombatSimulationOptions {
  */
 export function useCombatSimulation({
   encounter,
-  initialActionMode,
-  initialSelectedAbility,
-  initialInspectedUnitId,
   startInDeployment
 }: UseCombatSimulationOptions) {
   const defaultStartInDeployment = useMemo(() => {
@@ -306,14 +381,19 @@ export function useCombatSimulation({
     stateRef.current = resolved;
     setStateInternal(resolved);
   }, []);
-  const [actionMode, setActionMode] = useState<ActionMode>(initialActionMode ?? 'IDLE');
-  const [selectedAbility, setSelectedAbility] = useState<Ability | null>(initialSelectedAbility ?? null);
+
+  const visualOverlayRef = useRef<CombatVisualOverlay | null>(null);
+  const [, setVisualOverlayState] = useState<CombatVisualOverlay | null>(null);
+  const setVisualOverlay = useCallback((next: CombatVisualOverlay | null) => {
+    visualOverlayRef.current = next;
+    setVisualOverlayState(next);
+  }, []);
+  const [actionMode, setActionMode] = useState<ActionMode>('IDLE');
+  const [selectedAbility, setSelectedAbility] = useState<Ability | null>(null);
   const [facingCompassCoord, setFacingCompassCoord] = useState<HexCoord | null>(null);
   const [hoveredCoord, setHoveredCoord] = useState<HexCoord | null>(null);
-  const inspectedUnitIdRef = useRef<string | null>(initialInspectedUnitId ?? null);
-  const [inspectedUnitId, setInspectedUnitIdState] = useState<string | null>(
-    initialInspectedUnitId ?? null
-  );
+  const inspectedUnitIdRef = useRef<string | null>(null);
+  const [inspectedUnitId, setInspectedUnitIdState] = useState<string | null>(null);
 
   const setInspectedUnitId = useCallback(
     (action: string | null | ((prev: string | null) => string | null)) => {
@@ -731,12 +811,16 @@ export function useCombatSimulation({
 
         if (result.type === 'ABILITY') {
           const targetUnitId = result.target.targetUnitId;
+          const preUnits = result.resolution.presentation?.preActionUnits;
+          const preTargetSnap = targetUnitId ? preUnits?.[targetUnitId] : undefined;
+          const preActorSnap = preUnits?.[actor.unit.id];
           const targetCoordBefore =
+            preTargetSnap?.coord ??
             preActionTargetCoord ??
             (targetUnitId ? state.arena.getUnitPosition(targetUnitId) : result.target.coord);
           const actorCoord = state.arena.getUnitPosition(state.activeUnitId);
           const targetCu = targetUnitId ? state.units.get(targetUnitId) : undefined;
-          const targetHpBefore = preActionTargetHp ?? targetCu?.currentHp;
+          const targetHpBefore = preTargetSnap?.currentHp ?? preActionTargetHp ?? targetCu?.currentHp;
           const targetHpAfter = targetCu?.currentHp;
           const targetMaxHp = targetCu?.unit.effectiveVitals.maxHp;
 
@@ -748,21 +832,13 @@ export function useCombatSimulation({
 
           if (shouldShowHostileTray && result.resolution.type === 'ATTACK' && result.resolution.details.diceBreakdown) {
             const hostileDiceBreakdown = result.resolution.details.diceBreakdown;
-            const wasDefeated = Boolean(targetCu?.isDefeated);
-            const outcomeAfter = state.outcome;
 
-            // Preserve pre-attack target HP and hex presence on the board while the Clash Tray is open (UX.20)
-            if (targetCu && targetHpBefore !== undefined) {
-              targetCu.currentHp = targetHpBefore;
-              if (wasDefeated) {
-                targetCu.isDefeated = false;
-                if (targetCoordBefore && !state.arena.getUnitAt(targetCoordBefore)) {
-                  state.arena.setUnitPosition(targetCu.unit.id, targetCoordBefore);
-                }
-              }
-            }
-            if (outcomeAfter !== 'IN_PROGRESS') {
-              state.outcome = 'IN_PROGRESS';
+            // Project pre-attack HP, hex presence, and outcome via immutable overlay without mutating live CombatState (UX.20)
+            if (preUnits) {
+              setVisualOverlay({
+                units: preUnits,
+                outcome: result.resolution.presentation?.preActionOutcome ?? 'IN_PROGRESS'
+              });
             }
 
             return new Promise<void>((resolve) => {
@@ -772,20 +848,7 @@ export function useCombatSimulation({
                 settled = true;
                 controller.signal.removeEventListener('abort', onAbort);
 
-                if (targetCu && targetHpAfter !== undefined) {
-                  targetCu.currentHp = targetHpAfter;
-                  if (wasDefeated) {
-                    targetCu.isDefeated = true;
-                    if (
-                      targetCoordBefore &&
-                      state.arena.getUnitAt(targetCoordBefore) === targetCu.unit.id
-                    ) {
-                      state.arena.removeUnit(targetCu.unit.id);
-                    }
-                  }
-                }
-                state.outcome = outcomeAfter;
-
+                setVisualOverlay(null);
                 dispatchResolutionFeedback(
                   state,
                   result.resolution,
@@ -808,19 +871,7 @@ export function useCombatSimulation({
               const onAbort = () => {
                 if (settled) return;
                 settled = true;
-                if (targetCu && targetHpAfter !== undefined) {
-                  targetCu.currentHp = targetHpAfter;
-                  if (wasDefeated) {
-                    targetCu.isDefeated = true;
-                    if (
-                      targetCoordBefore &&
-                      state.arena.getUnitAt(targetCoordBefore) === targetCu.unit.id
-                    ) {
-                      state.arena.removeUnit(targetCu.unit.id);
-                    }
-                  }
-                }
-                state.outcome = outcomeAfter;
+                setVisualOverlay(null);
                 setActiveDiceRoll(null);
                 resolve();
               };
@@ -828,7 +879,7 @@ export function useCombatSimulation({
               controller.signal.addEventListener('abort', onAbort, { once: true });
 
               const biome = state.arena.getBiome();
-              const clashActorCoord = preActionActorCoord ?? actorCoord;
+              const clashActorCoord = preActorSnap?.coord ?? preActionActorCoord ?? actorCoord;
               const attackerTile = clashActorCoord ? state.arena.getTile(clashActorCoord) : undefined;
               const targetTile = targetCoordBefore ? state.arena.getTile(targetCoordBefore) : undefined;
 
@@ -889,7 +940,7 @@ export function useCombatSimulation({
           const actorCoord = state.arena.getUnitPosition(actor.unit.id);
           if (unspentAp > 0) {
             addFloatingText(
-              `+${unspentAp * 20} Initiative`,
+              `+${unspentAp * ACTION_ECONOMY_CONFIG.gaugeRecoveryPerUnspentAp} Initiative`,
               'buff',
               actorCoord ?? { q: 0, r: 0 }
             );
@@ -1115,11 +1166,7 @@ export function useCombatSimulation({
 
         if (validation.valid) {
           const targetCu = targetUnitId ? state.units.get(targetUnitId) : undefined;
-          const targetHpBefore = targetCu?.currentHp;
           const targetMaxHp = targetCu?.unit.effectiveVitals.maxHp;
-          const targetCoordBefore = targetUnitId
-            ? state.arena.getUnitPosition(targetUnitId)
-            : coord;
 
           // Dev dice overrides apply only to player actions
           const roller = new DevDiceRoller(diceMode, trialRollerRef.current ?? undefined);
@@ -1131,46 +1178,25 @@ export function useCombatSimulation({
             roller
           );
 
+          const preUnits = resolution.presentation?.preActionUnits;
+          const preTargetSnap = targetUnitId ? preUnits?.[targetUnitId] : undefined;
+          const targetHpBefore = preTargetSnap?.currentHp ?? targetCu?.currentHp;
+          const targetCoordBefore = preTargetSnap?.coord ?? coord;
           const targetHpAfter = targetCu?.currentHp;
-          const wasDefeated = Boolean(targetCu?.isDefeated);
-          const outcomeAfter = state.outcome;
           const shouldShowPlayerTray =
             diceTrayModeRef.current !== 'OFF' &&
             resolution.type === 'ATTACK' &&
             Boolean(resolution.details.diceBreakdown);
 
-          if (shouldShowPlayerTray) {
-            if (targetCu && targetHpBefore !== undefined) {
-              targetCu.currentHp = targetHpBefore;
-              if (wasDefeated) {
-                targetCu.isDefeated = false;
-                if (targetCoordBefore && !state.arena.getUnitAt(targetCoordBefore)) {
-                  state.arena.setUnitPosition(targetCu.unit.id, targetCoordBefore);
-                }
-              }
-            }
-            if (outcomeAfter !== 'IN_PROGRESS') {
-              state.outcome = 'IN_PROGRESS';
-            }
+          if (shouldShowPlayerTray && preUnits) {
+            setVisualOverlay({
+              units: preUnits,
+              outcome: resolution.presentation?.preActionOutcome ?? 'IN_PROGRESS'
+            });
           }
 
           const applyFeedbackAndProgress = () => {
-            if (shouldShowPlayerTray) {
-              if (targetCu && targetHpAfter !== undefined) {
-                targetCu.currentHp = targetHpAfter;
-                if (wasDefeated) {
-                  targetCu.isDefeated = true;
-                  if (
-                    targetCoordBefore &&
-                    state.arena.getUnitAt(targetCoordBefore) === targetCu.unit.id
-                  ) {
-                    state.arena.removeUnit(targetCu.unit.id);
-                  }
-                }
-              }
-              state.outcome = outcomeAfter;
-            }
-
+            setVisualOverlay(null);
             dispatchResolutionFeedback(
               state,
               resolution,
@@ -1237,6 +1263,7 @@ export function useCombatSimulation({
       deploymentZoneCoords,
       setSelectedDeploymentUnitId,
       setInspectedUnitId,
+      setVisualOverlay,
       skipOpeningInitiative,
       addFloatingText,
       dispatchResolutionFeedback,
@@ -1250,28 +1277,18 @@ export function useCombatSimulation({
       skipOpeningInitiative();
     }
     if (phase !== 'PLAYER_ACTION' || !activeCu) return;
-    const unspent = activeCu.currentAp;
-    const willArmCoiledApex =
-      unspent > 0 &&
-      (activeCu.virtualElevation ?? 0) < 1 &&
-      Boolean(activeCu.passives?.some((p) => p.unspentApVirtualHeight));
-    const currentZeroedIn = activeCu.zeroedInStacks ?? 0;
-    const willGainZeroedIn =
-      hasZeroedInPassive(activeCu) &&
-      !activeCu.movedThisTurn &&
-      (activeCu.hexesMovedThisTurn ?? 0) === 0 &&
-      currentZeroedIn < MAX_ZEROED_IN_STACKS;
-    if (unspent > 0) {
-      addFloatingText(`+${unspent * 20} Initiative`, 'buff', activeCoord ?? { q: 0, r: 0 });
-      if (willArmCoiledApex) {
+    const summary = previewTurnEndPresentation(state);
+    if (summary.unspentAp > 0) {
+      addFloatingText(`+${summary.initiativeRefund} Initiative`, 'buff', activeCoord ?? { q: 0, r: 0 });
+      if (summary.armedCoiledApex) {
         addFloatingText('Coiled Apex (+1 Height)', 'buff', activeCoord ?? { q: 0, r: 0 });
       }
     } else {
       addFloatingText('Turn End', 'buff', activeCoord ?? { q: 0, r: 0 });
     }
-    if (willGainZeroedIn) {
+    if (summary.zeroedInStacksGained) {
       addFloatingText(
-        `Zeroed In (${currentZeroedIn + 1}/${MAX_ZEROED_IN_STACKS})`,
+        `Zeroed In (${summary.nextZeroedInStacks}/${summary.maxZeroedInStacks})`,
         'buff',
         activeCoord ?? { q: 0, r: 0 }
       );
@@ -1281,10 +1298,11 @@ export function useCombatSimulation({
     setSelectedAbility(null);
     setFacingCompassCoord(null);
 
-    const ticks = calculateTurnTransitionTicks(state, activeCu.unit.id, unspent);
+    const ticks = calculateTurnTransitionTicks(state, activeCu.unit.id, summary.unspentAp);
     const clockPacing = calculateClockPacing(ticks, aiSpeed);
 
     if (clockPacing.totalDurationMs === 0) {
+      setVisualOverlay(null);
       endActiveTurn(state);
       setState({ ...state, combatLog: [...state.combatLog] });
       checkEncounterProgression(state);
@@ -1301,17 +1319,15 @@ export function useCombatSimulation({
         if (elapsedTicks >= ticks) {
           clearInterval(timer);
           clockIntervalRef.current = clockIntervalRef.current.filter((t) => t !== timer);
+          setVisualOverlay(null);
           endActiveTurn(state);
           setHostileActionStatus(null);
           setState({ ...state, combatLog: [...state.combatLog] });
           checkEncounterProgression(state);
         } else {
-          for (const cu of state.units.values()) {
-            if (!cu.isDefeated) {
-              cu.initiativeGauge = Math.min(100, cu.initiativeGauge + getEffectiveSpeed(cu));
-            }
-          }
-          setState({ ...state });
+          setVisualOverlay({
+            previewGauges: computeClockAdvancePreviewGauges(state, elapsedTicks)
+          });
         }
       }, clockPacing.stepIntervalMs);
       clockIntervalRef.current.push(timer);
@@ -1324,6 +1340,7 @@ export function useCombatSimulation({
     aiSpeed,
     isOpeningInitiativeActive,
     skipOpeningInitiative,
+    setVisualOverlay,
     addFloatingText,
     checkEncounterProgression
   ]);
@@ -1359,56 +1376,27 @@ export function useCombatSimulation({
     [phase, activeCu, state]
   );
 
-  // Resets the arena encounter
-  const handleRematch = useCallback(
-    (_configuredLoadout?: UnitLoadout) => {
-      for (const t of openingTimeoutsRef.current) {
-        clearTimeout(t);
-      }
-      openingTimeoutsRef.current = [];
-      pendingInitiativeItemsRef.current = [];
-      setSelectedDeploymentUnitId(null);
-      setIsDeploymentPhase(defaultStartInDeployment);
-      setIsOpeningInitiativeActive(!defaultStartInDeployment);
-      lastTurnStartEmittedRef.current = -1;
-
-      setIsVictoryModalOpen(false);
-      setIsDefeatModalOpen(false);
-      setSquadSummaries([]);
-      setHostileActionStatus(null);
-      setEncounterSession((prev) => prev + 1);
-
-      const nextRoller = new SeededDiceRoller(Date.now());
-      trialRollerRef.current = nextRoller;
-      const fresh = defaultStartInDeployment
-        ? createDeploymentPreviewState(encounter)
-        : buildEncounterState(encounter, nextRoller);
-      setState(fresh);
-      setActionMode('IDLE');
-      setSelectedAbility(null);
-      setFacingCompassCoord(null);
-      setHoveredCoord(null);
-      setInspectedUnitId(null);
-      clearFloatingTexts();
-    },
-    [encounter, defaultStartInDeployment, clearFloatingTexts, setSelectedDeploymentUnitId, setIsDeploymentPhase, setIsOpeningInitiativeActive, setInspectedUnitId]
-  );
-
-  // Full reset back to encounter start
-  const handleResetEncounter = useCallback(() => {
+  // Shared reset logic for both rematch and full encounter reset
+  const resetEncounterState = useCallback(() => {
     for (const t of openingTimeoutsRef.current) {
       clearTimeout(t);
     }
     openingTimeoutsRef.current = [];
+    for (const t of clockIntervalRef.current) {
+      clearInterval(t);
+    }
+    clockIntervalRef.current = [];
     pendingInitiativeItemsRef.current = [];
+    setVisualOverlay(null);
+    setActiveDiceRoll(null);
     setSelectedDeploymentUnitId(null);
     setIsDeploymentPhase(defaultStartInDeployment);
     setIsOpeningInitiativeActive(!defaultStartInDeployment);
     lastTurnStartEmittedRef.current = -1;
 
-    setSquadSummaries([]);
     setIsVictoryModalOpen(false);
     setIsDefeatModalOpen(false);
+    setSquadSummaries([]);
     setHostileActionStatus(null);
     setEncounterSession((prev) => prev + 1);
 
@@ -1424,7 +1412,26 @@ export function useCombatSimulation({
     setHoveredCoord(null);
     setInspectedUnitId(null);
     clearFloatingTexts();
-  }, [encounter, defaultStartInDeployment, clearFloatingTexts, setSelectedDeploymentUnitId, setIsDeploymentPhase, setIsOpeningInitiativeActive, setInspectedUnitId]);
+  }, [
+    encounter,
+    defaultStartInDeployment,
+    clearFloatingTexts,
+    setVisualOverlay,
+    setActiveDiceRoll,
+    setSelectedDeploymentUnitId,
+    setIsDeploymentPhase,
+    setIsOpeningInitiativeActive,
+    setInspectedUnitId
+  ]);
+
+  const handleRematch = useCallback(
+    (_configuredLoadout?: UnitLoadout) => {
+      resetEncounterState();
+    },
+    [resetEncounterState]
+  );
+
+  const handleResetEncounter = resetEncounterState;
 
   // Global keydown listener for Escape (close read-only drawer / dismiss ability targeting / clear deployment selection)
   useEffect(() => {
@@ -1448,7 +1455,7 @@ export function useCombatSimulation({
 
   return {
     get state() {
-      return stateRef.current;
+      return createProjectedCombatState(stateRef.current, visualOverlayRef.current);
     },
     get activeCu() {
       return stateRef.current.units.get(stateRef.current.activeUnitId);
@@ -1459,7 +1466,7 @@ export function useCombatSimulation({
         : undefined;
     },
     get phase(): CombatPhase {
-      const s = stateRef.current;
+      const s = createProjectedCombatState(stateRef.current, visualOverlayRef.current);
       if (s.outcome === 'VICTORY') return 'VICTORY';
       if (s.outcome === 'DEFEAT') return 'DEFEAT';
       if (isDeploymentPhaseRef.current) return 'DEPLOYMENT';

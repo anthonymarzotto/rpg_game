@@ -12,7 +12,7 @@ import {
 } from '../progression/harmonization';
 import { EffectiveAbility } from '../types/modifier';
 import { resolveUnitLoadout } from '../units/loadout';
-import { getHeroDisplayTitle } from '../../ui/camp/heroUtils';
+import { getHeroDisplayTitle } from '../../ui/common/heroUtils';
 import { getClassPackage, getAbilityById, getPassiveById } from '../../data/packages';
 import { createRadialArena } from '../grid/templates';
 import { createRecruit } from '../units/unitFactory';

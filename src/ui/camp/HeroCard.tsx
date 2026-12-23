@@ -4,7 +4,7 @@ import {
   checkHeroLevelReady,
   getHeroDisplayTitle,
   resolveUnitEquippedPassives
-} from './heroUtils';
+} from '../common/heroUtils';
 import { computeUnitThreat } from '../../core/campaign/threatBudget';
 import { UnitCard, buildUnitStatEntries } from '../common/UnitCard';
 import './HeroCard.css';

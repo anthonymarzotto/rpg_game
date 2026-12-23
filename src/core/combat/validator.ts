@@ -3,7 +3,8 @@ import { Ability } from '../types/ability';
 import { CombatState, CombatUnit, ValidationResult } from './types';
 import { getEffectiveMove, createLoSScreeningPredicate } from './effectiveVitals';
 import { getEffectiveAbility } from './modifiers';
-import { getConditionDefinition, hasTelemetryMark, getConcealedOpposingUnitIds } from './conditions';
+import { getConditionDefinition, getConcealedOpposingUnitIds } from './conditions';
+import { computeEffectiveRange } from './range';
 import { getBastionZocHexKeys } from './bastionStance';
 import { getRoughTerrainHexKeys } from './battlefieldZones';
 import { resolveAerialVaultLandingHex } from './aerialVault';
@@ -30,6 +31,7 @@ function checkActiveSourceConditionCap(
         if (activeHolders.length >= def.maxActivePerSource) {
           return {
             valid: false,
+            code: 'SOURCE_CAP_REACHED',
             reason: `${effectiveAbility.name} is already active on ${activeHolders.join(', ')}.`
           };
         }
@@ -84,6 +86,7 @@ function checkBlockedByTargetConditions(
           if (targetCu.activeConditions?.some((c) => c.type === blockingType)) {
             return {
               valid: false,
+              code: 'CONDITION_BLOCKED',
               reason: `Cannot apply ${eff.conditionType} while ${targetCu.unit.name} is afflicted with ${blockingType}.`
             };
           }
@@ -119,7 +122,6 @@ export function getAbilityRangeCoords(
   }
 
   const actorElevation = arena.getElevation(actorCoord);
-  const isBlinded = Boolean(cu?.activeConditions?.some((c) => c.type === 'BLINDED'));
 
   if (effectiveAbility.range <= 1) {
     const candidates = getHexesInRange(actorCoord, 1);
@@ -138,9 +140,7 @@ export function getAbilityRangeCoords(
   }
 
   // Ranged abilities (range >= 2):
-  // Vantage grants +1 range per level of positive elevation difference:
-  // effectiveRange = range + max(0, actorElevation - targetElevation).
-  // Additionally, targets marked with TELEMETRY grant +2 Range when targeted.
+  // Vantage grants +1 range per level of positive elevation difference, and TELEMETRY grants +2 Range.
   const telemetryPadding = state ? 2 : 0;
   const maxPotentialRange = effectiveAbility.range + Math.max(0, actorElevation) + telemetryPadding;
   const candidates = getHexesInRange(actorCoord, maxPotentialRange);
@@ -155,17 +155,15 @@ export function getAbilityRangeCoords(
     if (effectiveAbility.minRange !== undefined && dist < effectiveAbility.minRange) {
       return false;
     }
-    const elevationDelta = actorElevation - targetElevation;
-    let telemetryBonus = 0;
-    if (state) {
-      const occId = arena.getUnitAt(coord);
-      const occCu = occId ? state.units.get(occId) : undefined;
-      if (hasTelemetryMark(occCu, cu)) {
-        telemetryBonus = 2;
-      }
-    }
-    const rawEffectiveRange = effectiveAbility.range + Math.max(0, elevationDelta) + telemetryBonus;
-    const effectiveRange = isBlinded ? Math.min(rawEffectiveRange, 1) : rawEffectiveRange;
+    const occId = state ? arena.getUnitAt(coord) : undefined;
+    const occCu = occId && state ? state.units.get(occId) : undefined;
+    const { effectiveRange } = computeEffectiveRange({
+      ability: effectiveAbility,
+      actorCu: cu,
+      actorElevation,
+      targetElevation,
+      targetCu: occCu
+    });
     return dist <= effectiveRange;
   });
 }
@@ -181,32 +179,35 @@ function validateElevationReachAndRange(
   if (effectiveAbility.minRange !== undefined && dist < effectiveAbility.minRange) {
     return {
       valid: false,
+      code: 'MIN_RANGE',
       reason: `Target inside minimum range deadzone (distance ${dist} < min range ${effectiveAbility.minRange}).`
     };
   }
-  const elevationDelta = actorElevation - targetElevation;
+  const { effectiveRange, elevationDelta } = computeEffectiveRange({
+    ability: effectiveAbility,
+    actorCu: cu,
+    actorElevation,
+    targetElevation,
+    targetCu
+  });
   if (effectiveAbility.range <= 1) {
     const maxReach = effectiveAbility.reachElevationDelta ?? 1;
     const ignoresReach = cu.passives?.some((p) => p.ignoresElevationPenalty);
     if (!ignoresReach && Math.abs(elevationDelta) > maxReach) {
       return {
         valid: false,
+        code: 'VERTICAL_REACH',
         reason: `Target is vertically out of reach (elevation difference ${Math.abs(elevationDelta)} > reach ${maxReach}).`
       };
     }
   }
 
-  const isBlinded = Boolean(cu.activeConditions?.some((c) => c.type === 'BLINDED'));
-  const telemetryBonus =
-    effectiveAbility.range >= 2 && hasTelemetryMark(targetCu, cu) ? 2 : 0;
-  const rawEffectiveRange =
-    effectiveAbility.range >= 2
-      ? effectiveAbility.range + Math.max(0, elevationDelta) + telemetryBonus
-      : effectiveAbility.range;
-  const effectiveRange = isBlinded ? Math.min(rawEffectiveRange, 1) : rawEffectiveRange;
-
   if (dist > effectiveRange) {
-    return { valid: false, reason: `Target out of range (distance ${dist} > range ${effectiveRange}).` };
+    return {
+      valid: false,
+      code: 'OUT_OF_RANGE',
+      reason: `Target out of range (distance ${dist} > range ${effectiveRange}).`
+    };
   }
   return undefined;
 }
@@ -220,19 +221,19 @@ export function canMove(
   destination: HexCoord
 ): ValidationResult {
   if (state.activeUnitId !== actorUnitId) {
-    return { valid: false, reason: 'Unit is not currently active.' };
+    return { valid: false, code: 'INVALID_ACTOR', reason: 'Unit is not currently active.' };
   }
   const cu = state.units.get(actorUnitId);
   if (!cu || cu.isDefeated) {
-    return { valid: false, reason: 'Unit is defeated or does not exist.' };
+    return { valid: false, code: 'INVALID_ACTOR', reason: 'Unit is defeated or does not exist.' };
   }
   if (cu.currentAp < 1) {
-    return { valid: false, reason: 'Insufficient AP to move (costs 1 AP).' };
+    return { valid: false, code: 'INSUFFICIENT_AP', reason: 'Insufficient AP to move (costs 1 AP).' };
   }
 
   const currentCoord = state.arena.getUnitPosition(actorUnitId);
   if (!currentCoord) {
-    return { valid: false, reason: 'Unit is not placed on the arena.' };
+    return { valid: false, code: 'INVALID_POSITION', reason: 'Unit is not placed on the arena.' };
   }
 
   const effectiveMove = getEffectiveMove(cu);
@@ -246,7 +247,11 @@ export function canMove(
   });
 
   if (!reachable.some((h) => h.q === destination.q && h.r === destination.r)) {
-    return { valid: false, reason: `Destination (${destination.q}, ${destination.r}) is not reachable.` };
+    return {
+      valid: false,
+      code: 'OUT_OF_RANGE',
+      reason: `Destination (${destination.q}, ${destination.r}) is not reachable.`
+    };
   }
 
   return { valid: true };
@@ -270,20 +275,28 @@ export function canExecuteAbility(
   target?: AbilityTargetOptions
 ): ValidationResult {
   if (state.activeUnitId !== actorUnitId) {
-    return { valid: false, reason: 'Unit is not currently active.' };
+    return { valid: false, code: 'INVALID_ACTOR', reason: 'Unit is not currently active.' };
   }
   const cu = state.units.get(actorUnitId);
   if (!cu || cu.isDefeated) {
-    return { valid: false, reason: 'Unit is defeated or does not exist.' };
+    return { valid: false, code: 'INVALID_ACTOR', reason: 'Unit is defeated or does not exist.' };
   }
 
   const effectiveAbility = getEffectiveAbility(ability, cu.abilityModifiers);
 
   if (!target?.ignoreApCheck && cu.currentAp < effectiveAbility.apCost) {
-    return { valid: false, reason: `Insufficient AP (requires ${effectiveAbility.apCost}, has ${cu.currentAp}).` };
+    return {
+      valid: false,
+      code: 'INSUFFICIENT_AP',
+      reason: `Insufficient AP (requires ${effectiveAbility.apCost}, has ${cu.currentAp}).`
+    };
   }
   if (effectiveAbility.oncePerTurn && cu.abilitiesUsedThisTurn?.includes(effectiveAbility.id)) {
-    return { valid: false, reason: `${effectiveAbility.name} can only be used once per turn.` };
+    return {
+      valid: false,
+      code: 'ONCE_PER_TURN',
+      reason: `${effectiveAbility.name} can only be used once per turn.`
+    };
   }
 
   const sourceCapError = checkActiveSourceConditionCap(state, actorUnitId, effectiveAbility);
@@ -291,7 +304,7 @@ export function canExecuteAbility(
 
   const actorCoord = target?.originCoord ?? state.arena.getUnitPosition(actorUnitId);
   if (!actorCoord) {
-    return { valid: false, reason: 'Actor not placed on arena.' };
+    return { valid: false, code: 'INVALID_POSITION', reason: 'Actor not placed on arena.' };
   }
 
   if (effectiveAbility.targetType === 'SELF') {
@@ -303,7 +316,11 @@ export function canExecuteAbility(
   if (effectiveAbility.targetType === 'HEX') {
     const destCoord = target?.coord ?? (target?.targetUnitId ? state.arena.getUnitPosition(target.targetUnitId) : undefined);
     if (!destCoord) {
-      return { valid: false, reason: 'Missing destination coordinate for hex-targeted ability.' };
+      return {
+        valid: false,
+        code: 'INVALID_POSITION',
+        reason: 'Missing destination coordinate for hex-targeted ability.'
+      };
     }
     const hexOccupantId = state.arena.getUnitAt(destCoord);
     const hexTargetCu = hexOccupantId ? state.units.get(hexOccupantId) : undefined;
@@ -322,20 +339,33 @@ export function canExecuteAbility(
     if (effectiveAbility.sameElevationOnly && destElevation !== actorElevation) {
       return {
         valid: false,
+        code: 'VERTICAL_REACH',
         reason: `Target is at a different elevation (${destElevation} vs ${actorElevation}); ${effectiveAbility.name} requires same elevation.`
       };
     }
 
     const destTile = state.arena.getTile(destCoord);
     if (!destTile) {
-      return { valid: false, reason: `Destination (${destCoord.q}, ${destCoord.r}) does not exist in arena.` };
+      return {
+        valid: false,
+        code: 'INVALID_POSITION',
+        reason: `Destination (${destCoord.q}, ${destCoord.r}) does not exist in arena.`
+      };
     }
     if (!destTile.isWalkable) {
-      return { valid: false, reason: `Destination (${destCoord.q}, ${destCoord.r}) is not walkable.` };
+      return {
+        valid: false,
+        code: 'INVALID_POSITION',
+        reason: `Destination (${destCoord.q}, ${destCoord.r}) is not walkable.`
+      };
     }
     const isAoE = (effectiveAbility.aoeRadius ?? 0) > 0 || Boolean(effectiveAbility.coneTemplate);
     if (!isAoE && destTile.occupiedByUnitId) {
-      return { valid: false, reason: `Destination (${destCoord.q}, ${destCoord.r}) is already occupied.` };
+      return {
+        valid: false,
+        code: 'INVALID_POSITION',
+        reason: `Destination (${destCoord.q}, ${destCoord.r}) is already occupied.`
+      };
     }
 
     const isDamaging = effectiveAbility.damageType !== 'NONE';
@@ -348,7 +378,11 @@ export function canExecuteAbility(
         isUnitScreening: createLoSScreeningPredicate(state, cu, effectiveAbility)
       });
       if (obstruction) {
-        return { valid: false, reason: formatLoSObstructionReason(state, obstruction) };
+        return {
+          valid: false,
+          code: 'LOS_BLOCKED',
+          reason: formatLoSObstructionReason(state, obstruction)
+        };
       }
     }
 
@@ -362,39 +396,43 @@ export function canExecuteAbility(
 
   if (effectiveAbility.targetType === 'SINGLE_TARGET' || effectiveAbility.targetType === 'ALLY') {
     if (!targetUnitId) {
-      return { valid: false, reason: 'Missing target unit.' };
+      return { valid: false, code: 'INVALID_TARGET', reason: 'Missing target unit.' };
     }
     const targetCu = state.units.get(targetUnitId);
     if (!targetCu || targetCu.isDefeated) {
-      return { valid: false, reason: 'Target unit does not exist or is defeated.' };
+      return { valid: false, code: 'INVALID_TARGET', reason: 'Target unit does not exist or is defeated.' };
     }
     const targetCoord = state.arena.getUnitPosition(targetUnitId);
     if (!targetCoord) {
-      return { valid: false, reason: 'Target unit not placed on arena.' };
+      return { valid: false, code: 'INVALID_POSITION', reason: 'Target unit not placed on arena.' };
     }
 
     if (effectiveAbility.targetType === 'SINGLE_TARGET') {
       if (targetUnitId === actorUnitId) {
-        return { valid: false, reason: 'Cannot target self with this ability.' };
+        return { valid: false, code: 'INVALID_TARGET', reason: 'Cannot target self with this ability.' };
       }
       if (
         cu.faction &&
         targetCu.faction &&
         cu.faction === targetCu.faction
       ) {
-        return { valid: false, reason: 'Cannot attack a friendly unit.' };
+        return { valid: false, code: 'INVALID_TARGET', reason: 'Cannot attack a friendly unit.' };
       }
       for (const cond of targetCu.activeConditions ?? []) {
         const def = getConditionDefinition(cond.type);
         if (def?.canBeTargeted && !def.canBeTargeted(cond, cu, targetCu, effectiveAbility)) {
-          return { valid: false, reason: 'Cannot target a stealthed unit directly.' };
+          return {
+            valid: false,
+            code: 'CONDITION_BLOCKED',
+            reason: 'Cannot target a stealthed unit directly.'
+          };
         }
       }
     }
 
     if (effectiveAbility.targetType === 'ALLY') {
       if (effectiveAbility.effects?.some((e) => e.type === 'POSITION_SWAP') && targetUnitId === actorUnitId) {
-        return { valid: false, reason: 'Cannot swap positions with self.' };
+        return { valid: false, code: 'INVALID_TARGET', reason: 'Cannot swap positions with self.' };
       }
       if (
         targetUnitId !== actorUnitId &&
@@ -402,7 +440,11 @@ export function canExecuteAbility(
         targetCu.faction &&
         cu.faction !== targetCu.faction
       ) {
-        return { valid: false, reason: 'Cannot cast an ally ability on an enemy unit.' };
+        return {
+          valid: false,
+          code: 'INVALID_TARGET',
+          reason: 'Cannot cast an ally ability on an enemy unit.'
+        };
       }
     }
 
@@ -423,25 +465,41 @@ export function canExecuteAbility(
     const isRush = effectiveAbility.effects?.some((e) => e.type === 'RUSH_CHARGE');
     if (isRush) {
       if (dist < 2) {
-        return { valid: false, reason: 'Lance Charge requires at least 2 hexes of charging distance.' };
+        return {
+          valid: false,
+          code: 'MIN_RANGE',
+          reason: `${effectiveAbility.name} requires at least 2 hexes of charging distance.`
+        };
       }
       const isStraightLine =
         actorCoord.q === targetCoord.q ||
         actorCoord.r === targetCoord.r ||
         actorCoord.q + actorCoord.r === targetCoord.q + targetCoord.r;
       if (!isStraightLine) {
-        return { valid: false, reason: 'Lance Charge must follow an unobstructed straight hex ray.' };
+        return {
+          valid: false,
+          code: 'PATH_BLOCKED',
+          reason: `${effectiveAbility.name} must follow an unobstructed straight hex ray.`
+        };
       }
       const line = getHexLine(actorCoord, targetCoord);
       for (let i = 1; i < line.length - 1; i++) {
         const hex = line[i];
         const tile = state.arena.getTile(hex);
         if (!tile || !tile.isWalkable) {
-          return { valid: false, reason: `Charge trajectory through (${hex.q}, ${hex.r}) is blocked.` };
+          return {
+            valid: false,
+            code: 'PATH_BLOCKED',
+            reason: `Charge trajectory through (${hex.q}, ${hex.r}) is blocked.`
+          };
         }
         const occupantId = state.arena.getUnitAt(hex);
         if (occupantId && occupantId !== actorUnitId) {
-          return { valid: false, reason: `Charge trajectory is obstructed by a unit at (${hex.q}, ${hex.r}).` };
+          return {
+            valid: false,
+            code: 'PATH_BLOCKED',
+            reason: `Charge trajectory is obstructed by a unit at (${hex.q}, ${hex.r}).`
+          };
         }
       }
     }
@@ -453,25 +511,41 @@ export function canExecuteAbility(
         actorCoord.r === targetCoord.r ||
         actorCoord.q + actorCoord.r === targetCoord.q + targetCoord.r;
       if (!isStraightLine) {
-        return { valid: false, reason: `${effectiveAbility.name} must follow a straight hex ray.` };
+        return {
+          valid: false,
+          code: 'PATH_BLOCKED',
+          reason: `${effectiveAbility.name} must follow a straight hex ray.`
+        };
       }
     }
 
     const isAerialVault = effectiveAbility.effects?.some((e) => e.type === 'AERIAL_VAULT');
     if (isAerialVault) {
       if (dist < 2) {
-        return { valid: false, reason: 'Dragon Dive requires at least 2 hexes of diving distance.' };
+        return {
+          valid: false,
+          code: 'MIN_RANGE',
+          reason: `${effectiveAbility.name} requires at least 2 hexes of diving distance.`
+        };
       }
       const landingHex = resolveAerialVaultLandingHex(state, actorCoord, targetCoord);
       if (!landingHex) {
-        return { valid: false, reason: 'Target is surrounded; no valid landing hex.' };
+        return {
+          valid: false,
+          code: 'PATH_BLOCKED',
+          reason: 'Target is surrounded; no valid landing hex.'
+        };
       }
     } else {
       const obstruction = state.arena.getLineOfSightObstruction(actorCoord, targetCoord, {
         isUnitScreening: createLoSScreeningPredicate(state, cu, effectiveAbility)
       });
       if (obstruction) {
-        return { valid: false, reason: formatLoSObstructionReason(state, obstruction) };
+        return {
+          valid: false,
+          code: 'LOS_BLOCKED',
+          reason: formatLoSObstructionReason(state, obstruction)
+        };
       }
     }
   }

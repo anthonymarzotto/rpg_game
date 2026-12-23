@@ -50,7 +50,7 @@ export function getEffectiveStat(cu: EffectiveStatUnit, stat: ModifiableCombatSt
   const total = base + modSum + condSum + passiveSum + zeroedInPenalty;
 
   if (stat === 'move') {
-    if (isBastionStanceActive(cu)) {
+    if (isBastionStanceActive(cu) || modifiers.some((m) => m.locksMovement)) {
       return 0;
     }
     return Math.max(1, total);

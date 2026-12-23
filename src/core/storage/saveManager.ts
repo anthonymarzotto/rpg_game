@@ -14,6 +14,7 @@ import {
   SlotSummary,
   getStorageStore
 } from './types';
+import { validateSaveEnvelope } from './validateSaveEnvelope';
 
 // In-memory fallback map for non-browser or test environments lacking IndexedDB
 const memoryStorage = new Map<string, SaveEnvelope>();
@@ -58,7 +59,7 @@ export async function saveCampaignSlot(
 
 /**
  * Loads a campaign state from a specific slot.
- * Returns null if the slot is empty or if the save version is incompatible.
+ * Returns null if the slot is empty, structurally corrupted, or if the save version is incompatible.
  */
 export async function loadCampaignSlot(
   slotId: SaveSlotId
@@ -72,19 +73,17 @@ export async function loadCampaignSlot(
     raw = memoryStorage.get(slotId);
   }
 
-  if (!raw || typeof raw !== 'object') {
+  if (raw === undefined || raw === null) {
     return null;
   }
 
-  const envelope = raw as Partial<SaveEnvelope>;
-
-  // Strict version validation - invalidate and refuse to load incompatible saves
-  if (envelope.version !== SAVE_VERSION || !envelope.campaign) {
+  const validation = validateSaveEnvelope(raw, slotId);
+  if (!validation.success) {
     return null;
   }
 
-  // Hydrate legacy saved encounters that predate required biome or strict TerrainSurface
-  const loaded = envelope.campaign;
+  // Hydrate saved encounters that omit biome or include non-surface terrainType values
+  const loaded = validation.envelope.campaign;
   if (loaded.currentEncounter) {
     const enc = loaded.currentEncounter;
     const biome = isTerrainBiome(enc.biome) ? enc.biome : DEFAULT_TERRAIN_BIOME;
@@ -135,7 +134,7 @@ export async function getSlotSummaries(): Promise<readonly SlotSummary[]> {
       raw = memoryStorage.get(slotId);
     }
 
-    if (!raw || typeof raw !== 'object') {
+    if (raw === undefined || raw === null) {
       summaries.push({
         slotId,
         label: SLOT_LABELS[slotId],
@@ -144,9 +143,9 @@ export async function getSlotSummaries(): Promise<readonly SlotSummary[]> {
       continue;
     }
 
-    const envelope = raw as Partial<SaveEnvelope>;
+    const validation = validateSaveEnvelope(raw, slotId);
 
-    if (envelope.version !== SAVE_VERSION || !envelope.campaign) {
+    if (!validation.success) {
       summaries.push({
         slotId,
         label: SLOT_LABELS[slotId],
@@ -156,6 +155,7 @@ export async function getSlotSummaries(): Promise<readonly SlotSummary[]> {
       continue;
     }
 
+    const envelope = validation.envelope;
     const campaign = envelope.campaign;
     const conjunctionResult = campaign.conjunctionResult;
     const isConcluded = Boolean(conjunctionResult);

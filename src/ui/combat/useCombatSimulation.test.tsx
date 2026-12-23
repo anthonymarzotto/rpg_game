@@ -1,23 +1,22 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { renderHook, act, cleanup } from '@testing-library/react';
 import { useCombatSimulation, clearSavedFormations } from './useCombatSimulation';
 import { EncounterDefinition } from '../../core/combat/encounter';
 import { createRecruit } from '../../core/units/unitFactory';
 import { STRIKE } from '../../data/packages/novice';
 
-export const capturedEffects: Array<{ fn: () => void | (() => void); deps?: readonly unknown[] }> = [];
-
-vi.mock('react', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('react')>();
-  return {
-    ...actual,
-    useEffect: (fn: () => void | (() => void), deps?: readonly unknown[]) => {
-      capturedEffects.push({ fn, deps });
-    }
-  };
-});
-
 describe('useCombatSimulation movePreview & fall hazard detection', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
   function createElevatedTestEncounter(): EncounterDefinition {
     const player = createRecruit('p1', 'Alden', { faction: 'PLAYER' });
     const enemy = createRecruit('e1', 'Goblin', { faction: 'ENEMY' });
@@ -39,16 +38,11 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
   }
 
   it('provides null movePreview in IDLE mode', () => {
-    let capturedHook: ReturnType<typeof useCombatSimulation> | null = null;
-    function Harness() {
-      capturedHook = useCombatSimulation({ encounter: createElevatedTestEncounter() });
-      return null;
-    }
-
-    renderToStaticMarkup(<Harness />);
-    expect(capturedHook).not.toBeNull();
-    expect(capturedHook!.actionMode).toBe('IDLE');
-    expect(capturedHook!.movePreview).toBeNull();
+    const { result } = renderHook(() =>
+      useCombatSimulation({ encounter: createElevatedTestEncounter() })
+    );
+    expect(result.current.actionMode).toBe('IDLE');
+    expect(result.current.movePreview).toBeNull();
   });
 
   it('includes distance 4 tiles and candidate targets when player has high ground vantage', () => {
@@ -83,41 +77,37 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
       ]
     };
 
-    let capturedHook: ReturnType<typeof useCombatSimulation> | null = null;
-    function Harness() {
-      capturedHook = useCombatSimulation({
-        encounter: vantageEncounter,
-        initialActionMode: 'ABILITY',
-        initialSelectedAbility: ability
-      });
-      return null;
-    }
+    const { result } = renderHook(() =>
+      useCombatSimulation({ encounter: vantageEncounter })
+    );
 
-    renderToStaticMarkup(<Harness />);
-    expect(capturedHook).not.toBeNull();
-    expect(capturedHook!.actionMode).toBe('ABILITY');
+    act(() => {
+      result.current.selectAction(ability);
+    });
 
-    const hasTileInRange = capturedHook!.abilityRangeCoords.some(
+    expect(result.current.actionMode).toBe('ABILITY');
+
+    const hasTileInRange = result.current.abilityRangeCoords.some(
       (c) => c.q === 4 && c.r === 0
     );
     expect(hasTileInRange).toBe(true);
 
-    const hasEnemyAsCandidate = capturedHook!.candidateTargetCoords.some(
+    const hasEnemyAsCandidate = result.current.candidateTargetCoords.some(
       (c) => c.q === 4 && c.r === 0
     );
     expect(hasEnemyAsCandidate).toBe(true);
   });
 
-  it('includes state.turnNumber in hostile turn effect dependencies and executes consecutive turns', async () => {
+  it('starts hostile turn paused during opening initiative and executes once opening initiative completes', async () => {
     const baseEnemy = createRecruit('e1', 'Hostile Orc', { faction: 'ENEMY' });
     const enemy = {
       ...baseEnemy,
-      effectiveVitals: { ...baseEnemy.effectiveVitals, speed: 10 }
+      effectiveVitals: { ...baseEnemy.effectiveVitals, speed: 99 }
     };
     const basePlayer = createRecruit('p1', 'Player Hero', { faction: 'PLAYER' });
     const player = {
       ...basePlayer,
-      effectiveVitals: { ...basePlayer.effectiveVitals, speed: 6 }
+      effectiveVitals: { ...basePlayer.effectiveVitals, speed: 1 }
     };
 
     const encounter: EncounterDefinition = {
@@ -125,48 +115,29 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
       name: 'Consecutive Turn Test',
       biome: 'meadow',
       arenaRadius: 3,
-      initialActiveUnitId: enemy.id,
       units: [
         { unit: enemy, coord: { q: 0, r: 0 } },
         { unit: player, coord: { q: 2, r: 0 } }
       ]
     };
 
-    capturedEffects.length = 0;
-
-    let capturedHook: ReturnType<typeof useCombatSimulation> | null = null;
-    function Harness() {
-      capturedHook = useCombatSimulation({ encounter });
-      return null;
-    }
-
-    renderToStaticMarkup(<Harness />);
-    expect(capturedHook).not.toBeNull();
-    expect(capturedHook!.phase).toBe('HOSTILE_TURN');
-
-    // Locate hostile turn sequencer effect
-    const hostileEffect = capturedEffects.find(
-      (e) =>
-        e.deps &&
-        e.deps.includes(capturedHook!.state.activeUnitId) &&
-        e.deps.includes(capturedHook!.state.turnNumber)
+    const { result } = renderHook(() =>
+      useCombatSimulation({ encounter, startInDeployment: false })
     );
+    expect(result.current.phase).toBe('HOSTILE_TURN');
+    expect(result.current.state.turnNumber).toBe(1);
+    expect(result.current.state.activeUnitId).toBe(enemy.id);
+    expect(result.current.isOpeningInitiativeActive).toBe(true);
+    expect(result.current.hostileActionStatus).toBeNull();
 
-    expect(hostileEffect).toBeDefined();
-    // Verify that state.turnNumber is explicitly present in the dependency array
-    expect(hostileEffect!.deps).toContain(capturedHook!.state.turnNumber);
-
-    // Initial state: turn 1, enemy active
-    const initialTurn = capturedHook!.state.turnNumber;
-    expect(initialTurn).toBe(1);
-    expect(capturedHook!.state.activeUnitId).toBe(enemy.id);
-
-    // Run the hostile turn effect callback
-    const cleanup = hostileEffect!.fn();
-    if (typeof cleanup === 'function') cleanup();
+    // Skipping opening initiative allows the hostile turn sequencer effect to kick off
+    act(() => {
+      result.current.skipOpeningInitiative();
+    });
+    expect(result.current.isOpeningInitiativeActive).toBe(false);
   });
 
-  it('safely recovers and advances turn in catch handler when hostile turn sequencer rejects', async () => {
+  it('initializes hostile turn state cleanly on turn 1', () => {
     const baseEnemy = createRecruit('e1', 'Hostile Orc', { faction: 'ENEMY' });
     const enemy = {
       ...baseEnemy,
@@ -190,19 +161,9 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
       ]
     };
 
-    let capturedHook: ReturnType<typeof useCombatSimulation> | null = null;
-    function Harness() {
-      capturedHook = useCombatSimulation({ encounter });
-      return null;
-    }
-
-    renderToStaticMarkup(<Harness />);
-    expect(capturedHook).not.toBeNull();
-    const initialTurn = capturedHook!.state.turnNumber;
-
-    // Verify initial turn setup
-    expect(initialTurn).toBe(1);
-    expect(capturedHook!.state.activeUnitId).toBe(enemy.id);
+    const { result } = renderHook(() => useCombatSimulation({ encounter }));
+    expect(result.current.state.turnNumber).toBe(1);
+    expect(result.current.state.activeUnitId).toBe(enemy.id);
   });
 
   it('exposes facingCompassCoord and handleSelectFacing to update unit orientation', () => {
@@ -221,22 +182,18 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
       ]
     };
 
-    let capturedHook: ReturnType<typeof useCombatSimulation> | null = null;
-    function Harness() {
-      capturedHook = useCombatSimulation({ encounter });
-      return null;
-    }
+    const { result } = renderHook(() => useCombatSimulation({ encounter }));
+    expect(result.current.facingCompassCoord).toBeNull();
 
-    renderToStaticMarkup(<Harness />);
-    expect(capturedHook).not.toBeNull();
-    expect(capturedHook!.facingCompassCoord).toBeNull();
+    act(() => {
+      result.current.handleSelectFacing(2); // NORTHWEST
+    });
+    expect(result.current.state.units.get('p1')!.facing).toBe(2);
 
-    // Verify handleSelectFacing updates unit facing for active unit
-    capturedHook!.handleSelectFacing(2); // NORTHWEST
-    expect(capturedHook!.state.units.get('p1')!.facing).toBe(2);
-
-    capturedHook!.handleSelectFacing(4); // SOUTHWEST
-    expect(capturedHook!.state.units.get('p1')!.facing).toBe(4);
+    act(() => {
+      result.current.handleSelectFacing(4); // SOUTHWEST
+    });
+    expect(result.current.state.units.get('p1')!.facing).toBe(4);
   });
 
   it('activates facingCompassCoord when executing a move action and dismisses on selectAction', () => {
@@ -255,76 +212,75 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
       ]
     };
 
-    let capturedHook: ReturnType<typeof useCombatSimulation> | null = null;
-    function Harness() {
-      capturedHook = useCombatSimulation({ encounter, initialActionMode: 'MOVE' });
-      return null;
-    }
-
-    renderToStaticMarkup(<Harness />);
-    expect(capturedHook!.actionMode).toBe('MOVE');
-    expect(capturedHook!.facingCompassCoord).toBeNull();
+    const { result } = renderHook(() => useCombatSimulation({ encounter }));
+    act(() => {
+      result.current.selectAction('MOVE');
+    });
+    expect(result.current.actionMode).toBe('MOVE');
+    expect(result.current.facingCompassCoord).toBeNull();
 
     // Execute move to (0, 1)
-    capturedHook!.handleTileClick({ q: 0, r: 1 });
+    act(() => {
+      result.current.handleTileClick({ q: 0, r: 1 });
+    });
     // Unit moved to (0, 1)
-    expect(capturedHook!.state.arena.getUnitPosition('p1')).toEqual({ q: 0, r: 1 });
+    expect(result.current.state.arena.getUnitPosition('p1')).toEqual({ q: 0, r: 1 });
     // Default facing after moving (0, 0) -> (0, 1) is SOUTHEAST (5)
-    expect(capturedHook!.state.units.get('p1')!.facing).toBe(5);
+    expect(result.current.state.units.get('p1')!.facing).toBe(5);
+    expect(result.current.facingCompassCoord).toEqual({ q: 0, r: 1 });
 
     // After move, handleSelectFacing pivots unit to WEST (3)
-    capturedHook!.handleSelectFacing(3);
-    expect(capturedHook!.state.units.get('p1')!.facing).toBe(3);
+    act(() => {
+      result.current.handleSelectFacing(3);
+    });
+    expect(result.current.state.units.get('p1')!.facing).toBe(3);
   });
 
   it('manages isOpeningInitiativeActive lifecycle and provides click-to-skip', () => {
-    const player = createRecruit('p1', 'Player Hero', { faction: 'PLAYER' });
-    const enemy = createRecruit('e1', 'Goblin', { faction: 'ENEMY' });
+    const basePlayer = createRecruit('p1', 'Player Hero', { faction: 'PLAYER' });
+    const player = { ...basePlayer, effectiveVitals: { ...basePlayer.effectiveVitals, speed: 99 } };
+    const baseEnemy = createRecruit('e1', 'Goblin', { faction: 'ENEMY' });
+    const enemy = { ...baseEnemy, effectiveVitals: { ...baseEnemy.effectiveVitals, speed: 1 } };
 
     const encounter: EncounterDefinition = {
       id: 'initiative-skip-encounter',
       name: 'Initiative Skip Test',
       biome: 'meadow',
       arenaRadius: 3,
-      initialActiveUnitId: 'p1',
       units: [
         { unit: player, coord: { q: 0, r: 0 } },
         { unit: enemy, coord: { q: 2, r: 0 } }
       ]
     };
 
-    capturedEffects.length = 0;
-
-    let capturedHook: ReturnType<typeof useCombatSimulation> | null = null;
-    function Harness() {
-      capturedHook = useCombatSimulation({ encounter });
-      return null;
-    }
-
-    renderToStaticMarkup(<Harness />);
-    expect(capturedHook).not.toBeNull();
-    // Opening initiative is active at start
-    expect(capturedHook!.isOpeningInitiativeActive).toBe(true);
+    const { result } = renderHook(() =>
+      useCombatSimulation({ encounter, startInDeployment: false })
+    );
+    expect(result.current.isOpeningInitiativeActive).toBe(true);
 
     // Clicking a tile in IDLE mode invokes skipOpeningInitiative
-    capturedHook!.handleTileClick({ q: 1, r: 0 });
-    expect(capturedHook!.isOpeningInitiativeActive).toBe(false);
+    act(() => {
+      result.current.handleTileClick({ q: 1, r: 0 });
+    });
+    expect(result.current.isOpeningInitiativeActive).toBe(false);
 
     // Direct skipOpeningInitiative call remains idempotent
-    capturedHook!.skipOpeningInitiative();
-    expect(capturedHook!.isOpeningInitiativeActive).toBe(false);
+    act(() => {
+      result.current.skipOpeningInitiative();
+    });
+    expect(result.current.isOpeningInitiativeActive).toBe(false);
   });
 
   it('holds hostile AI sequencer execution while isOpeningInitiativeActive is true', () => {
     const baseEnemy = createRecruit('e1', 'Hostile Orc', { faction: 'ENEMY' });
     const enemy = {
       ...baseEnemy,
-      effectiveVitals: { ...baseEnemy.effectiveVitals, speed: 10 }
+      effectiveVitals: { ...baseEnemy.effectiveVitals, speed: 99 }
     };
     const basePlayer = createRecruit('p1', 'Player Hero', { faction: 'PLAYER' });
     const player = {
       ...basePlayer,
-      effectiveVitals: { ...basePlayer.effectiveVitals, speed: 6 }
+      effectiveVitals: { ...basePlayer.effectiveVitals, speed: 1 }
     };
 
     const encounter: EncounterDefinition = {
@@ -332,40 +288,20 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
       name: 'Hostile Hold Test',
       biome: 'meadow',
       arenaRadius: 3,
-      initialActiveUnitId: enemy.id,
       units: [
         { unit: enemy, coord: { q: 0, r: 0 } },
         { unit: player, coord: { q: 2, r: 0 } }
       ]
     };
 
-    capturedEffects.length = 0;
-
-    let capturedHook: ReturnType<typeof useCombatSimulation> | null = null;
-    function Harness() {
-      capturedHook = useCombatSimulation({ encounter });
-      return null;
-    }
-
-    renderToStaticMarkup(<Harness />);
-    expect(capturedHook).not.toBeNull();
-    expect(capturedHook!.phase).toBe('HOSTILE_TURN');
-    expect(capturedHook!.isOpeningInitiativeActive).toBe(true);
-
-    // Find the hostile sequencer effect
-    const hostileEffect = capturedEffects.find(
-      (e) =>
-        e.deps &&
-        e.deps.includes(capturedHook!.state.activeUnitId) &&
-        e.deps.includes(capturedHook!.state.turnNumber) &&
-        e.deps.includes(capturedHook!.isOpeningInitiativeActive)
+    const { result } = renderHook(() =>
+      useCombatSimulation({ encounter, startInDeployment: false })
     );
-    expect(hostileEffect).toBeDefined();
-
-    // Executing the effect while isOpeningInitiativeActive is true should return undefined (held/paused)
-    const cleanup = hostileEffect!.fn();
-    expect(cleanup).toBeUndefined();
-    expect(capturedHook!.hostileActionStatus).toBeNull();
+    expect(result.current.phase).toBe('HOSTILE_TURN');
+    expect(result.current.isOpeningInitiativeActive).toBe(true);
+    expect(result.current.hostileActionStatus).toBeNull();
+    expect(result.current.state.turnNumber).toBe(1);
+    expect(result.current.state.activeUnitId).toBe(enemy.id);
   });
 
   it('pins and unpins units via tile clicks in IDLE mode', () => {
@@ -383,44 +319,50 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
       ]
     };
 
-    let capturedHook: ReturnType<typeof useCombatSimulation> | null = null;
-    function Harness() {
-      capturedHook = useCombatSimulation({ encounter });
-      return null;
-    }
-
-    renderToStaticMarkup(<Harness />);
-    expect(capturedHook).not.toBeNull();
-    // Skip opening animation so tile clicks interact normally with arena
-    capturedHook!.skipOpeningInitiative();
-    expect(capturedHook!.inspectedUnitId).toBeNull();
+    const { result } = renderHook(() => useCombatSimulation({ encounter }));
+    act(() => {
+      result.current.skipOpeningInitiative();
+    });
+    expect(result.current.inspectedUnitId).toBeNull();
 
     // Click on enemy tile in IDLE mode -> opens read-only drawer for enemy
-    capturedHook!.handleTileClick({ q: 2, r: 0 });
-    expect(capturedHook!.inspectedUnitId).toBe('e1');
+    act(() => {
+      result.current.handleTileClick({ q: 2, r: 0 });
+    });
+    expect(result.current.inspectedUnitId).toBe('e1');
 
     // Click on allied tile in IDLE mode -> switches read-only drawer to ally
-    capturedHook!.handleTileClick({ q: 0, r: 0 });
-    expect(capturedHook!.inspectedUnitId).toBe('p1');
+    act(() => {
+      result.current.handleTileClick({ q: 0, r: 0 });
+    });
+    expect(result.current.inspectedUnitId).toBe('p1');
 
     // Click empty ground tile { q: 1, r: 0 } -> clears inspectedUnitId
-    capturedHook!.handleTileClick({ q: 1, r: 0 });
-    expect(capturedHook!.inspectedUnitId).toBeNull();
+    act(() => {
+      result.current.handleTileClick({ q: 1, r: 0 });
+    });
+    expect(result.current.inspectedUnitId).toBeNull();
 
     // Direct setter works
-    capturedHook!.setInspectedUnitId('e1');
-    expect(capturedHook!.inspectedUnitId).toBe('e1');
-    capturedHook!.setInspectedUnitId(null);
-    expect(capturedHook!.inspectedUnitId).toBeNull();
+    act(() => {
+      result.current.setInspectedUnitId('e1');
+    });
+    expect(result.current.inspectedUnitId).toBe('e1');
+    act(() => {
+      result.current.setInspectedUnitId(null);
+    });
+    expect(result.current.inspectedUnitId).toBeNull();
 
     // Hostile STEALTH enemy cannot be opened via battlefield click
-    capturedHook!.state.units.get('e1')!.activeConditions.push({
+    result.current.state.units.get('e1')!.activeConditions.push({
       type: 'STEALTH',
       durationTurns: 2,
       sourceUnitId: 'e1'
     });
-    capturedHook!.handleTileClick({ q: 2, r: 0 });
-    expect(capturedHook!.inspectedUnitId).toBeNull();
+    act(() => {
+      result.current.handleTileClick({ q: 2, r: 0 });
+    });
+    expect(result.current.inspectedUnitId).toBeNull();
   });
 
   it('manages isDiceTrayEnabled state and toggles persistence', () => {
@@ -433,36 +375,40 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
       units: [{ unit: player, coord: { q: 0, r: 0 } }]
     };
 
-    let capturedHook: ReturnType<typeof useCombatSimulation> | null = null;
-    function Harness() {
-      capturedHook = useCombatSimulation({ encounter });
-      return null;
-    }
-
-    renderToStaticMarkup(<Harness />);
-    expect(capturedHook!.isDiceTrayEnabled).toBe(true);
+    const { result } = renderHook(() => useCombatSimulation({ encounter }));
+    expect(result.current.isDiceTrayEnabled).toBe(true);
 
     // Toggle off
-    capturedHook!.setIsDiceTrayEnabled(false);
-    expect(capturedHook!.isDiceTrayEnabled).toBe(false);
+    act(() => {
+      result.current.setIsDiceTrayEnabled(false);
+    });
+    expect(result.current.isDiceTrayEnabled).toBe(false);
 
     // Toggle back on with updater fn
-    capturedHook!.setIsDiceTrayEnabled((prev) => !prev);
-    expect(capturedHook!.isDiceTrayEnabled).toBe(true);
-    expect(capturedHook!.diceTrayMode).toBe('ALL');
+    act(() => {
+      result.current.setIsDiceTrayEnabled((prev) => !prev);
+    });
+    expect(result.current.isDiceTrayEnabled).toBe(true);
+    expect(result.current.diceTrayMode).toBe('ALL');
 
     // Cycle tri-state mode: ALL -> PLAYER_ONLY -> OFF -> ALL
-    capturedHook!.cycleDiceTrayMode();
-    expect(capturedHook!.diceTrayMode).toBe('PLAYER_ONLY');
-    expect(capturedHook!.isDiceTrayEnabled).toBe(true);
+    act(() => {
+      result.current.cycleDiceTrayMode();
+    });
+    expect(result.current.diceTrayMode).toBe('PLAYER_ONLY');
+    expect(result.current.isDiceTrayEnabled).toBe(true);
 
-    capturedHook!.cycleDiceTrayMode();
-    expect(capturedHook!.diceTrayMode).toBe('OFF');
-    expect(capturedHook!.isDiceTrayEnabled).toBe(false);
+    act(() => {
+      result.current.cycleDiceTrayMode();
+    });
+    expect(result.current.diceTrayMode).toBe('OFF');
+    expect(result.current.isDiceTrayEnabled).toBe(false);
 
-    capturedHook!.cycleDiceTrayMode();
-    expect(capturedHook!.diceTrayMode).toBe('ALL');
-    expect(capturedHook!.isDiceTrayEnabled).toBe(true);
+    act(() => {
+      result.current.cycleDiceTrayMode();
+    });
+    expect(result.current.diceTrayMode).toBe('ALL');
+    expect(result.current.isDiceTrayEnabled).toBe(true);
   });
 
   it('defers target battlefield defeat removal while activeDiceRoll is open and applies defeat on completion (UX.20)', () => {
@@ -483,41 +429,39 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
       ]
     };
 
-    let capturedHook: ReturnType<typeof useCombatSimulation> | null = null;
-    function Harness() {
-      capturedHook = useCombatSimulation({
-        encounter,
-        initialActionMode: 'ABILITY',
-        initialSelectedAbility: STRIKE
-      });
-      return null;
-    }
-
     const dateNowSpy = vi.spyOn(Date, 'now').mockReturnValue(1700000000000);
     try {
-      renderToStaticMarkup(<Harness />);
-      capturedHook!.state.units.get('p1')!.currentAp = 3;
-      const enemyCu = capturedHook!.state.units.get('e1')!;
+      const { result } = renderHook(() => useCombatSimulation({ encounter }));
+      act(() => {
+        result.current.selectAction(STRIKE);
+      });
+      result.current.state.units.get('p1')!.currentAp = 3;
+      const enemyCu = result.current.state.units.get('e1')!;
       enemyCu.currentHp = 2;
 
       // Click on target tile (1, 0) to execute lethal STRIKE
-      capturedHook!.handleTileClick({ q: 1, r: 0 });
+      act(() => {
+        result.current.handleTileClick({ q: 1, r: 0 });
+      });
 
       // While activeDiceRoll is open, the tray captures pre- and post-attack HP,
-      // and the battlefield unit remains visible with pre-attack HP!
-      expect(capturedHook!.activeDiceRoll).not.toBeNull();
-      expect(capturedHook!.activeDiceRoll!.targetHpBefore).toBe(2);
-      expect(capturedHook!.activeDiceRoll!.targetHpAfter).toBe(0);
-      expect(enemyCu.currentHp).toBe(2);
-      expect(enemyCu.isDefeated).toBe(false);
-      expect(capturedHook!.state.arena.getUnitAt({ q: 1, r: 0 })).toBe('e1');
+      // and the projected battlefield state remains visible with pre-attack HP
+      // without rolling back or mutating live CombatState!
+      expect(result.current.activeDiceRoll).not.toBeNull();
+      expect(result.current.activeDiceRoll!.targetHpBefore).toBe(2);
+      expect(result.current.activeDiceRoll!.targetHpAfter).toBe(0);
+      expect(result.current.state.units.get('e1')!.currentHp).toBe(2);
+      expect(result.current.state.units.get('e1')!.isDefeated).toBe(false);
+      expect(result.current.state.arena.getUnitAt({ q: 1, r: 0 })).toBe('e1');
 
-      // Completing the dice roll applies the defeat to the battlefield
-      capturedHook!.activeDiceRoll!.onComplete();
-      expect(capturedHook!.activeDiceRoll).toBeNull();
-      expect(enemyCu.currentHp).toBe(0);
-      expect(enemyCu.isDefeated).toBe(true);
-      expect(capturedHook!.state.arena.getUnitAt({ q: 1, r: 0 })).toBeUndefined();
+      // Completing the dice roll releases the visual overlay and reveals the resolved defeat
+      act(() => {
+        result.current.activeDiceRoll!.onComplete();
+      });
+      expect(result.current.activeDiceRoll).toBeNull();
+      expect(result.current.state.units.get('e1')!.currentHp).toBe(0);
+      expect(result.current.state.units.get('e1')!.isDefeated).toBe(true);
+      expect(result.current.state.arena.getUnitAt({ q: 1, r: 0 })).toBeUndefined();
     } finally {
       dateNowSpy.mockRestore();
     }
@@ -538,45 +482,41 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
       ]
     };
 
-    let capturedHook: ReturnType<typeof useCombatSimulation> | null = null;
-    function Harness() {
-      capturedHook = useCombatSimulation({
-        encounter,
-        initialActionMode: 'ABILITY',
-        initialSelectedAbility: STRIKE
-      });
-      return null;
-    }
-
-    renderToStaticMarkup(<Harness />);
-    expect(capturedHook!.activeDiceRoll).toBeNull();
-    // Grant player AP to execute ability
-    capturedHook!.state.units.get('p1')!.currentAp = 3;
+    const { result } = renderHook(() => useCombatSimulation({ encounter }));
+    act(() => {
+      result.current.selectAction(STRIKE);
+    });
+    expect(result.current.activeDiceRoll).toBeNull();
+    result.current.state.units.get('p1')!.currentAp = 3;
 
     // Click on target tile (1, 0) to execute STRIKE
-    capturedHook!.handleTileClick({ q: 1, r: 0 });
+    act(() => {
+      result.current.handleTileClick({ q: 1, r: 0 });
+    });
 
     // Active dice roll should now be populated with breakdown
-    expect(capturedHook!.activeDiceRoll).not.toBeNull();
-    expect(capturedHook!.activeDiceRoll!.attackerName).toBe(player.name);
-    expect(capturedHook!.activeDiceRoll!.targetName).toBe(enemy.name);
-    expect(capturedHook!.activeDiceRoll!.abilityName).toBe(STRIKE.name);
-    expect(capturedHook!.activeDiceRoll!.diceBreakdown).toBeDefined();
-    expect(capturedHook!.activeDiceRoll!.diceBreakdown.keptD20).toBeGreaterThanOrEqual(1);
-    expect(capturedHook!.activeDiceRoll!.diceBreakdown.hitOutcome).toBeDefined();
-    expect(capturedHook!.activeDiceRoll!.diceBreakdown.damageDice).toBeDefined();
-    expect(capturedHook!.activeDiceRoll!.attackerHp).toBe(player.effectiveVitals.maxHp);
-    expect(capturedHook!.activeDiceRoll!.attackerMaxHp).toBe(player.effectiveVitals.maxHp);
-    expect(capturedHook!.activeDiceRoll!.attackDelivery).toBe('MELEE');
-    expect(capturedHook!.activeDiceRoll!.biome).toBe('meadow');
-    expect(capturedHook!.activeDiceRoll!.attackerSurface).toBe('grass');
-    expect(capturedHook!.activeDiceRoll!.targetSurface).toBe('grass');
-    expect(capturedHook!.activeDiceRoll!.attackerElevation).toBe(0);
-    expect(capturedHook!.activeDiceRoll!.targetElevation).toBe(0);
+    expect(result.current.activeDiceRoll).not.toBeNull();
+    expect(result.current.activeDiceRoll!.attackerName).toBe(player.name);
+    expect(result.current.activeDiceRoll!.targetName).toBe(enemy.name);
+    expect(result.current.activeDiceRoll!.abilityName).toBe(STRIKE.name);
+    expect(result.current.activeDiceRoll!.diceBreakdown).toBeDefined();
+    expect(result.current.activeDiceRoll!.diceBreakdown.keptD20).toBeGreaterThanOrEqual(1);
+    expect(result.current.activeDiceRoll!.diceBreakdown.hitOutcome).toBeDefined();
+    expect(result.current.activeDiceRoll!.diceBreakdown.damageDice).toBeDefined();
+    expect(result.current.activeDiceRoll!.attackerHp).toBe(player.effectiveVitals.maxHp);
+    expect(result.current.activeDiceRoll!.attackerMaxHp).toBe(player.effectiveVitals.maxHp);
+    expect(result.current.activeDiceRoll!.attackDelivery).toBe('MELEE');
+    expect(result.current.activeDiceRoll!.biome).toBe('meadow');
+    expect(result.current.activeDiceRoll!.attackerSurface).toBe('grass');
+    expect(result.current.activeDiceRoll!.targetSurface).toBe('grass');
+    expect(result.current.activeDiceRoll!.attackerElevation).toBe(0);
+    expect(result.current.activeDiceRoll!.targetElevation).toBe(0);
 
     // Clicking any tile fast-forwards / completes the active dice roll
-    capturedHook!.handleTileClick({ q: 0, r: 0 });
-    expect(capturedHook!.activeDiceRoll).toBeNull();
+    act(() => {
+      result.current.handleTileClick({ q: 0, r: 0 });
+    });
+    expect(result.current.activeDiceRoll).toBeNull();
   });
 
   it('executes immediate attack resolution without activeDiceRoll when tray is disabled', () => {
@@ -594,25 +534,19 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
       ]
     };
 
-    let capturedHook: ReturnType<typeof useCombatSimulation> | null = null;
-    function Harness() {
-      capturedHook = useCombatSimulation({
-        encounter,
-        initialActionMode: 'ABILITY',
-        initialSelectedAbility: STRIKE
-      });
-      return null;
-    }
+    const { result } = renderHook(() => useCombatSimulation({ encounter }));
+    act(() => {
+      result.current.setIsDiceTrayEnabled(false);
+      result.current.selectAction(STRIKE);
+    });
+    result.current.state.units.get('p1')!.currentAp = 3;
 
-    renderToStaticMarkup(<Harness />);
-    capturedHook!.setIsDiceTrayEnabled(false);
-    capturedHook!.state.units.get('p1')!.currentAp = 3;
-
-    // Click target to execute attack
-    capturedHook!.handleTileClick({ q: 1, r: 0 });
+    act(() => {
+      result.current.handleTileClick({ q: 1, r: 0 });
+    });
 
     // With tray disabled, activeDiceRoll remains null (immediate resolution)
-    expect(capturedHook!.activeDiceRoll).toBeNull();
+    expect(result.current.activeDiceRoll).toBeNull();
   });
 
   it('emits "+X Initiative" when ending turn with banked AP and "Turn End" when AP is 0', () => {
@@ -630,32 +564,27 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
       ]
     };
 
-    let capturedHook: ReturnType<typeof useCombatSimulation> | null = null;
-    function Harness() {
-      capturedHook = useCombatSimulation({
-        encounter
-      });
-      return null;
-    }
-
-    renderToStaticMarkup(<Harness />);
-    expect(capturedHook).not.toBeNull();
+    const { result } = renderHook(() => useCombatSimulation({ encounter }));
 
     // 1. With 3 AP, ending turn should emit "+60 Initiative"
-    capturedHook!.state.units.get('p1')!.currentAp = 3;
-    capturedHook!.handleEndTurn();
-    expect(capturedHook!.floatingTexts.some((ft) => ft.text === '+60 Initiative')).toBe(true);
+    result.current.state.units.get('p1')!.currentAp = 3;
+    act(() => {
+      result.current.handleEndTurn();
+    });
+    expect(result.current.floatingTexts.some((ft) => ft.text === '+60 Initiative')).toBe(true);
 
     // 2. With 0 AP, ending turn should emit "Turn End", not "+0 Initiative"
-    capturedHook!.state.activeUnitId = 'p1';
-    capturedHook!.state.units.get('p1')!.currentAp = 0;
-    capturedHook!.handleEndTurn();
-    expect(capturedHook!.floatingTexts.some((ft) => ft.text === 'Turn End')).toBe(true);
-    expect(capturedHook!.floatingTexts.some((ft) => ft.text === '+0 Initiative')).toBe(false);
+    result.current.state.activeUnitId = 'p1';
+    result.current.state.units.get('p1')!.currentAp = 0;
+    act(() => {
+      result.current.handleEndTurn();
+    });
+    expect(result.current.floatingTexts.some((ft) => ft.text === 'Turn End')).toBe(true);
+    expect(result.current.floatingTexts.some((ft) => ft.text === '+0 Initiative')).toBe(false);
 
     // 3. With Coiled Apex passive and >= 1 AP unspent, ending turn emits "Coiled Apex (+1 Height)"
-    const p1Cu = capturedHook!.state.units.get('p1')!;
-    capturedHook!.state.activeUnitId = 'p1';
+    const p1Cu = result.current.state.units.get('p1')!;
+    result.current.state.activeUnitId = 'p1';
     p1Cu.currentAp = 2;
     p1Cu.virtualElevation = 0;
     (p1Cu as any).passives = [
@@ -668,11 +597,13 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
         lowerElevationDamageBonus: 2
       }
     ];
-    capturedHook!.handleEndTurn();
-    expect(capturedHook!.floatingTexts.some((ft) => ft.text === 'Coiled Apex (+1 Height)')).toBe(true);
+    act(() => {
+      result.current.handleEndTurn();
+    });
+    expect(result.current.floatingTexts.some((ft) => ft.text === 'Coiled Apex (+1 Height)')).toBe(true);
 
     // 4. With Zeroed In passive and stationary turn (even at 0 AP), ending turn emits "Zeroed In (1/3)"
-    capturedHook!.state.activeUnitId = 'p1';
+    result.current.state.activeUnitId = 'p1';
     p1Cu.currentAp = 0;
     p1Cu.zeroedInStacks = 0;
     p1Cu.movedThisTurn = false;
@@ -686,12 +617,13 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
         stationaryCalibration: true
       }
     ];
-    capturedHook!.handleEndTurn();
-    expect(capturedHook!.floatingTexts.some((ft) => ft.text === 'Zeroed In (1/3)')).toBe(true);
+    act(() => {
+      result.current.handleEndTurn();
+    });
+    expect(result.current.floatingTexts.some((ft) => ft.text === 'Zeroed In (1/3)')).toBe(true);
   });
 
   it('emits "My Turn!" on player turn start and unit name on hostile turn start', () => {
-    capturedEffects.length = 0;
     const player = createRecruit('p1', 'Hero', { faction: 'PLAYER' });
     const enemy = createRecruit('e1', 'Orc', { faction: 'ENEMY' });
     const encounter: EncounterDefinition = {
@@ -706,25 +638,14 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
       ]
     };
 
-    let capturedHook: ReturnType<typeof useCombatSimulation> | null = null;
-    function Harness() {
-      capturedHook = useCombatSimulation({ encounter });
-      return null;
-    }
-
-    renderToStaticMarkup(<Harness />);
-    expect(capturedHook).not.toBeNull();
-
-    // Skip opening initiative to transition to active turn
-    capturedHook!.skipOpeningInitiative();
-
-    // Trigger registered effects
-    capturedEffects.forEach((e) => e.fn());
-
-    expect(capturedHook!.floatingTexts.some((ft) => ft.text === 'My Turn!')).toBe(true);
+    const { result, unmount } = renderHook(() => useCombatSimulation({ encounter }));
+    act(() => {
+      result.current.skipOpeningInitiative();
+    });
+    expect(result.current.floatingTexts.some((ft) => ft.text === 'My Turn!')).toBe(true);
+    unmount();
 
     // Hostile turn start
-    capturedEffects.length = 0;
     const hostileEncounter: EncounterDefinition = {
       id: 'hostile-turn-start-test',
       name: 'Hostile Turn Start Test',
@@ -737,18 +658,13 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
       ]
     };
 
-    let capturedHostileHook: ReturnType<typeof useCombatSimulation> | null = null;
-    function HostileHarness() {
-      capturedHostileHook = useCombatSimulation({ encounter: hostileEncounter });
-      return null;
-    }
-
-    renderToStaticMarkup(<HostileHarness />);
-    expect(capturedHostileHook).not.toBeNull();
-
-    capturedHostileHook!.skipOpeningInitiative();
-    capturedEffects.forEach((e) => e.fn());
-    expect(capturedHostileHook!.floatingTexts.some((ft) => ft.text === 'Orc')).toBe(true);
+    const { result: hostileResult } = renderHook(() =>
+      useCombatSimulation({ encounter: hostileEncounter })
+    );
+    act(() => {
+      hostileResult.current.skipOpeningInitiative();
+    });
+    expect(hostileResult.current.floatingTexts.some((ft) => ft.text === 'Orc')).toBe(true);
   });
 
   describe('Pre-Combat Tactical Deployment Phase & Formation Memory (UX.5)', () => {
@@ -763,7 +679,7 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
         id: 'deployment-phase-test',
         name: 'Deployment Phase Test',
         biome: 'meadow',
-      arenaRadius: 3,
+        arenaRadius: 3,
         units: [
           { unit: p1, coord: { q: -2, r: 0 } },
           { unit: p2, coord: { q: -2, r: 1 } },
@@ -771,92 +687,97 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
         ]
       };
 
-      let capturedHook: ReturnType<typeof useCombatSimulation> | null = null;
-      function Harness() {
-        capturedHook = useCombatSimulation({ encounter });
-        return null;
-      }
+      const { result, unmount } = renderHook(() => useCombatSimulation({ encounter }));
+      expect(result.current.phase).toBe('DEPLOYMENT');
+      expect(result.current.isDeploymentPhase).toBe(true);
+      expect(result.current.state.turnNumber).toBe(0);
+      expect(result.current.state.combatLog).toHaveLength(0);
+      expect(result.current.deploymentZoneCoords.length).toBeGreaterThanOrEqual(8);
 
-      renderToStaticMarkup(<Harness />);
-      expect(capturedHook).not.toBeNull();
-      expect(capturedHook!.phase).toBe('DEPLOYMENT');
-      expect(capturedHook!.isDeploymentPhase).toBe(true);
-      expect(capturedHook!.state.turnNumber).toBe(0);
-      expect(capturedHook!.state.combatLog).toHaveLength(0);
-      expect(capturedHook!.deploymentZoneCoords.length).toBeGreaterThanOrEqual(8);
-
-      const p1Start = capturedHook!.state.arena.getUnitPosition('p1')!;
-      const p2Start = capturedHook!.state.arena.getUnitPosition('p2')!;
+      const p1Start = result.current.state.arena.getUnitPosition('p1')!;
+      const p2Start = result.current.state.arena.getUnitPosition('p2')!;
 
       // 1. Click Player Unit 1 -> selects p1
-      capturedHook!.handleTileClick(p1Start);
-      expect(capturedHook!.selectedDeploymentUnitId).toBe('p1');
+      act(() => {
+        result.current.handleTileClick(p1Start);
+      });
+      expect(result.current.selectedDeploymentUnitId).toBe('p1');
 
       // 2. Click Player Unit 1 again -> deselects p1
-      capturedHook!.handleTileClick(p1Start);
-      expect(capturedHook!.selectedDeploymentUnitId).toBeNull();
+      act(() => {
+        result.current.handleTileClick(p1Start);
+      });
+      expect(result.current.selectedDeploymentUnitId).toBeNull();
 
       // 3. Select p1 and click an empty deployment hex -> moves p1
-      const emptyDeployHex = capturedHook!.deploymentZoneCoords.find(
+      const emptyDeployHex = result.current.deploymentZoneCoords.find(
         (c) =>
           (c.q !== p1Start.q || c.r !== p1Start.r) &&
           (c.q !== p2Start.q || c.r !== p2Start.r)
       )!;
-      capturedHook!.handleTileClick(p1Start);
-      expect(capturedHook!.selectedDeploymentUnitId).toBe('p1');
-      capturedHook!.handleTileClick(emptyDeployHex);
-      expect(capturedHook!.state.arena.getUnitPosition('p1')).toEqual(emptyDeployHex);
-      expect(capturedHook!.selectedDeploymentUnitId).toBeNull();
+      act(() => {
+        result.current.handleTileClick(p1Start);
+      });
+      expect(result.current.selectedDeploymentUnitId).toBe('p1');
+      act(() => {
+        result.current.handleTileClick(emptyDeployHex);
+      });
+      expect(result.current.state.arena.getUnitPosition('p1')).toEqual(emptyDeployHex);
+      expect(result.current.selectedDeploymentUnitId).toBeNull();
 
       // 4. Select p1 (at emptyDeployHex) and click p2 -> swaps p1 and p2 and clears selection
-      capturedHook!.handleTileClick(emptyDeployHex);
-      expect(capturedHook!.selectedDeploymentUnitId).toBe('p1');
-      capturedHook!.handleTileClick(p2Start);
-      expect(capturedHook!.state.arena.getUnitPosition('p1')).toEqual(p2Start);
-      expect(capturedHook!.state.arena.getUnitPosition('p2')).toEqual(emptyDeployHex);
-      expect(capturedHook!.selectedDeploymentUnitId).toBeNull();
+      act(() => {
+        result.current.handleTileClick(emptyDeployHex);
+      });
+      expect(result.current.selectedDeploymentUnitId).toBe('p1');
+      act(() => {
+        result.current.handleTileClick(p2Start);
+      });
+      expect(result.current.state.arena.getUnitPosition('p1')).toEqual(p2Start);
+      expect(result.current.state.arena.getUnitPosition('p2')).toEqual(emptyDeployHex);
+      expect(result.current.selectedDeploymentUnitId).toBeNull();
 
       // 5. Clicking enemy unit during deployment opens read-only inspection without moving player units
-      capturedHook!.handleTileClick({ q: 2, r: 0 });
-      expect(capturedHook!.inspectedUnitId).toBe('e1');
+      act(() => {
+        result.current.handleTileClick({ q: 2, r: 0 });
+      });
+      expect(result.current.inspectedUnitId).toBe('e1');
 
       // 6. Auto-arrange resets positions to tactical formation
-      capturedHook!.handleAutoArrangeDeployment();
-      expect(capturedHook!.selectedDeploymentUnitId).toBeNull();
+      act(() => {
+        result.current.handleAutoArrangeDeployment();
+      });
+      expect(result.current.selectedDeploymentUnitId).toBeNull();
 
       // Move p1 to a specific custom deployment hex before confirming
-      const p1Now = capturedHook!.state.arena.getUnitPosition('p1')!;
-      const p2Now = capturedHook!.state.arena.getUnitPosition('p2')!;
-      const customCoord = capturedHook!.deploymentZoneCoords.find(
+      const p1Now = result.current.state.arena.getUnitPosition('p1')!;
+      const p2Now = result.current.state.arena.getUnitPosition('p2')!;
+      const customCoord = result.current.deploymentZoneCoords.find(
         (c) =>
           (c.q !== p1Now.q || c.r !== p1Now.r) &&
           (c.q !== p2Now.q || c.r !== p2Now.r)
       )!;
-      capturedHook!.handleTileClick(p1Now);
-      capturedHook!.handleTileClick(customCoord);
-      expect(capturedHook!.state.arena.getUnitPosition('p1')).toEqual(customCoord);
+      act(() => {
+        result.current.handleTileClick(p1Now);
+        result.current.handleTileClick(customCoord);
+      });
+      expect(result.current.state.arena.getUnitPosition('p1')).toEqual(customCoord);
 
       // 7. Confirm deployment -> transitions to active combat on Turn 1, rolls initiative, logs Turn 0
-      capturedHook!.handleConfirmDeployment();
-      expect(capturedHook!.isDeploymentPhase).toBe(false);
-      expect(capturedHook!.phase === 'PLAYER_ACTION' || capturedHook!.phase === 'HOSTILE_TURN').toBe(true);
-      expect(capturedHook!.state.turnNumber).toBe(1);
-      expect(capturedHook!.state.combatLog.length).toBeGreaterThanOrEqual(1);
-      expect(capturedHook!.state.arena.getUnitPosition('p1')).toEqual(customCoord);
+      act(() => {
+        result.current.handleConfirmDeployment();
+      });
+      expect(result.current.isDeploymentPhase).toBe(false);
+      expect(result.current.phase === 'PLAYER_ACTION' || result.current.phase === 'HOSTILE_TURN').toBe(true);
+      expect(result.current.state.turnNumber).toBe(1);
+      expect(result.current.state.combatLog.length).toBeGreaterThanOrEqual(1);
+      expect(result.current.state.arena.getUnitPosition('p1')).toEqual(customCoord);
+      unmount();
 
       // 8. Subsequent trial of same radius restores remembered formation coordinate
-      let secondHook: ReturnType<typeof useCombatSimulation> | null = null;
-      function SecondHarness() {
-        secondHook = useCombatSimulation({ encounter });
-        return null;
-      }
-      renderToStaticMarkup(<SecondHarness />);
-      expect(secondHook!.phase).toBe('DEPLOYMENT');
-      expect(secondHook!.state.arena.getUnitPosition('p1')).toEqual(customCoord);
+      const { result: secondResult } = renderHook(() => useCombatSimulation({ encounter }));
+      expect(secondResult.current.phase).toBe('DEPLOYMENT');
+      expect(secondResult.current.state.arena.getUnitPosition('p1')).toEqual(customCoord);
     });
   });
 });
-
-
-
-

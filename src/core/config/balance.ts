@@ -55,20 +55,56 @@ export const DISPLACEMENT_CONFIG = {
   maxClimbElevation: 2,
   /** Minimum elevation delta required to trigger a cliff-slam collision during displacement */
   minCliffSlamElevationDelta: 2,
+  /** Elevation drop threshold at or below which fall damage applies (dh <= -2) */
+  fallHazardElevationDelta: -2,
   /** Fall damage multiplier per level when plunging (dh <= -2) */
   fallDamagePerElevation: 4
 } as const;
 
 /**
- * Combat resolution thresholds, graze margin, and damage multipliers.
+ * Combat resolution thresholds, graze margin, elevation modifiers, and damage multipliers.
  */
 export const COMBAT_RESOLUTION_CONFIG = {
   /** Missing target defense within 5 points lands as a Graze */
   grazeMargin: 5,
   /** Damage percentage dealt on a Graze */
   grazeDamageMultiplier: 0.5,
+  /** Damage percentage dealt through Bastion Cover aura */
+  bastionCoverDamageMultiplier: 0.5,
+  /** Attack roll bonus for +1 elevation advantage */
+  highGroundAttackBonus: 2,
+  /** Attack roll penalty for -1 elevation disadvantage */
+  lowGroundAttackPenalty: 2,
   /** Minimum damage dealt on any hit or graze that connects */
   minimumDamage: 1,
   /** In-battle archetype XP awarded per executed tagged action */
   xpPerAction: 1
 } as const;
+
+/**
+ * Tuning constants for Sorcerer Wild Surge critical hit triggers.
+ */
+export const WILD_SURGE_CONFIG = {
+  rollSides: 3,
+  apRefund: 1,
+  ctbBoost: 25,
+  dischargeDamage: 2,
+  dischargeRange: 3
+} as const;
+
+/**
+ * Loadout capacity and augment socket constraints.
+ */
+export const LOADOUT_LIMITS = {
+  maxWildcardAbilities: 2,
+  maxWildcardPassives: 1,
+  maxAbilitySlots: 5,
+  maxShardsPerSlot: 2
+} as const;
+
+export const AP_REFUND_INITIATIVE = ACTION_ECONOMY_CONFIG.gaugeRecoveryPerUnspentAp;
+export const CTB_THRESHOLD = ACTION_ECONOMY_CONFIG.gaugeTurnThreshold;
+export const FALL_HAZARD_ELEVATION_DELTA = DISPLACEMENT_CONFIG.fallHazardElevationDelta;
+export const HIGH_GROUND_HIT_BONUS = COMBAT_RESOLUTION_CONFIG.highGroundAttackBonus;
+export const LOW_GROUND_HIT_PENALTY = COMBAT_RESOLUTION_CONFIG.lowGroundAttackPenalty;
+export const BASTION_COVER_MULTIPLIER = COMBAT_RESOLUTION_CONFIG.bastionCoverDamageMultiplier;

@@ -6,9 +6,11 @@ import {
   getTileStarRank
 } from './pyramidBoard';
 import type { CampaignState } from './types';
+import { hashU32 } from '../prng';
+import { PLAYER_BANNER_PALETTE } from '../../data/names';
 
-export const PLAYER_LEAGUE_ACCENT_HEX = '#d97706';
-export const PLAYER_LEAGUE_LIGHT_HEX = '#fbbf24';
+export const PLAYER_LEAGUE_ACCENT_HEX = PLAYER_BANNER_PALETTE.primaryHex;
+export const PLAYER_LEAGUE_LIGHT_HEX = PLAYER_BANNER_PALETTE.lightHex;
 
 export interface CompanyClaimsWon {
   readonly star1: number;
@@ -237,22 +239,11 @@ export function computeStarlightLotRoll(
   companyId: string,
   salt = STARLIGHT_LOT_SALT_PRIMARY
 ): number {
-  let hash = 0x811c9dc5;
-  const mix = (value: number) => {
-    hash ^= value >>> 0;
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  };
-
-  mix(salt);
-  mix(Math.trunc(tiebreakSeed) >>> 0);
+  const inputs: number[] = [salt, Math.trunc(tiebreakSeed) >>> 0];
   for (let i = 0; i < companyId.length; i++) {
-    mix(companyId.charCodeAt(i));
+    inputs.push(companyId.charCodeAt(i));
   }
-
-  hash ^= hash >>> 16;
-  hash = Math.imul(hash, 0x85ebca6b) >>> 0;
-  hash ^= hash >>> 13;
-  return hash >>> 0;
+  return hashU32(inputs);
 }
 
 /**

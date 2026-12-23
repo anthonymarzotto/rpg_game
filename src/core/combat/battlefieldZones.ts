@@ -196,9 +196,15 @@ export function resolvePendingBombardmentsOnTurnStart(
         elevationDelta: 0
       });
 
-      // Consume EXPOSED if present on target
+      // Consume EXPOSED via event application if present on target
       if (targetCu.activeConditions?.some((c) => c.type === 'EXPOSED')) {
-        targetCu.activeConditions = targetCu.activeConditions.filter((c) => c.type !== 'EXPOSED');
+        const removeExposedEvent: CombatEvent = {
+          type: 'CONDITION_REMOVED',
+          targetUnitId: targetCu.unit.id,
+          conditionType: 'EXPOSED'
+        };
+        applyCombatEvents(state, [removeExposedEvent]);
+        allEvents.push(removeExposedEvent);
       }
 
       affectedUnitIds.push(targetCu.unit.id);

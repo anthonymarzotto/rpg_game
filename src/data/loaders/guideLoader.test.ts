@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolveCodexLink } from './codexLoader';
 import { loadGuideEntries, loadGuideEntriesFromMap } from './guideLoader';
-import { CodexInlineToken } from './types';
+import { CodexInlineToken } from '../../core/lore/types';
 
 describe('guideLoader', () => {
   it('loads all 7 journey-ordered Field Guide articles in exact order', () => {

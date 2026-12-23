@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { Unit } from '../../core/types/unit';
 import { HeroMiniCard } from './HeroMiniCard';
 import { getClassDisplayName } from '../common/classDisplay';
-import { checkHeroLevelReady } from './heroUtils';
+import { checkHeroLevelReady } from '../common/heroUtils';
 import './ReserveBarracksTray.css';
 
 export interface ReserveBarracksTrayProps {

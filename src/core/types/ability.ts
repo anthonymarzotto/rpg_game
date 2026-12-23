@@ -1,6 +1,7 @@
 import { Archetype } from './class';
 import { TriadAttributes } from './stats';
 import { AIProfile } from './ai';
+import type { AbilityModifier } from './modifier';
 
 export type AbilityTargetType = 'SINGLE_TARGET' | 'SELF' | 'ALLY' | 'HEX';
 export type AbilityIntent = 'HOSTILE' | 'FRIENDLY' | 'SELF';
@@ -33,9 +34,6 @@ export type AbilityEffectType =
   | 'KNOCKBACK'        // Push target 1 hex
   | 'PULL'             // Pull target 1 hex toward actor
   | 'RETREAT_STEP'     // User steps back 1 hex freely
-  | 'ARMOR_BUFF'       // Grants temporary armor boost
-  | 'WARD_BUFF'        // Grants temporary ward boost
-  | 'SLOW'             // Reduces target movement range
   | 'CRIT_BOOST'       // Lowers critical hit threshold (e.g., crits on 19-20)
   | 'TELEPORT'         // Shadow Step phase teleport to target hex
   | 'CLEAVE'           // Sweeps to adjacent frontal enemy
@@ -45,12 +43,11 @@ export type AbilityEffectType =
   | 'FORCE_FACING_AWAY'// Forces target to face 180 degrees away from actor
   | 'CONDITION'        // Applies a status condition (Poison, Burn, Challenged, Stealth, Exposed, Charmed, Blinded, Henosis, Mortal Ebb)
   | 'CLEANSE'          // Purges active negative status conditions marked purgeableByCleanse
-  | 'SPELL_SCULPT'     // Primes pending ability modifier for next Mage spell
+  | 'PRIME_MODIFIER'   // Primes a declarative pending AbilityModifier on the caster (e.g. Spell Sculpt, Blood Frenzy)
   | 'WILD_SURGE'       // Spontaneous arcane surges on critical hits
-  | 'STAT_MODIFIER'    // Applies stat modifier (e.g. Expose Weakness -2 Armor & -2 Evasion)
+  | 'STAT_MODIFIER'    // Applies stat modifier (e.g. Armor/Ward/Move/Speed/Evasion/Resolve/AttackRoll buffs, debuffs, or movement lock)
   | 'RUSH_CHARGE'      // Rushes along straight line into melee contact with target
   | 'PENETRATE_STEP'   // Advances through target to the rear hex if open
-  | 'BLOOD_FRENZY'     // Primes pending ability modifier for next physical attack (+1 die step, +2 attack roll)
   | 'POSITION_SWAP'   // Swaps coordinates between actor and target ally
   | 'BASTION_STANCE'  // Stance: Phalanx Front ZOC and rear cover
   | 'AERIAL_VAULT'    // Aerial jump over obstacles landing adjacent to target
@@ -125,6 +122,12 @@ export interface AbilityEffect {
   readonly durationTurns?: number;
   readonly conditionType?: ConditionType;
   readonly statModifiers?: Partial<Record<'armor' | 'ward' | 'speed' | 'move' | 'evasion' | 'resolve' | 'attackRoll' | 'displacementImmunity', number>>;
+  /** When true on a STAT_MODIFIER effect, explicitly locks the target's Move to 0 for its duration */
+  readonly locksMovement?: boolean;
+  /** Declarative pending AbilityModifier primed by a PRIME_MODIFIER effect */
+  readonly primeModifier?: AbilityModifier;
+  /** Optional concise target scope label for PRIME_MODIFIER combat logs (e.g. 'Next Focus spell') */
+  readonly primeNote?: string;
   /** Tactical condition required for this effect to apply (e.g. FLANK_OR_REAR for Sneak Attack) */
   readonly condition?: AbilityCondition;
   /** Optional bonus damage dice applied when condition is satisfied */

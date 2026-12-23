@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, fireEvent, cleanup } from '@testing-library/react';
 import { createCampaign } from '../../core/campaign/campaignFactory';
 import {
   beginCampaignRoundResolution,
@@ -15,6 +16,10 @@ import {
 } from './RoundResultsModal';
 
 describe('RoundResultsModal & Frame-Stepped Resolution Controller', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
   it('defaults to 1500ms initial delay + 1000ms per-bout cadence and steps through each off-screen bout before finalizing Round N+1', () => {
     expect(ROUND_RESULTS_INITIAL_DELAY_MS).toBe(1500);
     expect(ROUND_RESULTS_STEP_DELAY_MS).toBe(1000);
@@ -51,14 +56,16 @@ describe('RoundResultsModal & Frame-Stepped Resolution Controller', () => {
     expect(step0.finalizedCampaign).toBeNull();
 
     // Render mid-stepping state: shows Simulating, Queued, Reveal All, and disabled Continue
-    const htmlStepping = renderToStaticMarkup(
+    const onResolved = vi.fn();
+    const { container, getByTestId } = render(
       <RoundResultsModal
         pending={pending}
-        onResolved={vi.fn()}
+        onResolved={onResolved}
         onContinue={vi.fn()}
-        initialStepperState={step0}
+        isAutoSaved
       />
     );
+    const htmlStepping = container.innerHTML;
     expect(htmlStepping).toContain('Round 1 Results');
     expect(htmlStepping).toContain('Round 1 → Round 2');
     expect(htmlStepping).toContain('Simulating Rival Bouts (0/2)...');
@@ -80,16 +87,9 @@ describe('RoundResultsModal & Frame-Stepped Resolution Controller', () => {
     expect(step2.finalizedCampaign).not.toBeNull();
     expect(step2.finalizedCampaign!.stage).toBe(2);
 
-    // Render completed state: shows resolved bouts, updated 4-company Standings, Auto-saved note, and enabled Continue
-    const htmlDone = renderToStaticMarkup(
-      <RoundResultsModal
-        pending={pending}
-        onResolved={vi.fn()}
-        onContinue={vi.fn()}
-        isAutoSaved
-        initialStepperState={step2}
-      />
-    );
+    // Clicking Reveal All resolves remaining bouts and displays completed state
+    fireEvent.click(getByTestId('round-results-skip-btn'));
+    const htmlDone = container.innerHTML;
     expect(htmlDone).toContain('Round Complete');
     expect(htmlDone).toContain('data-testid="round-results-bout-0" data-status="resolved"');
     expect(htmlDone).toContain('data-testid="round-results-bout-1" data-status="resolved"');
@@ -98,6 +98,7 @@ describe('RoundResultsModal & Frame-Stepped Resolution Controller', () => {
     expect(htmlDone).toContain('data-testid="rr-autosave-note"');
     expect(htmlDone).toContain('Continue to Round 2');
     expect(htmlDone).not.toContain('data-testid="round-results-skip-btn"');
+    expect(onResolved).toHaveBeenCalledTimes(1);
   });
 
   it('supports instant-reveal skipping all remaining off-screen bouts deterministically', () => {
@@ -146,14 +147,14 @@ describe('RoundResultsModal & Frame-Stepped Resolution Controller', () => {
     const immediate = createRoundResultsStepperState(faceOffPending);
     expect(immediate.finalizedCampaign).not.toBeNull();
 
-    const htmlFaceOffDefeat = renderToStaticMarkup(
+    const { container } = render(
       <RoundResultsModal
         pending={faceOffPending}
         onResolved={vi.fn()}
         onContinue={vi.fn()}
-        initialStepperState={immediate}
       />
     );
+    const htmlFaceOffDefeat = container.innerHTML;
     expect(htmlFaceOffDefeat).toContain('YIELD');
     expect(htmlFaceOffDefeat).toContain(base.rivalCompanies[0].name);
     expect(htmlFaceOffDefeat).toContain('claimed +1 LP');
@@ -189,15 +190,15 @@ describe('RoundResultsModal & Frame-Stepped Resolution Controller', () => {
     expect(immediate.finalizedCampaign?.conjunctionResult).toBeDefined();
     expect(immediate.finalizedCampaign?.stage).toBe(28);
 
-    const htmlFinale = renderToStaticMarkup(
+    const { container } = render(
       <RoundResultsModal
         pending={pending}
         onResolved={vi.fn()}
         onContinue={vi.fn()}
         isAutoSaved
-        initialStepperState={immediate}
       />
     );
+    const htmlFinale = container.innerHTML;
 
     expect(htmlFinale).toContain('Conjunction Concluded');
     expect(htmlFinale).toContain('data-testid="round-results-conjunction-banner"');

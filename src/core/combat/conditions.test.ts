@@ -401,7 +401,8 @@ describe('Condition Registry', () => {
       expect(getEffectiveWard(allyCu)).toBe(baseWard + 2);
       expect(getEffectiveMove(allyCu)).toBe(baseMove + 1);
       expect(getEffectiveSpeed(allyCu)).toBe(baseSpeed + 1);
-      expect(CONDITION_REGISTRY.HENOSIS.onOutgoingAttackRoll?.(allyCu.activeConditions[0], allyCu, allyCu)?.attackRollBonus).toBe(2);
+      expect(CONDITION_REGISTRY.HENOSIS.statModifiers?.attackRoll).toBe(2);
+      expect(CONDITION_REGISTRY.HENOSIS.onOutgoingAttackRoll).toBeUndefined();
 
       // End Ally Turn 1 -> HENOSIS decrements from 2 to 1
       allyCu.initiativeGauge = 200;
@@ -424,7 +425,8 @@ describe('Condition Registry', () => {
       expect(getEffectiveWard(allyCu)).toBe(Math.max(0, baseWard - 1));
       expect(getEffectiveMove(allyCu)).toBe(Math.max(1, baseMove - 1));
       expect(getEffectiveSpeed(allyCu)).toBe(Math.max(1, baseSpeed - 1));
-      expect(CONDITION_REGISTRY.MORTAL_EBB.onOutgoingAttackRoll?.(ebbCond!, allyCu, allyCu)?.attackRollPenalty).toBe(1);
+      expect(CONDITION_REGISTRY.MORTAL_EBB.statModifiers?.attackRoll).toBe(-1);
+      expect(CONDITION_REGISTRY.MORTAL_EBB.onOutgoingAttackRoll).toBeUndefined();
 
       // End Ally Turn 3 -> MORTAL_EBB expires
       allyCu.initiativeGauge = 200;

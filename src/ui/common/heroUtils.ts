@@ -1,48 +1,15 @@
 import { NOVICE_CLASS_ID } from '../../core/units/loadout';
 import { Unit } from '../../core/types/unit';
-import { Archetype } from '../../core/types/class';
 import { PassiveTrait } from '../../core/types/passive';
-import { LEVEL_XP_THRESHOLDS } from '../../core/config/balance';
-import { MAX_LEVEL } from '../../core/progression/pyramid';
+import {
+  checkHeroLevelReady,
+  LevelReadyStatus
+} from '../../core/progression/xpAllocation';
 import { getClassPackage, getPassiveById, MOMENTUM } from '../../data/packages';
-import { getClassDisplayName } from '../common/classDisplay';
+import { getClassDisplayName } from './classDisplay';
 
-export interface LevelReadyStatus {
-  readonly isReady: boolean;
-  readonly qualifyingArchetypes: readonly Archetype[];
-  readonly threshold: number;
-  readonly isMaxLevel: boolean;
-}
-
-/**
- * Evaluates whether a hero currently has enough accumulated XP in any archetype to level up.
- */
-export function checkHeroLevelReady(unit: Unit): LevelReadyStatus {
-  const currentLevel = unit.progression.currentLevel;
-  if (currentLevel >= MAX_LEVEL) {
-    return {
-      isReady: false,
-      qualifyingArchetypes: [],
-      threshold: 0,
-      isMaxLevel: true
-    };
-  }
-
-  const threshold = LEVEL_XP_THRESHOLDS[currentLevel] ?? 5;
-  const xp = unit.progression.accumulatedXp ?? { fighter: 0, rogue: 0, mage: 0 };
-
-  const qualifying: Archetype[] = [];
-  if (xp.fighter >= threshold) qualifying.push('FIGHTER');
-  if (xp.rogue >= threshold) qualifying.push('ROGUE');
-  if (xp.mage >= threshold) qualifying.push('MAGE');
-
-  return {
-    isReady: qualifying.length > 0,
-    qualifyingArchetypes: qualifying,
-    threshold,
-    isMaxLevel: false
-  };
-}
+export type { LevelReadyStatus };
+export { checkHeroLevelReady };
 
 /**
  * Returns user-friendly archetype progress percentage.

@@ -10,11 +10,10 @@ import { cleaveHandler } from './cleaveHandler';
 import { ctbDelayHandler } from './ctbDelayHandler';
 import { conditionHandler } from './conditionHandler';
 import { cleanseHandler } from './cleanseHandler';
-import { spellSculptHandler } from './spellSculptHandler';
+import { primeModifierHandler } from './primeModifierHandler';
 import { initiativeBoostHandler } from './initiativeBoostHandler';
 import { wildSurgeHandler } from './wildSurgeHandler';
 import { penetrateHandler } from './penetrateHandler';
-import { bloodFrenzyHandler } from './bloodFrenzyHandler';
 import { positionSwapHandler } from './positionSwapHandler';
 import { linePierceHandler } from './linePierceHandler';
 import { CombatEvent, EffectOutcome } from '../types';
@@ -49,9 +48,6 @@ export const EFFECT_HANDLERS: Record<string, EffectHandler<any>> = {
   PENETRATE_STEP: penetrateHandler,
   POSITION_SWAP: positionSwapHandler,
   BASTION_STANCE: modifierHandler,
-  SLOW: modifierHandler,
-  ARMOR_BUFF: modifierHandler,
-  WARD_BUFF: modifierHandler,
   STAT_MODIFIER: modifierHandler,
   TELEPORT: teleportHandler,
   CLEAVE: cleaveHandler,
@@ -62,9 +58,8 @@ export const EFFECT_HANDLERS: Record<string, EffectHandler<any>> = {
   CLEANSE: cleanseHandler,
   FORCE_FACING: conditionHandler,
   FORCE_FACING_AWAY: conditionHandler,
-  SPELL_SCULPT: spellSculptHandler,
-  WILD_SURGE: wildSurgeHandler,
-  BLOOD_FRENZY: bloodFrenzyHandler
+  PRIME_MODIFIER: primeModifierHandler,
+  WILD_SURGE: wildSurgeHandler
 };
 
 export const defaultEffectRegistry = {

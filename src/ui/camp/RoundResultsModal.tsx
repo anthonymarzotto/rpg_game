@@ -1,175 +1,29 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CampaignState } from '../../core/campaign/types';
-import { PyramidBoardState } from '../../core/campaign/pyramidBoard';
 import { RivalCompany } from '../../core/campaign/rivalCompany';
+import { computeCampaignStandings } from '../../core/campaign/leagueScoring';
+import { OffscreenBoutDescriptor } from '../../core/campaign/rivalBoutResolver';
+import { PendingRoundResolution } from '../../core/campaign/transitions';
 import {
-  HeadToHeadLedger,
-  computeCampaignStandings
-} from '../../core/campaign/leagueScoring';
-import {
-  OffscreenBoutDescriptor,
-  OffscreenBoutOutcome,
-  resolveSingleOffscreenBout
-} from '../../core/campaign/rivalBoutResolver';
-import {
-  PendingRoundResolution,
-  finalizeCampaignRound
-} from '../../core/campaign/transitions';
-import { InBattleXp } from '../../core/combat/types';
+  RoundResultsStepperState,
+  createRoundResultsStepperState,
+  stepNextOffscreenBout,
+  revealAllRoundResults
+} from '../../core/campaign/roundResultsStepper';
 import { CLASSES_BY_ID } from '../../data/classes';
 import { formatChallengeStarRankLabel } from './LivingPyramidView';
-import { formatMovementDelta } from './LeagueStandingsPanel';
+import { StandingsTable } from './StandingsTable';
 import './RoundResultsModal.css';
+
+export type { RoundResultsStepperState };
+export {
+  createRoundResultsStepperState,
+  stepNextOffscreenBout,
+  revealAllRoundResults
+};
 
 export const ROUND_RESULTS_INITIAL_DELAY_MS = 1500;
 export const ROUND_RESULTS_STEP_DELAY_MS = 1000;
-
-export interface RoundResultsStepperState {
-  readonly pending: PendingRoundResolution;
-  readonly resolvedCount: number;
-  readonly board: PyramidBoardState;
-  readonly rivalCompanies: readonly RivalCompany[];
-  readonly h2hLedger: HeadToHeadLedger;
-  readonly earnedXpByRivalId: Readonly<Record<string, InBattleXp>>;
-  readonly outcomes: readonly OffscreenBoutOutcome[];
-  readonly finalizedCampaign: CampaignState | null;
-}
-
-/**
- * Initializes the frame-stepped Round Results state machine.
- * If no off-screen rival bouts are scheduled, finalizes immediately.
- */
-export function createRoundResultsStepperState(
-  pending: PendingRoundResolution
-): RoundResultsStepperState {
-  if (pending.offscreenDescriptors.length === 0) {
-    const finalizedCampaign = finalizeCampaignRound(
-      pending,
-      pending.board,
-      pending.rivalCompanies,
-      pending.h2hLedger,
-      pending.earnedXpByRivalId
-    );
-    return {
-      pending,
-      resolvedCount: 0,
-      board: finalizedCampaign.pyramidBoard,
-      rivalCompanies: finalizedCampaign.rivalCompanies,
-      h2hLedger: finalizedCampaign.h2hLedger,
-      earnedXpByRivalId: pending.earnedXpByRivalId,
-      outcomes: [],
-      finalizedCampaign
-    };
-  }
-
-  return {
-    pending,
-    resolvedCount: 0,
-    board: pending.board,
-    rivalCompanies: pending.rivalCompanies,
-    h2hLedger: pending.h2hLedger,
-    earnedXpByRivalId: pending.earnedXpByRivalId,
-    outcomes: [],
-    finalizedCampaign: null
-  };
-}
-
-/**
- * Advances the stepper by exactly 1 off-screen rival bout, finalizing the round
- * automatically once the final descriptor resolves.
- */
-export function stepNextOffscreenBout(
-  stepper: RoundResultsStepperState,
-  options?: { readonly maxTurns?: number }
-): RoundResultsStepperState {
-  if (stepper.finalizedCampaign) {
-    return stepper;
-  }
-
-  const descriptors = stepper.pending.offscreenDescriptors;
-  if (stepper.resolvedCount >= descriptors.length) {
-    const finalizedCampaign = finalizeCampaignRound(
-      stepper.pending,
-      stepper.board,
-      stepper.rivalCompanies,
-      stepper.h2hLedger,
-      stepper.earnedXpByRivalId
-    );
-    return {
-      ...stepper,
-      board: finalizedCampaign.pyramidBoard,
-      rivalCompanies: finalizedCampaign.rivalCompanies,
-      h2hLedger: finalizedCampaign.h2hLedger,
-      finalizedCampaign
-    };
-  }
-
-  const descriptor = descriptors[stepper.resolvedCount];
-  const stepResult = resolveSingleOffscreenBout({
-    board: stepper.board,
-    rivalCompanies: stepper.rivalCompanies,
-    h2hLedger: stepper.h2hLedger,
-    descriptor,
-    stage: stepper.pending.round,
-    seed: stepper.pending.roundSeed,
-    maxTurns: options?.maxTurns
-  });
-
-  const nextEarnedXp: Record<string, InBattleXp> = {
-    ...stepper.earnedXpByRivalId,
-    ...stepResult.outcome.retainedXpByRivalId
-  };
-  const nextOutcomes = [...stepper.outcomes, stepResult.outcome];
-  const nextResolvedCount = stepper.resolvedCount + 1;
-
-  if (nextResolvedCount >= descriptors.length) {
-    const finalizedCampaign = finalizeCampaignRound(
-      stepper.pending,
-      stepResult.board,
-      stepResult.rivalCompanies,
-      stepResult.h2hLedger,
-      nextEarnedXp
-    );
-    return {
-      pending: stepper.pending,
-      resolvedCount: nextResolvedCount,
-      board: finalizedCampaign.pyramidBoard,
-      rivalCompanies: finalizedCampaign.rivalCompanies,
-      h2hLedger: finalizedCampaign.h2hLedger,
-      earnedXpByRivalId: nextEarnedXp,
-      outcomes: nextOutcomes,
-      finalizedCampaign
-    };
-  }
-
-  return {
-    pending: stepper.pending,
-    resolvedCount: nextResolvedCount,
-    board: stepResult.board,
-    rivalCompanies: stepResult.rivalCompanies,
-    h2hLedger: stepResult.h2hLedger,
-    earnedXpByRivalId: nextEarnedXp,
-    outcomes: nextOutcomes,
-    finalizedCampaign: null
-  };
-}
-
-/**
- * Synchronously resolves all remaining off-screen bouts and finalizes the round
- * (used by the instant-reveal skip control).
- */
-export function revealAllRoundResults(
-  stepper: RoundResultsStepperState,
-  options?: { readonly maxTurns?: number }
-): RoundResultsStepperState {
-  let current = stepper;
-  while (!current.finalizedCampaign) {
-    const next = stepNextOffscreenBout(current, options);
-    if (next === current) break;
-    current = next;
-  }
-  return current;
-}
 
 function formatDescriptorTitle(
   descriptor: OffscreenBoutDescriptor,
@@ -191,7 +45,6 @@ export interface RoundResultsModalProps {
   readonly isAutoSaved?: boolean;
   readonly initialDelayMs?: number;
   readonly stepDelayMs?: number;
-  readonly initialStepperState?: RoundResultsStepperState;
 }
 
 export function RoundResultsModal({
@@ -200,11 +53,10 @@ export function RoundResultsModal({
   onContinue,
   isAutoSaved = false,
   initialDelayMs = ROUND_RESULTS_INITIAL_DELAY_MS,
-  stepDelayMs = ROUND_RESULTS_STEP_DELAY_MS,
-  initialStepperState
+  stepDelayMs = ROUND_RESULTS_STEP_DELAY_MS
 }: RoundResultsModalProps) {
   const [stepper, setStepper] = useState<RoundResultsStepperState>(
-    () => initialStepperState ?? createRoundResultsStepperState(pending)
+    () => createRoundResultsStepperState(pending)
   );
   const resolvedNotifiedRef = useRef<boolean>(false);
 
@@ -462,46 +314,7 @@ export function RoundResultsModal({
                 ? `Final Territory League Standings · Round ${pending.round}`
                 : `Territory League Standings · Entering Round ${pending.nextRound}`}
             </div>
-            <table className="rr-standings-table font-mono">
-              <thead>
-                <tr>
-                  <th>Pos</th>
-                  <th>Move</th>
-                  <th className="rr-col-company">Company</th>
-                  <th>LP</th>
-                  <th>W-L</th>
-                  <th>Tiles</th>
-                </tr>
-              </thead>
-              <tbody>
-                {standings.map((entry) => (
-                  <tr
-                    key={entry.companyId}
-                    className={entry.isPlayer ? 'rr-row--player' : ''}
-                    data-testid={`rr-standing-row-${entry.companyId}`}
-                  >
-                    <td>#{entry.rank}</td>
-                    <td className={`ls-move ls-move--${entry.movement}`}>
-                      {formatMovementDelta(entry)}
-                    </td>
-                    <td className="rr-col-company font-ui">
-                      <span className="rr-company-label">
-                        <span
-                          className="ls-color-dot"
-                          style={{ backgroundColor: entry.accentHex }}
-                        />
-                        <span>{entry.companyName}</span>
-                      </span>
-                    </td>
-                    <td className="rr-cell-lp">{entry.leaguePoints}</td>
-                    <td>
-                      {entry.victories}-{entry.defeats}
-                    </td>
-                    <td>{entry.ownedTiles}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <StandingsTable standings={standings} variant="compact" />
           </section>
         )}
 

@@ -17,7 +17,7 @@ import { computeCampaignStandings } from '../../core/campaign/leagueScoring';
 import { formatConjunctionDecreeGoal } from '../../core/campaign/conjunction';
 import { computeSquadThreat, computeUnitThreat } from '../../core/campaign/threatBudget';
 import { CLASSES_BY_ID } from '../../data/classes';
-import { resolveTokenAssetPath } from '../combat/tokenAssets';
+import { resolveTokenAssetPath } from '../common/tokenAssets';
 import { getClassDisplayName } from '../common/classDisplay';
 import {
   LivingPyramidSvg,
@@ -26,16 +26,16 @@ import {
   PyramidLens
 } from '../pyramid/LivingPyramidSvg';
 import { LeagueStandingsPanel } from './LeagueStandingsPanel';
+import { StagedReconPanel, formatChallengeStarRankLabel } from './StagedReconPanel';
 import { SpriteHintBanner } from '../common/SpriteHintBanner';
 import './LivingPyramidView.css';
+
+export { formatChallengeStarRankLabel };
 
 export interface LivingPyramidViewProps {
   readonly campaign: CampaignState;
   readonly onStageTriangle: (triangleId: string) => void;
   readonly onOpenGuide?: (entryId: string) => void;
-  readonly initialPinnedClassId?: string | null;
-  readonly initialHoveredClassId?: string | null;
-  readonly initialLens?: PyramidLens;
 }
 
 export function formatStarRankLabel(rank: PyramidStarRank): string {
@@ -48,17 +48,6 @@ export function formatStarRankLabel(rank: PyramidStarRank): string {
       return '2★ Radiant';
     case 3:
       return '3★ Ascendant Sanctuary';
-  }
-}
-
-export function formatChallengeStarRankLabel(rank: PyramidChallengeStarRank): string {
-  switch (rank) {
-    case 1:
-      return '1★ Kindled';
-    case 2:
-      return '2★ Radiant';
-    case 3:
-      return '3★ Ascendant';
   }
 }
 
@@ -112,14 +101,11 @@ export function resolveInspectedClassId(
 export function LivingPyramidView({
   campaign,
   onStageTriangle,
-  onOpenGuide,
-  initialPinnedClassId = null,
-  initialHoveredClassId = null,
-  initialLens = 'territory'
+  onOpenGuide
 }: LivingPyramidViewProps) {
-  const [hoveredClassId, setHoveredClassId] = useState<string | null>(initialHoveredClassId);
-  const [pinnedClassId, setPinnedClassId] = useState<string | null>(initialPinnedClassId);
-  const [activeLens, setActiveLens] = useState<PyramidLens>(initialLens);
+  const [hoveredClassId, setHoveredClassId] = useState<string | null>(null);
+  const [pinnedClassId, setPinnedClassId] = useState<string | null>(null);
+  const [activeLens, setActiveLens] = useState<PyramidLens>('territory');
 
   const { pyramidBoard, roster, currentEncounter, stage, rivalCompanies } = campaign;
   const stagedTriangleId = pyramidBoard.stagedTriangleId;
@@ -820,77 +806,15 @@ export function LivingPyramidView({
         ) : (
           stagedTriangleId &&
           currentEncounter && (
-            <section className="lp-recon-card" data-testid="lp-staged-recon">
-              <header className="lp-recon-header">
-                <div className="lp-recon-title-group">
-                  <span className="lp-recon-badge font-mono" data-testid="lp-recon-star-rank">
-                    Staged · {formatChallengeStarRankLabel(stagedChallengeRank)} · Round {stage}
-                  </span>
-                  <h3 className="lp-recon-title font-display" data-testid="lp-recon-ground-name">
-                    {stagedClass?.name ?? stagedTriangleId}
-                  </h3>
-                </div>
-                <span className="lp-recon-budget-pill font-mono" data-testid="lp-recon-budget">
-                  Budget: {estimatedEnemyThreat || 30} pts
-                </span>
-              </header>
-
-              {stagedIntentRival && (
-                <div
-                  className="lp-recon-intent-note lp-recon-faceoff-banner font-ui"
-                  style={{
-                    borderColor: `${stagedIntentRival.bannerColor.primaryHex}88`,
-                    backgroundColor: `${stagedIntentRival.bannerColor.primaryHex}20`
-                  }}
-                  data-testid="lp-recon-rival-intent-note"
-                >
-                  <span
-                    className="lp-lens-dot"
-                    style={{ backgroundColor: stagedIntentRival.bannerColor.primaryHex }}
-                  />
-                  <span>
-                    ⚔ Rival Face-Off vs. <strong>{stagedIntentRival.name}</strong> · Equal-cap (+{stagedChallengeRank} LP &amp; H2H)
-                  </span>
-                </div>
-              )}
-
-              <div className="lp-recon-subheader font-ui">
-                <span>
-                  {stagedIntentRival ? 'Rival Squad' : 'Contenders'} ({enemyUnits.length})
-                </span>
-              </div>
-
-              <div className="lp-enemy-list">
-                {enemyUnits.map(({ unit }) => {
-                  const tokenSrc = resolveTokenAssetPath(unit);
-                  return (
-                    <div
-                      key={unit.id}
-                      className="lp-enemy-card"
-                      data-testid={`enemy-intel-${unit.id}`}
-                    >
-                      <div className="lp-enemy-avatar-wrap">
-                        {tokenSrc ? (
-                          <img
-                            src={tokenSrc}
-                            alt={unit.name}
-                            className="lp-enemy-avatar pixel-art"
-                          />
-                        ) : (
-                          <span className="lp-enemy-fallback">{unit.name.charAt(0)}</span>
-                        )}
-                      </div>
-                      <div className="lp-enemy-info">
-                        <div className="lp-enemy-name font-ui">{unit.name}</div>
-                        <div className="lp-enemy-class font-mono">
-                          Lv {unit.progression.currentLevel} {getClassDisplayName(unit.loadout.activeClassId)}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
+            <StagedReconPanel
+              variant="card"
+              stagedClassName={stagedClass?.name ?? stagedTriangleId}
+              stagedChallengeRank={stagedChallengeRank}
+              round={stage}
+              enemyThreatBudget={estimatedEnemyThreat}
+              faceOffRival={stagedIntentRival}
+              enemies={enemyUnits}
+            />
           )
         )}
       </aside>

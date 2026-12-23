@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { render, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import {
   App,
   beginNewConjunctionInSlot,
@@ -16,9 +17,10 @@ import { createNoviceSandboxEncounter } from './data/encounters/noviceSandbox';
 import { buildEncounterState } from './core/combat/encounter';
 import { createCampaign } from './core/campaign/campaignFactory';
 import { stagePyramidTriangle } from './core/campaign/transitions';
+import { clearMemoryStorage, saveCampaignSlot } from './core/storage/saveManager';
+import * as environment from './ui/common/environment';
 import { Unit } from './core/types/unit';
 import { CampaignState } from './core/campaign/types';
-
 import { createRecruit } from './core/units/unitFactory';
 
 function makeMockUnit(): Unit {
@@ -50,62 +52,69 @@ function makeMockCampaign(hero: Unit): CampaignState {
 
 describe('Localhost Dev-Mode Restrictions (Task 2.2)', () => {
   beforeEach(() => {
-    (globalThis as unknown as { window?: unknown }).window = {
-      location: { hostname: 'localhost' },
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn()
-    };
+    clearMemoryStorage();
+    vi.spyOn(environment, 'isLocalhost').mockReturnValue(true);
   });
 
   afterEach(() => {
-    delete (globalThis as unknown as { window?: unknown }).window;
+    cleanup();
+    vi.restoreAllMocks();
   });
 
   it('renders dev toggle button and controls when on localhost', () => {
-    const html = renderToStaticMarkup(<App />);
-    expect(html).toContain('data-testid="app-dev-toggle-btn"');
-    expect(html).toContain('Dev Modes');
+    const { container } = render(<App />);
+    expect(container.innerHTML).toContain('data-testid="app-dev-toggle-btn"');
+    expect(container.innerHTML).toContain('Dev Modes');
   });
 
   it('hides dev toggle button and controls when deployed on production hostnames (e.g. github.io)', () => {
-    (globalThis as unknown as { window?: { location: { hostname: string } } }).window!.location.hostname = 'anthonymarzotto.github.io';
+    vi.spyOn(environment, 'isLocalhost').mockReturnValue(false);
 
-    const html = renderToStaticMarkup(<App />);
-    expect(html).not.toContain('data-testid="app-dev-toggle-btn"');
-    expect(html).not.toContain('app-dev-controls');
+    const { container } = render(<App />);
+    expect(container.innerHTML).not.toContain('data-testid="app-dev-toggle-btn"');
+    expect(container.innerHTML).not.toContain('app-dev-controls');
   });
 
-  it('renders Rival Camp Lab Suspense shell and dev banner on localhost when DEV_RIVAL_LAB view is active, and blocks it on production hostnames', () => {
-    const localHtml = renderToStaticMarkup(<App initialView="DEV_RIVAL_LAB" />);
-    expect(localHtml).toContain('Developer Mode: Rival Camp Lab');
-    expect(localHtml).toContain('data-testid="rival-camp-lab-loading"');
-    expect(localHtml).toContain('Exit Dev Mode');
+  it('renders Rival Camp Lab dev banner when opened from Dev Modes on localhost, and blocks dev menu on production hostnames', async () => {
+    const { container, getByTestId } = render(<App />);
+    fireEvent.click(getByTestId('app-dev-toggle-btn'));
+    fireEvent.click(getByTestId('app-dev-rival-lab-btn'));
 
-    (globalThis as unknown as { window?: { location: { hostname: string } } }).window!.location.hostname = 'astral-tactics.com';
-    const prodHtml = renderToStaticMarkup(<App initialView="DEV_RIVAL_LAB" />);
-    expect(prodHtml).not.toContain('data-testid="rival-camp-lab"');
-    expect(prodHtml).not.toContain('data-testid="rival-camp-lab-loading"');
-    expect(prodHtml).not.toContain('Developer Mode: Rival Camp Lab');
+    expect(container.innerHTML).toContain('Developer Mode: Rival Camp Lab');
+    expect(container.innerHTML).toContain('Exit Dev Mode');
+    await waitFor(() => {
+      expect(
+        container.innerHTML.includes('data-testid="rival-camp-lab"') ||
+        container.innerHTML.includes('data-testid="rival-camp-lab-loading"')
+      ).toBe(true);
+    });
+
+    cleanup();
+    vi.spyOn(environment, 'isLocalhost').mockReturnValue(false);
+    const { container: prodContainer } = render(<App />);
+    expect(prodContainer.innerHTML).not.toContain('data-testid="app-dev-toggle-btn"');
+    expect(prodContainer.innerHTML).not.toContain('data-testid="rival-camp-lab"');
+    expect(prodContainer.innerHTML).not.toContain('Developer Mode: Rival Camp Lab');
   });
 
   it('hides dev dice controls in CombatArena when deployed on production hostnames', () => {
-    (globalThis as unknown as { window?: { location: { hostname: string } } }).window!.location.hostname = 'astral-tactics.com';
+    vi.spyOn(environment, 'isLocalhost').mockReturnValue(false);
 
     const encounter = createNoviceSandboxEncounter();
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <CombatArena encounter={encounter} onExit={vi.fn()} />
     );
 
-    expect(html).not.toContain('dev-dice-controls');
-    expect(html).not.toContain('🎲 Dice:');
+    expect(container.innerHTML).not.toContain('dev-dice-controls');
+    expect(container.innerHTML).not.toContain('🎲 Dice:');
   });
 
   it('hides dev grant XP button in HeroProgressionDrawer when deployed on production hostnames', () => {
-    (globalThis as unknown as { window?: { location: { hostname: string } } }).window!.location.hostname = 'astral-tactics.com';
+    vi.spyOn(environment, 'isLocalhost').mockReturnValue(false);
 
     const hero = makeMockUnit();
     const campaign = makeMockCampaign(hero);
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <HeroProgressionDrawer
         hero={hero}
         campaign={campaign}
@@ -114,8 +123,8 @@ describe('Localhost Dev-Mode Restrictions (Task 2.2)', () => {
       />
     );
 
-    expect(html).not.toContain('data-testid="hero-drawer-dev-xp-btn"');
-    expect(html).not.toContain('+10 XP (Dev)');
+    expect(container.innerHTML).not.toContain('data-testid="hero-drawer-dev-xp-btn"');
+    expect(container.innerHTML).not.toContain('+10 XP (Dev)');
   });
 });
 
@@ -205,7 +214,15 @@ describe('Post-Combat Round Reconciliation & Auto-Save (2B.3b)', () => {
 });
 
 describe('Conjunction Closure Routing & Begin New Conjunction (2C.1)', () => {
-  it('routes active campaigns to CAMP and concluded campaigns to CONJUNCTION_SUMMARY', () => {
+  beforeEach(() => {
+    clearMemoryStorage();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('routes active campaigns to CAMP and concluded campaigns to CONJUNCTION_SUMMARY when resumed from storage', async () => {
     const active = createCampaign({ seed: 700, name: 'Active Co.' });
     expect(resolveCampaignEntryView(active)).toBe('CAMP');
 
@@ -223,12 +240,14 @@ describe('Conjunction Closure Routing & Begin New Conjunction (2C.1)', () => {
     };
     expect(resolveCampaignEntryView(concluded)).toBe('CONJUNCTION_SUMMARY');
 
-    const html = renderToStaticMarkup(
-      <App initialView="CONJUNCTION_SUMMARY" initialCampaign={concluded} />
-    );
-    expect(html).toContain('data-testid="conjunction-summary-view"');
-    expect(html).toContain('Active Co.');
-    expect(html).toContain('Begin New Conjunction');
+    await saveCampaignSlot('slot-1', concluded);
+    const { container, findByTestId } = render(<App />);
+    fireEvent.click(await findByTestId('start-continue-btn'));
+    fireEvent.click(await findByTestId('slot-resume-btn-slot-1'));
+
+    await findByTestId('conjunction-summary-view');
+    expect(container.innerHTML).toContain('Active Co.');
+    expect(container.innerHTML).toContain('Begin New Conjunction');
   });
 
   it('overwrites the active bound save slot with a fresh Round 1 Conjunction on Begin New Conjunction', async () => {
@@ -265,10 +284,11 @@ describe('Conjunction Closure Routing & Begin New Conjunction (2C.1)', () => {
     };
 
     expect(resolveCampaignEntryView(pendingWin)).toBe('CONJUNCTION_SUMMARY');
-    const pendingHtml = renderToStaticMarkup(
-      <App initialView="CONJUNCTION_SUMMARY" initialCampaign={pendingWin} />
-    );
-    expect(pendingHtml).toContain('data-testid="conjunction-wish-picker"');
+    await saveCampaignSlot('slot-1', pendingWin);
+    const { findByTestId } = render(<App />);
+    fireEvent.click(await findByTestId('start-continue-btn'));
+    fireEvent.click(await findByTestId('slot-resume-btn-slot-1'));
+    await findByTestId('conjunction-wish-picker');
 
     const saveFn = vi.fn().mockResolvedValue(undefined);
     const refreshFn = vi.fn().mockResolvedValue(undefined);
@@ -284,11 +304,13 @@ describe('Conjunction Closure Routing & Begin New Conjunction (2C.1)', () => {
     expect(refreshFn).toHaveBeenCalledTimes(1);
     expect(resolveCampaignEntryView(granted)).toBe('CONJUNCTION_SUMMARY');
 
-    const grantedHtml = renderToStaticMarkup(
-      <App initialView="CONJUNCTION_SUMMARY" initialCampaign={granted} />
-    );
-    expect(grantedHtml).toContain('data-testid="conjunction-epilogue-card"');
-    expect(grantedHtml).toContain(chosen.background!.wish.title);
+    cleanup();
+    await saveCampaignSlot('slot-1', granted);
+    const { container: grantedContainer, findByTestId: findGranted } = render(<App />);
+    fireEvent.click(await findGranted('start-continue-btn'));
+    fireEvent.click(await findGranted('slot-resume-btn-slot-1'));
+    await findGranted('conjunction-epilogue-card');
+    expect(grantedContainer.innerHTML).toContain(chosen.background!.wish.title);
   });
 
   it('buildDevConcludedCampaign fast-forwards cleanly into Player #1 and Rival #1 Conjunction Finales', () => {

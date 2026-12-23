@@ -3,6 +3,7 @@ import { Ability, AbilityEffect } from '../../types/ability';
 import { DiceRoller } from '../dice';
 import { hexDistance } from '../../grid/hex';
 import { EffectHandler, EffectContext, EffectExecutionResult } from './types';
+import { WILD_SURGE_CONFIG } from '../../config/balance';
 
 export interface CriticalHitContext {
   state: CombatState;
@@ -23,16 +24,21 @@ export function handleWildSurge(ctx: CriticalHitContext): CombatEvent[] {
   const { state, actorCu, diceRoller } = ctx;
   const events: CombatEvent[] = [];
 
-  const roll = diceRoller.rollDice(1, 3);
+  const roll = diceRoller.rollDice(1, WILD_SURGE_CONFIG.rollSides);
 
   if (roll === 1) {
     const maxAp = actorCu.unit.effectiveVitals.maxAp;
-    actorCu.currentAp = Math.min(maxAp, actorCu.currentAp + 1);
+    const projectedAp = Math.min(maxAp, actorCu.currentAp + WILD_SURGE_CONFIG.apRefund);
+    events.push({
+      type: 'AP_DELTA',
+      targetUnitId: actorCu.unit.id,
+      delta: WILD_SURGE_CONFIG.apRefund
+    });
     state.combatLog.push({
       turnNumber: state.turnNumber,
       actorUnitId: actorCu.unit.id,
       actionId: 'wild_surge',
-      message: ` 🌀 [Wild Surge: Chrono-Resonance restores +1 AP!] (Current AP: ${actorCu.currentAp})`,
+      message: ` 🌀 [Wild Surge: Chrono-Resonance restores +${WILD_SURGE_CONFIG.apRefund} AP!] (Current AP: ${projectedAp})`,
       metadata: {
         type: 'BUFF',
         actor: actorCu.unit.name,
@@ -41,19 +47,24 @@ export function handleWildSurge(ctx: CriticalHitContext): CombatEvent[] {
           {
             kind: 'MODIFIER',
             label: 'Chrono-Resonance',
-            entries: [{ stat: 'AP', value: 1 }],
-            note: `Current AP: ${actorCu.currentAp}`
+            entries: [{ stat: 'AP', value: WILD_SURGE_CONFIG.apRefund }],
+            note: `Current AP: ${projectedAp}`
           }
         ]
       }
     });
   } else if (roll === 2) {
-    actorCu.initiativeGauge += 25;
+    const projectedGauge = actorCu.initiativeGauge + WILD_SURGE_CONFIG.ctbBoost;
+    events.push({
+      type: 'INITIATIVE_DELTA',
+      targetUnitId: actorCu.unit.id,
+      delta: WILD_SURGE_CONFIG.ctbBoost
+    });
     state.combatLog.push({
       turnNumber: state.turnNumber,
       actorUnitId: actorCu.unit.id,
       actionId: 'wild_surge',
-      message: ` 🌀 [Wild Surge: Aetherial Surge grants +25 CTB Gauge!] (Current Gauge: ${actorCu.initiativeGauge})`,
+      message: ` 🌀 [Wild Surge: Aetherial Surge grants +${WILD_SURGE_CONFIG.ctbBoost} CTB Gauge!] (Current Gauge: ${projectedGauge})`,
       metadata: {
         type: 'BUFF',
         actor: actorCu.unit.name,
@@ -62,7 +73,7 @@ export function handleWildSurge(ctx: CriticalHitContext): CombatEvent[] {
           {
             kind: 'INITIATIVE',
             direction: 'BOOST',
-            amount: 25
+            amount: WILD_SURGE_CONFIG.ctbBoost
           }
         ]
       }
@@ -80,7 +91,7 @@ export function handleWildSurge(ctx: CriticalHitContext): CombatEvent[] {
           actorCu.faction !== otherCu.faction
         ) {
           const pos = state.arena.getUnitPosition(otherCu.unit.id);
-          if (pos && hexDistance(actorPos, pos) <= 3) {
+          if (pos && hexDistance(actorPos, pos) <= WILD_SURGE_CONFIG.dischargeRange) {
             candidates.push(otherCu);
           }
         }
@@ -96,7 +107,7 @@ export function handleWildSurge(ctx: CriticalHitContext): CombatEvent[] {
       const surgeEvent: CombatEvent = {
         type: 'DAMAGE',
         targetUnitId: targetEnemy.unit.id,
-        amount: 2,
+        amount: WILD_SURGE_CONFIG.dischargeDamage,
         damageType: 'MAGICAL',
         reason: 'COLLATERAL',
         label: 'SURGE',
@@ -108,7 +119,7 @@ export function handleWildSurge(ctx: CriticalHitContext): CombatEvent[] {
         turnNumber: state.turnNumber,
         actorUnitId: actorCu.unit.id,
         actionId: 'wild_surge',
-        message: ` 🌀 [Wild Surge: Arcane Discharge strikes ${targetEnemy.unit.name} for 2 magic damage!] (HP: ${Math.max(0, targetEnemy.currentHp - 2)}/${targetEnemy.unit.effectiveVitals.maxHp})`,
+        message: ` 🌀 [Wild Surge: Arcane Discharge strikes ${targetEnemy.unit.name} for ${WILD_SURGE_CONFIG.dischargeDamage} magic damage!] (HP: ${Math.max(0, targetEnemy.currentHp - WILD_SURGE_CONFIG.dischargeDamage)}/${targetEnemy.unit.effectiveVitals.maxHp})`,
         metadata: {
           type: 'ATTACK',
           actor: actorCu.unit.name,
@@ -117,7 +128,7 @@ export function handleWildSurge(ctx: CriticalHitContext): CombatEvent[] {
           d20: '-',
           defenseTarget: 0,
           hitOutcome: 'SOLID_HIT',
-          damageTotal: '2',
+          damageTotal: String(WILD_SURGE_CONFIG.dischargeDamage),
           damageBreakdown: '2 magic damage',
           targetHp: Math.max(0, targetEnemy.currentHp - 2),
           targetMaxHp: targetEnemy.unit.effectiveVitals.maxHp

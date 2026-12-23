@@ -8,6 +8,7 @@ import { toCoordKey } from '../../core/progression/registry';
 import { isOffNodeCoordinate } from '../../core/progression/harmonization';
 import { getClassPackage } from '../../data/packages';
 import { CORNER_CLASS_IDS, STAR_POINTS, getOffNodeWaypoint } from './geometry';
+import { PyramidBackdrop, PyramidBackdropDefs } from './PyramidBackdropSvg';
 import './ConstellationSvg.css';
 
 export interface ConstellationSvgProps {
@@ -102,61 +103,13 @@ export function ConstellationSvg({
       preserveAspectRatio="xMidYMid meet"
     >
       <defs>
-        {/* Glow Filter */}
-        <filter id={starGlowId} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-        <radialGradient id={nebulaId} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="rgba(139, 92, 246, 0.15)" />
-          <stop offset="60%" stopColor="rgba(245, 158, 11, 0.05)" />
-          <stop offset="100%" stopColor="transparent" />
-        </radialGradient>
+        <PyramidBackdropDefs
+          glowFilterId={starGlowId}
+          nebulaGradientId={nebulaId}
+        />
       </defs>
 
-      {/* Cosmic Nebula Backing */}
-      <circle cx="0" cy="-90" r="390" fill={`url(#${nebulaId})`} />
-
-
-      {/* Archetype Directional Apex Markers */}
-      <g opacity="0.95">
-        <text
-          x="0"
-          y={-428}
-          fill="#ef4444"
-          fontSize="16"
-          fontWeight="900"
-          textAnchor="middle"
-          letterSpacing="0.06em"
-        >
-          ▲ FORCE
-        </text>
-        <text
-          x={-355}
-          y={252}
-          fill="#10b981"
-          fontSize="16"
-          fontWeight="900"
-          textAnchor="middle"
-          letterSpacing="0.06em"
-        >
-          ◀ FINESSE
-        </text>
-        <text
-          x={355}
-          y={252}
-          fill="#8b5cf6"
-          fontSize="16"
-          fontWeight="900"
-          textAnchor="middle"
-          letterSpacing="0.06em"
-        >
-          FOCUS ▶
-        </text>
-      </g>
+      <PyramidBackdrop nebulaGradientId={nebulaId} />
 
       {/* 100 Triangular Mosaic Tiles */}
       <g className="mosaic-layer" onMouseLeave={() => onHoverNode(null)}>

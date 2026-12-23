@@ -25,7 +25,11 @@ export function getPassiveStatModifier(
  * Evaluates active passive roll modifiers prior to an attack roll.
  * Applies conditions (e.g. Momentum distance check) and consumes trigger charges where configured.
  */
-export function evaluateRollPassives(actorCu: CombatUnit): PassiveRollEvaluation {
+export function evaluateRollPassives(
+  actorCu: CombatUnit,
+  options?: { readonly consume?: boolean }
+): PassiveRollEvaluation {
+  const consume = options?.consume ?? true;
   let grantsAdvantage = false;
 
   for (const passive of actorCu.passives ?? []) {
@@ -41,7 +45,7 @@ export function evaluateRollPassives(actorCu: CombatUnit): PassiveRollEvaluation
       if (rm.effect.grantsAdvantage) {
         grantsAdvantage = true;
       }
-      if (rm.effect.consumeOnTrigger) {
+      if (consume && rm.effect.consumeOnTrigger) {
         if (rm.condition.type === 'MOVED_MIN_DISTANCE') {
           actorCu.hexesMovedThisTurn = 0;
         }

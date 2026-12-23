@@ -235,7 +235,11 @@ describe('Class Packages & Catalog Verification', () => {
     expect(SHIELD_BEARER_PACKAGE.className).toBe('Shield-Bearer');
     expect(SHIELD_BEARER_PACKAGE.signatureAbility.id).toBe('bastion_plant');
     expect(SHIELD_BEARER_PACKAGE.signatureAbility.apCost).toBe(2);
-    expect(SHIELD_BEARER_PACKAGE.signatureAbility.effects?.some((e) => e.type === 'ARMOR_BUFF' && e.magnitude === 3)).toBe(true);
+    expect(
+      SHIELD_BEARER_PACKAGE.signatureAbility.effects?.some(
+        (e) => e.type === 'STAT_MODIFIER' && e.statModifiers?.armor === 3 && e.locksMovement === true
+      )
+    ).toBe(true);
     expect(SHIELD_BEARER_PACKAGE.signatureAbility.effects?.some((e) => e.type === 'BASTION_STANCE')).toBe(true);
 
     expect(SHIELD_BEARER_PACKAGE.domainAbilities.map((a) => a.id)).toEqual(['intercept_step', 'concussive_slam']);
@@ -247,7 +251,11 @@ describe('Class Packages & Catalog Verification', () => {
     const concussiveSlam = SHIELD_BEARER_PACKAGE.domainAbilities.find((a) => a.id === 'concussive_slam')!;
     expect(concussiveSlam.archetypeTag).toBe('FIGHTER');
     expect(concussiveSlam.range).toBe(1);
-    expect(concussiveSlam.effects?.some((e) => e.type === 'SLOW' && e.magnitude === 2)).toBe(true);
+    expect(
+      concussiveSlam.effects?.some(
+        (e) => e.type === 'STAT_MODIFIER' && e.statModifiers?.move === -2
+      )
+    ).toBe(true);
 
     expect(SHIELD_BEARER_PACKAGE.passive.id).toBe('unyielding_stance');
     expect(SHIELD_BEARER_PACKAGE.passive.immuneToDisplacement).toBe(true);

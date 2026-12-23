@@ -14,9 +14,6 @@ const ALL_EFFECT_TYPES: readonly AbilityEffectType[] = [
   'KNOCKBACK',
   'PULL',
   'RETREAT_STEP',
-  'ARMOR_BUFF',
-  'WARD_BUFF',
-  'SLOW',
   'CRIT_BOOST',
   'TELEPORT',
   'CLEAVE',
@@ -26,12 +23,11 @@ const ALL_EFFECT_TYPES: readonly AbilityEffectType[] = [
   'FORCE_FACING_AWAY',
   'CONDITION',
   'CLEANSE',
-  'SPELL_SCULPT',
+  'PRIME_MODIFIER',
   'WILD_SURGE',
   'STAT_MODIFIER',
   'RUSH_CHARGE',
   'PENETRATE_STEP',
-  'BLOOD_FRENZY',
   'POSITION_SWAP',
   'BASTION_STANCE',
   'AERIAL_VAULT',
@@ -81,8 +77,8 @@ describe('EFFECT_METADATA & lifecycle helpers', () => {
   it('resolves applyOn defaults consistently and classifies resolution vs special roles', () => {
     expect(resolveApplyOn({ type: 'DAMAGE' })).toBe('HIT_OR_CRIT');
     expect(resolveApplyOn({ type: 'CONDITION', conditionType: 'BURN' })).toBe('HIT_OR_CRIT');
-    expect(resolveApplyOn({ type: 'ARMOR_BUFF', targetScope: 'SELF' })).toBe('ALWAYS');
-    expect(resolveApplyOn({ type: 'ARMOR_BUFF', targetScope: 'SELF', applyOn: 'HIT_OR_CRIT' })).toBe('HIT_OR_CRIT');
+    expect(resolveApplyOn({ type: 'STAT_MODIFIER', targetScope: 'SELF', statModifiers: { armor: 2 } })).toBe('ALWAYS');
+    expect(resolveApplyOn({ type: 'STAT_MODIFIER', targetScope: 'SELF', statModifiers: { armor: 2 }, applyOn: 'HIT_OR_CRIT' })).toBe('HIT_OR_CRIT');
     expect(resolveApplyOn({ type: 'RETREAT_STEP', targetScope: 'SELF', applyOn: 'HIT_OR_CRIT' })).toBe('HIT_OR_CRIT');
 
     expect(isResolutionEffect({ type: 'KNOCKBACK' })).toBe(true);

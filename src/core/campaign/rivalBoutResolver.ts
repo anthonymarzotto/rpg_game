@@ -1,12 +1,11 @@
 import { Unit } from '../types/unit';
-import { EncounterDefinition, PlacedUnit, buildEncounterState } from '../combat/encounter';
+import { EncounterDefinition, buildEncounterState } from '../combat/encounter';
 import { InBattleXp } from '../combat/types';
 import { SeededDiceRoller } from '../combat/dice';
 import { aggregateFactionInBattleXp } from '../combat/resolver';
 import { endActiveTurn } from '../combat/turnClock';
-import { decideNextActionWithTrace, executeAiAction } from '../ai/decisionEngine';
-import { PLAYABLE_BIOMES, TerrainBiome } from '../grid/terrain';
-import { createRng } from '../prng';
+import { executeAiTurn } from '../ai/turnSequencer';
+import { createRng, hashSeed } from '../prng';
 import { CLASSES_BY_ID } from '../../data/classes';
 import {
   PYRAMID_TILES_BY_ID,
@@ -15,11 +14,7 @@ import {
   getNextChallengeStarRank,
   recordStarClaim
 } from './pyramidBoard';
-import {
-  getDeploymentZones,
-  generateArenaTerrain,
-  placeSquadTactically
-} from './encounterGenerator';
+import { assembleEncounterDefinition } from './encounterBuilder';
 import { generatePyramidEncounter } from './pyramidEncounter';
 import {
   RivalCampResult,
@@ -32,7 +27,7 @@ import {
   getStarRankLeaguePoints,
   recordHeadToHeadResult
 } from './leagueScoring';
-import { calculateRetainedPartyXp } from './transitions';
+import { calculateRetainedPartyXp } from './unitProgression';
 
 export const DEFAULT_HEADLESS_BOUT_MAX_TURNS = 80;
 
@@ -122,19 +117,6 @@ function nowMs(): number {
   return Date.now();
 }
 
-function hashSeed(inputs: readonly number[]): number {
-  let hash = 0x811c9dc5;
-  for (const val of inputs) {
-    hash ^= val >>> 0;
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  hash ^= hash >>> 16;
-  hash = Math.imul(hash, 0x85ebca6b) >>> 0;
-  hash ^= hash >>> 13;
-  const positive = hash >>> 0;
-  return positive === 0 ? 1 : positive;
-}
-
 /**
  * Deterministically derives a positive 32-bit seed for an off-screen rival bout.
  */
@@ -218,52 +200,20 @@ function assembleCompanyClashEncounter(params: {
     rivalCompanyName
   } = params;
 
-  const rng = createRng(seed);
-  const totalUnits = sideAUnits.length + sideBUnits.length;
-  const radius = totalUnits >= 7 ? 5 : stage === 1 ? 3 : 4;
-  const { playerCoords, enemyCoords } = getDeploymentZones(radius);
-  const tileOverrides = generateArenaTerrain(radius, playerCoords, enemyCoords, rng);
-
-  const placedSideA = placeSquadTactically(
-    cloneSquadWithFaction(sideAUnits, 'PLAYER'),
-    playerCoords,
-    tileOverrides,
-    'PLAYER',
-    radius
-  );
-  const placedSideB = placeSquadTactically(
-    cloneSquadWithFaction(sideBUnits, 'ENEMY'),
-    enemyCoords,
-    tileOverrides,
-    'ENEMY',
-    radius
-  );
-  const placedUnits: PlacedUnit[] = [...placedSideA, ...placedSideB];
-
-  const biome: TerrainBiome =
-    PLAYABLE_BIOMES[Math.floor(rng() * PLAYABLE_BIOMES.length)] ?? 'meadow';
-
-  return {
+  return assembleEncounterDefinition({
     id,
     name,
-    biome,
-    arenaRadius: radius,
-    tileOverrides,
-    units: placedUnits,
+    stage,
+    playerUnits: cloneSquadWithFaction(sideAUnits, 'PLAYER'),
+    enemyUnits: cloneSquadWithFaction(sideBUnits, 'ENEMY'),
+    rng: createRng(seed),
     pyramidContext: {
       triangleId,
       starRank: challengeStarRank,
       ...(rivalCompanyId ? { rivalCompanyId } : {}),
       ...(rivalCompanyName ? { rivalCompanyName } : {})
-    },
-    objectives: [
-      {
-        id: 'rout_enemies',
-        description: 'Bring all rival contenders to yield',
-        condition: { kind: 'FACTION_DEFEATED', faction: 'ENEMY' }
-      }
-    ]
-  };
+    }
+  });
 }
 
 /**
@@ -366,32 +316,7 @@ export function simulateHeadlessBout(
       continue;
     }
 
-    let steps = 0;
-    const maxSteps = 10;
-
-    while (steps < maxSteps) {
-      steps += 1;
-      if (
-        cu.isDefeated ||
-        cu.currentHp <= 0 ||
-        cu.currentAp <= 0 ||
-        state.activeUnitId !== activeId ||
-        state.outcome !== 'IN_PROGRESS'
-      ) {
-        break;
-      }
-
-      const { action } = decideNextActionWithTrace(state, activeId, { diceRoller });
-      if (action.type === 'CONSERVE_AP') {
-        break;
-      }
-
-      executeAiAction(state, activeId, action, diceRoller);
-    }
-
-    if (state.activeUnitId === activeId && state.outcome === 'IN_PROGRESS') {
-      endActiveTurn(state);
-    }
+    executeAiTurn(state, activeId, { diceRoller });
   }
 
   let playerCurrentHp = 0;
