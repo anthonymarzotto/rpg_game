@@ -5,17 +5,6 @@ Generates procedural tactical combat encounters and hex arenas calibrated to com
 
 ## Requirements
 
-### Requirement: Squad Threat Evaluation
-The system SHALL compute an aggregate Threat Rating for the active player squad by summing the threat values of all deployed combatants based on their level and archetype progression. When evaluating squad threat for generating upcoming stage encounters, the system SHALL calculate a single-step projected level for each unit by projecting them to `currentLevel + 1` if their accumulated archetype XP meets or exceeds the threshold for their current level.
-
-#### Scenario: Computing squad threat budget
-- **WHEN** an active squad consisting of 3 Level-0 Novices is evaluated
-- **THEN** the system calculates a base recruit squad threat value of 30 points (10 points per unit)
-
-#### Scenario: Computing pre-ascension projected threat
-- **WHEN** an active squad unit has accumulated archetype XP meeting or exceeding their current level threshold (e.g. Level-0 Novice with 5+ Fighter XP)
-- **THEN** the system evaluates their threat at their projected level (Level 1, 25 threat points) when generating the next stage encounter
-
 ### Requirement: Stage-Scaled Threat Budget
 The system SHALL compute the target encounter threat budget anchored directly to the stage deployment budget (`Stage 1: 40, Stage 2: 80, Stage 3: 120, Stage 4: 160, Stage 5: 200, Stage 6+: 200 + (stage - 5) * 20`) plus a smooth proportional hostile bonus (`Stage 1: +5 pts opening captain bonus [45 pts total]`, `Stages 2–10: 15% of stage deployment budget`, and `Stages 11–25+: linear ramp from 15% to 25%`, rounded to 5-point steps), decoupled from deployed player squad size and pre-ascension XP.
 

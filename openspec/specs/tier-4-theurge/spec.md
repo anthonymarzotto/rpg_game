@@ -94,7 +94,7 @@ The system SHALL provide an innate passive trait `Theurgic Synergy`. Whenever a 
 - **THEN** no `Theurgic Synergy` radiant pulse damage is emitted
 
 ### Requirement: Theurge Package Registration and Wildcard Integration
-The system SHALL register the Theurge package in the global class package catalog, whitelist the `79_human_male` pixel token identifier, configure the class badge palette with Empyrean Azure (`#1e3a8a`) and Celestial Gold (`#f59e0b`), include `theurge` in Stage 6+ Tier-4 enemy encounter generation, and allow eligible units to equip the package or equip `Absolution` and `Empyrean Pillar` as wildcard abilities and `Theurgic Synergy` as a wildcard passive.
+The system SHALL register the Theurge package in the global class package catalog, map gendered `79_human/<gender>` pixel token assets (`male` and `female`), configure the class badge palette with Empyrean Azure (`#1e3a8a`) and Celestial Gold (`#f59e0b`), include `theurge` in Stage 6+ Tier-4 enemy encounter generation, and allow eligible units to equip the package or equip `Absolution`, `Empyrean Pillar`, and `Theurgic Synergy` as wildcards.
 
 #### Scenario: Equipping Theurge domain abilities and passive as wildcards
 - **WHEN** a unit has unlocked the Theurge node in their celestial constellation

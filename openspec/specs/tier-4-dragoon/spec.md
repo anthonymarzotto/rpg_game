@@ -102,7 +102,7 @@ The system SHALL provide an innate passive trait `Coiled Apex` that grants `Apex
 - **THEN** the melee reach validation evaluates against physical tile elevation, allowing the attack to proceed without being rejected as vertically out of reach
 
 ### Requirement: Dragoon Package Registration and Wildcard Integration
-The system SHALL register the Dragoon package in the global class package catalog, whitelist the `07_human_male` pixel token identifier, configure the class badge palette with Deep Dragon Violet and Radiant Crimson, and allow eligible units to equip the package or equip `Piercing Thrust` and `Wyrmflame Breath` as wildcard abilities.
+The system SHALL register the Dragoon package in the global class package catalog, map gendered `07_human/<gender>` pixel token assets (`male` and `female`), configure the class badge palette with Deep Dragon Violet and Radiant Crimson, and allow eligible units to equip the package or equip `Piercing Thrust` and `Wyrmflame Breath` as wildcard abilities.
 
 #### Scenario: Equipping Dragoon abilities as wildcards
 - **WHEN** a unit has unlocked the Dragoon node in their celestial constellation

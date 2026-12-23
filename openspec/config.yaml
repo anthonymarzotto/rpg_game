@@ -17,11 +17,13 @@ rules:
     - When working on an item from docs/plans/ACTIVE.md (explore, propose), ensure the item is moved to the "In Progress" section in docs/plans/ACTIVE.md.
   specs:
     - Keep each `### Requirement:` concise (under 500 characters, stating one clear behavior); move numeric tables, examples, and edge cases into `#### Scenario:` blocks.
+    - Before authoring `## ADDED Requirements` in a change, search existing `openspec/specs/` for overlapping or superseded rules; emit `## MODIFIED Requirements` or `## REMOVED Requirements` against those existing specs rather than leaving stale contradictions behind.
   design:
     - If the change modifies `CampaignState` or persisted storage structures, explicitly specify whether `SAVE_VERSION` must bump and what validation and test updates are needed in `importCampaignJson` and storage tests.
   tasks:
     - Include a specific task to update CHANGELOG.md (strictly end-user facing per project context) and bump the version in package.json when a version bump is required.
-    - When a change alters player-facing mechanics, rules, or UI flows covered by docs/guide/ (Camp/Dais, Living Pyramid/Conjunction, Combat/AP, Positioning/Tactics, or XP/Ascension), include a specific task to review and update the affected docs/guide/*.md article(s) and SpriteHintBanner copy.
+    - When a change alters player-facing mechanics, rules, or UI flows covered by docs/guide/ (Quick Start, Squad & Dais, Living Pyramid & Conjunction, Combat & AP, Positioning & Tactics, XP & Ascension, or Attributes & Combat Stats), include a specific task to review and update the affected docs/guide/*.md article(s) and SpriteHintBanner copy.
+    - When a change updates design tokens, visual conventions, or canonical terminology, include a task to sync DESIGN.md and docs/architecture/GLOSSARY.md.
     - Include a specific task to run `npm test` and `npm run build` (plus `npm run sim`, `npm run sim:matrix`, or `npm run sim:support` when changing class kits, abilities, or combat formulas).
 
 # Per-operation guidance (optional)
@@ -36,6 +38,7 @@ operations:
       - Run `openspec validate "<change>"` before syncing specs or archiving.
       - Verify that CHANGELOG.md has an end-user facing entry under the corresponding version and date (per project context) and that package.json reflects the assessed version bump.
       - If the change altered player-facing mechanics, rules, or UI flows covered by docs/guide/, verify the affected Field Guide articles and SpriteHintBanner copy match the new behavior.
+      - If the change altered design tokens, visual guidelines, or canonical terminology, verify DESIGN.md and docs/architecture/GLOSSARY.md are updated.
       - Remove completed items from docs/plans/ACTIVE.md and check off completed milestones in any active plan docs (e.g., docs/plans/LIVING_PYRAMID_PLAN.md).
 
 # Lifecycle hooks (optional)

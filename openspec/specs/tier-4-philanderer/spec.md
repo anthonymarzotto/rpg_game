@@ -78,7 +78,7 @@ The system SHALL provide an innate passive trait `Captivating Presence` that pro
 - **THEN** `Captivating Presence` imposes no penalty on the enemy's attack roll
 
 ### Requirement: Philanderer Package Registration and Wildcard Integration
-The system SHALL register the Philanderer package in the global class package catalog, whitelist the `84_human_male` pixel token identifier, configure the class badge palette with Velvet Rose (`#9f1239` / `#f43f5e`), include `philanderer` in Stage 6+ Tier-4 enemy encounter generation, and allow eligible units to equip the package or equip `Beckoning Glance` and `Looking-Glass Glare` as wildcard abilities and `Captivating Presence` as a wildcard passive.
+The system SHALL register the Philanderer package in the global class package catalog, map gendered `84_human/<gender>` pixel token assets (`male` and `female`), configure the class badge palette with Velvet Rose (`#9f1239` / `#f43f5e`), include `philanderer` in Stage 6+ Tier-4 enemy encounter generation, and allow eligible units to equip the package or equip `Beckoning Glance`, `Looking-Glass Glare`, and `Captivating Presence` as wildcards.
 
 #### Scenario: Equipping Philanderer domain abilities as wildcards
 - **WHEN** a unit has unlocked the Philanderer node in their celestial constellation
