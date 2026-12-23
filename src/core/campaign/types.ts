@@ -1,7 +1,7 @@
 import { Unit } from '../types/unit';
 import { EncounterDefinition } from '../combat/encounter';
-import { PyramidBoardState } from './pyramidBoard';
-import { RivalCompany } from './rivalCompany';
+import type { PyramidBoardState } from './pyramidBoard';
+import type { RivalCompany } from './rivalCompany';
 import type { HeadToHeadLedger } from './leagueScoring';
 import type { ConjunctionDecree, ConjunctionResult } from './conjunction';
 

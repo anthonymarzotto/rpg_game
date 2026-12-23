@@ -3,6 +3,7 @@ import { conditionHandler } from './conditionHandler';
 import { createRadialArena } from '../../grid/templates';
 import { createRecruit } from '../../units/unitFactory';
 import { createCombatState } from '../resolver';
+import { applyCombatEvents } from '../eventApplication';
 import { MockDiceRoller } from '../dice';
 import { Ability } from '../../types/ability';
 import { HEX_DIRECTIONS } from '../../grid/hex';
@@ -51,6 +52,9 @@ describe('conditionHandler', () => {
       hitOutcome: 'SOLID_HIT',
       diceRoller: new MockDiceRoller()
     });
+    // Pure handler emits events without direct state mutation
+    expect(targetCu.activeConditions).toHaveLength(0);
+    applyCombatEvents(state, result.events);
 
     expect(targetCu.activeConditions).toHaveLength(1);
     expect(targetCu.activeConditions[0]).toEqual({
@@ -60,7 +64,7 @@ describe('conditionHandler', () => {
       damagePerTurn: 2
     });
     expect(result.events).toHaveLength(1);
-    expect(result.events[0]).toEqual({
+    expect(result.events[0]).toMatchObject({
       type: 'STATUS_APPLIED',
       targetUnitId: 'enemy',
       condition: {
@@ -116,6 +120,7 @@ describe('conditionHandler', () => {
       hitOutcome: 'SOLID_HIT',
       diceRoller: new MockDiceRoller()
     });
+    applyCombatEvents(state, result.events);
 
     expect(actorCu.activeConditions).toHaveLength(1);
     expect(actorCu.activeConditions[0]).toEqual({
@@ -123,7 +128,7 @@ describe('conditionHandler', () => {
       durationTurns: 1,
       sourceUnitId: 'hero'
     });
-    expect(result.events[0]).toEqual({
+    expect(result.events[0]).toMatchObject({
       type: 'STATUS_APPLIED',
       targetUnitId: 'hero',
       condition: {
@@ -166,7 +171,7 @@ describe('conditionHandler', () => {
       ]
     };
 
-    conditionHandler.apply(ability.effects[0], {
+    const result = conditionHandler.apply(ability.effects[0], {
       state,
       actorCu,
       targetCu,
@@ -174,6 +179,7 @@ describe('conditionHandler', () => {
       hitOutcome: 'SOLID_HIT',
       diceRoller: new MockDiceRoller()
     });
+    applyCombatEvents(state, result.events);
 
     // From (2, 0) looking at (0, 0) is WEST (direction 3)
     expect(targetCu.facing).toBe(HEX_DIRECTIONS.WEST);
@@ -198,7 +204,7 @@ describe('conditionHandler', () => {
       durationTurns: 2
     };
 
-    conditionHandler.apply(effect, {
+    const result = conditionHandler.apply(effect, {
       state,
       actorCu,
       targetCu,
@@ -217,6 +223,7 @@ describe('conditionHandler', () => {
       hitOutcome: 'SOLID_HIT',
       diceRoller: new MockDiceRoller()
     });
+    applyCombatEvents(state, result.events);
 
     // Facing remains EAST because pure condition application does not manipulate spatial facing
     expect(targetCu.facing).toBe(HEX_DIRECTIONS.EAST);
@@ -252,19 +259,21 @@ describe('conditionHandler', () => {
     } as Ability;
 
     // Knight 1 taunts goblin for 2 turns
-    conditionHandler.apply(
+    const res1 = conditionHandler.apply(
       { type: 'CONDITION', conditionType: 'CHALLENGED', durationTurns: 2 },
       { state, actorCu: k1Cu, targetCu: gobCu, ability, hitOutcome: 'SOLID_HIT', diceRoller: new MockDiceRoller() }
     );
+    applyCombatEvents(state, res1.events);
     expect(gobCu.activeConditions).toHaveLength(1);
     expect(gobCu.activeConditions[0].sourceUnitId).toBe('knight1');
     expect(gobCu.activeConditions[0].durationTurns).toBe(2);
 
     // Knight 2 taunts goblin for 3 turns (Taunt Steal)
-    conditionHandler.apply(
+    const res2 = conditionHandler.apply(
       { type: 'CONDITION', conditionType: 'CHALLENGED', durationTurns: 3 },
       { state, actorCu: k2Cu, targetCu: gobCu, ability, hitOutcome: 'SOLID_HIT', diceRoller: new MockDiceRoller() }
     );
+    applyCombatEvents(state, res2.events);
 
     // Should retain single CHALLENGED condition updated to Knight 2
     expect(gobCu.activeConditions).toHaveLength(1);
@@ -293,28 +302,31 @@ describe('conditionHandler', () => {
     } as Ability;
 
     // Stack 1: 3 damage, 2 turns
-    conditionHandler.apply(
+    const res1 = conditionHandler.apply(
       { type: 'CONDITION', conditionType: 'POISON', magnitude: 3, durationTurns: 2 },
       { state, actorCu, targetCu, ability, hitOutcome: 'SOLID_HIT', diceRoller: new MockDiceRoller() }
     );
+    applyCombatEvents(state, res1.events);
     expect(targetCu.activeConditions).toHaveLength(1);
     expect(targetCu.activeConditions[0].damagePerTurn).toBe(3);
     expect(targetCu.activeConditions[0].durationTurns).toBe(2);
 
     // Stack 2: 3 damage, 4 turns -> intensity becomes 6, duration becomes 4
-    conditionHandler.apply(
+    const res2 = conditionHandler.apply(
       { type: 'CONDITION', conditionType: 'POISON', magnitude: 3, durationTurns: 4 },
       { state, actorCu, targetCu, ability, hitOutcome: 'SOLID_HIT', diceRoller: new MockDiceRoller() }
     );
+    applyCombatEvents(state, res2.events);
     expect(targetCu.activeConditions).toHaveLength(1);
     expect(targetCu.activeConditions[0].damagePerTurn).toBe(6);
     expect(targetCu.activeConditions[0].durationTurns).toBe(4);
 
     // Stack 3: 4 damage -> capped at 8 max intensity
-    conditionHandler.apply(
+    const res3 = conditionHandler.apply(
       { type: 'CONDITION', conditionType: 'POISON', magnitude: 4, durationTurns: 2 },
       { state, actorCu, targetCu, ability, hitOutcome: 'SOLID_HIT', diceRoller: new MockDiceRoller() }
     );
+    applyCombatEvents(state, res3.events);
     expect(targetCu.activeConditions).toHaveLength(1);
     expect(targetCu.activeConditions[0].damagePerTurn).toBe(8);
     expect(targetCu.activeConditions[0].durationTurns).toBe(4);

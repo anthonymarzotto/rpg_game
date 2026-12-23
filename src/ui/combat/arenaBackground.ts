@@ -17,16 +17,15 @@ export interface ArenaBackgroundConfig {
   readonly filter?: string;
 }
 
-const rawBase = typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL ? import.meta.env.BASE_URL : './';
-const BASE_URL = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+import { resolvePublicAssetUrl } from '../common/assetPaths';
 
 /**
  * Curated list of high-resolution pixel art astral background assets.
  */
 export const ARENA_BACKGROUNDS = [
-  `${BASE_URL}assets/backgrounds/background1.webp`, // Constellations & dual-tone nebulae
-  `${BASE_URL}assets/backgrounds/background2.webp`, // Planetary ring & distant exoplanet
-  `${BASE_URL}assets/backgrounds/background3.webp`  // Cosmic astral rift singularity
+  resolvePublicAssetUrl('assets/backgrounds/background1.webp'), // Constellations & dual-tone nebulae
+  resolvePublicAssetUrl('assets/backgrounds/background2.webp'), // Planetary ring & distant exoplanet
+  resolvePublicAssetUrl('assets/backgrounds/background3.webp')  // Cosmic astral rift singularity
 ] as const;
 
 /**
@@ -70,8 +69,8 @@ export function resolveArenaBackground(
     } else {
       const clean = customBackground.replace(/^\.?\//, '');
       image = clean.startsWith('assets/')
-        ? `${BASE_URL}${clean}`
-        : `${BASE_URL}assets/backgrounds/${clean}`;
+        ? resolvePublicAssetUrl(clean)
+        : resolvePublicAssetUrl(`assets/backgrounds/${clean}`);
     }
   } else {
     const bgIndex = (seed >>> 0) % ARENA_BACKGROUNDS.length;

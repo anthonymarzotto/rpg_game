@@ -15,7 +15,6 @@ export const EXPOSE_WEAKNESS: Ability = {
   effects: [
     {
       type: 'STAT_MODIFIER',
-      magnitude: 2,
       durationTurns: 2,
       statModifiers: {
         armor: -2,
@@ -82,7 +81,6 @@ export const ELUSIVE_STRIDE: PassiveTrait = {
   hook: 'ON_MOVE',
   effect: {
     type: 'STAT_MODIFIER',
-    magnitude: 2,
     durationTurns: 1,
     statModifiers: {
       evasion: 2

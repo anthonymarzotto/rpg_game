@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { CombatState } from '../../core/combat/types';
 import { isUnitConcealedFromPlayer } from '../../core/combat/conditions';
 import { predictTurnOrder } from '../../core/combat/turnClock';
-import { resolveTokenAssetPath } from './tokenAssets';
+import { resolveTokenAssetPath } from '../common/tokenAssets';
 import { getClassDisplayName } from '../common/classDisplay';
 import './InitiativeRibbon.css';
 

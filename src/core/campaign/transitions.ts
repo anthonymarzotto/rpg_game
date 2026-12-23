@@ -1,22 +1,23 @@
 import { Unit } from '../types/unit';
-import { Archetype, ArchetypePoints, UnitProgression } from '../types/class';
+import { Archetype, ArchetypePoints } from '../types/class';
 import { UnitLoadout } from '../types/loadout';
 import { InBattleXp } from '../combat/types';
-import { LEVEL_XP_THRESHOLDS } from '../config/balance';
-import { computeDerivedVitals } from '../units/vitals';
-import { validateUnitLoadout, pruneIncompatibleSlotAugments } from '../units/loadout';
-import { advanceArchetypeLevel, MAX_LEVEL } from '../progression/pyramid';
-import { applyWayfarerAttunement, WayfarerAttunementId } from '../progression/harmonization';
 import { Ability } from '../types/ability';
 import { ClassPackage } from '../types/classPackage';
 import { ClassRegistry } from '../progression/registry';
 import { CLASS_REGISTRY } from '../../data/classes';
 import { getClassPackage, getAbilityById } from '../../data/packages';
-import { CampaignHistory, CampaignState } from './types';
+import type { CampaignHistory, CampaignState } from './types';
 import { EncounterDefinition } from '../combat/encounter';
 import { getDeploymentZones, placeSquadTactically } from './encounterGenerator';
 import { generatePyramidEncounter } from './pyramidEncounter';
-import { generateProceduralRecruit } from './campaignFactory';
+import { generateProceduralRecruit } from './recruitFactory';
+import {
+  advanceUnitArchetypeLevel,
+  AllocateCampArchetypeOptions,
+  applyValidatedUnitLoadout,
+  calculateRetainedPartyXp
+} from './unitProgression';
 import {
   PyramidBoardState,
   PyramidChallengeStarRank,
@@ -29,7 +30,15 @@ import {
   recordStarClaim
 } from './pyramidBoard';
 import { planRivalRoundIntents } from './rivalIntent';
-import { RivalCompany } from './rivalCompany';
+import { computeSquadThreat, getStageDeploymentBudget } from './threatBudget';
+import type { RivalCompany } from './rivalCompany';
+
+export type { AllocateCampArchetypeOptions };
+export {
+  advanceUnitArchetypeLevel,
+  applyValidatedUnitLoadout,
+  calculateRetainedPartyXp
+};
 import {
   HeadToHeadLedger,
   computeCampaignStandings,
@@ -430,25 +439,6 @@ export function resolveCampaignVictory(
 }
 
 /**
- * Calculates the retained party XP pool based on battle outcome:
- * - Victory: 100% of earned pool
- * - Defeat: 50% of earned pool (Math.floor(x * 0.5))
- */
-export function calculateRetainedPartyXp(
-  pool: InBattleXp,
-  outcome: 'VICTORY' | 'DEFEAT'
-): InBattleXp {
-  if (outcome === 'VICTORY') {
-    return { ...pool };
-  }
-  return {
-    fighter: Math.floor((pool.fighter ?? 0) * 0.5),
-    rogue: Math.floor((pool.rogue ?? 0) * 0.5),
-    mage: Math.floor((pool.mage ?? 0) * 0.5)
-  };
-}
-
-/**
  * Reconciles campaign state following a battle defeat under the Shared Global Round Clock:
  * - Credits player-allocated shares from the 50% retained party XP pool
  * - Awards 0 player LP (and symmetric tile claim, LP, H2H, and 100% combat XP to the rival on a Face-Off)
@@ -484,88 +474,6 @@ export function syncEncounterPlayerUnits(
   return {
     ...encounter,
     units: updatedUnits
-  };
-}
-
-export interface AllocateCampArchetypeOptions {
-  readonly attunementId?: WayfarerAttunementId;
-  readonly unlockedAbilityId?: string;
-  readonly earnedShardId?: string;
-}
-
-/**
- * Pure unit-level archetype ascension helper shared by Player Camp and Rival AI Camp:
- * - Deducts threshold cost strictly from the chosen archetype's accumulated XP
- * - Retains all excess XP and non-chosen archetype XP
- * - Increments level, unlocks new class node (or off-node milestone), and recalculates derived vitals
- * - Applies any chosen Wayfarer Attunement bonuses and adds earned shards to loadout
- */
-export function advanceUnitArchetypeLevel(
-  unit: Unit,
-  archetype: Archetype,
-  options?: AllocateCampArchetypeOptions,
-  registry: ClassRegistry = CLASS_REGISTRY
-): Unit {
-  const currentLevel = unit.progression.currentLevel;
-
-  if (currentLevel >= MAX_LEVEL) {
-    throw new Error(`Unit ${unit.id} has already reached the maximum level cap of ${MAX_LEVEL}.`);
-  }
-
-  const threshold = LEVEL_XP_THRESHOLDS[currentLevel] ?? 5;
-  const currentXp = unit.progression.accumulatedXp ?? { fighter: 0, rogue: 0, mage: 0 };
-  const archKey = archetype.toLowerCase() as keyof ArchetypePoints;
-
-  if (currentXp[archKey] < threshold) {
-    throw new Error(
-      `Unit ${unit.id} does not have enough ${archetype} XP to level up (${currentXp[archKey]} < ${threshold}).`
-    );
-  }
-
-  const advancedProg = advanceArchetypeLevel(unit.progression, archetype, registry, {
-    attunementId: options?.attunementId,
-    unlockedAbilityId: options?.unlockedAbilityId,
-    earnedShardId: options?.earnedShardId
-  });
-
-  const updatedAccumulatedXp: ArchetypePoints = {
-    ...currentXp,
-    [archKey]: currentXp[archKey] - threshold
-  };
-
-  const finalProgression: UnitProgression = {
-    ...advancedProg,
-    accumulatedXp: updatedAccumulatedXp
-  };
-
-  const attrKey = archKey === 'fighter' ? 'force' : archKey === 'rogue' ? 'finesse' : 'focus';
-  const updatedAttributes = {
-    ...unit.baseAttributes,
-    [attrKey]: unit.baseAttributes[attrKey] + 1
-  };
-
-  let updatedVitals = computeDerivedVitals(updatedAttributes, finalProgression.currentLevel);
-  if (finalProgression.earnedAttunements) {
-    for (const attunementId of finalProgression.earnedAttunements) {
-      updatedVitals = applyWayfarerAttunement(updatedVitals, attunementId as WayfarerAttunementId);
-    }
-  }
-
-  let updatedLoadout = unit.loadout;
-  if (options?.earnedShardId) {
-    const existingShards = unit.loadout?.earnedShards ?? [];
-    updatedLoadout = {
-      ...unit.loadout,
-      earnedShards: [...existingShards, options.earnedShardId]
-    };
-  }
-
-  return {
-    ...unit,
-    progression: finalProgression,
-    baseAttributes: updatedAttributes,
-    effectiveVitals: updatedVitals,
-    loadout: updatedLoadout
   };
 }
 
@@ -611,34 +519,6 @@ export function allocateCampArchetypePoint(
     roster: updatedRoster,
     currentEncounter: updatedEncounter,
     updatedAt: Date.now()
-  };
-}
-
-/**
- * Pure unit-level validated loadout application helper shared by Player Camp and Rival AI Camp.
- */
-export function applyValidatedUnitLoadout(
-  unit: Unit,
-  loadout: UnitLoadout,
-  packageProvider: (classId: string) => ClassPackage | undefined = getClassPackage,
-  abilityProvider: (abilityId: string) => Ability | undefined = getAbilityById
-): Unit {
-  const providers = { getPackage: packageProvider, getAbility: abilityProvider };
-  const normalizedLoadout: UnitLoadout = loadout.slotAugments
-    ? {
-        ...loadout,
-        slotAugments: pruneIncompatibleSlotAugments(unit, loadout, providers).slotAugments
-      }
-    : loadout;
-
-  const validation = validateUnitLoadout(unit, normalizedLoadout, providers);
-  if (!validation.valid) {
-    throw new Error(`Invalid loadout for unit ${unit.id}: ${validation.reason}`);
-  }
-
-  return {
-    ...unit,
-    loadout: { ...normalizedLoadout }
   };
 }
 
@@ -864,4 +744,90 @@ export function grantFallingStarWish(
     },
     updatedAt: Date.now()
   };
+}
+
+/**
+ * Renames a hero in the campaign roster if the trimmed name is within 2..24 characters
+ * and differs from their current name.
+ */
+export function renameCampHero(
+  state: CampaignState,
+  unitId: string,
+  rawName: string
+): CampaignState {
+  const trimmed = rawName.trim();
+  if (trimmed.length < 2 || trimmed.length > 24) {
+    return state;
+  }
+  const existing = state.roster.find((u) => u.id === unitId);
+  if (!existing || existing.name === trimmed) {
+    return state;
+  }
+  return {
+    ...state,
+    roster: state.roster.map((u) => (u.id === unitId ? { ...u, name: trimmed } : u)),
+    updatedAt: Date.now()
+  };
+}
+
+/**
+ * Grants bonus development XP across all three archetypes to a roster hero (localhost dev helper).
+ */
+export function grantDevHeroXp(
+  state: CampaignState,
+  unitId: string,
+  amount = 10
+): CampaignState {
+  const existing = state.roster.find((u) => u.id === unitId);
+  if (!existing) {
+    return state;
+  }
+  const currentXp = existing.progression.accumulatedXp ?? { fighter: 0, rogue: 0, mage: 0 };
+  const updatedHero: Unit = {
+    ...existing,
+    progression: {
+      ...existing.progression,
+      accumulatedXp: {
+        fighter: currentXp.fighter + amount,
+        rogue: currentXp.rogue + amount,
+        mage: currentXp.mage + amount
+      }
+    }
+  };
+  return {
+    ...state,
+    roster: state.roster.map((u) => (u.id === unitId ? updatedHero : u)),
+    updatedAt: Date.now()
+  };
+}
+
+/**
+ * Resolves the active entry view for a loaded or finalized campaign:
+ * concluded campaigns route directly to the Conjunction Summary screen.
+ */
+export function resolveCampaignEntryView(
+  campaign: CampaignState
+): 'CAMP' | 'CONJUNCTION_SUMMARY' {
+  return campaign.conjunctionResult ? 'CONJUNCTION_SUMMARY' : 'CAMP';
+}
+
+/**
+ * Validates whether a campaign is eligible to embark into the Combat Arena:
+ * requires a staged Living Pyramid triangle with generated encounter, at least 1 active unit,
+ * and active squad threat within the stage budget (unless overridden in localhost dev mode).
+ */
+export function canDeployCampaignSquad(
+  campaignState: CampaignState | null,
+  isDevEnvironment: boolean
+): boolean {
+  if (!campaignState) return false;
+  if (!campaignState.pyramidBoard.stagedTriangleId || !campaignState.currentEncounter) {
+    return false;
+  }
+  const activeSquad = campaignState.roster.filter((u) =>
+    campaignState.activeSquadIds.includes(u.id)
+  );
+  const budget = getStageDeploymentBudget(campaignState.stage);
+  const threat = computeSquadThreat(activeSquad);
+  return activeSquad.length >= 1 && (isDevEnvironment || threat <= budget);
 }

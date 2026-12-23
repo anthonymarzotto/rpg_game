@@ -11,7 +11,7 @@ import {
   AstralShardCategory,
   getEligibleDomainUnlocks
 } from '../../core/progression/harmonization';
-import { formatDisciplineName, formatDisciplineBadge } from '../combat/combatXpUtils';
+import { formatDisciplineName, formatDisciplineBadge } from '../common/combatXpUtils';
 import { AbilityHybridBody } from '../common/AbilityDescriptionBlock';
 import './OffNodeChoiceModal.css';
 
@@ -28,9 +28,6 @@ export interface OffNodeChoiceModalProps {
     readonly earnedShardId?: string;
   }) => void;
   readonly onCancel: () => void;
-  readonly initialStep?: 1 | 2;
-  readonly initialStep2Mode?: 'DOMAIN' | 'SHARD';
-  readonly initialShardCategory?: ShardFilterTab;
 }
 
 export const OffNodeChoiceModal: React.FC<OffNodeChoiceModalProps> = ({
@@ -39,15 +36,12 @@ export const OffNodeChoiceModal: React.FC<OffNodeChoiceModalProps> = ({
   archetype,
   targetPoints,
   onConfirm,
-  onCancel,
-  initialStep = 1,
-  initialStep2Mode = 'DOMAIN',
-  initialShardCategory = 'ALL'
+  onCancel
 }) => {
-  const [currentStep, setCurrentStep] = useState<1 | 2>(initialStep);
+  const [currentStep, setCurrentStep] = useState<1 | 2>(1);
   const [selectedAttunementId, setSelectedAttunementId] = useState<WayfarerAttunementId | null>(null);
-  const [step2Mode, setStep2Mode] = useState<'DOMAIN' | 'SHARD'>(initialStep2Mode);
-  const [shardCategoryTab, setShardCategoryTab] = useState<ShardFilterTab>(initialShardCategory);
+  const [step2Mode, setStep2Mode] = useState<'DOMAIN' | 'SHARD'>('DOMAIN');
+  const [shardCategoryTab, setShardCategoryTab] = useState<ShardFilterTab>('ALL');
   const [selectedAbilityId, setSelectedAbilityId] = useState<string | null>(null);
   const [selectedShardId, setSelectedShardId] = useState<string | null>(null);
 

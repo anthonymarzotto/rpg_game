@@ -1696,10 +1696,10 @@ describe('Attack & Ability Resolution Outcomes', () => {
         isPermanent: true,
         appendEffects: [
           {
-            type: 'ARMOR_BUFF' as const,
-            magnitude: 2,
+            type: 'STAT_MODIFIER' as const,
             durationTurns: 1,
             targetScope: 'SELF' as const,
+            statModifiers: { armor: 2 },
             applyOn: 'ALWAYS' as const
           }
         ]

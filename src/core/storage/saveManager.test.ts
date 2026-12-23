@@ -9,7 +9,7 @@ import {
   clearMemoryStorage,
   injectRawSave
 } from './saveManager';
-import { SaveEnvelope } from './types';
+import { SAVE_VERSION, SaveEnvelope } from './types';
 
 describe('saveManager', () => {
   beforeEach(() => {
@@ -186,6 +186,32 @@ describe('saveManager', () => {
       expect(loaded).toBeNull();
 
       // getSlotSummaries should report it as corrupted
+      const summaries = await getSlotSummaries();
+      expect(summaries[0].isEmpty).toBe(false);
+      expect(summaries[0].isCorrupted).toBe(true);
+    }
+  });
+
+  it('rejects structurally corrupted current-version saves identically to importCampaignJson', async () => {
+    const base = createCampaign({ name: 'Corrupt Target' });
+    const { pyramidBoard: _pb, ...missingBoard } = base;
+    const { rivalCompanies: _rc, ...missingRivals } = base;
+
+    for (const malformedCampaign of [
+      missingBoard,
+      missingRivals,
+      { ...base, leaguePoints: -5 },
+      { ...base, h2hLedger: [] },
+      { ...base, conjunctionDecree: { type: 'INVALID' } }
+    ]) {
+      injectRawSave('slot-1', {
+        version: SAVE_VERSION,
+        slotId: 'slot-1',
+        savedAt: Date.now(),
+        campaign: malformedCampaign as unknown as SaveEnvelope['campaign']
+      });
+
+      expect(await loadCampaignSlot('slot-1')).toBeNull();
       const summaries = await getSlotSummaries();
       expect(summaries[0].isEmpty).toBe(false);
       expect(summaries[0].isCorrupted).toBe(true);

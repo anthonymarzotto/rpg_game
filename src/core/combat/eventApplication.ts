@@ -135,37 +135,108 @@ export function applyCombatEvents(
       if (cu && !cu.isDefeated) {
         if (event.modifier) {
           const existing = cu.activeModifiers.find(
-            (m) => m.stat === event.modifier!.stat && m.value === event.modifier!.value
+            (m) =>
+              m.stat === event.modifier!.stat &&
+              m.value === event.modifier!.value &&
+              Boolean(m.locksMovement) === Boolean(event.modifier!.locksMovement)
           );
           if (existing) {
             existing.durationTurns = Math.max(existing.durationTurns, event.modifier.durationTurns);
           } else {
-            cu.activeModifiers.push(event.modifier);
+            cu.activeModifiers.push({ ...event.modifier });
           }
         }
         if (event.condition) {
-          const existing = cu.activeConditions.find(
-            (c) => c === event.condition || (c.type === event.condition!.type && c.sourceUnitId === event.condition!.sourceUnitId)
-          );
-          if (existing) {
-            existing.durationTurns = Math.max(existing.durationTurns, event.condition.durationTurns);
-          } else {
-            cu.activeConditions.push(event.condition);
-          }
+          applyConditionEventToUnit(cu, event.condition, event.sourceFaction);
         }
       }
     } else if (event.type === 'CONDITION_APPLIED') {
       const cu = state.units.get(event.targetUnitId);
       if (cu && !cu.isDefeated) {
-        const existing = cu.activeConditions.find(
-          (c) => c === event.condition || (c.type === event.condition!.type && c.sourceUnitId === event.condition!.sourceUnitId)
-        );
-        if (existing) {
-          existing.durationTurns = Math.max(existing.durationTurns, event.condition.durationTurns);
-        } else {
-          cu.activeConditions.push(event.condition);
+        applyConditionEventToUnit(cu, event.condition, event.sourceFaction);
+      }
+    } else if (event.type === 'CONDITION_REMOVED') {
+      const cu = state.units.get(event.targetUnitId);
+      if (cu && cu.activeConditions.length > 0) {
+        const remaining: typeof cu.activeConditions = [];
+        for (const cond of cu.activeConditions) {
+          if (cond.type === event.conditionType) {
+            getConditionDefinition(cond.type)?.onRemoved?.(cond, cu, state);
+          } else {
+            remaining.push(cond);
+          }
         }
+        cu.activeConditions = remaining;
+      }
+    } else if (event.type === 'FACING_CHANGED') {
+      const cu = state.units.get(event.targetUnitId);
+      if (cu && !cu.isDefeated) {
+        cu.facing = event.facing;
+      }
+    } else if (event.type === 'AP_DELTA') {
+      const cu = state.units.get(event.targetUnitId);
+      if (cu && !cu.isDefeated) {
+        const maxAp = cu.unit.effectiveVitals.maxAp;
+        cu.currentAp = Math.max(0, Math.min(maxAp, cu.currentAp + event.delta));
+      }
+    } else if (event.type === 'INITIATIVE_DELTA') {
+      const cu = state.units.get(event.targetUnitId);
+      if (cu && !cu.isDefeated) {
+        cu.initiativeGauge += event.delta;
+      }
+    } else if (event.type === 'ABILITY_MODIFIER_APPLIED') {
+      const cu = state.units.get(event.targetUnitId);
+      if (cu && !cu.isDefeated) {
+        cu.abilityModifiers = [...(cu.abilityModifiers ?? []), { ...event.modifier }];
       }
     }
+  }
+}
+
+function applyConditionEventToUnit(
+  cu: NonNullable<ReturnType<CombatState['units']['get']>>,
+  incoming: NonNullable<Extract<CombatEvent, { type: 'CONDITION_APPLIED' }>['condition']>,
+  sourceFaction?: CombatState['units'] extends Map<string, infer U> ? U extends { faction?: infer F } ? F : never : never
+): void {
+  const def = getConditionDefinition(incoming.type);
+  const policy = def?.stackingPolicy ?? 'REFRESH_DURATION';
+  const existing = cu.activeConditions.find((c) => c.type === incoming.type);
+
+  if (!existing) {
+    cu.activeConditions.push({ ...incoming });
+  } else if (existing === incoming) {
+    // Already mutated in-place by standalone helper; no duplicate push
+  } else {
+    switch (policy) {
+      case 'OVERRIDE_SOURCE': {
+        existing.sourceUnitId = incoming.sourceUnitId;
+        existing.durationTurns = incoming.durationTurns;
+        break;
+      }
+      case 'STACK_INTENSITY': {
+        const incomingDmg = incoming.damagePerTurn ?? def?.defaultIntensity ?? 2;
+        const currentDmg = existing.damagePerTurn ?? def?.defaultIntensity ?? 2;
+        const maxDmg = def?.maxIntensity ?? 8;
+        existing.damagePerTurn = Math.min(maxDmg, currentDmg + incomingDmg);
+        existing.durationTurns = Math.max(existing.durationTurns, incoming.durationTurns);
+        existing.sourceUnitId = incoming.sourceUnitId;
+        break;
+      }
+      case 'REFRESH_DURATION': {
+        existing.durationTurns = Math.max(existing.durationTurns, incoming.durationTurns);
+        existing.sourceUnitId = incoming.sourceUnitId;
+        break;
+      }
+      case 'IGNORE': {
+        break;
+      }
+    }
+  }
+
+  if (incoming.type === 'CHARMED') {
+    if (cu.originalFaction === undefined) {
+      cu.originalFaction = cu.unit.faction ?? cu.faction;
+    }
+    cu.faction = sourceFaction ?? (cu.faction === 'PLAYER' ? 'ENEMY' : 'PLAYER');
   }
 }

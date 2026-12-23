@@ -79,31 +79,12 @@ describe('Tier 2 Combat Engine Mechanics', () => {
     const sorcCu = state.units.get('sorcerer')!;
     sorcCu.currentAp = 3;
 
-    const spellSculpt: Ability = {
-      id: 'spell_sculpt',
-      name: 'Spell Sculpt',
-      description: 'Primes next spell with +1 Range & +1 AoE',
-      archetypeTag: 'MAGE',
-      targetType: 'SELF',
-      defenseTarget: 'NONE',
-      range: 0,
-      apCost: 1,
-      damageType: 'NONE',
-      oncePerTurn: true,
-      effects: [
-        {
-          type: 'SPELL_SCULPT',
-          magnitude: 1
-        }
-      ]
-    };
-
     // Before Spell Sculpt, Spark cannot reach distance 4
     const preCheck = canExecuteAbility(state, 'sorcerer', SPARK, { targetUnitId: 'enemy' });
     expect(preCheck.valid).toBe(false);
 
     // Cast Spell Sculpt
-    executeAbility(state, 'sorcerer', spellSculpt, {}, new MockDiceRoller());
+    executeAbility(state, 'sorcerer', SPELL_SCULPT, {}, new MockDiceRoller());
     expect(sorcCu.abilityModifiers.some((m) => m.id === 'spell_sculpt')).toBe(true);
     expect(sorcCu.abilityModifiers.find((m) => m.id === 'spell_sculpt')?.deltas?.range).toBe(1);
 
@@ -149,9 +130,9 @@ describe('Tier 2 Combat Engine Mechanics', () => {
       damageType: 'NONE',
       effects: [
         {
-          type: 'WARD_BUFF',
-          magnitude: 2,
-          durationTurns: 2
+          type: 'STAT_MODIFIER',
+          durationTurns: 2,
+          statModifiers: { ward: 2 }
         }
       ]
     };

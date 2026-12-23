@@ -1,6 +1,6 @@
 import { Unit } from '../../core/types/unit';
-import { resolveTokenAssetPath } from '../combat/tokenAssets';
-import { checkHeroLevelReady, getHeroDisplayTitle } from './heroUtils';
+import { resolveTokenAssetPath } from '../common/tokenAssets';
+import { checkHeroLevelReady, getHeroDisplayTitle } from '../common/heroUtils';
 import { computeUnitThreat } from '../../core/campaign/threatBudget';
 import './HeroMiniCard.css';
 

@@ -1,4 +1,4 @@
-import { CombatEvent, CombatState } from './types';
+import { CombatEvent, CombatState, TurnEndPresentation } from './types';
 import { getEffectiveSpeed } from './effectiveVitals';
 import { ACTION_ECONOMY_CONFIG } from '../config/balance';
 import { evaluateEncounterOutcome } from './objectives';
@@ -11,7 +11,11 @@ import {
 } from './conditions';
 import { Faction } from '../types/unit';
 import { combatLogger } from './combatLogger';
-import { accumulateZeroedInOnTurnEnd } from './zeroedIn';
+import {
+  accumulateZeroedInOnTurnEnd,
+  hasZeroedInPassive,
+  MAX_ZEROED_IN_STACKS
+} from './zeroedIn';
 import { tickHexHazardsOnTurnStart, resolvePendingBombardmentsOnTurnStart } from './battlefieldZones';
 import { applyCombatEvents } from './eventApplication';
 
@@ -300,22 +304,62 @@ export function predictTurnOrder(
 }
 
 /**
- * Concludes the active unit's turn, applies the unspent AP recovery refund,
- * and advances the CTB clock to hand off the next turn.
+ * Computes the immutable end-of-turn presentation summary (AP refund, Coiled Apex,
+ * Zeroed In stack accumulation) for the active unit before mutating state.
  */
-export function endActiveTurn(
+export function previewTurnEndPresentation(
   state: CombatState,
   unspentApOverride?: number
-): string {
+): TurnEndPresentation {
   const activeCombatUnit = state.units.get(state.activeUnitId);
   if (!activeCombatUnit) {
     throw new Error(`Active unit ${state.activeUnitId} not found in combat state.`);
   }
 
-  const unspent =
+  const unspentAp =
     unspentApOverride !== undefined
       ? unspentApOverride
       : activeCombatUnit.currentAp;
+  const initiativeRefund = unspentAp * ACTION_ECONOMY_CONFIG.gaugeRecoveryPerUnspentAp;
+  const armedCoiledApex =
+    unspentAp > 0 &&
+    (activeCombatUnit.virtualElevation ?? 0) < 1 &&
+    Boolean(activeCombatUnit.passives?.some((p) => p.unspentApVirtualHeight));
+
+  const currentZeroedIn = activeCombatUnit.zeroedInStacks ?? 0;
+  const zeroedInStacksGained =
+    hasZeroedInPassive(activeCombatUnit) &&
+    !activeCombatUnit.movedThisTurn &&
+    (activeCombatUnit.hexesMovedThisTurn ?? 0) === 0 &&
+    currentZeroedIn < MAX_ZEROED_IN_STACKS;
+
+  return {
+    actorUnitId: activeCombatUnit.unit.id,
+    unspentAp,
+    initiativeRefund,
+    armedCoiledApex,
+    zeroedInStacksGained,
+    nextZeroedInStacks: zeroedInStacksGained ? currentZeroedIn + 1 : currentZeroedIn,
+    maxZeroedInStacks: MAX_ZEROED_IN_STACKS
+  };
+}
+
+/**
+ * Concludes the active unit's turn, applies the unspent AP recovery refund,
+ * advances the CTB clock, and returns both the next active unit ID and
+ * the immutable TurnEndPresentation summary.
+ */
+export function endActiveTurnWithSummary(
+  state: CombatState,
+  unspentApOverride?: number
+): { readonly nextActiveUnitId: string; readonly presentation: TurnEndPresentation } {
+  const activeCombatUnit = state.units.get(state.activeUnitId);
+  if (!activeCombatUnit) {
+    throw new Error(`Active unit ${state.activeUnitId} not found in combat state.`);
+  }
+
+  const presentation = previewTurnEndPresentation(state, unspentApOverride);
+  const unspent = presentation.unspentAp;
 
   const overflow = Math.max(
     0,
@@ -324,13 +368,13 @@ export function endActiveTurn(
 
   activeCombatUnit.initiativeGauge = calculateTurnResetGauge(unspent, overflow);
   activeCombatUnit.currentAp = 0;
-  activeCombatUnit.abilityModifiers = (activeCombatUnit.abilityModifiers ?? []).filter((m) => {
-    if (m.expiresAtTurnEnd) return false;
+  activeCombatUnit.abilityModifiers = (activeCombatUnit.abilityModifiers ?? []).flatMap((m) => {
+    if (m.expiresAtTurnEnd) return [];
     if (m.durationTurns !== undefined) {
-      m.durationTurns -= 1;
-      return m.durationTurns > 0;
+      const remaining = m.durationTurns - 1;
+      return remaining > 0 ? [{ ...m, durationTurns: remaining }] : [];
     }
-    return true;
+    return [m];
   });
   activeCombatUnit.abilitiesUsedThisTurn = undefined;
   accumulateZeroedInOnTurnEnd(activeCombatUnit);
@@ -343,9 +387,43 @@ export function endActiveTurn(
     activeCombatUnit.virtualElevation = Math.min(1, Math.max(activeCombatUnit.virtualElevation ?? 0, unspent));
   }
 
-  const nextActive = advanceTurnClock(state);
+  const nextActiveUnitId = advanceTurnClock(state);
   state.outcome = evaluateEncounterOutcome(state.objectives, state);
-  return nextActive;
+  return { nextActiveUnitId, presentation };
+}
+
+/**
+ * Concludes the active unit's turn, applies the unspent AP recovery refund,
+ * and advances the CTB clock to hand off the next turn.
+ */
+export function endActiveTurn(
+  state: CombatState,
+  unspentApOverride?: number
+): string {
+  return endActiveTurnWithSummary(state, unspentApOverride).nextActiveUnitId;
+}
+
+/**
+ * Computes pure preview initiative gauges after `elapsedTicks` of CTB clock advancement
+ * so UI animations can render gauge progression without mutating live CombatState.
+ */
+export function computeClockAdvancePreviewGauges(
+  state: CombatState,
+  elapsedTicks: number
+): Readonly<Record<string, number>> {
+  const gauges: Record<string, number> = {};
+  const threshold = ACTION_ECONOMY_CONFIG.gaugeTurnThreshold;
+  for (const cu of state.units.values()) {
+    if (cu.isDefeated) {
+      gauges[cu.unit.id] = cu.initiativeGauge;
+    } else {
+      gauges[cu.unit.id] = Math.min(
+        threshold,
+        cu.initiativeGauge + getEffectiveSpeed(cu) * elapsedTicks
+      );
+    }
+  }
+  return gauges;
 }
 
 /**

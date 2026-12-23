@@ -1,7 +1,7 @@
 import type { Unit, WayfarerBackground, WayfarerWish, WishSource } from '../types/unit';
 import type { CampaignState } from './types';
 import type { RivalCompany } from './rivalCompany';
-import { createRng } from '../prng';
+import { createRng, hashSeedString } from '../prng';
 import { computeUnitThreat } from './threatBudget';
 import {
   getPrimaryFirstName,
@@ -71,15 +71,6 @@ function interpolateTemplate(
   return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, key: string) =>
     Object.prototype.hasOwnProperty.call(tokens, key) ? tokens[key] : match
   );
-}
-
-function hashSeedString(seed: number, text: string): number {
-  let hash = (seed | 0) ^ 0x9e3779b9;
-  for (let i = 0; i < text.length; i++) {
-    hash = Math.imul(hash ^ text.charCodeAt(i), 0x45d9f3b);
-    hash ^= hash >>> 16;
-  }
-  return hash >>> 0;
 }
 
 function pickCompatibleOrigin(regionId: string, rng: () => number): string {

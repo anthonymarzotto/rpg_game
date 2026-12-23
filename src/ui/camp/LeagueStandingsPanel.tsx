@@ -4,7 +4,10 @@ import {
   LeagueStandingEntry,
   getHeadToHeadRecord
 } from '../../core/campaign/leagueScoring';
+import { StandingsTable, formatMovementDelta } from './StandingsTable';
 import './LeagueStandingsPanel.css';
+
+export { formatMovementDelta };
 
 export type LeagueStandingsExpandMode = 'inline' | 'overlay';
 
@@ -23,12 +26,6 @@ export interface LeagueStandingsPanelProps {
 export function formatMovementSymbol(entry: LeagueStandingEntry): string {
   if (entry.movement === 'up') return '▲';
   if (entry.movement === 'down') return '▼';
-  return '—';
-}
-
-export function formatMovementDelta(entry: LeagueStandingEntry): string {
-  if (entry.movement === 'up') return `▲ +${entry.rankDelta}`;
-  if (entry.movement === 'down') return `▼ ${entry.rankDelta}`;
   return '—';
 }
 
@@ -172,71 +169,12 @@ export function LeagueStandingsPanel({
               )}
             </div>
             <div className="ls-table-scroll">
-              <table className="ls-table font-mono" data-testid="league-standings-table">
-                <thead>
-                  <tr>
-                    <th>Pos</th>
-                    <th>Move</th>
-                    <th className="ls-col-company">Company</th>
-                    <th>LP</th>
-                    <th>W-L</th>
-                    <th>Tiles</th>
-                    <th title="1★ Claims Won (1 LP each)">1★</th>
-                    <th title="2★ Claims Won (2 LP each)">2★</th>
-                    <th title="3★ Sanctuary Claims Won (3 LP each)">3★</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {standings.map((entry) => {
-                    const isSelected = selectedCompanyId === entry.companyId;
-                    return (
-                      <tr
-                        key={entry.companyId}
-                        className={`${entry.isPlayer ? 'ls-row--player' : ''} ${
-                          isSelected ? 'ls-row--selected' : ''
-                        }`}
-                        data-testid={`ls-table-row-${entry.companyId}`}
-                      >
-                        <td className="ls-cell-pos">#{entry.rank}</td>
-                        <td className={`ls-move ls-move--${entry.movement}`}>
-                          {formatMovementDelta(entry)}
-                        </td>
-                        <td className="ls-col-company font-ui">
-                          {onSelectCompany ? (
-                            <button
-                              type="button"
-                              className="ls-company-link"
-                              onClick={() => onSelectCompany(entry.companyId)}
-                            >
-                              <span
-                                className="ls-color-dot"
-                                style={{ backgroundColor: entry.accentHex }}
-                              />
-                              <span>{entry.companyName}</span>
-                            </button>
-                          ) : (
-                            <span className="ls-company-label">
-                              <span
-                                className="ls-color-dot"
-                                style={{ backgroundColor: entry.accentHex }}
-                              />
-                              <span>{entry.companyName}</span>
-                            </span>
-                          )}
-                        </td>
-                        <td className="ls-cell-lp">{entry.leaguePoints}</td>
-                        <td>
-                          {entry.victories}-{entry.defeats}
-                        </td>
-                        <td>{entry.ownedTiles}</td>
-                        <td>{entry.claimsWon.star1}</td>
-                        <td>{entry.claimsWon.star2}</td>
-                        <td className="ls-cell-sanctuary">{entry.claimsWon.star3}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <StandingsTable
+                standings={standings}
+                variant="detailed"
+                onSelectCompany={onSelectCompany}
+                selectedCompanyId={selectedCompanyId}
+              />
             </div>
           </div>
 

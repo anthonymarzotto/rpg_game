@@ -1,19 +1,21 @@
 {
   "name": "astral-tactics",
   "private": true,
-  "version": "0.43.2",
+  "version": "0.44.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc -p tsconfig.build.json && vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit && vitest run src/core/campaign/importGraph.test.ts",
     "deploy": "npm run build && gh-pages -d dist",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
     "sim": "vitest run src/benchmarks/simulation.test.ts",
-    "sim:matrix": "vitest run -c vite.config.ts src/benchmarks/crossClassMatchups.test.ts",
-    "sim:support": "vitest run -c vite.config.ts src/benchmarks/supportSynergy.test.ts",
-    "sim:benchmarks": "vitest run -c vite.config.ts src/benchmarks/tierPeerBenchmarks.test.ts src/benchmarks/squadBenchmarks.test.ts src/benchmarks/squadNormalizedBenchmarks.test.ts"
+    "sim:matrix": "RUN_BENCHMARKS=1 vitest run src/benchmarks/crossClassMatchups.test.ts",
+    "sim:support": "RUN_BENCHMARKS=1 vitest run src/benchmarks/supportSynergy.test.ts",
+    "sim:benchmarks": "RUN_BENCHMARKS=1 vitest run src/benchmarks/tierPeerBenchmarks.test.ts src/benchmarks/squadBenchmarks.test.ts src/benchmarks/squadNormalizedBenchmarks.test.ts"
   },
   "dependencies": {
     "idb-keyval": "^6.2.1",
@@ -21,11 +23,13 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.5",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "@vitejs/plugin-react": "^4.3.4",
     "gh-pages": "^6.3.0",
+    "jsdom": "^31.3.0",
     "typescript": "^5.7.3",
     "vite": "^6.2.0",
     "vitest": "^3.0.7"

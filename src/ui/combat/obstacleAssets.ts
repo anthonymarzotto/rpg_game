@@ -1,5 +1,6 @@
 import { HexCoord } from '../../core/grid/hex';
-import { preloadImageUrls } from './tokenAssets';
+import { preloadImageUrls } from '../common/tokenAssets';
+import { resolvePublicAssetUrl } from '../common/assetPaths';
 
 /**
  * The 8 directional rotations available for obstacle prop tokens.
@@ -40,9 +41,6 @@ export const OBSTACLE_TYPE_ALIASES: Record<string, string> = {
   obstacle: 'ruins'
 };
 
-const rawBase = typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL ? import.meta.env.BASE_URL : './';
-const BASE_URL = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
-
 function resolveObstacleArtSet(
   obstacleType: string,
   artSets: Readonly<Record<string, ObstacleArtSet>> = OBSTACLE_ART_SETS,
@@ -77,7 +75,7 @@ export function resolveObstacleAssetPath(
   if (!artSet) {
     return null;
   }
-  return `${BASE_URL}assets/objects/${artSet.folder}/rotations/${rotation}.png`;
+  return resolvePublicAssetUrl(`assets/objects/${artSet.folder}/rotations/${rotation}.png`);
 }
 
 /**
@@ -92,8 +90,8 @@ export function getObstacleTokenUrls(
   if (!artSet) {
     return [];
   }
-  return artSet.rotations.map(
-    (rot) => `${BASE_URL}assets/objects/${artSet.folder}/rotations/${rot}.png`
+  return artSet.rotations.map((rot) =>
+    resolvePublicAssetUrl(`assets/objects/${artSet.folder}/rotations/${rot}.png`)
   );
 }
 

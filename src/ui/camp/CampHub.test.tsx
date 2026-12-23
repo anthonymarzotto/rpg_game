@@ -1,8 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, fireEvent, cleanup } from '@testing-library/react';
 import { CampHub } from './CampHub';
 import { createCampaign } from '../../core/campaign/campaignFactory';
 import { CampaignState } from '../../core/campaign/types';
+import * as environment from '../common/environment';
 import {
   setCampActiveSquad,
   recruitNovice,
@@ -10,20 +12,19 @@ import {
   stagePyramidTriangle
 } from '../../core/campaign/transitions';
 
-function extractDeployButtonTag(html: string): string {
-  const match = html.match(/<button[^>]*data-testid="deploy-squad-btn"[^>]*>/);
-  expect(match).not.toBeNull();
-  return match![0];
-}
-
 describe('CampHub Integration Test Suite', () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
   it('renders full-width Campfire view with twin-view header, unstaged prompt, and no War Room sidebar', () => {
     const campaign = createCampaign({ seed: 42, name: 'Iron Vanguard' });
     const onDeploySquad = vi.fn();
     const onUpdateCampaign = vi.fn();
     const onExitToTitle = vi.fn();
 
-    const html = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <CampHub
         campaign={campaign}
         onDeploySquad={onDeploySquad}
@@ -31,6 +32,7 @@ describe('CampHub Integration Test Suite', () => {
         onExitToTitle={onExitToTitle}
       />
     );
+    const html = container.innerHTML;
 
     // Persistent Header elements & connected workspace tab rail
     expect(html).toContain('THE NEXUS');
@@ -56,7 +58,7 @@ describe('CampHub Integration Test Suite', () => {
     expect(html).not.toContain('data-testid="camp-recon-trigger-btn"');
     expect(html).not.toContain('data-testid="camp-recon-popover"');
     expect(html).toContain('ENTER BOUT');
-    expect(extractDeployButtonTag(html)).toContain('disabled=""');
+    expect((getByTestId('deploy-squad-btn') as HTMLButtonElement).disabled).toBe(true);
     expect(html).toContain('Select a Trial Ground on the Living Pyramid before entering the bout.');
 
     // No legacy War Room or Re-roll button on Campfire
@@ -83,14 +85,15 @@ describe('CampHub Integration Test Suite', () => {
   it('switches to full-page Living Pyramid view while unmounting NexusHearth and keeping persistent header', () => {
     const campaign = stagePyramidTriangle(createCampaign({ seed: 55 }), 'warrior');
 
-    const html = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <CampHub
         campaign={campaign}
         onDeploySquad={vi.fn()}
         onUpdateCampaign={vi.fn()}
-        initialTab="pyramid"
       />
     );
+    fireEvent.click(getByTestId('camp-tab-pyramid'));
+    const html = container.innerHTML;
 
     // Connected tab rail stays mounted with staged ground in ENTER BOUT; recon cap slides collapsed & no popover on Pyramid
     expect(html).toContain('data-testid="camp-view-switcher"');
@@ -98,8 +101,7 @@ describe('CampHub Integration Test Suite', () => {
     expect(html).not.toContain('data-testid="camp-pyramid-attention-dot"');
     expect(html).toContain('data-testid="camp-recon-trigger-wrap" data-expanded="false"');
     expect(html).not.toContain('data-testid="camp-recon-popover"');
-    expect(html).toContain('data-testid="deploy-squad-btn"');
-    expect(extractDeployButtonTag(html)).not.toContain('disabled=""');
+    expect((getByTestId('deploy-squad-btn') as HTMLButtonElement).disabled).toBe(false);
 
     // Living Pyramid view replaces Campfire (NexusHearth unmounted)
     expect(html).toContain('data-testid="living-pyramid-view"');
@@ -121,13 +123,14 @@ describe('CampHub Integration Test Suite', () => {
     const reserveHero = campaign.roster.find((u) => !campaign.activeSquadIds.includes(u.id));
     expect(reserveHero).toBeDefined();
 
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <CampHub
         campaign={campaign}
         onDeploySquad={vi.fn()}
         onUpdateCampaign={vi.fn()}
       />
     );
+    const html = container.innerHTML;
 
     expect(html).toContain(reserveHero!.name);
     expect(html).toContain('1 Wayfarer');
@@ -141,13 +144,14 @@ describe('CampHub Integration Test Suite', () => {
     campaign = setCampActiveSquad(campaign, [heroA.id, heroB.id]);
     expect(campaign.activeSquadIds).toEqual([heroA.id, heroB.id]);
 
-    const htmlWithEmptySlot = renderToStaticMarkup(
+    const { container, rerender } = render(
       <CampHub
         campaign={campaign}
         onDeploySquad={vi.fn()}
         onUpdateCampaign={vi.fn()}
       />
     );
+    const htmlWithEmptySlot = container.innerHTML;
 
     expect(htmlWithEmptySlot).toContain('2 Staged');
     expect(htmlWithEmptySlot).toContain('Room on the Dais');
@@ -157,13 +161,14 @@ describe('CampHub Integration Test Suite', () => {
     campaign = setCampActiveSquad(campaign, [heroA.id, heroC.id]);
     expect(campaign.activeSquadIds).toEqual([heroA.id, heroC.id]);
 
-    const htmlSwapped = renderToStaticMarkup(
+    rerender(
       <CampHub
         campaign={campaign}
         onDeploySquad={vi.fn()}
         onUpdateCampaign={vi.fn()}
       />
     );
+    const htmlSwapped = container.innerHTML;
 
     expect(htmlSwapped).toContain(heroA.name);
     expect(htmlSwapped).toContain(heroC.name);
@@ -194,13 +199,14 @@ describe('CampHub Integration Test Suite', () => {
     expect(leveledHero.progression.constellation).toContain('warrior');
     expect(leveledHero.baseAttributes.force).toBe(hero.baseAttributes.force + 1);
 
-    const htmlLeveled = renderToStaticMarkup(
+    const { container } = render(
       <CampHub
         campaign={updatedCampaign}
         onDeploySquad={vi.fn()}
         onUpdateCampaign={vi.fn()}
       />
     );
+    const htmlLeveled = container.innerHTML;
 
     expect(htmlLeveled).toContain('THE NEXUS');
     expect(htmlLeveled).toContain(leveledHero.name);
@@ -221,14 +227,15 @@ describe('CampHub Integration Test Suite', () => {
       }
     };
 
-    const html = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <CampHub
         campaign={campaign}
         onDeploySquad={vi.fn()}
         onUpdateCampaign={vi.fn()}
-        initialStandingsOpen
       />
     );
+    fireEvent.click(getByTestId('camp-league-rank-pill'));
+    const html = container.innerHTML;
 
     expect(html).toContain('Round 3');
     expect(html).toContain('data-testid="camp-league-rank-pill"');
@@ -251,19 +258,20 @@ describe('CampHub Integration Test Suite', () => {
     };
     const campaign = stagePyramidTriangle(uncontested, 'warrior');
 
-    const html = renderToStaticMarkup(
+    const { container, getByTestId, rerender } = render(
       <CampHub
         campaign={campaign}
         onDeploySquad={vi.fn()}
         onUpdateCampaign={vi.fn()}
       />
     );
+    const html = container.innerHTML;
 
     expect(html).toContain('data-testid="deploy-squad-btn"');
     expect(html).toContain('ENTER BOUT');
     expect(html).toContain('data-testid="camp-enter-bout-target">Warrior<');
     expect(html).toContain('Step onto the Celestial Trial Grounds (Warrior)');
-    expect(extractDeployButtonTag(html)).not.toContain('disabled=""');
+    expect((getByTestId('deploy-squad-btn') as HTMLButtonElement).disabled).toBe(false);
 
     // Left slide-out Recon hover trigger is expanded with Staged Recon popover on Campfire when a ground is staged
     expect(html).toContain('data-testid="camp-recon-trigger-wrap" data-expanded="true"');
@@ -287,13 +295,14 @@ describe('CampHub Integration Test Suite', () => {
       }
     };
     const stagedFaceOff = stagePyramidTriangle(withFaceOffIntent, 'warrior');
-    const htmlFaceOff = renderToStaticMarkup(
+    rerender(
       <CampHub
         campaign={stagedFaceOff}
         onDeploySquad={vi.fn()}
         onUpdateCampaign={vi.fn()}
       />
     );
+    const htmlFaceOff = container.innerHTML;
     expect(htmlFaceOff).toContain('data-testid="camp-recon-faceoff-banner"');
     expect(htmlFaceOff).toContain(`Rival Face-Off vs.`);
     expect(htmlFaceOff).toContain(rival1.name);
@@ -314,14 +323,14 @@ describe('CampHub Integration Test Suite', () => {
       }
     };
     const staged2Star = stagePyramidTriangle(with1StarWarrior, 'warrior');
-    const html2Star = renderToStaticMarkup(
+    rerender(
       <CampHub
         campaign={staged2Star}
         onDeploySquad={vi.fn()}
         onUpdateCampaign={vi.fn()}
       />
     );
-    expect(html2Star).toContain('Staged · 2★ Radiant · Round 3');
+    expect(container.innerHTML).toContain('Staged · 2★ Radiant · Round 3');
 
     const legacyWithoutContext = {
       ...staged2Star,
@@ -330,21 +339,21 @@ describe('CampHub Integration Test Suite', () => {
         pyramidContext: undefined
       }
     };
-    const htmlLegacyFallback = renderToStaticMarkup(
+    rerender(
       <CampHub
         campaign={legacyWithoutContext}
         onDeploySquad={vi.fn()}
         onUpdateCampaign={vi.fn()}
       />
     );
-    expect(htmlLegacyFallback).toContain('Staged · 2★ Radiant · Round 3');
+    expect(container.innerHTML).toContain('Staged · 2★ Radiant · Round 3');
   });
 
   it('renders save button when onSaveCampaign is provided and omits when not provided', () => {
     const campaign = createCampaign({ seed: 123 });
     const onSave = vi.fn();
 
-    const htmlWithSave = renderToStaticMarkup(
+    const { container, rerender } = render(
       <CampHub
         campaign={campaign}
         onDeploySquad={vi.fn()}
@@ -353,10 +362,10 @@ describe('CampHub Integration Test Suite', () => {
       />
     );
 
-    expect(htmlWithSave).toContain('camp-save-btn');
-    expect(htmlWithSave).toContain('✦ Save');
+    expect(container.innerHTML).toContain('camp-save-btn');
+    expect(container.innerHTML).toContain('✦ Save');
 
-    const htmlWithoutSave = renderToStaticMarkup(
+    rerender(
       <CampHub
         campaign={campaign}
         onDeploySquad={vi.fn()}
@@ -364,7 +373,7 @@ describe('CampHub Integration Test Suite', () => {
       />
     );
 
-    expect(htmlWithoutSave).not.toContain('camp-save-btn');
+    expect(container.innerHTML).not.toContain('camp-save-btn');
   });
 
   it('enforces budget cap on production and allows localhost dev override once a triangle is staged', () => {
@@ -379,67 +388,66 @@ describe('CampHub Integration Test Suite', () => {
       activeSquadIds: [promotedRoster[0].id, promotedRoster[1].id, promotedRoster[2].id] // 3 * 25 = 75 > 40
     };
 
-    // On localhost (default test environment), over-budget squad with staged ground can still enter trial
-    const htmlOverBudgetDev = renderToStaticMarkup(
+    // On localhost, over-budget squad with staged ground can still enter trial
+    vi.spyOn(environment, 'isLocalhost').mockReturnValue(true);
+    const { container, getByTestId, rerender } = render(
       <CampHub
         campaign={campaign}
         onDeploySquad={vi.fn()}
         onUpdateCampaign={vi.fn()}
       />
     );
+    const htmlOverBudgetDev = container.innerHTML;
     expect(htmlOverBudgetDev).toContain('75 / 40 Pts (3 Staged)');
-    expect(extractDeployButtonTag(htmlOverBudgetDev)).not.toContain('disabled=""');
+    expect((getByTestId('deploy-squad-btn') as HTMLButtonElement).disabled).toBe(false);
     expect(htmlOverBudgetDev).toContain(
       'title="Enter the tournament bout (Dev Mode: Staged weight 75 pts exceeds 40 pts Trial Budget)"'
     );
 
     // On production hostname, threat cap is strictly enforced in header deploy button
-    (globalThis as unknown as { window?: unknown }).window = {
-      location: { hostname: 'astral-tactics.com' }
-    };
-    try {
-      const htmlOverBudget = renderToStaticMarkup(
-        <CampHub
-          campaign={campaign}
-          onDeploySquad={vi.fn()}
-          onUpdateCampaign={vi.fn()}
-        />
-      );
-      expect(htmlOverBudget).toContain('75 / 40 Pts (3 Staged)');
-      expect(htmlOverBudget).toContain('1 Wayfarer');
-      expect(htmlOverBudget).toContain('Rest');
-      expect(htmlOverBudget).toContain('title="Staged weight (75 pts) exceeds Trial Budget (40 pts)"');
-      expect(extractDeployButtonTag(htmlOverBudget)).toContain('disabled=""');
+    vi.spyOn(environment, 'isLocalhost').mockReturnValue(false);
+    rerender(
+      <CampHub
+        campaign={campaign}
+        onDeploySquad={vi.fn()}
+        onUpdateCampaign={vi.fn()}
+      />
+    );
+    const htmlOverBudget = container.innerHTML;
+    expect(htmlOverBudget).toContain('75 / 40 Pts (3 Staged)');
+    expect(htmlOverBudget).toContain('1 Wayfarer');
+    expect(htmlOverBudget).toContain('Rest');
+    expect(htmlOverBudget).toContain('title="Staged weight (75 pts) exceeds Trial Budget (40 pts)"');
+    expect((getByTestId('deploy-squad-btn') as HTMLButtonElement).disabled).toBe(true);
 
-      // Bench hero 0: still over budget (50 > 40)
-      campaign = setCampActiveSquad(campaign, [promotedRoster[1].id, promotedRoster[2].id]);
-      const htmlAfterBench = renderToStaticMarkup(
-        <CampHub
-          campaign={campaign}
-          onDeploySquad={vi.fn()}
-          onUpdateCampaign={vi.fn()}
-        />
-      );
-      expect(htmlAfterBench).toContain('50 / 40 Pts (2 Staged)');
-      expect(htmlAfterBench).toContain('2 Wayfarers');
-      expect(htmlAfterBench).toContain('title="Staged weight (50 pts) exceeds Trial Budget (40 pts)"');
+    // Bench hero 0: still over budget (50 > 40)
+    campaign = setCampActiveSquad(campaign, [promotedRoster[1].id, promotedRoster[2].id]);
+    rerender(
+      <CampHub
+        campaign={campaign}
+        onDeploySquad={vi.fn()}
+        onUpdateCampaign={vi.fn()}
+      />
+    );
+    const htmlAfterBench = container.innerHTML;
+    expect(htmlAfterBench).toContain('50 / 40 Pts (2 Staged)');
+    expect(htmlAfterBench).toContain('2 Wayfarers');
+    expect(htmlAfterBench).toContain('title="Staged weight (50 pts) exceeds Trial Budget (40 pts)"');
 
-      // Bench hero 1: within budget (25 <= 40)
-      campaign = setCampActiveSquad(campaign, [promotedRoster[2].id]);
-      const htmlWithinBudget = renderToStaticMarkup(
-        <CampHub
-          campaign={campaign}
-          onDeploySquad={vi.fn()}
-          onUpdateCampaign={vi.fn()}
-        />
-      );
-      expect(htmlWithinBudget).toContain('25 / 40 Pts (1 Staged)');
-      expect(htmlWithinBudget).toContain('3 Wayfarers');
-      expect(htmlWithinBudget).toContain('title="Step onto the Celestial Trial Grounds (Warrior)"');
-      expect(extractDeployButtonTag(htmlWithinBudget)).not.toContain('disabled=""');
-    } finally {
-      delete (globalThis as unknown as { window?: unknown }).window;
-    }
+    // Bench hero 1: within budget (25 <= 40)
+    campaign = setCampActiveSquad(campaign, [promotedRoster[2].id]);
+    rerender(
+      <CampHub
+        campaign={campaign}
+        onDeploySquad={vi.fn()}
+        onUpdateCampaign={vi.fn()}
+      />
+    );
+    const htmlWithinBudget = container.innerHTML;
+    expect(htmlWithinBudget).toContain('25 / 40 Pts (1 Staged)');
+    expect(htmlWithinBudget).toContain('3 Wayfarers');
+    expect(htmlWithinBudget).toContain('title="Step onto the Celestial Trial Grounds (Warrior)"');
+    expect((getByTestId('deploy-squad-btn') as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('allows deploying a reserve hero even when squad becomes over threat budget', () => {
@@ -449,15 +457,15 @@ describe('CampHub Integration Test Suite', () => {
       ...initial,
       activeSquadIds: [heroA.id, heroB.id, heroC.id, heroD.id]
     };
-    const htmlAtBudget = renderToStaticMarkup(
+    const { container, rerender } = render(
       <CampHub
         campaign={campaignWithReserve}
         onDeploySquad={vi.fn()}
         onUpdateCampaign={vi.fn()}
       />
     );
-    expect(htmlAtBudget).toContain(heroE.name);
-    expect(htmlAtBudget).toContain('title="Stage on The Staging Dais"');
+    expect(container.innerHTML).toContain(heroE.name);
+    expect(container.innerHTML).toContain('title="Stage on The Staging Dais"');
 
     const campaignOverBudget = setCampActiveSquad(campaignWithReserve, [
       ...campaignWithReserve.activeSquadIds,
@@ -465,52 +473,42 @@ describe('CampHub Integration Test Suite', () => {
     ]);
     expect(campaignOverBudget.activeSquadIds).toHaveLength(5);
 
-    const htmlOverBudget = renderToStaticMarkup(
+    rerender(
       <CampHub
         campaign={campaignOverBudget}
         onDeploySquad={vi.fn()}
         onUpdateCampaign={vi.fn()}
       />
     );
-    expect(htmlOverBudget).toContain('50 / 40 Pts (5 Staged)');
+    expect(container.innerHTML).toContain('50 / 40 Pts (5 Staged)');
   });
 
   it('renders single Field Guide header trigger, Nexus SpriteHintBanner, Dais help link, and Pyramid hint', () => {
     const campaign = createCampaign({ seed: 760 });
-    const campHtml = renderToStaticMarkup(
+    const { container, getByTestId, getAllByTestId } = render(
       <CampHub
         campaign={campaign}
         onDeploySquad={vi.fn()}
         onUpdateCampaign={vi.fn()}
       />
     );
+    const campHtml = container.innerHTML;
 
     expect(campHtml).toContain('🧭 Field Guide');
     expect(campHtml).not.toContain('📖 Codex');
     expect(campHtml).toContain('data-testid="sprite-hint-nexus-intro"');
     expect(campHtml).toContain('data-testid="dais-help-btn"');
 
-    const pyramidHtml = renderToStaticMarkup(
-      <CampHub
-        campaign={campaign}
-        onDeploySquad={vi.fn()}
-        onUpdateCampaign={vi.fn()}
-        initialTab="pyramid"
-      />
-    );
-
+    // Switch to Living Pyramid tab
+    fireEvent.click(getByTestId('camp-tab-pyramid'));
+    const pyramidHtml = container.innerHTML;
     expect(pyramidHtml).toContain('data-testid="sprite-hint-pyramid-intro"');
     expect(pyramidHtml).toContain('data-testid="lp-help-btn"');
 
-    const drawerHtml = renderToStaticMarkup(
-      <CampHub
-        campaign={campaign}
-        onDeploySquad={vi.fn()}
-        onUpdateCampaign={vi.fn()}
-        initialInspectingHeroId={campaign.roster[0].id}
-      />
-    );
-
+    // Switch back to Campfire and open Hero Progression drawer
+    fireEvent.click(getByTestId('camp-tab-camp'));
+    fireEvent.click(getAllByTestId('hero-inspect-btn')[0]);
+    const drawerHtml = container.innerHTML;
     expect(drawerHtml).toContain('data-testid="sprite-hint-hero-stats"');
     expect(drawerHtml).toContain('data-testid="sprite-hint-guide-hero-stats"');
     expect(drawerHtml).toContain('Read Guide');

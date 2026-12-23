@@ -12,7 +12,6 @@ export interface CombatLogPanelProps {
   readonly logEntries: readonly CombatLogEntry[];
   readonly turnNumber: number;
   readonly combatants?: readonly { readonly id: string; readonly name: string; readonly faction?: Faction }[];
-  readonly initialUnitFilter?: string;
 }
 
 type LogFilter = 'ALL' | 'COMBAT' | 'MOVE';
@@ -1079,9 +1078,9 @@ function getFactionActorClass(faction: Faction): string {
   }
 }
 
-export function CombatLogPanel({ logEntries, turnNumber, combatants, initialUnitFilter }: CombatLogPanelProps) {
+export function CombatLogPanel({ logEntries, turnNumber, combatants }: CombatLogPanelProps) {
   const [filter, setFilter] = useState<LogFilter>('ALL');
-  const [selectedUnitId, setSelectedUnitId] = useState<string>(initialUnitFilter ?? 'ALL');
+  const [selectedUnitId, setSelectedUnitId] = useState<string>('ALL');
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const entriesList = Array.isArray(logEntries) ? logEntries : [];

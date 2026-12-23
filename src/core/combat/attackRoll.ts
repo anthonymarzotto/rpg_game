@@ -5,6 +5,7 @@ export type { AttackModifierComponent } from './types';
 import { getEffectiveEvasion, getEffectiveResolve } from './effectiveVitals';
 import { DiceRoller, RollAdvantage } from './dice';
 import { COMBAT_RESOLUTION_CONFIG } from '../config/balance';
+import { classifyHitOutcome } from './hitOutcome';
 import { HexCoord } from '../grid/hex';
 import { evaluateTargetAuras } from './auras';
 import { getConditionDefinition, hasTelemetryMark } from './conditions';
@@ -69,7 +70,8 @@ export function calculateElevationAttackModifier(
   const lowGroundMitigation = ability.lowGroundMitigation ?? 0;
 
   if (elevationDelta === 1) {
-    return { ...base, rollBonus: 2, description: 'High Ground (+2)' };
+    const bonus = COMBAT_RESOLUTION_CONFIG.highGroundAttackBonus;
+    return { ...base, rollBonus: bonus, description: `High Ground (+${bonus})` };
   }
   if (elevationDelta >= 2) {
     return { ...base, grantsAdvantage: true, description: 'High Ground (Advantage)' };
@@ -81,7 +83,8 @@ export function calculateElevationAttackModifier(
     if (lowGroundMitigation >= 1) {
       return { ...base, description: 'Low Ground Mitigated' };
     }
-    return { ...base, rollPenalty: 2, description: 'Low Ground (-2)' };
+    const penalty = COMBAT_RESOLUTION_CONFIG.lowGroundAttackPenalty;
+    return { ...base, rollPenalty: penalty, description: `Low Ground (-${penalty})` };
   }
   if (elevationDelta <= -2) {
     if (ignoresPenalty) {
@@ -184,6 +187,28 @@ function evaluateActorRollModifiers(
           label: 'Attack Modifier',
           value: m.value,
           source: 'MODIFIER'
+        });
+      }
+    }
+  }
+
+  if (actorCu.activeConditions) {
+    for (const cond of actorCu.activeConditions) {
+      const def = getConditionDefinition(cond.type);
+      const statAttackDelta = def?.statModifiers?.attackRoll ?? 0;
+      if (statAttackDelta > 0) {
+        totalBonus += statAttackDelta;
+        modifierBreakdown.push({
+          label: `${def?.displayName ?? cond.type} (+${statAttackDelta})`,
+          value: statAttackDelta,
+          source: 'CONDITION'
+        });
+      } else if (statAttackDelta < 0) {
+        totalPenalty += Math.abs(statAttackDelta);
+        modifierBreakdown.push({
+          label: `${def?.displayName ?? cond.type} (${statAttackDelta})`,
+          value: statAttackDelta,
+          source: 'CONDITION'
         });
       }
     }
@@ -360,7 +385,7 @@ export function evaluateAttackRollContext(
     }
   }
 
-  // 5. Conditions on actor (outgoing)
+  // 5. Conditions on actor (outgoing conditional roll hooks; flat statModifiers.attackRoll handled in evaluateActorRollModifiers)
   if (actorCu.activeConditions) {
     for (const cond of actorCu.activeConditions) {
       const def = getConditionDefinition(cond.type);
@@ -525,17 +550,12 @@ export function resolveAttackRoll(
   );
 
   const totalScore = d20 + context.netModifier;
-
-  let hitOutcome: HitOutcome = 'MISS';
-  if (d20 >= naturalCritThreshold) {
-    hitOutcome = 'CRITICAL_HIT';
-  } else if (d20 === 1 || totalScore < context.targetDefense - COMBAT_RESOLUTION_CONFIG.grazeMargin) {
-    hitOutcome = 'MISS';
-  } else if (totalScore >= context.targetDefense) {
-    hitOutcome = 'SOLID_HIT';
-  } else {
-    hitOutcome = 'GRAZE';
-  }
+  const hitOutcome = classifyHitOutcome(
+    d20,
+    totalScore,
+    context.targetDefense,
+    naturalCritThreshold
+  );
 
   return {
     hitOutcome,

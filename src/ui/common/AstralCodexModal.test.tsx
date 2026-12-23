@@ -1,26 +1,32 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, fireEvent, cleanup } from '@testing-library/react';
 import {
   AstralCodexModal,
   filterEntriesByCategory,
   getDefaultEntryId,
   resolveCrossLinkNavigation
 } from './AstralCodexModal';
-import { loadCodexEntries } from '../../core/lore/codexLoader';
-import { loadGuideEntries } from '../../core/lore/guideLoader';
+import { loadCodexEntries } from '../../data/loaders/codexLoader';
+import { loadGuideEntries } from '../../data/loaders/guideLoader';
 
 describe('AstralCodexModal', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
   it('renders nothing when isOpen is false', () => {
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <AstralCodexModal isOpen={false} onClose={vi.fn()} />
     );
-    expect(html).toBe('');
+    expect(container.innerHTML).toBe('');
   });
 
   it('defaults to the Field Guide shelf with Quick Start active, Reset Tips, and World Lore shelf toggle', () => {
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <AstralCodexModal isOpen={true} onClose={vi.fn()} />
     );
+    const html = container.innerHTML;
 
     expect(html).toContain('data-testid="astral-codex-overlay"');
     expect(html).toContain('Field Guide');
@@ -51,7 +57,7 @@ describe('AstralCodexModal', () => {
     expect(getDefaultEntryId(guides, 'combat-and-ap', 'all', 'guide')).toBe('combat-and-ap');
     expect(getDefaultEntryId(guides, 'attributes-and-stats', 'all', 'guide')).toBe('attributes-and-stats');
 
-    const html = renderToStaticMarkup(
+    const { container, rerender } = render(
       <AstralCodexModal
         isOpen={true}
         onClose={vi.fn()}
@@ -59,13 +65,14 @@ describe('AstralCodexModal', () => {
         initialEntryId="combat-and-ap"
       />
     );
+    const html = container.innerHTML;
 
     expect(html).toContain('The 3 AP Economy');
     expect(html).toContain('Move is a 1 AP action');
     expect(html).toContain('<code class="codex-inline-code font-mono">Esc</code>');
     expect(html).not.toContain('`Esc`');
 
-    const xpHtml = renderToStaticMarkup(
+    rerender(
       <AstralCodexModal
         isOpen={true}
         onClose={vi.fn()}
@@ -73,9 +80,9 @@ describe('AstralCodexModal', () => {
         initialEntryId="xp-and-ascension"
       />
     );
-    expect(xpHtml).toContain('<ol class="codex-list font-ui codex-list--ordered">');
+    expect(container.innerHTML).toContain('<ol class="codex-list font-ui codex-list--ordered">');
 
-    const statsHtml = renderToStaticMarkup(
+    rerender(
       <AstralCodexModal
         isOpen={true}
         onClose={vi.fn()}
@@ -83,6 +90,7 @@ describe('AstralCodexModal', () => {
         initialEntryId="attributes-and-stats"
       />
     );
+    const statsHtml = container.innerHTML;
     expect(statsHtml).toContain('Attributes &amp; Combat Stats');
     expect(statsHtml).toContain('The Three Core Attributes');
     expect(statsHtml).toContain('What Each Combat Stat Does');
@@ -92,9 +100,10 @@ describe('AstralCodexModal', () => {
   });
 
   it('renders World Lore shelf with World Overview default, category chips, and Related Entries', () => {
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <AstralCodexModal isOpen={true} onClose={vi.fn()} initialShelf="lore" />
     );
+    const html = container.innerHTML;
 
     expect(html).toContain('Astral Codex');
     expect(html).toContain('data-testid="codex-category-all"');
@@ -109,7 +118,7 @@ describe('AstralCodexModal', () => {
   });
 
   it('renders epigraph, Triad ASCII diagram, inline cross-links, and omits duplicate See Also section in World Lore', () => {
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <AstralCodexModal
         isOpen={true}
         onClose={vi.fn()}
@@ -117,6 +126,7 @@ describe('AstralCodexModal', () => {
         initialEntryId="constellations"
       />
     );
+    const html = container.innerHTML;
 
     expect(html).toContain('The Stellar Constellations');
     expect(html).toContain('data-testid="codex-epigraph"');
@@ -141,14 +151,15 @@ describe('AstralCodexModal', () => {
       'rival-companies'
     );
 
-    const html = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <AstralCodexModal
         isOpen={true}
         onClose={vi.fn()}
         initialShelf="lore"
-        initialCategory="factions"
       />
     );
+    fireEvent.click(getByTestId('codex-category-factions'));
+    const html = container.innerHTML;
 
     expect(html).toContain('data-testid="codex-entry-btn-rival-companies"');
     expect(html).toContain('data-testid="codex-entry-btn-wayfarers"');

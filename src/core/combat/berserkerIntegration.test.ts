@@ -13,7 +13,7 @@ import {
   BERSERKER_PACKAGE
 } from '../../data/packages/berserker';
 import { getClassPackage, getAbilityById, getPassiveById } from '../../data/packages';
-import { resolveTokenAssetPath, resolvePixelTokenBase } from '../../ui/combat/tokenAssets';
+import { resolveTokenAssetPath, resolvePixelTokenBase } from '../../ui/common/tokenAssets';
 import { resolveUnitLoadout, LoadoutLookupProviders } from '../units/loadout';
 import { Unit } from '../types/unit';
 

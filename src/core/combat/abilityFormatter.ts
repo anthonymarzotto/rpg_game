@@ -117,16 +117,11 @@ function formatTurns(turns: number | undefined): string {
 }
 
 function formatStatModifierList(
-  statModifiers: NonNullable<AbilityEffect['statModifiers']>,
-  hasBastionStance: boolean
+  statModifiers: NonNullable<AbilityEffect['statModifiers']>
 ): string[] {
   const parts: string[] = [];
   for (const [stat, val] of Object.entries(statModifiers)) {
     if (typeof val !== 'number' || val === 0) continue;
-    if (stat === 'move' && val <= -90 && hasBastionStance) {
-      // Bastion Stance clause already states Move is locked to 0
-      continue;
-    }
     if (stat === 'displacementImmunity') {
       parts.push('Displacement Immunity');
       continue;
@@ -299,26 +294,17 @@ export function formatAbilityEffectClause(
         triggerLabel
       );
 
-    case 'ARMOR_BUFF': {
-      const mag = effect.magnitude ?? 1;
-      return buildClause(`Grants +${mag} Armor to ${scopePhrase} (${formatTurns(effect.durationTurns)})`, triggerLabel);
-    }
-
-    case 'WARD_BUFF': {
-      const mag = effect.magnitude ?? 1;
-      return buildClause(`Grants +${mag} Ward to ${scopePhrase} (${formatTurns(effect.durationTurns)})`, triggerLabel);
-    }
-
-    case 'SLOW': {
-      const mag = effect.magnitude ?? 1;
-      return buildClause(`Inflicts -${mag} Move (${formatTurns(effect.durationTurns)})`, triggerLabel);
-    }
-
     case 'STAT_MODIFIER': {
-      if (!effect.statModifiers) return null;
-      const parts = formatStatModifierList(effect.statModifiers, hasBastionStance);
+      const parts = effect.statModifiers ? formatStatModifierList(effect.statModifiers) : [];
+      const includesLockInClause = Boolean(effect.locksMovement && !hasBastionStance);
+      if (includesLockInClause) {
+        parts.push('locks Move to 0');
+      }
       if (parts.length === 0) return null;
-      const isBuff = Object.values(effect.statModifiers).every((v) => typeof v === 'number' && v >= 0);
+      const numericVals = effect.statModifiers
+        ? Object.values(effect.statModifiers).filter((v): v is number => typeof v === 'number')
+        : [];
+      const isBuff = !includesLockInClause && numericVals.every((v) => v >= 0);
       const verb = isBuff ? 'Grants' : 'Inflicts';
       const prep = effect.targetScope === 'SELF' || ability.targetType === 'SELF' ? 'to self' : `on ${scopePhrase}`;
       return buildClause(`${verb} ${parts.join(', ')} ${prep} (${formatTurns(effect.durationTurns)})`, triggerLabel);
@@ -336,19 +322,41 @@ export function formatAbilityEffectClause(
       return buildClause(`Scores critical hits on natural ${threshold}–20`, undefined);
     }
 
-    case 'SPELL_SCULPT': {
-      const mag = effect.magnitude ?? 1;
+    case 'PRIME_MODIFIER': {
+      const mod = effect.primeModifier;
+      if (!mod) return null;
+      const parts: string[] = [];
+      if (mod.effectPatches?.diceStep) {
+        parts.push(`+${mod.effectPatches.diceStep} Die Step`);
+      }
+      if (mod.effectPatches?.diceCount) {
+        parts.push(`+${mod.effectPatches.diceCount} Bonus Die`);
+      }
+      if (mod.effectPatches?.flatDamage) {
+        parts.push(`+${mod.effectPatches.flatDamage} Damage`);
+      }
+      if (mod.deltas?.range) {
+        parts.push(`+${mod.deltas.range} Range`);
+      }
+      if (mod.deltas?.aoeRadius) {
+        parts.push(`+${mod.deltas.aoeRadius} Blast radius`);
+      }
+      if (mod.deltas?.attackRoll) {
+        parts.push(`+${mod.deltas.attackRoll} Attack Roll`);
+      }
+      const targetDesc =
+        effect.primeNote ??
+        (mod.targetArchetypes?.includes('MAGE')
+          ? 'next Focus spell'
+          : mod.targetDamageTypes?.includes('PHYSICAL')
+            ? 'next physical attack'
+            : 'next matching ability');
+      const normalizedTarget = targetDesc.charAt(0).toLowerCase() + targetDesc.slice(1);
       return buildClause(
-        `Primes next Focus spell this turn: +${mag} Range and +1 Blast radius`,
+        `Primes ${normalizedTarget} this turn: ${parts.join(' and ')}`,
         undefined
       );
     }
-
-    case 'BLOOD_FRENZY':
-      return buildClause(
-        'Primes next physical attack this turn: +1 Die Step and +2 Attack Roll',
-        undefined
-      );
 
     case 'WILD_SURGE':
       return buildClause(
@@ -457,18 +465,15 @@ function formatCompactEffectTag(effect: AbilityEffect): string | null {
     }
     case 'CLEANSE':
       return 'Cleanse';
-    case 'ARMOR_BUFF':
-      return `+${effect.magnitude ?? 1} ARM ${effect.durationTurns ?? 1}t`;
-    case 'WARD_BUFF':
-      return `+${effect.magnitude ?? 1} WRD ${effect.durationTurns ?? 1}t`;
-    case 'SLOW':
-      return `-${effect.magnitude ?? 1} MOV ${effect.durationTurns ?? 1}t`;
     case 'STAT_MODIFIER': {
-      if (!effect.statModifiers) return null;
-      const entries = Object.entries(effect.statModifiers)
-        .filter(([, v]) => typeof v === 'number' && v !== 0 && v > -90)
-        .map(([k, v]) => {
-          if (k === 'displacementImmunity') return 'No Push';
+      const entries: string[] = [];
+      if (effect.statModifiers) {
+        for (const [k, v] of Object.entries(effect.statModifiers)) {
+          if (typeof v !== 'number' || v === 0) continue;
+          if (k === 'displacementImmunity') {
+            entries.push('No Push');
+            continue;
+          }
           const short = k === 'armor' ? 'ARM'
             : k === 'ward' ? 'WRD'
             : k === 'evasion' ? 'EVA'
@@ -477,8 +482,12 @@ function formatCompactEffectTag(effect: AbilityEffect): string | null {
             : k === 'move' ? 'MOV'
             : k === 'attackRoll' ? 'Hit'
             : k;
-          return `${(v as number) > 0 ? `+${v}` : v} ${short}`;
-        });
+          entries.push(`${v > 0 ? `+${v}` : v} ${short}`);
+        }
+      }
+      if (effect.locksMovement) {
+        entries.push('Root Self');
+      }
       return entries.length > 0 ? entries.join(', ') : null;
     }
     case 'BASTION_STANCE':
@@ -488,10 +497,19 @@ function formatCompactEffectTag(effect: AbilityEffect): string | null {
       const threshold = Math.max(2, 20 - steps);
       return `Crit ${threshold}–20`;
     }
-    case 'SPELL_SCULPT':
-      return '+1 Range/+1 Blast';
-    case 'BLOOD_FRENZY':
-      return '+1 Die/+2 Hit';
+    case 'PRIME_MODIFIER': {
+      const mod = effect.primeModifier;
+      if (!mod) return 'Prime Next';
+      const parts: string[] = [];
+      if (mod.deltas?.range) parts.push(`${mod.deltas.range > 0 ? '+' : ''}${mod.deltas.range} Range`);
+      if (mod.deltas?.aoeRadius) parts.push(`${mod.deltas.aoeRadius > 0 ? '+' : ''}${mod.deltas.aoeRadius} Blast`);
+      if (mod.effectPatches?.diceStep) parts.push(`+${mod.effectPatches.diceStep} Step`);
+      if (mod.effectPatches?.diceCount) parts.push(`+${mod.effectPatches.diceCount} ${mod.effectPatches.diceCount === 1 ? 'Die' : 'Dice'}`);
+      if (mod.effectPatches?.flatDamage) parts.push(`+${mod.effectPatches.flatDamage} Dmg`);
+      if (mod.deltas?.attackRoll) parts.push(`${mod.deltas.attackRoll > 0 ? '+' : ''}${mod.deltas.attackRoll} Hit`);
+      if (mod.deltas?.apCost) parts.push(`${mod.deltas.apCost > 0 ? '+' : ''}${mod.deltas.apCost} AP`);
+      return parts.length > 0 ? parts.join('/') : mod.name;
+    }
     case 'WILD_SURGE':
       return 'Wild Surge';
     case 'DELAYED_BOMBARDMENT':

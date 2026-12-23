@@ -113,7 +113,7 @@ export interface PassiveTrait {
   };
   /** Optional conduit-projected AoE damage pulse emitted when the passive hook triggers (e.g. Theurgic Synergy) */
   readonly conduitPulse?: PassiveConduitPulseEffect;
-  /** If true, grants +1 Virtual Height per unspent AP on turn end (max +2) */
+  /** If true, grants +1 Virtual Height when ending turn with unspent AP (max +1) */
   readonly unspentApVirtualHeight?: boolean;
   /** Flat bonus damage when attacking a target at lower elevation (dh >= 1 or Virtual Height) */
   readonly lowerElevationDamageBonus?: number;

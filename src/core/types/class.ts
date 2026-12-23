@@ -6,6 +6,26 @@ export interface ArchetypePoints {
   readonly mage: number;
 }
 
+export type DisciplineKey = keyof ArchetypePoints;
+
+export const ALL_DISCIPLINES: readonly DisciplineKey[] = Object.freeze([
+  'fighter',
+  'rogue',
+  'mage'
+]);
+
+export const DISCIPLINE_TO_ARCHETYPE: Readonly<Record<DisciplineKey, Archetype>> = Object.freeze({
+  fighter: 'FIGHTER',
+  rogue: 'ROGUE',
+  mage: 'MAGE'
+});
+
+export const ARCHETYPE_TO_DISCIPLINE: Readonly<Record<Archetype, DisciplineKey>> = Object.freeze({
+  FIGHTER: 'fighter',
+  ROGUE: 'rogue',
+  MAGE: 'mage'
+});
+
 export interface ClassDefinition {
   readonly no: string;
   readonly id: string;

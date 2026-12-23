@@ -1,5 +1,6 @@
 import { CLASS_CATALOG } from '../../data/classes';
 import { Unit } from '../types/unit';
+import { hashSeed } from '../prng';
 
 export type PyramidOrientation = 'up' | 'down';
 
@@ -343,23 +344,11 @@ export function derivePyramidEncounterSeed(
     throw new Error(`Unknown Living Pyramid triangle ID: ${triangleId}`);
   }
 
-  let hash = 0x811c9dc5;
-  const inputs = [
+  return hashSeed([
     Math.trunc(campaignSeed) >>> 0,
     Math.trunc(stage) >>> 0,
     (tile.index + 1) >>> 0
-  ];
-
-  for (const val of inputs) {
-    hash ^= val;
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  hash ^= hash >>> 16;
-  hash = Math.imul(hash, 0x85ebca6b) >>> 0;
-  hash ^= hash >>> 13;
-
-  const positive = hash >>> 0;
-  return positive === 0 ? 1 : positive;
+  ]);
 }
 
 /**

@@ -144,7 +144,6 @@ export const ASTRAL_AUGMENT_SHARDS: Record<AstralShardId, AstralAugmentShard<Ast
       appendEffects: [
         {
           type: 'STAT_MODIFIER',
-          magnitude: 2,
           durationTurns: 1,
           targetScope: 'SELF',
           statModifiers: {
@@ -426,7 +425,6 @@ export const ASTRAL_AUGMENT_SHARDS: Record<AstralShardId, AstralAugmentShard<Ast
       appendEffects: [
         {
           type: 'STAT_MODIFIER',
-          magnitude: 2,
           durationTurns: 1,
           statModifiers: {
             speed: -2
@@ -488,7 +486,6 @@ export const ASTRAL_AUGMENT_SHARDS: Record<AstralShardId, AstralAugmentShard<Ast
       appendEffects: [
         {
           type: 'STAT_MODIFIER',
-          magnitude: 2,
           durationTurns: 1,
           statModifiers: {
             attackRoll: -2
@@ -512,7 +509,6 @@ export const ASTRAL_AUGMENT_SHARDS: Record<AstralShardId, AstralAugmentShard<Ast
       appendEffects: [
         {
           type: 'STAT_MODIFIER',
-          magnitude: 2,
           durationTurns: 1,
           statModifiers: {
             ward: -2,
@@ -537,7 +533,6 @@ export const ASTRAL_AUGMENT_SHARDS: Record<AstralShardId, AstralAugmentShard<Ast
       appendEffects: [
         {
           type: 'STAT_MODIFIER',
-          magnitude: 2,
           durationTurns: 1,
           statModifiers: {
             evasion: -2
@@ -560,9 +555,11 @@ export const ASTRAL_AUGMENT_SHARDS: Record<AstralShardId, AstralAugmentShard<Ast
       isPermanent: true,
       appendEffects: [
         {
-          type: 'SLOW',
-          magnitude: 1,
+          type: 'STAT_MODIFIER',
           durationTurns: 1,
+          statModifiers: {
+            move: -1
+          },
           applyOn: 'HIT_OR_CRIT'
         }
       ]
@@ -624,7 +621,6 @@ export const ASTRAL_AUGMENT_SHARDS: Record<AstralShardId, AstralAugmentShard<Ast
       appendEffects: [
         {
           type: 'STAT_MODIFIER',
-          magnitude: 2,
           durationTurns: 1,
           statModifiers: {
             armor: -2
@@ -691,10 +687,12 @@ export const ASTRAL_AUGMENT_SHARDS: Record<AstralShardId, AstralAugmentShard<Ast
       isPermanent: true,
       appendEffects: [
         {
-          type: 'ARMOR_BUFF',
-          magnitude: 1,
+          type: 'STAT_MODIFIER',
           durationTurns: 1,
           targetScope: 'SELF',
+          statModifiers: {
+            armor: 1
+          },
           applyOn: 'HIT_OR_CRIT'
         }
       ]
@@ -714,7 +712,6 @@ export const ASTRAL_AUGMENT_SHARDS: Record<AstralShardId, AstralAugmentShard<Ast
       appendEffects: [
         {
           type: 'STAT_MODIFIER',
-          magnitude: 2,
           durationTurns: 1,
           targetScope: 'SELF',
           statModifiers: {
@@ -800,10 +797,12 @@ export const ASTRAL_AUGMENT_SHARDS: Record<AstralShardId, AstralAugmentShard<Ast
       isPermanent: true,
       appendEffects: [
         {
-          type: 'WARD_BUFF',
-          magnitude: 1,
+          type: 'STAT_MODIFIER',
           durationTurns: 1,
           targetScope: 'SELF',
+          statModifiers: {
+            ward: 1
+          },
           applyOn: 'HIT_OR_CRIT'
         }
       ]

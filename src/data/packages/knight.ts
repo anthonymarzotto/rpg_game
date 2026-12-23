@@ -16,7 +16,6 @@ export const LEAD_THE_CHARGE: Ability = {
   effects: [
     {
       type: 'STAT_MODIFIER',
-      magnitude: 2,
       durationTurns: 2,
       statModifiers: {
         move: 2,

@@ -1,6 +1,6 @@
-import { parseCodexDocument } from './codexParser';
+import { parseCodexDocument } from '../../core/lore/codexParser';
 import { isExcludedLorePath } from './codexLoader';
-import { CodexEntry } from './types';
+import { CodexEntry } from '../../core/lore/types';
 
 const rawGuideModules = import.meta.glob('../../../docs/guide/**/*.md', {
   query: '?raw',

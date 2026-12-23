@@ -2,12 +2,14 @@ import { CombatState, CombatUnit } from '../../core/combat/types';
 import { DiceRoller, SeededDiceRoller } from '../../core/combat/dice';
 import {
   AIAction,
+  AIActionResult,
   decideNextAction,
   executeAiAction,
-  AIActionResult
+  prepareAiTurnStep,
+  commitAiTurnStep
 } from '../../core/ai';
+import { ACTION_ECONOMY_CONFIG } from '../../core/config/balance';
 import { endActiveTurn, calculateTurnTransitionTicks } from '../../core/combat/turnClock';
-import { canMove, canExecuteAbility } from '../../core/combat/validator';
 
 export type AISpeedMode = 'NORMAL' | 'FAST' | 'INSTANT';
 
@@ -100,7 +102,8 @@ export function formatActionDescription(
   }
 
   const unspent = actor.currentAp;
-  return `${actorName} banks ${unspent} AP (+${unspent * 20} Initiative)`;
+  const refund = unspent * ACTION_ECONOMY_CONFIG.gaugeRecoveryPerUnspentAp;
+  return `${actorName} banks ${unspent} AP (+${refund} Initiative)`;
 }
 
 /**
@@ -132,8 +135,8 @@ export function delayWithAbort(ms: number, signal?: AbortSignal): Promise<void> 
 const defaultSequencerDiceRoller = new SeededDiceRoller();
 
 /**
- * Headless asynchronous hostile turn sequencer.
- * Steps through AI decision evaluation, action resolution, and turn pacing.
+ * Interactive UI pacing wrapper around core AI turn sequencing (`prepareAiTurnStep` / `commitAiTurnStep`).
+ * Owns only async animation delays, AbortSignal cancellation, and observer notifications.
  */
 export async function executeHostileTurnAsync(
   state: CombatState,
@@ -163,9 +166,10 @@ export async function executeHostileTurnAsync(
       if (signal?.aborted) return;
     }
 
-    // 2. Action loop
+    // 2. Paced action loop delegated to core AI turn sequencer
     let steps = 0;
     const maxSteps = 10;
+    const hooks = { decideFn: decideNextAction, executeFn: executeAiAction };
 
     while (
       steps < maxSteps &&
@@ -177,132 +181,28 @@ export async function executeHostileTurnAsync(
     ) {
       steps++;
 
-      const action = decideNextAction(state, actorUnitId, { diceRoller });
-      const description = formatActionDescription(state, actor, action);
-
-      if (!state.aiDecisionLog) {
-        state.aiDecisionLog = [];
+      const prep = prepareAiTurnStep(state, actorUnitId, { diceRoller }, hooks);
+      if (prep.status === 'TURN_ENDED' || !prep.action) {
+        break;
       }
-      const decisionLog = state.aiDecisionLog;
-      const lastTrace = decisionLog[decisionLog.length - 1];
-      if (!lastTrace || lastTrace.chosenAction !== action) {
-        decisionLog.push({
-          turnNumber: state.turnNumber,
-          actorUnitId,
-          actorName: actor.unit.name,
-          profile: 'BRAWLER',
-          weights: {
-            killBonus: 20,
-            expectedDamageWeight: 1.5,
-            vulnerabilityWeight: 2,
-            flankWeight: 3,
-            standoffWeight: 2,
-            preferredStandoffRange: 1,
-            focusFireWeight: 4,
-            apConservationThreshold: 5
-          },
-          currentAp: actor.currentAp,
-          chosenAction: action,
-          topCandidates: [{ type: action.type, action, score: action.score, reason: action.reason, rank: 1 }],
-          totalCandidatesEvaluated: 1,
-          apConservationThreshold: 5,
-          timestamp: Date.now()
-        });
-      }
-
-      // Pre-validate proposed actions against authoritative engine rules
-      let validationReason: string | undefined;
-      if (action.type === 'MOVE') {
-        const validation = canMove(state, actorUnitId, action.destination);
-        if (!validation.valid) {
-          validationReason = validation.reason ?? 'Invalid move destination';
-        }
-      } else if (action.type === 'ABILITY') {
-        const validation = canExecuteAbility(state, actorUnitId, action.ability, {
-          coord: action.target.coord,
-          targetUnitId: action.target.targetUnitId
-        });
-        if (!validation.valid) {
-          validationReason = validation.reason ?? 'Invalid ability execution';
-        }
-      }
-
-      if (validationReason) {
-        const actionName =
-          action.type === 'MOVE'
-            ? `Move to (${action.destination.q}, ${action.destination.r})`
-            : action.type === 'ABILITY'
-            ? action.ability.name
-            : 'Action';
-
-        if (state.aiDecisionLog && state.aiDecisionLog.length > 0) {
-          const lastIdx = state.aiDecisionLog.length - 1;
-          (state.aiDecisionLog as any[])[lastIdx] = {
-            ...state.aiDecisionLog[lastIdx],
-            faultReason: validationReason
-          };
-        }
-
-        console.warn(`[AI Fault] ${actor.unit.name} failed ${actionName}: ${validationReason}`);
-        state.combatLog.push({
-          turnNumber: state.turnNumber,
-          actorUnitId: actor.unit.id,
-          actionId: 'ai_fault',
-          message: `⚠️ [AI Fault] ${actor.unit.name} could not execute ${actionName}: ${validationReason}. Conserving remaining AP.`,
-          metadata: {
-            type: 'GENERIC',
-            actor: actor.unit.name,
-            text: `⚠️ [AI Fault] ${actionName}: ${validationReason}`
-          }
-        });
-        observer?.onActionFault?.(actor, action, validationReason);
+      if (prep.status === 'FAULT') {
+        observer?.onActionFault?.(actor, prep.action, prep.faultReason ?? 'Invalid AI action');
         break;
       }
 
-      observer?.onActionStart?.(actor, action, description);
+      const description = formatActionDescription(state, actor, prep.action);
+      observer?.onActionStart?.(actor, prep.action, description);
 
-
-      let result: AIActionResult;
-      try {
-        result = executeAiAction(state, actorUnitId, action, diceRoller);
-      } catch (err: unknown) {
-        const errorReason = err instanceof Error ? err.message : String(err);
-        if (state.aiDecisionLog && state.aiDecisionLog.length > 0) {
-          const lastIdx = state.aiDecisionLog.length - 1;
-          (state.aiDecisionLog as any[])[lastIdx] = {
-            ...state.aiDecisionLog[lastIdx],
-            faultReason: errorReason
-          };
-        }
-
-        const actionName =
-          action.type === 'MOVE'
-            ? `Move to (${action.destination.q}, ${action.destination.r})`
-            : action.type === 'ABILITY'
-            ? action.ability.name
-            : 'Action';
-
-        console.warn(`[AI Fault] ${actor.unit.name} threw error on ${actionName}: ${errorReason}`);
-        state.combatLog.push({
-          turnNumber: state.turnNumber,
-          actorUnitId: actor.unit.id,
-          actionId: 'ai_fault',
-          message: `⚠️ [AI Fault] ${actor.unit.name} error executing ${actionName}: ${errorReason}. Conserving remaining AP.`,
-          metadata: {
-            type: 'GENERIC',
-            actor: actor.unit.name,
-            text: `⚠️ [AI Fault] ${actionName}: ${errorReason}`
-          }
-        });
-        observer?.onActionFault?.(actor, action, errorReason);
+      const outcome = commitAiTurnStep(state, actorUnitId, prep.action, diceRoller, hooks);
+      if (outcome.status === 'FAULT' || !outcome.result) {
+        observer?.onActionFault?.(actor, prep.action, outcome.faultReason ?? 'AI execution error');
         break;
       }
 
-
-      await observer?.onActionResolved?.(actor, action, result);
+      await observer?.onActionResolved?.(actor, prep.action, outcome.result);
       if (signal?.aborted) return;
 
-      if (result.type === 'CONSERVE_AP' || state.outcome !== 'IN_PROGRESS') {
+      if (outcome.status === 'CONSERVED' || state.outcome !== 'IN_PROGRESS') {
         break;
       }
 

@@ -15,8 +15,21 @@ export const SPELL_SCULPT: Ability = {
   oncePerTurn: true,
   effects: [
     {
-      type: 'SPELL_SCULPT',
-      magnitude: 1
+      type: 'PRIME_MODIFIER',
+      targetScope: 'SELF',
+      applyOn: 'ALWAYS',
+      primeNote: 'Next Focus spell',
+      primeModifier: {
+        id: 'spell_sculpt',
+        name: 'Spell Sculpt',
+        targetArchetypes: ['MAGE'],
+        deltas: {
+          range: 1,
+          aoeRadius: 1
+        },
+        consumesOnUse: true,
+        expiresAtTurnEnd: true
+      }
     }
   ],
   aiHint: {

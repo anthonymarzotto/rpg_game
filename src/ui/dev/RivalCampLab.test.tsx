@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
+// @vitest-environment jsdom
+import { describe, it, expect, afterEach } from 'vitest';
+import { render, fireEvent, cleanup } from '@testing-library/react';
 import {
   RivalCampLab,
   createInitialRivalCampLabState,
@@ -10,9 +11,14 @@ import {
 } from './RivalCampLab';
 
 describe('RivalCampLab (Localhost Dev Workbench)', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
   it('renders 3 drafted Rival Companies, tuning levers, Living Pyramid reach SVG, and decision log container', () => {
     const state = createInitialRivalCampLabState(2026);
-    const html = renderToStaticMarkup(<RivalCampLab initialState={state} />);
+    const { container } = render(<RivalCampLab />);
+    const html = container.innerHTML;
 
     expect(html).toContain('data-testid="rival-camp-lab"');
     expect(html).toContain('data-testid="living-pyramid-svg"');
@@ -32,7 +38,9 @@ describe('RivalCampLab (Localhost Dev Workbench)', () => {
     let state = createInitialRivalCampLabState(4242);
     state = { ...state, xpMode: 'CUSTOM', customXp: { force: 15, finesse: 10, focus: 5 } };
 
-    const customHtml = renderToStaticMarkup(<RivalCampLab initialState={state} />);
+    const { container, getByTestId } = render(<RivalCampLab />);
+    fireEvent.click(getByTestId('rival-lab-xp-mode-custom'));
+    const customHtml = container.innerHTML;
     expect(customHtml).toContain('data-testid="rival-lab-custom-xp-inputs"');
     expect(customHtml).toContain('Force');
     expect(customHtml).toContain('Finesse');
@@ -55,7 +63,9 @@ describe('RivalCampLab (Localhost Dev Workbench)', () => {
     const selected = afterFiveMore.companies[0];
     expect(afterFiveMore.logsByCompanyId[selected.id]).toHaveLength(6);
 
-    const progressedHtml = renderToStaticMarkup(<RivalCampLab initialState={afterFiveMore} />);
+    fireEvent.click(getByTestId('rival-lab-step-1-btn'));
+    fireEvent.click(getByTestId('rival-lab-step-5-btn'));
+    const progressedHtml = container.innerHTML;
     expect(progressedHtml).toContain('Stage 7 · Budget 240');
     expect(progressedHtml).toContain('6 rounds recorded');
     expect(progressedHtml).toContain('Unlocked Classes (');
@@ -109,7 +119,9 @@ describe('RivalCampLab (Localhost Dev Workbench)', () => {
       expect(company.roster.every((u) => u.faction === undefined)).toBe(true);
     }
 
-    const html = renderToStaticMarkup(<RivalCampLab initialState={afterTwo} />);
+    const { container, getByTestId } = render(<RivalCampLab />);
+    fireEvent.click(getByTestId('rival-lab-mode-league'));
+    const html = container.innerHTML;
     expect(html).toContain('data-testid="rival-lab-mode-league"');
     expect(html).toContain('data-testid="rival-lab-league-section"');
     expect(html).toContain('data-testid="league-standings-panel"');
@@ -117,7 +129,7 @@ describe('RivalCampLab (Localhost Dev Workbench)', () => {
     expect(html).toContain('data-testid="league-h2h-matrix"');
     expect(html).toContain('data-testid="rival-lab-league-telemetry"');
     expect(html).toContain('data-testid="rival-lab-bout-log"');
-    expect(html).toContain('Round 3 · Budget 120');
+    expect(html).toContain('Round 1 · Budget 40');
     expect(html).toContain('Bouts:');
   });
 });

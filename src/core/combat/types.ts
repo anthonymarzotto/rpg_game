@@ -1,4 +1,5 @@
 import { Unit, Faction } from '../types/unit';
+import { Archetype } from '../types/class';
 import { AbilityEffect, Ability, ConditionType } from '../types/ability';
 import { AbilityModifier } from '../types/modifier';
 import { PassiveTrait } from '../types/passive';
@@ -59,11 +60,38 @@ export type CombatEvent =
       readonly targetUnitId: string;
       readonly modifier?: ActiveModifier;
       readonly condition?: ActiveCondition;
+      readonly sourceFaction?: Faction;
     }
   | {
       readonly type: 'CONDITION_APPLIED';
       readonly targetUnitId: string;
       readonly condition: ActiveCondition;
+      readonly sourceFaction?: Faction;
+    }
+  | {
+      readonly type: 'CONDITION_REMOVED';
+      readonly targetUnitId: string;
+      readonly conditionType: ConditionType;
+    }
+  | {
+      readonly type: 'FACING_CHANGED';
+      readonly targetUnitId: string;
+      readonly facing: HexDirection;
+    }
+  | {
+      readonly type: 'AP_DELTA';
+      readonly targetUnitId: string;
+      readonly delta: number;
+    }
+  | {
+      readonly type: 'INITIATIVE_DELTA';
+      readonly targetUnitId: string;
+      readonly delta: number;
+    }
+  | {
+      readonly type: 'ABILITY_MODIFIER_APPLIED';
+      readonly targetUnitId: string;
+      readonly modifier: AbilityModifier;
     }
   | {
       readonly type: 'CTB_DELAY';
@@ -189,6 +217,8 @@ export interface ActiveModifier {
   readonly stat: ModifiableCombatStat;
   readonly value: number;
   durationTurns: number;
+  /** When true, explicitly locks effective Move to 0 regardless of base Move */
+  readonly locksMovement?: boolean;
 }
 
 /**
@@ -205,20 +235,68 @@ import type { ValidationResult } from '../types/validation';
 export type { ValidationResult };
 
 /**
+ * Immutable visual snapshot of a combat unit before an action resolves,
+ * allowing UI animations (e.g. Clash Tray) to render pre-action state without
+ * mutating or rolling back live CombatState.
+ */
+export interface CombatUnitVisualSnapshot {
+  readonly unitId: string;
+  readonly currentHp: number;
+  readonly isDefeated: boolean;
+  readonly coord?: HexCoord;
+  readonly initiativeGauge: number;
+}
+
+/**
+ * Immutable presentation metadata returned alongside an AbilityResolution.
+ */
+export interface AbilityPresentationSnapshot {
+  readonly actorId: string;
+  readonly targetUnitId?: string;
+  readonly preActionUnits: Readonly<Record<string, CombatUnitVisualSnapshot>>;
+  readonly preActionOutcome: CombatOutcome;
+  readonly awardedXp?: {
+    readonly archetype: Archetype;
+    readonly amount: number;
+    readonly isPlayer: boolean;
+  };
+}
+
+/**
+ * Immutable summary of end-of-turn passive triggers and CTB refund
+ * emitted by core turn resolution for UI feedback without duplicating domain rules.
+ */
+export interface TurnEndPresentation {
+  readonly actorUnitId: string;
+  readonly unspentAp: number;
+  readonly initiativeRefund: number;
+  readonly armedCoiledApex: boolean;
+  readonly zeroedInStacksGained: boolean;
+  readonly nextZeroedInStacks: number;
+  readonly maxZeroedInStacks: number;
+}
+
+/**
  * Tagged union representing the outcome of an executed ability.
  */
 export type AbilityResolution =
-  | { readonly type: 'ATTACK'; readonly details: AttackResolution }
+  | {
+      readonly type: 'ATTACK';
+      readonly details: AttackResolution;
+      readonly presentation?: AbilityPresentationSnapshot;
+    }
   | {
       readonly type: 'BUFF';
       readonly targetUnitId: string;
       readonly modifierApplied: ActiveModifier;
       readonly events?: readonly CombatEvent[];
+      readonly presentation?: AbilityPresentationSnapshot;
     }
   | {
       readonly type: 'SUPPORT';
       readonly targetUnitIds: readonly string[];
       readonly events: readonly CombatEvent[];
+      readonly presentation?: AbilityPresentationSnapshot;
     };
 
 /**

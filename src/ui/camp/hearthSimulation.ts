@@ -1,6 +1,6 @@
 import { Unit } from '../../core/types/unit';
-import { PixelRotation } from '../combat/tokenAssets';
-import { checkHeroLevelReady } from './heroUtils';
+import { PixelRotation } from '../common/tokenAssets';
+import { checkHeroLevelReady } from '../common/heroUtils';
 
 export interface HearthSpot {
   readonly id: string;

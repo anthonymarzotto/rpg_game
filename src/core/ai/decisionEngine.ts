@@ -150,7 +150,7 @@ export function decideNextActionWithTrace(
     const effectiveAbility = getEffectiveAbility(ability, cu.abilityModifiers);
     if (cu.currentAp < effectiveAbility.apCost) continue;
 
-    if (ability.targetType === 'SINGLE_TARGET') {
+    if (effectiveAbility.targetType === 'SINGLE_TARGET') {
       for (const targetCu of hostileUnits) {
         const targetCoord = state.arena.getUnitPosition(targetCu.unit.id);
         if (!targetCoord) continue;
@@ -177,7 +177,7 @@ export function decideNextActionWithTrace(
         const utility = scoreDebuffAndUtility(
           cu,
           targetCu,
-          ability,
+          effectiveAbility,
           currentCoord,
           targetCoord,
           state,
@@ -251,7 +251,7 @@ export function decideNextActionWithTrace(
           reason: reasons.join('; ')
         });
       }
-    } else if (ability.targetType === 'HEX') {
+    } else if (effectiveAbility.targetType === 'HEX') {
       if ((effectiveAbility.aoeRadius ?? 0) > 0 || effectiveAbility.coneTemplate) {
         const rangeHexes = getAbilityRangeCoords(state.arena, currentCoord, ability, cu, state);
         const isDelayedBombardment = effectiveAbility.effects?.some((e) => e.type === 'DELAYED_BOMBARDMENT');
@@ -280,7 +280,7 @@ export function decideNextActionWithTrace(
               if (!occId) continue;
               const occCu = state.units.get(occId);
               if (!occCu || occCu.isDefeated) continue;
-              if ((occCu.unit.faction ?? occCu.faction) === (cu.unit.faction ?? cu.faction)) {
+              if (isFriendlyUnit(cu, occCu)) {
                 caughtAllies++;
               } else {
                 caughtHostiles++;
@@ -311,14 +311,14 @@ export function decideNextActionWithTrace(
                 ability,
                 target: { coord: candHex },
                 score: Math.round(totalScore * 10) / 10,
-                reason: `Launch ${ability.name} marking ${caughtHostiles} hostile(s)${trappedHostiles > 0 ? ' (trapped in rubble)' : ''}`
+                reason: `Launch ${effectiveAbility.name} marking ${caughtHostiles} hostile(s)${trappedHostiles > 0 ? ' (trapped in rubble)' : ''}`
               });
             }
           }
-        } else if (ability.damageType !== 'NONE') {
-          // Damaging AoE hex ability (e.g. Arcane Blast or Wyrmflame Breath)
+        } else if (effectiveAbility.damageType !== 'NONE') {
+          // Damaging AoE hex ability (e.g. Arcane Blast, Wyrmflame Breath, or Spell Sculpted / Zeroed In AoE)
           const candHexes = rangeHexes.filter((hex) => {
-            if (ability.coneTemplate) {
+            if (effectiveAbility.coneTemplate) {
               const facing = getDirectionBetween(currentCoord, hex);
               const cone = getForwardConeHexes(currentCoord, facing);
               return hostileUnits.some((h) => {
@@ -328,7 +328,7 @@ export function decideNextActionWithTrace(
             }
             return hostileUnits.some((h) => {
               const hPos = state.arena.getUnitPosition(h.unit.id);
-              return hPos && hexDistance(hex, hPos) <= ability.aoeRadius!;
+              return hPos && hexDistance(hex, hPos) <= effectiveAbility.aoeRadius!;
             });
           });
 
@@ -438,11 +438,11 @@ export function decideNextActionWithTrace(
             const val = canExecuteAbility(state, actorUnitId, ability, { coord: candHex });
             if (!val.valid) continue;
 
-            // Find hostiles within AoE radius
+            // Find hostiles within effective AoE radius
             const affectedHostiles: { cu: CombatUnit; pos: HexCoord }[] = [];
             for (const h of hostileUnits) {
               const hPos = state.arena.getUnitPosition(h.unit.id);
-              if (hPos && hexDistance(candHex, hPos) <= ability.aoeRadius!) {
+              if (hPos && hexDistance(candHex, hPos) <= effectiveAbility.aoeRadius!) {
                 affectedHostiles.push({ cu: h, pos: hPos });
               }
             }
@@ -457,7 +457,7 @@ export function decideNextActionWithTrace(
               const utility = scoreDebuffAndUtility(
                 cu,
                 targetCu,
-                ability,
+                effectiveAbility,
                 currentCoord,
                 targetPos,
                 state,
@@ -481,12 +481,12 @@ export function decideNextActionWithTrace(
                 ability,
                 target: { coord: candHex },
                 score: Math.round(totalScore * 10) / 10,
-                reason: reasons.length > 0 ? reasons.join('; ') : `AoE ${ability.name}`
+                reason: reasons.length > 0 ? reasons.join('; ') : `AoE ${effectiveAbility.name}`
               });
             }
           }
         }
-      } else if (ability.effects?.some((e) => e.type === 'TELEPORT')) {
+      } else if (effectiveAbility.effects?.some((e) => e.type === 'TELEPORT')) {
         // Mobility leap ability (e.g. Rooftop Vault, Shadow Step)
         const rangeHexes = getAbilityRangeCoords(state.arena, currentCoord, ability, cu);
         const remainingAp = cu.currentAp - effectiveAbility.apCost;
@@ -684,14 +684,20 @@ export function decideNextActionWithTrace(
           }
         }
       }
-    } else if (ability.targetType === 'ALLY' || ability.targetType === 'SELF' || (ability.damageType === 'NONE' && ability.targetType !== 'HEX')) {
+    } else if (
+      effectiveAbility.targetType === 'ALLY' ||
+      effectiveAbility.targetType === 'SELF' ||
+      (effectiveAbility.damageType === 'NONE' && effectiveAbility.targetType !== 'HEX')
+    ) {
       for (const allyCu of alliedUnits) {
         const isSelf = allyCu.unit.id === actorUnitId;
-        if (ability.targetType === 'SELF' && !isSelf) continue;
+        if (effectiveAbility.targetType === 'SELF' && !isSelf) continue;
         if (
-          ability.targetType === 'ALLY' &&
+          effectiveAbility.targetType === 'ALLY' &&
           isSelf &&
-          !ability.effects?.some((e) => e.type === 'CLEANSE' || (e.type === 'CONDITION' && e.conditionType === 'HENOSIS'))
+          !effectiveAbility.effects?.some(
+            (e) => e.type === 'CLEANSE' || (e.type === 'CONDITION' && e.conditionType === 'HENOSIS')
+          )
         ) {
           continue;
         }
@@ -711,7 +717,7 @@ export function decideNextActionWithTrace(
         const buff = scoreBuffAbility(
           cu,
           allyCu,
-          ability,
+          effectiveAbility,
           currentCoord,
           allyCoord,
           hostileUnits,
@@ -726,14 +732,14 @@ export function decideNextActionWithTrace(
           ability,
           target: { coord: allyCoord, targetUnitId: allyCu.unit.id },
           score: buff.score,
-          reason: buff.reason ?? (isSelf ? `Buff self with ${ability.name}` : `Buff ally ${allyCu.unit.name} with ${ability.name}`)
+          reason: buff.reason ?? (isSelf ? `Buff self with ${effectiveAbility.name}` : `Buff ally ${allyCu.unit.name} with ${effectiveAbility.name}`)
         });
       }
     }
   }
 
   // 2. Evaluate composite move-and-act options
-  if (cu.currentAp >= 1 && cu.unit.effectiveVitals.move > 0) {
+  if (cu.currentAp >= 1 && getEffectiveMove(cu) > 0) {
     const zocKeys = getBastionZocHexKeys(state, actorUnitId);
     const roughKeys = getRoughTerrainHexKeys(state);
     const hostileBombardHexes = getPendingBombardmentHexKeys(state, cu.faction);
@@ -762,17 +768,17 @@ export function decideNextActionWithTrace(
         const effectiveAbility = getEffectiveAbility(ability, cu.abilityModifiers);
         if (remainingAp < effectiveAbility.apCost) continue;
         // Defensive or melee contingency abilities are emergency responses when engaged, not offensive move-in attacks
-        if (ability.aiHint?.role === 'DEFENSIVE' || ability.aiHint?.meleeContingency) {
+        if (effectiveAbility.aiHint?.role === 'DEFENSIVE' || effectiveAbility.aiHint?.meleeContingency) {
           continue;
         }
         // Primers require enough remaining AP to cast the primer AND at least one follow-up attack
-        if (ability.aiHint?.primer) {
-          const minFollowUpAp = ability.aiHint.primer.minTotalAp ?? (effectiveAbility.apCost + 1);
+        if (effectiveAbility.aiHint?.primer) {
+          const minFollowUpAp = effectiveAbility.aiHint.primer.minTotalAp ?? (effectiveAbility.apCost + 1);
           if (remainingAp < minFollowUpAp) {
             continue;
           }
         }
-        if (ability.targetType === 'SINGLE_TARGET') {
+        if (effectiveAbility.targetType === 'SINGLE_TARGET') {
           for (const targetCu of hostileUnits) {
             const targetCoord = state.arena.getUnitPosition(targetCu.unit.id);
             if (!targetCoord) continue;
@@ -799,7 +805,7 @@ export function decideNextActionWithTrace(
             const utility = scoreDebuffAndUtility(
               cu,
               targetCu,
-              ability,
+              effectiveAbility,
               candCoord,
               targetCoord,
               state,
@@ -837,7 +843,7 @@ export function decideNextActionWithTrace(
                     : `Standoff range (${hexDistance(candCoord, targetCoord)}/${weights.preferredStandoffRange})`
                 );
               }
-              reasons.push(`Enables ${ability.name} on ${targetCu.unit.name}`);
+              reasons.push(`Enables ${effectiveAbility.name} on ${targetCu.unit.name}`);
 
               bestAttackFromCand = {
                 score: moveNetScore,
@@ -847,8 +853,8 @@ export function decideNextActionWithTrace(
               };
             }
           }
-        } else if (ability.targetType === 'HEX' && (ability.aoeRadius ?? 0) > 0) {
-          if (ability.damageType !== 'NONE') {
+        } else if (effectiveAbility.targetType === 'HEX' && ((effectiveAbility.aoeRadius ?? 0) > 0 || effectiveAbility.coneTemplate)) {
+          if (effectiveAbility.damageType !== 'NONE') {
             for (const targetCu of hostileUnits) {
               const targetCoord = state.arena.getUnitPosition(targetCu.unit.id);
               if (!targetCoord) continue;
@@ -890,7 +896,7 @@ export function decideNextActionWithTrace(
                   score: moveNetScore,
                   ability,
                   targetCu,
-                  reason: `Enables ${ability.name} on ${targetCu.unit.name} (Exp Dmg: ${metrics.expectedDamage})`
+                  reason: `Enables ${effectiveAbility.name} on ${targetCu.unit.name} (Exp Dmg: ${metrics.expectedDamage})`
                 };
               }
             }
@@ -908,7 +914,7 @@ export function decideNextActionWithTrace(
               const utility = scoreDebuffAndUtility(
                 cu,
                 targetCu,
-                ability,
+                effectiveAbility,
                 candCoord,
                 targetCoord,
                 state,
@@ -923,7 +929,7 @@ export function decideNextActionWithTrace(
                   score: moveNetScore,
                   ability,
                   targetCu,
-                  reason: `Enables ${ability.name} on ${targetCu.unit.name} (${utility.reason})`
+                  reason: `Enables ${effectiveAbility.name} on ${targetCu.unit.name} (${utility.reason})`
                 };
               }
             }
@@ -935,12 +941,26 @@ export function decideNextActionWithTrace(
       for (const ability of cu.abilities) {
         const effectiveAbility = getEffectiveAbility(ability, cu.abilityModifiers);
         if (remainingAp < effectiveAbility.apCost) continue;
-        if (ability.targetType !== 'ALLY' && ability.targetType !== 'SELF' && ability.damageType !== 'NONE') continue;
+        if (
+          effectiveAbility.targetType !== 'ALLY' &&
+          effectiveAbility.targetType !== 'SELF' &&
+          effectiveAbility.damageType !== 'NONE'
+        ) {
+          continue;
+        }
 
         for (const allyCu of alliedUnits) {
           const isSelf = allyCu.unit.id === actorUnitId;
-          if (ability.targetType === 'SELF' && !isSelf) continue;
-          if (ability.targetType === 'ALLY' && isSelf) continue;
+          if (effectiveAbility.targetType === 'SELF' && !isSelf) continue;
+          if (
+            effectiveAbility.targetType === 'ALLY' &&
+            isSelf &&
+            !effectiveAbility.effects?.some(
+              (e) => e.type === 'CLEANSE' || (e.type === 'CONDITION' && e.conditionType === 'HENOSIS')
+            )
+          ) {
+            continue;
+          }
 
           const allyCoord = isSelf ? candCoord : state.arena.getUnitPosition(allyCu.unit.id);
           if (!allyCoord) continue;
@@ -957,7 +977,7 @@ export function decideNextActionWithTrace(
           const buff = scoreBuffAbility(
             cu,
             allyCu,
-            ability,
+            effectiveAbility,
             candCoord,
             allyCoord,
             hostileUnits,
@@ -976,7 +996,7 @@ export function decideNextActionWithTrace(
               score: moveNetScore,
               ability,
               targetCu: allyCu,
-              reason: `Enables ${ability.name} on ally ${allyCu.unit.name} (${buff.reason ?? 'Support'})`
+              reason: `Enables ${effectiveAbility.name} on ally ${allyCu.unit.name} (${buff.reason ?? 'Support'})`
             };
           }
         }

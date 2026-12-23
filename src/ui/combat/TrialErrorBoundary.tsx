@@ -2,6 +2,7 @@ import React, { Component, ErrorInfo } from 'react';
 import { CombatState } from '../../core/combat/types';
 import { generateTrialMarkdownReport } from '../../core/combat/reportGenerator';
 import { exportTrialJson } from '../../core/combat/stateSerializer';
+import { copyTextToClipboard, downloadTextFile } from '../common/downloadUtils';
 import './TrialErrorBoundary.css';
 
 export interface TrialErrorBoundaryProps {
@@ -62,51 +63,26 @@ export class TrialErrorBoundary extends Component<
     const { state, encounterName, stage } = this.props;
     const { error } = this.state;
 
-    let report = '';
-    if (state) {
-      report = generateTrialMarkdownReport(state, {
-        encounterName,
-        stage,
-        error: error ?? 'Unknown crash'
-      });
-    } else {
-      report = `# Astral Tactics — Crash Report\n**Error:** ${error?.message}\n\`\`\`\n${error?.stack}\n\`\`\``;
-    }
+    const report = state
+      ? generateTrialMarkdownReport(state, {
+          encounterName,
+          stage,
+          error: error ?? 'Unknown crash'
+        })
+      : `# Astral Tactics — Crash Report\n**Error:** ${error?.message}\n\`\`\`\n${error?.stack}\n\`\`\``;
 
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(report);
-      } else {
-        const textArea = document.createElement('textarea');
-        textArea.value = report;
-        document.body.appendChild(textArea);
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-      }
-      this.setState({ copyFeedback: 'Copied Crash Report!' });
-      this.scheduleFeedbackClear();
-    } catch {
-      this.setState({ copyFeedback: 'Failed to copy' });
-      this.scheduleFeedbackClear();
-    }
+    const ok = await copyTextToClipboard(report);
+    this.setState({ copyFeedback: ok ? 'Copied Crash Report!' : 'Failed to copy' });
+    this.scheduleFeedbackClear();
   };
 
   private handleDownloadCrashJson = (): void => {
     const { state } = this.props;
-    if (!state || typeof document === 'undefined' || typeof URL === 'undefined') return;
+    if (!state) return;
 
     try {
       const jsonPayload = exportTrialJson(state);
-      const blob = new Blob([jsonPayload], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `crash_trial_state_${Date.now()}.json`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      downloadTextFile(`crash_trial_state_${Date.now()}.json`, jsonPayload);
     } catch (e) {
       console.warn('Failed to export crash json:', e);
     }

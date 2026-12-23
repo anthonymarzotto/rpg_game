@@ -4,15 +4,15 @@ import {
   getCodexCategories,
   loadCodexEntries,
   resolveCodexLink
-} from '../../core/lore/codexLoader';
-import { loadGuideEntries } from '../../core/lore/guideLoader';
+} from '../../data/loaders/codexLoader';
+import { loadGuideEntries } from '../../data/loaders/guideLoader';
 import {
   CodexBlock,
   CodexCategory,
   CodexEntry,
   CodexInlineToken
 } from '../../core/lore/types';
-import { resetAllHints } from '../../core/storage/onboardingHints';
+import { resetAllHints } from './onboardingHints';
 import './AstralCodexModal.css';
 
 export type CodexCategoryFilter = 'all' | CodexCategory;
@@ -25,7 +25,6 @@ export interface AstralCodexModalProps {
   readonly entries?: readonly CodexEntry[];
   readonly guideEntries?: readonly CodexEntry[];
   readonly initialEntryId?: string;
-  readonly initialCategory?: CodexCategoryFilter;
   readonly onResetTips?: () => void;
 }
 
@@ -77,7 +76,6 @@ export function AstralCodexModal({
   entries,
   guideEntries,
   initialEntryId,
-  initialCategory = 'all',
   onResetTips
 }: AstralCodexModalProps) {
   const allLoreEntries = useMemo(() => entries ?? loadCodexEntries(), [entries]);
@@ -85,10 +83,10 @@ export function AstralCodexModal({
   const loreCategories = useMemo(() => getCodexCategories(allLoreEntries), [allLoreEntries]);
 
   const [activeShelf, setActiveShelf] = useState<CodexShelf>(initialShelf);
-  const [activeCategory, setActiveCategory] = useState<CodexCategoryFilter>(initialCategory);
+  const [activeCategory, setActiveCategory] = useState<CodexCategoryFilter>('all');
   const [activeEntryId, setActiveEntryId] = useState<string | null>(() => {
     const initialPool = initialShelf === 'guide' ? allGuideEntries : allLoreEntries;
-    return getDefaultEntryId(initialPool, initialEntryId, initialCategory, initialShelf);
+    return getDefaultEntryId(initialPool, initialEntryId, 'all', initialShelf);
   });
   const [tipsResetFeedback, setTipsResetFeedback] = useState(false);
 
@@ -105,8 +103,8 @@ export function AstralCodexModal({
     if (!isOpen) return;
     const pool = initialShelf === 'guide' ? allGuideEntries : allLoreEntries;
     setActiveShelf(initialShelf);
-    setActiveCategory(initialShelf === 'lore' ? initialCategory : 'all');
-    setActiveEntryId(getDefaultEntryId(pool, initialEntryId, initialCategory, initialShelf));
+    setActiveCategory('all');
+    setActiveEntryId(getDefaultEntryId(pool, initialEntryId, 'all', initialShelf));
     setTipsResetFeedback(false);
     scrollReaderToTop();
   }, [
@@ -115,7 +113,6 @@ export function AstralCodexModal({
     allGuideEntries,
     allLoreEntries,
     initialEntryId,
-    initialCategory,
     scrollReaderToTop
   ]);
 

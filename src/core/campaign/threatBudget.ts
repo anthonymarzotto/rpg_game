@@ -73,14 +73,20 @@ export function computeProjectedLevel(unit: Unit): number {
 }
 
 /**
+ * Computes unit threat cost for a given progression level (Novice 0 = 10, Tier k = 10 + 15*k).
+ */
+export function getThreatCostForLevel(level: number): number {
+  if (level <= 0) {
+    return BASE_RECRUIT_THREAT;
+  }
+  return BASE_RECRUIT_THREAT + level * THREAT_PER_LEVEL;
+}
+
+/**
  * Computes an individual unit's threat value including pre-ascension projection (+1 level if threshold met).
  */
 export function computeProjectedUnitThreat(unit: Unit): number {
-  const projLevel = computeProjectedLevel(unit);
-  if (projLevel <= 0) {
-    return BASE_RECRUIT_THREAT;
-  }
-  return BASE_RECRUIT_THREAT + projLevel * THREAT_PER_LEVEL;
+  return getThreatCostForLevel(computeProjectedLevel(unit));
 }
 
 /**

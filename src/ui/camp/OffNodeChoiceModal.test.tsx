@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, fireEvent, cleanup } from '@testing-library/react';
 import { OffNodeChoiceModal } from './OffNodeChoiceModal';
 import { Unit } from '../../core/types/unit';
 
@@ -35,9 +36,19 @@ const mockWarrior: Unit = {
   }
 };
 
+function advanceToShardTab(getByTestId: (id: string) => HTMLElement) {
+  fireEvent.click(getByTestId('btn-attunement-wayfarer_bastion'));
+  fireEvent.click(getByTestId('btn-proceed-step2'));
+  fireEvent.click(getByTestId('tab-astral-shards'));
+}
+
 describe('OffNodeChoiceModal', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
   it('renders Step 1 with standard attunements for a standard off-node', () => {
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <OffNodeChoiceModal
         isOpen={true}
         hero={mockWarrior}
@@ -47,21 +58,22 @@ describe('OffNodeChoiceModal', () => {
         onCancel={vi.fn()}
       />
     );
+    const text = container.textContent ?? '';
 
-    expect(html).toContain('Wayfarer Milestone Reached');
-    expect(html).toContain("Wayfarer&#x27;s Bastion");
-    expect(html).toContain("Wayfarer&#x27;s Stride");
-    expect(html).toContain("Wayfarer&#x27;s Ward");
-    expect(html).toContain('FORCE');
-    expect(html).toContain('FINESSE');
-    expect(html).toContain('FOCUS');
-    expect(html).not.toContain('FIGHTER');
+    expect(text).toContain('Wayfarer Milestone Reached');
+    expect(text).toContain("Wayfarer's Bastion");
+    expect(text).toContain("Wayfarer's Stride");
+    expect(text).toContain("Wayfarer's Ward");
+    expect(text).toContain('FORCE');
+    expect(text).toContain('FINESSE');
+    expect(text).toContain('FOCUS');
+    expect(text).not.toContain('FIGHTER');
     // Not a tri-centroid, so Zenith should not be present
-    expect(html).not.toContain("Wayfarer&#x27;s Zenith");
+    expect(text).not.toContain("Wayfarer's Zenith");
   });
 
   it('renders Wayfarer Zenith for a tri-centroid coordinate', () => {
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <OffNodeChoiceModal
         isOpen={true}
         hero={mockWarrior}
@@ -71,13 +83,14 @@ describe('OffNodeChoiceModal', () => {
         onCancel={vi.fn()}
       />
     );
+    const text = container.textContent ?? '';
 
-    expect(html).toContain("Wayfarer&#x27;s Zenith");
-    expect(html).toContain('+4 Max HP, +1 Armor, +1 Ward, +1 Speed, +1 Evasion, +1 Resolve');
+    expect(text).toContain("Wayfarer's Zenith");
+    expect(text).toContain('+4 Max HP, +1 Armor, +1 Ward, +1 Speed, +1 Evasion, +1 Resolve');
   });
 
   it('does not render when isOpen is false', () => {
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <OffNodeChoiceModal
         isOpen={false}
         hero={mockWarrior}
@@ -88,11 +101,11 @@ describe('OffNodeChoiceModal', () => {
       />
     );
 
-    expect(html).toBe('');
+    expect(container.innerHTML).toBe('');
   });
 
   it('renders Step 2 Astral Shards with 5 category tabs, A-Z order, compatibility/+1 AP badges, and no search bar', () => {
-    const html = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <OffNodeChoiceModal
         isOpen={true}
         hero={mockWarrior}
@@ -100,11 +113,10 @@ describe('OffNodeChoiceModal', () => {
         targetPoints={{ fighter: 1, rogue: 1, mage: 0 }}
         onConfirm={vi.fn()}
         onCancel={vi.fn()}
-        initialStep={2}
-        initialStep2Mode="SHARD"
-        initialShardCategory="ALL"
       />
     );
+    advanceToShardTab(getByTestId);
+    const html = container.innerHTML;
 
     expect(html).toContain('All (37)');
     expect(html).toContain('Power (9)');
@@ -130,7 +142,7 @@ describe('OffNodeChoiceModal', () => {
   });
 
   it('filters shards by category tab in strict A-Z order', () => {
-    const html = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <OffNodeChoiceModal
         isOpen={true}
         hero={mockWarrior}
@@ -138,11 +150,11 @@ describe('OffNodeChoiceModal', () => {
         targetPoints={{ fighter: 1, rogue: 1, mage: 0 }}
         onConfirm={vi.fn()}
         onCancel={vi.fn()}
-        initialStep={2}
-        initialStep2Mode="SHARD"
-        initialShardCategory="SUPPORT"
       />
     );
+    advanceToShardTab(getByTestId);
+    fireEvent.click(getByTestId('shard-category-tab-support'));
+    const html = container.innerHTML;
 
     const supportIds = [
       'aegis_shard',
@@ -171,7 +183,7 @@ describe('OffNodeChoiceModal', () => {
       }
     };
 
-    const html = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <OffNodeChoiceModal
         isOpen={true}
         hero={heroWithShard}
@@ -179,11 +191,10 @@ describe('OffNodeChoiceModal', () => {
         targetPoints={{ fighter: 1, rogue: 1, mage: 0 }}
         onConfirm={vi.fn()}
         onCancel={vi.fn()}
-        initialStep={2}
-        initialStep2Mode="SHARD"
-        initialShardCategory="ALL"
       />
     );
+    advanceToShardTab(getByTestId);
+    const html = container.innerHTML;
 
     const idxArcing = html.indexOf('btn-astral-shard-arcing_shard');
     const idxAstral = html.indexOf('btn-astral-shard-astral_reach');
@@ -191,6 +202,8 @@ describe('OffNodeChoiceModal', () => {
     expect(idxArcing).toBeLessThan(idxAstral);
     expect(idxAstral).toBeLessThan(idxBeckoning);
     expect(html).toContain('shard-owned-badge-astral_reach');
-    expect(html).toMatch(/<button type="button" disabled="" class="offnode-shard-card\s+owned" data-testid="btn-astral-shard-astral_reach">/);
+    const ownedBtn = getByTestId('btn-astral-shard-astral_reach') as HTMLButtonElement;
+    expect(ownedBtn.disabled).toBe(true);
+    expect(ownedBtn.className).toContain('owned');
   });
 });

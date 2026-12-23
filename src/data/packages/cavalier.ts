@@ -81,7 +81,6 @@ export const FLAMBOYANT_FLOURISH: Ability = {
     },
     {
       type: 'STAT_MODIFIER',
-      magnitude: 2,
       durationTurns: 1,
       targetScope: 'SELF',
       statModifiers: {
