@@ -3,6 +3,7 @@ import { HexCoord } from '../../core/grid/hex';
 import { CombatState, AbilityResolution, CombatEvent, DisplacementKind, HitOutcome } from '../../core/combat/types';
 import { Ability } from '../../core/types/ability';
 import { predictTurnOrder } from '../../core/combat/turnClock';
+import { getConditionDefinition } from '../../core/combat/conditions';
 import { formatDisciplineName } from './combatXpUtils';
 
 /**
@@ -218,9 +219,10 @@ export function collectResolutionFloatingTexts(
           delay: 200
         });
       } else if (event.condition) {
+        const condDef = getConditionDefinition(event.condition.type);
         result.push({
-          text: event.condition.type,
-          type: event.condition.type === 'POISON' || event.condition.type === 'BURN' ? 'damage' : 'buff',
+          text: condDef ? condDef.displayName.toUpperCase() : event.condition.type,
+          type: condDef?.polarity === 'DOT' ? 'damage' : 'buff',
           tier: 'utility',
           coord: unitPos,
           delay: 200
@@ -228,9 +230,10 @@ export function collectResolutionFloatingTexts(
       }
     } else if (event.type === 'CONDITION_APPLIED') {
       const unitPos = state.arena.getUnitPosition(event.targetUnitId) ?? clickedCoord;
+      const condDef = getConditionDefinition(event.condition.type);
       result.push({
-        text: event.condition.type,
-        type: event.condition.type === 'POISON' || event.condition.type === 'BURN' ? 'damage' : 'buff',
+        text: condDef ? condDef.displayName.toUpperCase() : event.condition.type,
+        type: condDef?.polarity === 'DOT' ? 'damage' : 'buff',
         tier: 'utility',
         coord: unitPos,
         delay: 200

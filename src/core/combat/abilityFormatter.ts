@@ -11,6 +11,10 @@ import {
 } from '../types/modifier';
 import { TriadAttributes } from '../types/stats';
 import { maxProvenanceTier, resolvePropertyTier } from './modifiers';
+import {
+  formatConditionStatModifiers,
+  getConditionDefinition
+} from './conditions';
 
 export interface FormattedAbilityPill {
   readonly id: 'reach' | 'area' | 'contest' | 'damage' | 'splashDamage' | 'cost';
@@ -270,46 +274,23 @@ export function formatAbilityEffectClause(
     case 'CONDITION': {
       const cond = effect.conditionType;
       const dur = formatTurns(effect.durationTurns);
-      if (cond === 'POISON') {
-        const dmg = effect.magnitude ?? 2;
-        return buildClause(`Inflicts Poison (${dmg} dmg/turn, ${dur})`, triggerLabel);
+      const def = cond ? getConditionDefinition(cond) : undefined;
+      if (!def) {
+        return buildClause(`Applies ${cond ?? 'Condition'} (${dur})`, triggerLabel);
       }
-      if (cond === 'BURN') {
-        const dmg = effect.magnitude ?? 2;
-        return buildClause(`Inflicts Burn (${dmg} dmg/turn, ${dur})`, triggerLabel);
+      const dmg = effect.magnitude ?? def.defaultIntensity ?? 2;
+      const statModStr = formatConditionStatModifiers(def.statModifiers, false);
+      const effectiveScope =
+        effect.targetScope === 'SELF' || ability.targetType === 'SELF' ? 'self' : scopePhrase;
+      if (def.abilityClause) {
+        const text = def.abilityClause
+          .replace('{dur}', dur)
+          .replace('{damage}', String(dmg))
+          .replace('{scope}', effectiveScope)
+          .replace('{statModifiers}', statModStr);
+        return buildClause(text, triggerLabel);
       }
-      if (cond === 'CHALLENGED') {
-        return buildClause(`Inflicts Challenged (${dur})`, triggerLabel);
-      }
-      if (cond === 'STEALTH') {
-        const verb = effect.targetScope === 'SELF' || ability.targetType === 'SELF' ? 'Grants Stealth to self' : `Grants Stealth to ${scopePhrase}`;
-        return buildClause(`${verb} (${dur})`, triggerLabel);
-      }
-      if (cond === 'EXPOSED') {
-        return buildClause(`Inflicts Exposed (${dur})`, triggerLabel);
-      }
-      if (cond === 'CHARMED') {
-        return buildClause(`Inflicts Charmed (switches target to your faction, ${dur})`, triggerLabel);
-      }
-      if (cond === 'BLINDED') {
-        return buildClause(`Inflicts Blinded (outgoing Disadvantage and max Range 1, ${dur})`, triggerLabel);
-      }
-      if (cond === 'TELEMETRY') {
-        return buildClause(`Marks with Quadrant Telemetry (+2 allied ranged/spell Range, ignores elevation & cover, ${dur})`, triggerLabel);
-      }
-      if (cond === 'HENOSIS') {
-        return buildClause(
-          `Bestows Henosis (+2 Attack Roll, +2 Armor, +2 Ward, +1 Move, +1 Speed, ${dur}; max 1 active vessel, followed by 1 turn of Mortal Ebb)`,
-          triggerLabel
-        );
-      }
-      if (cond === 'MORTAL_EBB') {
-        return buildClause(
-          `Inflicts Mortal Ebb (-1 Attack Roll, -1 Armor, -1 Ward, -1 Move, -1 Speed, ${dur})`,
-          triggerLabel
-        );
-      }
-      return buildClause(`Applies ${cond ?? 'Condition'} (${dur})`, triggerLabel);
+      return buildClause(`Inflicts ${def.displayName} (${dur})`, triggerLabel);
     }
 
     case 'CLEANSE':
@@ -466,13 +447,14 @@ function formatCompactEffectTag(effect: AbilityEffect): string | null {
       return 'Force Face';
     case 'FORCE_FACING_AWAY':
       return 'Turn 180°';
-    case 'CONDITION':
-      if (effect.conditionType === 'MORTAL_EBB') {
-        return `Mortal Ebb ${effect.durationTurns ?? 1}t`;
-      }
-      return effect.conditionType
-        ? `${effect.conditionType.charAt(0)}${effect.conditionType.slice(1).toLowerCase()} ${effect.durationTurns ?? 1}t`
-        : null;
+    case 'CONDITION': {
+      if (!effect.conditionType) return null;
+      const condDef = getConditionDefinition(effect.conditionType);
+      const condName =
+        condDef?.displayName ??
+        `${effect.conditionType.charAt(0)}${effect.conditionType.slice(1).toLowerCase()}`;
+      return `${condName} ${effect.durationTurns ?? 1}t`;
+    }
     case 'CLEANSE':
       return 'Cleanse';
     case 'ARMOR_BUFF':

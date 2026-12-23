@@ -95,4 +95,28 @@ describe('obstacleAssets', () => {
       expect(Array.isArray(result)).toBe(true);
     });
   });
+
+  describe('data-driven custom obstacle art set registry', () => {
+    it('resolves and lists rotation URLs for a newly registered obstacle set and alias without branching edits', () => {
+      const customSets = {
+        boulders: {
+          folder: 'boulders',
+          rotations: RUINS_ROTATIONS
+        }
+      };
+      const customAliases = {
+        rock: 'boulders'
+      };
+
+      const direct = resolveObstacleAssetPath('boulders', 'north-west', customSets, customAliases);
+      expect(direct).toContain('/assets/objects/boulders/rotations/north-west.png');
+
+      const aliased = resolveObstacleAssetPath('rock', 'east', customSets, customAliases);
+      expect(aliased).toContain('/assets/objects/boulders/rotations/east.png');
+
+      const urls = getObstacleTokenUrls('boulders', customSets, customAliases);
+      expect(urls).toHaveLength(8);
+      expect(urls.every((u) => u.includes('/assets/objects/boulders/rotations/'))).toBe(true);
+    });
+  });
 });

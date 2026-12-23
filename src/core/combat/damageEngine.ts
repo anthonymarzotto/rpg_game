@@ -74,29 +74,12 @@ export function resolveDamage(
     }
   }
 
-  // Check target armor / force threshold passives (e.g. Highway Toll)
+  // Check target force threshold passives (e.g. Highway Toll)
   if (actorCu.passives) {
-    const targetArmor = getEffectiveArmor(targetCu);
     const actorForce = actorCu.unit.baseAttributes.force;
     const targetForce = targetCu.unit.baseAttributes.force;
 
     for (const passive of actorCu.passives) {
-      if (passive.targetArmorBonus) {
-        if (targetArmor >= passive.targetArmorBonus.minArmor) {
-          if (
-            !passive.targetArmorBonus.damageTypeFilter ||
-            passive.targetArmorBonus.damageTypeFilter === ability.damageType
-          ) {
-            flatBonus += passive.targetArmorBonus.flatDamageBonus;
-            passiveComponents.push({
-              label: passive.name,
-              value: passive.targetArmorBonus.flatDamageBonus,
-              source: 'PASSIVE'
-            });
-          }
-        }
-      }
-
       if (passive.targetForceBonus) {
         const meetsCondition = passive.targetForceBonus.requireTargetForceExceedsActor
           ? targetForce > actorForce

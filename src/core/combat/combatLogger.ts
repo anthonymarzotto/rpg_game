@@ -10,6 +10,7 @@ import {
 import { Faction } from '../types/unit';
 import { HexCoord } from '../grid/hex';
 import { Ability } from '../types/ability';
+import { CONDITION_PRESENTATION_METADATA } from './conditionMetadata';
 
 /**
  * Formats a single semantic EffectOutcome into a concise plain-text clause
@@ -18,29 +19,16 @@ import { Ability } from '../types/ability';
 export function formatEffectOutcome(outcome: EffectOutcome): string {
   switch (outcome.kind) {
     case 'CONDITION': {
-      switch (outcome.condition) {
-        case 'POISON':
-          return `[Poisoned: ${outcome.damagePerTurn ?? 2} dmg/turn for ${outcome.durationTurns} turns]`;
-        case 'BURN':
-          return `[Burned: ${outcome.damagePerTurn ?? 2} dmg/turn for ${outcome.durationTurns} turns]`;
-        case 'CHALLENGED':
-          return `[Challenged by ${outcome.sourceName ?? 'challenger'} for ${outcome.durationTurns} turns]`;
-        case 'STEALTH':
-          return `[Stealthed for ${outcome.durationTurns} turn(s)]`;
-        case 'EXPOSED':
-          return `[Exposed for ${outcome.durationTurns} turn(s)]`;
-        case 'TELEMETRY':
-          return `[Telemetry Lock for ${outcome.durationTurns} turn(s)]`;
-        case 'CHARMED':
-          return `[Charmed by ${outcome.sourceName ?? 'charmer'} for ${outcome.durationTurns} turn(s)]`;
-        case 'BLINDED':
-          return `[Blinded for ${outcome.durationTurns} turn(s)]`;
-        case 'HENOSIS':
-          return `[Henosis for ${outcome.durationTurns} turn(s)]`;
-        case 'MORTAL_EBB':
-          return `[Mortal Ebb for ${outcome.durationTurns} turn(s)]`;
+      const meta = CONDITION_PRESENTATION_METADATA[outcome.condition];
+      const label = meta?.logAppliedLabel ?? meta?.displayName ?? outcome.condition;
+      if (meta?.polarity === 'DOT') {
+        return `[${label}: ${outcome.damagePerTurn ?? 2} dmg/turn for ${outcome.durationTurns} turns]`;
       }
-      break;
+      if (meta?.logSourceFallback) {
+        const turnUnit = outcome.condition === 'CHALLENGED' ? 'turns' : 'turn(s)';
+        return `[${label} by ${outcome.sourceName ?? meta.logSourceFallback} for ${outcome.durationTurns} ${turnUnit}]`;
+      }
+      return `[${label} for ${outcome.durationTurns} turn(s)]`;
     }
     case 'FORCED_FACING':
       return `[Forced facing ${outcome.direction === 'TOWARDS' ? 'towards' : 'away from'} ${outcome.originName}]`;

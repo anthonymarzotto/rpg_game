@@ -16,49 +16,53 @@ import {
 } from './threatBudget';
 import { createRecruit } from '../units/unitFactory';
 import { advanceArchetypeLevel } from '../progression/pyramid';
-import { CLASS_REGISTRY, CLASSES_BY_ID } from '../../data/classes';
-import { getClassPackage } from '../../data/packages';
+import { CLASS_CATALOG, CLASS_REGISTRY, CLASSES_BY_ID } from '../../data/classes';
+import { ClassDefinition } from '../types/class';
+import { ClassPackage } from '../types/classPackage';
+import { getClassPackage, NOVICE_CLASS_ID } from '../../data/packages';
 import { computeDerivedVitals } from '../units/vitals';
 import { assignEnemyTitles, generateBoutTitle } from '../../data/names';
 
-export type EnemyTier1Class = 'warrior' | 'thief' | 'wizard';
-export type EnemyTier2Class = 'knight' | 'infiltrator' | 'sorcerer';
-export type EnemyTier3Class = 'cavalier' | 'berserker' | 'highwayman' | 'warlock' | 'witch' | 'cat-burglar';
-export type EnemyTier4Class = 'shield-bearer' | 'dragoon' | 'ballistician' | 'philanderer' | 'theurge' | 'arcanist';
+/**
+ * Groups all CLASS_CATALOG definitions that currently have an authored ClassPackage by tier (1..9).
+ */
+export function getAuthoredClassesByTier(
+  packageProvider: (classId: string) => ClassPackage | undefined = getClassPackage
+): Map<number, ClassDefinition[]> {
+  const byTier = new Map<number, ClassDefinition[]>();
+  for (const cls of CLASS_CATALOG) {
+    if (!packageProvider(cls.id)) continue;
+    const list = byTier.get(cls.totalPoints) ?? [];
+    list.push(cls);
+    byTier.set(cls.totalPoints, list);
+  }
+  return byTier;
+}
 
-export const TIER1_CLASSES: readonly EnemyTier1Class[] = ['warrior', 'thief', 'wizard'];
-export const TIER2_CLASSES: readonly EnemyTier2Class[] = ['knight', 'infiltrator', 'sorcerer'];
-export const TIER3_CLASSES: readonly EnemyTier3Class[] = [
-  'cavalier',
-  'berserker',
-  'highwayman',
-  'warlock',
-  'witch',
-  'cat-burglar'
-];
-export const TIER4_CLASSES: readonly EnemyTier4Class[] = [
-  'shield-bearer',
-  'dragoon',
-  'ballistician',
-  'philanderer',
-  'theurge',
-  'arcanist'
-];
+const DEFAULT_AUTHORED_BY_TIER = getAuthoredClassesByTier();
+const getDerivedTierClassIds = (tier: number): readonly string[] =>
+  (DEFAULT_AUTHORED_BY_TIER.get(tier) ?? []).map((cls) => cls.id);
+
+export const TIER1_CLASSES: readonly string[] = getDerivedTierClassIds(1);
+export const TIER2_CLASSES: readonly string[] = getDerivedTierClassIds(2);
+export const TIER3_CLASSES: readonly string[] = getDerivedTierClassIds(3);
+export const TIER4_CLASSES: readonly string[] = getDerivedTierClassIds(4);
 
 /**
- * Creates an enemy combatant using core class archetypes (Novice, Tier 1, Tier 2, Tier 3, or Tier 4).
+ * Creates an enemy combatant using Novice or any authored class from CLASS_CATALOG (Tiers 1–9).
  */
 export function createEnemyUnit(
   id: string,
-  classId: 'novice' | EnemyTier1Class | EnemyTier2Class | EnemyTier3Class | EnemyTier4Class,
+  classId: string,
   rng?: () => number,
   customName?: string
 ): Unit {
-  const defaultClassName = classId === 'novice' ? 'Novice' : (CLASSES_BY_ID[classId]?.name ?? 'Enemy');
+  const defaultClassName =
+    classId === NOVICE_CLASS_ID ? 'Novice' : (CLASSES_BY_ID[classId]?.name ?? 'Enemy');
   const unitName = customName ?? defaultClassName;
   const gender: UnitGender = rng ? (rng() < 0.5 ? 'male' : 'female') : 'male';
 
-  if (classId === 'novice') {
+  if (classId === NOVICE_CLASS_ID) {
     return createRecruit(id, unitName, {
       faction: 'ENEMY',
       gender,
@@ -160,86 +164,85 @@ export function createEnemyUnit(
 
 /**
  * Assembles an enemy squad whose combined threat cost matches the target threat budget
- * using standard Novice (10 threat), Tier-1 classes (25 threat), Tier-2 classes (40 threat),
- * and Tier-3 hybrid classes (55 threat).
+ * using Novice (10 threat) and any authored classes across Tiers 1–9 (`10 + tier * 15` threat).
  */
 export function assembleEnemySquad(
   budget: number,
   stage: number,
   rng: () => number,
-  maxUnits = 18
+  maxUnits = 18,
+  packageProvider: (classId: string) => ClassPackage | undefined = getClassPackage
 ): readonly Unit[] {
   let remaining = budget;
   const squad: Unit[] = [];
   let unitIndex = 1;
+  const authoredByTier = getAuthoredClassesByTier(packageProvider);
 
-  // For Stage 5+, allow Tier-4 enemies (Shield-bearer, Dragoon, etc.) if budget allows (70 threat).
-  // Preserve 1-2 anchor pacing at mid budgets (< 280), and scale Tier-4 capacity on high-stage budgets
-  // so late encounters draft elite anchors rather than overflowing deployment zones with low-tier swarms.
-  const maxTier4 =
-    budget >= 280 ? Math.max(2, Math.floor(budget / 90)) : (budget >= 210 ? 2 : 1);
-  let tier4Count = 0;
-  if (stage >= 5) {
-    while (remaining >= 70 && tier4Count < maxTier4 && squad.length < maxUnits) {
-      if (rng() < 0.5 || remaining === 70 || (budget >= 280 && remaining >= 210)) {
-        const classPick = TIER4_CLASSES[Math.floor(rng() * TIER4_CLASSES.length)];
-        squad.push(createEnemyUnit(`enemy-${unitIndex++}`, classPick, rng));
-        remaining -= 70;
-        tier4Count++;
+  // Dynamically draft from highest authored tier down to Tier 1 so newly authored Tier 5–9
+  // packages enter procedural encounters automatically without editing encounterGenerator.ts.
+  for (let tier = 9; tier >= 1; tier--) {
+    const pool = authoredByTier.get(tier);
+    if (!pool || pool.length === 0) continue;
+
+    const minStage = tier >= 5 ? tier + 1 : tier >= 3 ? 5 : tier === 2 ? 3 : 2;
+    if (stage < minStage) continue;
+
+    const tierCost = 10 + tier * 15;
+    if (remaining < tierCost) continue;
+
+    const maxCount =
+      tier >= 4
+        ? budget >= 280
+          ? Math.max(2, Math.floor(budget / Math.max(90, tierCost + 20)))
+          : budget >= tierCost * 3
+            ? 2
+            : 1
+        : tier === 3
+          ? budget >= 280
+            ? Math.max(2, Math.floor(budget / 110))
+            : budget >= 160
+              ? 2
+              : 1
+          : maxUnits;
+
+    let drafted = 0;
+    while (remaining >= tierCost && drafted < maxCount && squad.length < maxUnits) {
+      const shouldDraft =
+        tier === 1
+          ? true
+          : tier === 2
+            ? squad.length === 0 ||
+              rng() < 0.75 ||
+              remaining === tierCost ||
+              (budget >= 280 && remaining >= tierCost * 3)
+            : tier === 3
+              ? rng() < 0.6 ||
+                remaining === tierCost ||
+                (budget >= 280 && remaining >= tierCost * 3)
+              : rng() < 0.5 ||
+                remaining === tierCost ||
+                (budget >= 280 && remaining >= tierCost * 3);
+
+      if (shouldDraft) {
+        const classPick = pool[Math.floor(rng() * pool.length)];
+        squad.push(createEnemyUnit(`enemy-${unitIndex++}`, classPick.id, rng));
+        remaining -= tierCost;
+        drafted++;
       } else {
         break;
       }
-    }
-  }
-
-  // For Stage 5+, allow Tier-3 enemies (Cavalier, Berserker, Highwayman, Warlock, Witch, Cat Burglar) if budget allows (55 threat)
-  const maxTier3 =
-    budget >= 280 ? Math.max(2, Math.floor(budget / 110)) : (budget >= 160 ? 2 : 1);
-  let tier3Count = 0;
-  if (stage >= 5) {
-    while (remaining >= 55 && tier3Count < maxTier3 && squad.length < maxUnits) {
-      if (rng() < 0.6 || remaining === 55 || (budget >= 280 && remaining >= 165)) {
-        const classPick = TIER3_CLASSES[Math.floor(rng() * TIER3_CLASSES.length)];
-        squad.push(createEnemyUnit(`enemy-${unitIndex++}`, classPick, rng));
-        remaining -= 55;
-        tier3Count++;
-      } else {
-        break;
-      }
-    }
-  }
-
-  // For Stage 3+, allow Tier-2 enemies (Knight, Infiltrator, Sorcerer) if budget allows (40 threat)
-  if (stage >= 3) {
-    while (remaining >= 40 && squad.length < maxUnits) {
-      if (squad.length === 0 || rng() < 0.75 || remaining === 40 || (budget >= 280 && remaining >= 120)) {
-        const classPick = TIER2_CLASSES[Math.floor(rng() * TIER2_CLASSES.length)];
-        squad.push(createEnemyUnit(`enemy-${unitIndex++}`, classPick, rng));
-        remaining -= 40;
-      } else {
-        break;
-      }
-    }
-  }
-
-  // For Stage 2+, allow Tier-1 enemies (Warrior, Thief, Wizard) if budget allows (25 threat)
-  if (stage >= 2) {
-    while (remaining >= 25 && squad.length < maxUnits) {
-      const classPick = TIER1_CLASSES[Math.floor(rng() * TIER1_CLASSES.length)];
-      squad.push(createEnemyUnit(`enemy-${unitIndex++}`, classPick, rng));
-      remaining -= 25;
     }
   }
 
   // Fill remaining threat with Novices (10 threat each)
   while (remaining >= 10 && squad.length < maxUnits) {
-    squad.push(createEnemyUnit(`enemy-${unitIndex++}`, 'novice', rng));
+    squad.push(createEnemyUnit(`enemy-${unitIndex++}`, NOVICE_CLASS_ID, rng));
     remaining -= 10;
   }
 
   // Guarantee at least 2 enemies even if budget was small
   while (squad.length < 2) {
-    squad.push(createEnemyUnit(`enemy-${unitIndex++}`, 'novice', rng));
+    squad.push(createEnemyUnit(`enemy-${unitIndex++}`, NOVICE_CLASS_ID, rng));
   }
 
   // Assign unique astral adjectives across the squad
@@ -307,17 +310,29 @@ export function getDeploymentZones(radius: number): {
   };
 }
 
+function isFrontlineAnchor(unit: Unit): boolean {
+  const classId = unit.loadout?.activeClassId;
+  if (!classId || classId === NOVICE_CLASS_ID) return false;
+  return getClassPackage(classId)?.formationRole === 'frontline_anchor';
+}
+
 /**
  * Resolves the tactical formation role for a unit from its class package or base attributes.
- * Note: Frontline Fighter-lineage commanders (such as Knight) deploy as BRAWLER vanguards.
+ * Classes declaring `formationRole` as `'frontline_anchor'` or `'frontline_vanguard'` deploy as BRAWLER vanguards.
  */
 export function resolveUnitTacticalRole(unit: Unit): AIProfile {
   const classId = unit.loadout?.activeClassId;
-  if (classId === 'knight') {
-    return 'BRAWLER';
-  }
-  if (classId && classId !== 'novice') {
+  if (classId && classId !== NOVICE_CLASS_ID) {
     const pkg = getClassPackage(classId);
+    if (pkg?.formationRole === 'frontline_anchor' || pkg?.formationRole === 'frontline_vanguard') {
+      return 'BRAWLER';
+    }
+    if (pkg?.formationRole === 'skirmisher') {
+      return 'SKIRMISHER';
+    }
+    if (pkg?.formationRole === 'backline') {
+      return 'SNIPER';
+    }
     if (pkg?.aiProfile) {
       return pkg.aiProfile;
     }
@@ -380,18 +395,19 @@ export function placeSquadTactically(
   const indexedUnits = units.map((unit, originalIndex) => ({
     unit,
     originalIndex,
-    role: resolveUnitTacticalRole(unit)
+    role: resolveUnitTacticalRole(unit),
+    isAnchor: isFrontlineAnchor(unit)
   }));
 
   // Order units for placement so frontline Brawlers anchor first, then Snipers/Supports screen behind them, then Skirmishers take wings
   const placementOrder = [...indexedUnits].sort((a, b) => {
     const prioDiff = rolePriority[a.role] - rolePriority[b.role];
     if (prioDiff !== 0) return prioDiff;
-    // Shield-bearer anchors center first among Brawlers
-    if (a.unit.loadout?.activeClassId === 'shield-bearer' && b.unit.loadout?.activeClassId !== 'shield-bearer') {
+    // Frontline anchors claim center first among Brawlers
+    if (a.isAnchor && !b.isAnchor) {
       return -1;
     }
-    if (b.unit.loadout?.activeClassId === 'shield-bearer' && a.unit.loadout?.activeClassId !== 'shield-bearer') {
+    if (b.isAnchor && !a.isAnchor) {
       return 1;
     }
     return a.originalIndex - b.originalIndex;
@@ -416,9 +432,8 @@ export function placeSquadTactically(
       let score = 0;
 
       if (entry.role === 'BRAWLER') {
-        const isShieldBearer = entry.unit.loadout?.activeClassId === 'shield-bearer';
         score -= depth * 18;
-        score -= absR * (isShieldBearer ? 6 : 2.5);
+        score -= absR * (entry.isAnchor ? 6 : 2.5);
         score += elev * 2;
 
         for (const placed of occupied.values()) {
@@ -688,18 +703,13 @@ export function generateArenaTerrain(
   return [];
 }
 
-export interface GenerateStageEncounterOptions {
-  readonly useProjectedThreat?: boolean;
-}
-
 /**
  * Procedurally generates a balanced combat encounter for the current stage and player squad.
  */
 export function generateStageEncounter(
   stage: number,
   playerSquad: readonly Unit[],
-  seed?: number,
-  _options?: GenerateStageEncounterOptions
+  seed?: number
 ): EncounterDefinition {
   const effectiveSeed = seed ?? (1000 + stage * 37);
   const rng = createRng(effectiveSeed);

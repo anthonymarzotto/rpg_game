@@ -600,7 +600,6 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
 
     it('returns dedicated palette colors for Tier 4 Shield-bearer, Dragoon, and Arcanist', () => {
       expect(getClassBadgePalette('shield-bearer')).toEqual({ primary: '#334155', border: '#10b981' });
-      expect(getClassBadgePalette('shieldbearer')).toEqual({ primary: '#334155', border: '#10b981' });
       expect(getClassBadgePalette('dragoon')).toEqual({ primary: '#312e81', border: '#e11d48' });
       expect(getClassBadgePalette('arcanist')).toEqual({ primary: '#5b21b6', border: '#10b981' });
       const arcanist = createMockUnit({

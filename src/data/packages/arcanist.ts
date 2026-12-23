@@ -121,5 +121,12 @@ export const ARCANIST_PACKAGE: ClassPackage = {
   signatureAbility: REFRACTIVE_ARRAY,
   domainAbilities: [ADAPTIVE_FORMULA, DISTRIBUTIVE_PROOF],
   passive: EXCLUSION_MATRIX,
-  aiProfile: 'SNIPER'
+  aiProfile: 'SNIPER',
+  badgePalette: { primary: '#5b21b6', border: '#10b981' },
+  shortCode: 'ARC',
+  defaultResonantLoadout: {
+    wildcardAbilityIds: ['gust', 'minor_ward'],
+    wildcardPassiveIds: ['arcane_aegis']
+  },
+  hasPixelTokens: true
 };

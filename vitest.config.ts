@@ -7,11 +7,11 @@ import viteConfig from './vite.config';
  * `npm run sim:support`, or `npm run sim:benchmarks`.
  */
 export const COMBAT_BENCHMARK_EXCLUDES = [
-  'src/core/combat/crossClassMatchups.test.ts',
-  'src/core/combat/supportSynergy.test.ts',
-  'src/core/combat/squadBenchmarks.test.ts',
-  'src/core/combat/squadNormalizedBenchmarks.test.ts',
-  'src/core/combat/tierPeerBenchmarks.test.ts',
+  'src/benchmarks/crossClassMatchups.test.ts',
+  'src/benchmarks/supportSynergy.test.ts',
+  'src/benchmarks/squadBenchmarks.test.ts',
+  'src/benchmarks/squadNormalizedBenchmarks.test.ts',
+  'src/benchmarks/tierPeerBenchmarks.test.ts',
 ];
 
 export default mergeConfig(

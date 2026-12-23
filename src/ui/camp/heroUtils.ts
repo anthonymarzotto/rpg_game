@@ -1,3 +1,4 @@
+import { NOVICE_CLASS_ID } from '../../core/units/loadout';
 import { Unit } from '../../core/types/unit';
 import { Archetype } from '../../core/types/class';
 import { PassiveTrait } from '../../core/types/passive';
@@ -74,12 +75,12 @@ export function getHeroDisplayTitle(unit: Unit): string {
  * (Staging Dais HeroCard and Hero Progression Drawer), without throwing on partial test fixtures.
  */
 export function resolveUnitEquippedPassives(unit: Unit): readonly PassiveTrait[] {
-  const activeClassId = unit.loadout?.activeClassId ?? 'novice';
+  const activeClassId = unit.loadout?.activeClassId ?? NOVICE_CLASS_ID;
   const passives: PassiveTrait[] = [];
   const seen = new Set<string>();
 
   const innate =
-    activeClassId === 'novice'
+    activeClassId === NOVICE_CLASS_ID
       ? MOMENTUM
       : (getClassPackage(activeClassId)?.passive ?? MOMENTUM);
 

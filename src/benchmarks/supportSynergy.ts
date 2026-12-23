@@ -1,11 +1,11 @@
-import { HEX_DIRECTIONS, HexDirection } from '../grid/hex';
+import { HEX_DIRECTIONS, HexDirection } from '../core/grid/hex';
 import { createSimulatedCombatant } from './simulation';
-import { buildEncounterState, EncounterDefinition, PlacedUnit } from './encounter';
-import { getDeploymentZones, generateArenaTerrain } from '../campaign/encounterGenerator';
-import { decideNextActionWithTrace, executeAiAction } from '../ai/decisionEngine';
-import { endActiveTurn } from './turnClock';
-import { SeededDiceRoller } from './dice';
-import { createRng } from '../prng';
+import { buildEncounterState, EncounterDefinition, PlacedUnit } from '../core/combat/encounter';
+import { getDeploymentZones, generateArenaTerrain } from '../core/campaign/encounterGenerator';
+import { decideNextActionWithTrace, executeAiAction } from '../core/ai/decisionEngine';
+import { endActiveTurn } from '../core/combat/turnClock';
+import { SeededDiceRoller } from '../core/combat/dice';
+import { createRng } from '../core/prng';
 import { DEFAULT_CLASS_RESONANT_LOADOUTS } from './squadSimulation';
 import { MATCHUP_CLASSES, ClassMatchupProfile } from './crossClassMatchups';
 

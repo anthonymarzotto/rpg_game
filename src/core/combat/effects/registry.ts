@@ -59,7 +59,6 @@ export const EFFECT_HANDLERS: Record<string, EffectHandler<any>> = {
   CTB_DELAY: ctbDelayHandler,
   INITIATIVE_BOOST: initiativeBoostHandler,
   CONDITION: conditionHandler,
-  CONDITION_APPLIED: conditionHandler,
   CLEANSE: cleanseHandler,
   FORCE_FACING: conditionHandler,
   FORCE_FACING_AWAY: conditionHandler,

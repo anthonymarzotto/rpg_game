@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_CLASS_RESONANT_LOADOUTS } from '../combat/squadSimulation';
 import { createNoviceSandboxEncounter } from '../../data/encounters/noviceSandbox';
 import { validateUnitLoadout, LoadoutLookupProviders } from './loadout';
 import {
+  CLASS_PACKAGES,
   getClassPackage,
   getAbilityById,
   getPassiveById,
@@ -38,8 +38,10 @@ describe('Loadout Integrity Guardrails', () => {
     }
   });
 
-  it('validates every entry in DEFAULT_CLASS_RESONANT_LOADOUTS has legal non-signature wildcards and valid passives', () => {
-    for (const [classId, resonant] of Object.entries(DEFAULT_CLASS_RESONANT_LOADOUTS)) {
+  it('validates every authored ClassPackage defaultResonantLoadout has legal non-signature wildcards and valid passives', () => {
+    for (const [classId, pkg] of Object.entries(CLASS_PACKAGES)) {
+      const resonant = pkg.defaultResonantLoadout!;
+      expect(resonant, `Missing defaultResonantLoadout on ${classId}`).toBeDefined();
       const classDef = CLASSES_BY_ID[classId];
       expect(classDef, `Missing class definition for ${classId}`).toBeDefined();
 

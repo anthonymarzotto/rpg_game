@@ -105,5 +105,12 @@ export const CAVALIER_PACKAGE: ClassPackage = {
   signatureAbility: LANCE_CHARGE,
   domainAbilities: [RIDE_THROUGH, FLAMBOYANT_FLOURISH],
   passive: IMPACT_VELOCITY,
-  aiProfile: 'BRAWLER'
+  aiProfile: 'BRAWLER',
+  badgePalette: { primary: '#f59e0b', border: '#fbbf24' },
+  shortCode: 'CAV',
+  defaultResonantLoadout: {
+    wildcardAbilityIds: ['shield_bash', 'skirmish'],
+    wildcardPassiveIds: ['momentum']
+  },
+  hasPixelTokens: true
 };

@@ -1,73 +1,60 @@
 import { Unit } from '../../core/types/unit';
-import { CLASS_CATALOG } from '../../data/classes';
+import { ClassBadgePalette } from '../../core/types/classPackage';
+import { CLASS_CATALOG, CLASSES_BY_ID } from '../../data/classes';
+import {
+  CLASS_PACKAGES,
+  NOVICE_BADGE_PALETTE,
+  NOVICE_CLASS_ID,
+  NOVICE_HAS_PIXEL_TOKENS
+} from '../../data/packages';
 import { HexDirection } from '../../core/grid/hex';
 
 export type TokenAesthetic = 'pixel';
 
-const PIXEL_TOKEN_CLASSES = [
-  '000_human', // Novice
-  '00_human',  // Warrior
-  '01_human',  // Cavalier
-  '02_human',  // Knight
-  '03_human',  // Berserker
-  '05_human',  // Shield-bearer
-  '07_human',  // Dragoon
-  '64_human',  // Highwayman
-  '65_human',  // Ballistician
-  '79_human',  // Theurge
-  '80_human',  // Warlock
-  '81_human',  // Thief
-  '82_human',  // Infiltrator
-  '83_human',  // Cat-burglar
-  '84_human',  // Philanderer
-  '96_human',  // Arcanist
-  '97_human',  // Witch
-  '98_human',  // Sorcerer
-  '99_human',  // Wizard
-] as const;
+function buildAvailablePixelTokens(): Set<string> {
+  const bases: string[] = [];
+  if (NOVICE_HAS_PIXEL_TOKENS) {
+    bases.push('000_human');
+  }
+  for (const pkg of Object.values(CLASS_PACKAGES)) {
+    if (!pkg.hasPixelTokens) continue;
+    const cls = CLASSES_BY_ID[pkg.classId];
+    if (cls) {
+      bases.push(`${cls.no}_human`);
+    }
+  }
+  return new Set<string>(bases.flatMap((base) => [`${base}/male`, `${base}/female`]));
+}
 
 /**
- * Whitelist of unit token path segments (`<classNo>_<race>/<gender>`) with completed pixel graphic sets.
+ * Whitelist of unit token path segments (`<classNo>_<race>/<gender>`) derived from
+ * authored ClassPackage `hasPixelTokens` declarations.
  */
-export const AVAILABLE_PIXEL_TOKENS = new Set<string>(
-  PIXEL_TOKEN_CLASSES.flatMap((base) => [`${base}/male`, `${base}/female`])
-);
+export const AVAILABLE_PIXEL_TOKENS = buildAvailablePixelTokens();
+
+function buildClassBadgePalettes(): Record<string, ClassBadgePalette> {
+  const palettes: Record<string, ClassBadgePalette> = {
+    [NOVICE_CLASS_ID]: NOVICE_BADGE_PALETTE
+  };
+  for (const pkg of Object.values(CLASS_PACKAGES)) {
+    palettes[pkg.classId] = pkg.badgePalette;
+  }
+  return palettes;
+}
 
 /**
- * Class badge colors / palette mapping.
+ * Class badge colors / palette mapping derived from authored ClassPackage metadata.
  */
-export const CLASS_BADGE_PALETTES: Record<string, { primary: string; border: string }> = {
-  berserker: { primary: '#b91c1c', border: '#ef4444' }, // Crimson
-  warrior: { primary: '#ea580c', border: '#f97316' },
-  cavalier: { primary: '#f59e0b', border: '#fbbf24' },
-  knight: { primary: '#3b82f6', border: '#60a5fa' },
-  thief: { primary: '#059669', border: '#10b981' },
-  infiltrator: { primary: '#047857', border: '#34d399' },
-  wizard: { primary: '#7c3aed', border: '#8b5cf6' },
-  sorcerer: { primary: '#6d28d9', border: '#a78bfa' },
-  novice: { primary: '#64748b', border: '#94a3b8' },
-  highwayman: { primary: '#d97706', border: '#f59e0b' },
-  warlock: { primary: '#4f46e5', border: '#6366f1' },
-  witch: { primary: '#9333ea', border: '#a855f7' },
-  'cat-burglar': { primary: '#0f766e', border: '#14b8a6' }, // Teal / Cyan (Rogue/Mage hybrid)
-  catburglar: { primary: '#0f766e', border: '#14b8a6' },
-  'shield-bearer': { primary: '#334155', border: '#10b981' }, // Slate Iron / Emerald
-  shieldbearer: { primary: '#334155', border: '#10b981' },
-  dragoon: { primary: '#312e81', border: '#e11d48' }, // Deep Dragon Violet / Radiant Crimson
-  ballistician: { primary: '#065f46', border: '#e11d48' }, // Engineer Emerald / Safety Crimson
-  philanderer: { primary: '#9f1239', border: '#f43f5e' }, // Velvet Rose / Rose Crimson
-  theurge: { primary: '#1e3a8a', border: '#f59e0b' }, // Empyrean Azure / Celestial Gold
-  arcanist: { primary: '#5b21b6', border: '#10b981' } // Deep Arcane Violet / Geometric Emerald
-};
+export const CLASS_BADGE_PALETTES: Record<string, ClassBadgePalette> = buildClassBadgePalettes();
 
 /**
  * Resolves the primary and border palette colors for a class badge.
  * Defaults to the neutral Novice palette if the class is not recognized or undefined.
  */
-export function getClassBadgePalette(classId?: string): { primary: string; border: string } {
-  if (!classId) return CLASS_BADGE_PALETTES.novice;
+export function getClassBadgePalette(classId?: string): ClassBadgePalette {
+  if (!classId) return CLASS_BADGE_PALETTES[NOVICE_CLASS_ID];
   const key = classId.toLowerCase();
-  return CLASS_BADGE_PALETTES[key] ?? CLASS_BADGE_PALETTES.novice;
+  return CLASS_BADGE_PALETTES[key] ?? CLASS_BADGE_PALETTES[NOVICE_CLASS_ID];
 }
 
 /**
@@ -97,7 +84,7 @@ export function resolvePixelTokenBase(unit: Unit): string | null {
   const activeClassId = unit.loadout.activeClassId;
 
   let classNo = '000';
-  if (activeClassId !== 'novice') {
+  if (activeClassId !== NOVICE_CLASS_ID) {
     const classDef = CLASS_CATALOG.find((c) => c.id === activeClassId);
     if (classDef) {
       classNo = classDef.no;

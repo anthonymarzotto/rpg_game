@@ -116,5 +116,12 @@ export const WARLOCK_PACKAGE: ClassPackage = {
   signatureAbility: ELDRITCH_BLAST,
   domainAbilities: [PACT_BLADE, HELLFIRE_BRAND],
   passive: SOUL_CARAPACE,
-  aiProfile: 'SNIPER'
+  aiProfile: 'SNIPER',
+  badgePalette: { primary: '#4f46e5', border: '#6366f1' },
+  shortCode: 'WLK',
+  defaultResonantLoadout: {
+    wildcardAbilityIds: ['brace', 'spark'],
+    wildcardPassiveIds: ['arcane_aegis']
+  },
+  hasPixelTokens: true
 };

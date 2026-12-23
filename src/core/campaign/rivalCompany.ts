@@ -23,7 +23,7 @@ import {
   NOVICE_CLASS_ID,
   NOVICE_PASSIVE_ID
 } from '../units/loadout';
-import { DEFAULT_CLASS_RESONANT_LOADOUTS } from '../combat/squadSimulation';
+import { getDefaultResonantLoadout } from '../../data/packages';
 import {
   BASE_RECRUIT_THREAT,
   computeSquadThreat,
@@ -438,7 +438,7 @@ export function buildAutoUnitLoadout(
   const constellation = unit.progression.constellation;
 
   // 1. Highest-tier authored class in constellation (ties broken by latest unlocked)
-  let activeClassId = NOVICE_CLASS_ID;
+  let activeClassId: string = NOVICE_CLASS_ID;
   let bestTier = 0;
   for (const classId of constellation) {
     if (!packageProvider(classId)) continue;
@@ -494,7 +494,7 @@ export function buildAutoUnitLoadout(
     candidateAbilityIds.add(id);
   }
 
-  const resonantConfig = DEFAULT_CLASS_RESONANT_LOADOUTS[activeClassId];
+  const resonantConfig = getDefaultResonantLoadout(activeClassId);
   const preferredResonantAbilities = new Set(resonantConfig?.wildcardAbilityIds ?? []);
   const domArchetype = XP_KEY_TO_ARCHETYPE[
     getDominantXpKey(unit.progression.archetypePoints, DISCIPLINE_TO_XP_KEY[disciplineLean])

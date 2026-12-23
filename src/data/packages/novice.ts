@@ -1,7 +1,14 @@
 import { Ability } from '../../core/types/ability';
+import { ClassBadgePalette } from '../../core/types/classPackage';
 import { PassiveTrait } from '../../core/types/passive';
 
-export const NOVICE_PACKAGE_ID = 'novice';
+import { NOVICE_CLASS_ID } from '../../core/types/loadout';
+export { NOVICE_CLASS_ID };
+export const NOVICE_BADGE_PALETTE: ClassBadgePalette = {
+  primary: '#64748b',
+  border: '#94a3b8'
+};
+export const NOVICE_HAS_PIXEL_TOKENS = true;
 
 // --- Fighter Starter Pool ---
 

@@ -104,5 +104,13 @@ export const KNIGHT_PACKAGE: ClassPackage = {
   signatureAbility: LEAD_THE_CHARGE,
   domainAbilities: [CHALLENGING_SHOUT, POMMEL_STRIKE],
   passive: TACTICAL_VANGUARD,
-  aiProfile: 'SUPPORT'
+  aiProfile: 'SUPPORT',
+  badgePalette: { primary: '#3b82f6', border: '#60a5fa' },
+  shortCode: 'KNT',
+  formationRole: 'frontline_vanguard',
+  defaultResonantLoadout: {
+    wildcardAbilityIds: ['shield_bash', 'brace'],
+    wildcardPassiveIds: ['unyielding']
+  },
+  hasPixelTokens: true
 };

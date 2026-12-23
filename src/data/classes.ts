@@ -1,13 +1,13 @@
 import { ClassDefinition } from '../core/types/class';
 import { ClassRegistry, createClassRegistry } from '../core/progression/registry';
 
-export const CLASS_CATALOG: readonly ClassDefinition[] = [
+export const CLASS_CATALOG = [
   { no: '00', id: 'warrior', name: 'Warrior', description: 'A stalwart frontline fighter disciplined in martial defense, heavy weaponry, and reliable combat fundamentals.', requirements: { fighter: 1, rogue: 0, mage: 0 }, totalPoints: 1 },
   { no: '01', id: 'cavalier', name: 'Cavalier', description: 'A mounted shock vanguard combining raw martial power with momentum to break enemy battle lines.', requirements: { fighter: 2, rogue: 1, mage: 0 }, totalPoints: 3 },
   { no: '02', id: 'knight', name: 'Knight', description: 'A disciplined commander directing the frontline with rallying charges, tactical taunts, and concussive strikes that leave foes exposed.', requirements: { fighter: 2, rogue: 0, mage: 0 }, totalPoints: 2 },
   { no: '03', id: 'berserker', name: 'Berserker', description: 'A ferocious warrior channeling arcane fury into reckless cleaves that grow deadlier as health wanes.', requirements: { fighter: 2, rogue: 0, mage: 1 }, totalPoints: 3 },
   { no: '04', id: 'pugilist', name: 'Pugilist', description: 'A relentless bare-knuckle brawler combining dense martial conditioning with swift infighting footwork.', requirements: { fighter: 3, rogue: 2, mage: 0 }, totalPoints: 5 },
-  { no: '05', id: 'shield-bearer', name: 'Shield-bearer', description: 'A dedicated guardian specializing in impenetrable phalanx stances and kinetic shield impacts.', requirements: { fighter: 3, rogue: 1, mage: 0 }, totalPoints: 4 },
+  { no: '05', id: 'shield-bearer', name: 'Shield-Bearer', description: 'A dedicated guardian specializing in impenetrable phalanx stances and kinetic shield impacts.', requirements: { fighter: 3, rogue: 1, mage: 0 }, totalPoints: 4 },
   { no: '06', id: 'weapon-master', name: 'Weapon Master', description: 'An expert tactician proficient with all armaments, adapting martial forms to exploit any weakness.', requirements: { fighter: 3, rogue: 1, mage: 1 }, totalPoints: 5 },
   { no: '07', id: 'dragoon', name: 'Dragoon', description: 'An aerial lancer leaping across hexes to impale priority targets with devastating plunging momentum.', requirements: { fighter: 3, rogue: 0, mage: 1 }, totalPoints: 4 },
   { no: '08', id: 'sentinel', name: 'Sentinel', description: 'A vigilant gatekeeper weaving protective elemental wards around allies while anchoring the line with steel.', requirements: { fighter: 3, rogue: 0, mage: 2 }, totalPoints: 5 },
@@ -25,7 +25,7 @@ export const CLASS_CATALOG: readonly ClassDefinition[] = [
   { no: '20', id: 'warlord', name: 'Warlord', description: 'An imposing commander whose tactical shouts and presence rally allies to extraordinary feats.', requirements: { fighter: 5, rogue: 2, mage: 2 }, totalPoints: 9 },
   { no: '21', id: 'herald', name: 'Herald', description: 'A battlefield standard-bearer whose booming chants and war horns turn the tide of engagement.', requirements: { fighter: 5, rogue: 1, mage: 2 }, totalPoints: 8 },
   { no: '22', id: 'inquisitor', name: 'Inquisitor', description: 'A zealous hunter rooting out occult heresy with punitive steel and silencing sigils.', requirements: { fighter: 5, rogue: 1, mage: 3 }, totalPoints: 9 },
-  { no: '23', id: 'blade-singer', name: 'Blade-singer', description: 'An agile combatant whose rhythmic sword dance harmonizes martial strikes with defensive magic.', requirements: { fighter: 5, rogue: 0, mage: 3 }, totalPoints: 8 },
+  { no: '23', id: 'blade-singer', name: 'Blade-Singer', description: 'An agile combatant whose rhythmic sword dance harmonizes martial strikes with defensive magic.', requirements: { fighter: 5, rogue: 0, mage: 3 }, totalPoints: 8 },
   { no: '24', id: 'paladin', name: 'Paladin', description: 'A holy champion clad in blessed plate armor, wielding radiant smites and protective blessings.', requirements: { fighter: 5, rogue: 0, mage: 4 }, totalPoints: 9 },
   { no: '25', id: 'marksman', name: 'Marksman', description: 'A surgical sharpshooter delivering lethal hits to enemy vitals from extreme distances.', requirements: { fighter: 4, rogue: 5, mage: 0 }, totalPoints: 9 },
   { no: '26', id: 'duellist', name: 'Duellist', description: 'A single-combat specialist who isolates priority targets and dismantles them with parries.', requirements: { fighter: 4, rogue: 4, mage: 0 }, totalPoints: 8 },
@@ -50,7 +50,7 @@ export const CLASS_CATALOG: readonly ClassDefinition[] = [
   { no: '45', id: 'red-mage', name: 'Red Mage', description: 'A versatile combatant who fluidly alternates between rapier lunges and elemental spellcraft.', requirements: { fighter: 3, rogue: 1, mage: 4 }, totalPoints: 8 },
   { no: '46', id: 'blue-mage', name: 'Blue Mage', description: 'A scholarly magus who studies the unusual abilities of monsters and reflects them back at foes.', requirements: { fighter: 3, rogue: 1, mage: 5 }, totalPoints: 9 },
   { no: '47', id: 'cleric', name: 'Cleric', description: 'A devout war priest who wields divine healing light while smashing heretics with heavy warhammers.', requirements: { fighter: 3, rogue: 0, mage: 5 }, totalPoints: 8 },
-  { no: '48', id: 'battle-priest', name: 'Battle-priest', description: 'A zealous vanguard preacher leading holy charges with righteous fury and fiery sermons.', requirements: { fighter: 3, rogue: 0, mage: 4 }, totalPoints: 7 },
+  { no: '48', id: 'battle-priest', name: 'Battle-Priest', description: 'A zealous vanguard preacher leading holy charges with righteous fury and fiery sermons.', requirements: { fighter: 3, rogue: 0, mage: 4 }, totalPoints: 7 },
   { no: '49', id: 'cutpurse', name: 'Cutpurse', description: 'A nimble street scoundrel targeting coin pouches, hamstringing heels, and slipping through alleys.', requirements: { fighter: 2, rogue: 3, mage: 0 }, totalPoints: 5 },
   { no: '50', id: 'scout', name: 'Scout', description: 'A light reconnaissance pathfinder claiming high ground and spotting hidden ambushes.', requirements: { fighter: 2, rogue: 4, mage: 0 }, totalPoints: 6 },
   { no: '51', id: 'hunter', name: 'Hunter', description: 'A patient trapper pinning prey with snaring wire, bleed darts, and relentless tracking.', requirements: { fighter: 2, rogue: 4, mage: 1 }, totalPoints: 7 },
@@ -66,11 +66,11 @@ export const CLASS_CATALOG: readonly ClassDefinition[] = [
   { no: '61', id: 'necromancer', name: 'Necromancer', description: 'A dark occultist manipulating life essences, raising bone thralls, and spreading rot.', requirements: { fighter: 2, rogue: 1, mage: 4 }, totalPoints: 7 },
   { no: '62', id: 'druid', name: 'Druid', description: 'A guardian of natural balance commanding grasping vines, animal shapes, and soothing rain.', requirements: { fighter: 2, rogue: 0, mage: 4 }, totalPoints: 6 },
   { no: '63', id: 'acolyte', name: 'Acolyte', description: 'A humble practitioner learning holy rites, healing salves, and minor protective chants.', requirements: { fighter: 2, rogue: 0, mage: 3 }, totalPoints: 5 },
-  { no: '64', id: 'highwayman', name: 'Highwayman', description: 'A horseback-mounted "gentleman thief" who used firearms to ambush and rob wealthy travelers.', requirements: { fighter: 1, rogue: 2, mage: 0 }, totalPoints: 3 },
+  { no: '64', id: 'highwayman', name: 'Highwayman', description: 'A dashing road-duelist wielding short-range buckshot, dazzling flourishes, and swift initiative disruption.', requirements: { fighter: 1, rogue: 2, mage: 0 }, totalPoints: 3 },
   { no: '65', id: 'ballistician', name: 'Ballistician', description: 'A siege craft engineer calculating lethal projectile arcs for heavy ballistas and catapults.', requirements: { fighter: 1, rogue: 3, mage: 0 }, totalPoints: 4 },
   { no: '66', id: 'spy', name: 'Spy', description: 'An undercover agent gathering vital reconnaissance and sabotaging enemy abilities from within.', requirements: { fighter: 1, rogue: 3, mage: 1 }, totalPoints: 5 },
   { no: '67', id: 'poisoner', name: 'Poisoner', description: 'A sinister herbalist coating daggers and darts with insidious toxins that sap strength over time.', requirements: { fighter: 1, rogue: 4, mage: 1 }, totalPoints: 6 },
-  { no: '68', id: 'trap-master', name: 'Trap-master', description: 'A devious battlefield engineer seeding the grid with caltrops, spring-snares, and explosive charges.', requirements: { fighter: 1, rogue: 4, mage: 2 }, totalPoints: 7 },
+  { no: '68', id: 'trap-master', name: 'Trap-Master', description: 'A devious battlefield engineer seeding the grid with caltrops, spring-snares, and explosive charges.', requirements: { fighter: 1, rogue: 4, mage: 2 }, totalPoints: 7 },
   { no: '69', id: 'dark-delver', name: 'Dark Delver', description: 'A subterranean stalker possessing acute darkvision, keen hearing, and uncanny climbing reflexes.', requirements: { fighter: 1, rogue: 5, mage: 2 }, totalPoints: 8 },
   { no: '70', id: 'gambler', name: 'Gambler', description: 'A thrill-seeker wagering turn economy on high-variance dice rolls that yield massive payoffs.', requirements: { fighter: 1, rogue: 5, mage: 3 }, totalPoints: 9 },
   { no: '71', id: 'mentalist', name: 'Mentalist', description: 'A psychic saboteur projecting nightmares and illusions to break enemy morale and coordination.', requirements: { fighter: 1, rogue: 4, mage: 3 }, totalPoints: 8 },
@@ -78,20 +78,20 @@ export const CLASS_CATALOG: readonly ClassDefinition[] = [
   { no: '73', id: 'technomancer', name: 'Technomancer', description: 'An innovative artisan blending magical energy conduits with intricate mechanical apparatuses.', requirements: { fighter: 1, rogue: 3, mage: 4 }, totalPoints: 8 },
   { no: '74', id: 'animist', name: 'Animist', description: 'A spirit whisperer communing with the slumbering souls of land, stone, and astral ether.', requirements: { fighter: 1, rogue: 3, mage: 5 }, totalPoints: 9 },
   { no: '75', id: 'geomancer', name: 'Geomancer', description: 'An earth-shaper manipulating hex elevations, summoning stone pillars, and opening fissures.', requirements: { fighter: 1, rogue: 2, mage: 5 }, totalPoints: 8 },
-  { no: '76', id: 'dream-walker', name: 'Dream-walker', description: 'An ethereal vagabond invading the subconscious minds of sleeping and waking foes alike.', requirements: { fighter: 1, rogue: 2, mage: 4 }, totalPoints: 7 },
+  { no: '76', id: 'dream-walker', name: 'Dream-Walker', description: 'An ethereal vagabond invading the subconscious minds of sleeping and waking foes alike.', requirements: { fighter: 1, rogue: 2, mage: 4 }, totalPoints: 7 },
   { no: '77', id: 'channeler', name: 'Channeler', description: 'A selfless mystic channeling raw mana directly into allied reservoirs to sustain great spells.', requirements: { fighter: 1, rogue: 1, mage: 4 }, totalPoints: 6 },
   { no: '78', id: 'sage', name: 'Sage', description: 'A wise elder dispensing profound cosmic guidance, protective wards, and restorative blessings.', requirements: { fighter: 1, rogue: 1, mage: 3 }, totalPoints: 5 },
   { no: '79', id: 'theurge', name: 'Theurge', description: 'A practitioner bridging mortal faith and celestial power to channel divine intervention.', requirements: { fighter: 1, rogue: 0, mage: 3 }, totalPoints: 4 },
   { no: '80', id: 'warlock', name: 'Warlock', description: 'A bold spellcaster bound to otherworldly patrons, unleashing eldritch blasts and draining vitality.', requirements: { fighter: 1, rogue: 0, mage: 2 }, totalPoints: 3 },
   { no: '81', id: 'thief', name: 'Thief', description: 'A swift and elusive rogue mastering stealth, evasion, dirty tricks, and surprise attacks.', requirements: { fighter: 0, rogue: 1, mage: 0 }, totalPoints: 1 },
   { no: '82', id: 'infiltrator', name: 'Infiltrator', description: 'A covert operative striking critical vitals from stealth while disrupting enemy defenses.', requirements: { fighter: 0, rogue: 2, mage: 0 }, totalPoints: 2 },
-  { no: '83', id: 'cat-burglar', name: 'Cat-burglar', description: 'An agile second-story specialist scaling obstacles, dodging traps, and vanishing with smoke powder.', requirements: { fighter: 0, rogue: 2, mage: 1 }, totalPoints: 3 },
+  { no: '83', id: 'cat-burglar', name: 'Cat-Burglar', description: 'An agile second-story specialist scaling obstacles, dodging traps, and vanishing with smoke powder.', requirements: { fighter: 0, rogue: 2, mage: 1 }, totalPoints: 3 },
   { no: '84', id: 'philanderer', name: 'Philanderer', description: 'A charming rogue disarming enemies with silver-tongued flattery before striking vulnerable openings.', requirements: { fighter: 0, rogue: 3, mage: 1 }, totalPoints: 4 },
   { no: '85', id: 'stalker', name: 'Stalker', description: 'A patient shadow hunter tracking prey from concealed vantage points before striking fatally.', requirements: { fighter: 0, rogue: 3, mage: 2 }, totalPoints: 5 },
   { no: '86', id: 'chameleon', name: 'Chameleon', description: 'A master of camouflage blending seamlessly into any background hex to evade detection.', requirements: { fighter: 0, rogue: 4, mage: 2 }, totalPoints: 6 },
   { no: '87', id: 'trickster', name: 'Trickster', description: 'A mischievous rogue using optical mirrors, dummy targets, and playful feints to sow chaos.', requirements: { fighter: 0, rogue: 4, mage: 3 }, totalPoints: 7 },
   { no: '88', id: 'magician', name: 'Magician', description: 'A theatrical conjurer baffling audiences and enemies with sleight of hand and flash detonations.', requirements: { fighter: 0, rogue: 5, mage: 3 }, totalPoints: 8 },
-  { no: '89', id: 'shadow-mancer', name: 'Shadow-mancer', description: 'A dark magus weaving living shadows into grasping tentacles, shadowy cloaks, and spikes.', requirements: { fighter: 0, rogue: 5, mage: 4 }, totalPoints: 9 },
+  { no: '89', id: 'shadow-mancer', name: 'Shadow-Mancer', description: 'A dark magus weaving living shadows into grasping tentacles, shadowy cloaks, and spikes.', requirements: { fighter: 0, rogue: 5, mage: 4 }, totalPoints: 9 },
   { no: '90', id: 'alchemist', name: 'Alchemist', description: 'A master of transmutations hurling volatile concoctions, healing elixirs, and acidic brews.', requirements: { fighter: 0, rogue: 4, mage: 4 }, totalPoints: 8 },
   { no: '91', id: 'binder', name: 'Binder', description: 'An esoteric ritualist trapping astral entities within runic seals to siphon their supernatural powers.', requirements: { fighter: 0, rogue: 4, mage: 5 }, totalPoints: 9 },
   { no: '92', id: 'conjurer', name: 'Conjurer', description: 'A spatial wizard folding distances, creating phantom barricades, and pulling items from thin air.', requirements: { fighter: 0, rogue: 3, mage: 5 }, totalPoints: 8 },
@@ -102,7 +102,9 @@ export const CLASS_CATALOG: readonly ClassDefinition[] = [
   { no: '97', id: 'witch', name: 'Witch', description: 'An occult practitioner hexing targets with debilitating curses, baleful omens, and bubbling brews.', requirements: { fighter: 0, rogue: 1, mage: 2 }, totalPoints: 3 },
   { no: '98', id: 'sorcerer', name: 'Sorcerer', description: 'A natural-born spellcaster pulsing with raw, volatile magic that alters reality through wild metamagic.', requirements: { fighter: 0, rogue: 0, mage: 2 }, totalPoints: 2 },
   { no: '99', id: 'wizard', name: 'Wizard', description: 'A dedicated academic who has mastered classical spellcraft through rigorous study and runic memorization.', requirements: { fighter: 0, rogue: 0, mage: 1 }, totalPoints: 1 }
-];
+] as const satisfies readonly ClassDefinition[];
+
+export type ClassId = (typeof CLASS_CATALOG)[number]['id'];
 
 export const CLASSES_BY_ID: Readonly<Record<string, ClassDefinition>> = Object.freeze(
   CLASS_CATALOG.reduce<Record<string, ClassDefinition>>((acc, cls) => {
@@ -112,17 +114,3 @@ export const CLASSES_BY_ID: Readonly<Record<string, ClassDefinition>> = Object.f
 );
 
 export const CLASS_REGISTRY: ClassRegistry = createClassRegistry(CLASS_CATALOG);
-
-export const CLASSES_BY_COORD: ReadonlyMap<string, ClassDefinition> = new Map(
-  CLASS_CATALOG.map((cls) => [`${cls.requirements.fighter},${cls.requirements.rogue},${cls.requirements.mage}`, cls])
-);
-
-export const CLASSES_BY_TIER: Readonly<Record<number, readonly ClassDefinition[]>> = Object.freeze(
-  CLASS_CATALOG.reduce<Record<number, ClassDefinition[]>>((acc, cls) => {
-    if (!acc[cls.totalPoints]) {
-      acc[cls.totalPoints] = [];
-    }
-    acc[cls.totalPoints].push(cls);
-    return acc;
-  }, {})
-);

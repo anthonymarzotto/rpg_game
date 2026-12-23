@@ -1,4 +1,6 @@
 import { runCombatSimulation, SimulationResult } from './simulation';
+import { CLASS_CATALOG, CLASSES_BY_ID } from '../data/classes';
+import { CLASS_PACKAGES } from '../data/packages';
 
 export interface ClassMatchupProfile {
   readonly classId: string;
@@ -7,30 +9,23 @@ export interface ClassMatchupProfile {
   readonly tier: number;
 }
 
-export const MATCHUP_CLASSES: readonly ClassMatchupProfile[] = [
-  // Tier 1
-  { classId: 'warrior', name: 'Warrior', shortCode: 'WAR', tier: 1 },
-  { classId: 'thief', name: 'Thief', shortCode: 'THF', tier: 1 },
-  { classId: 'wizard', name: 'Wizard', shortCode: 'WIZ', tier: 1 },
-  // Tier 2
-  { classId: 'knight', name: 'Knight', shortCode: 'KNT', tier: 2 },
-  { classId: 'infiltrator', name: 'Infiltrator', shortCode: 'INF', tier: 2 },
-  { classId: 'sorcerer', name: 'Sorcerer', shortCode: 'SOR', tier: 2 },
-  // Tier 3
-  { classId: 'cavalier', name: 'Cavalier', shortCode: 'CAV', tier: 3 },
-  { classId: 'berserker', name: 'Berserker', shortCode: 'BRS', tier: 3 },
-  { classId: 'highwayman', name: 'Highwayman', shortCode: 'HWM', tier: 3 },
-  { classId: 'cat-burglar', name: 'Cat-Burglar', shortCode: 'CTB', tier: 3 },
-  { classId: 'warlock', name: 'Warlock', shortCode: 'WLK', tier: 3 },
-  { classId: 'witch', name: 'Witch', shortCode: 'WTC', tier: 3 },
-  // Tier 4
-  { classId: 'shield-bearer', name: 'Shield-bearer', shortCode: 'SBR', tier: 4 },
-  { classId: 'dragoon', name: 'Dragoon', shortCode: 'DRG', tier: 4 },
-  { classId: 'ballistician', name: 'Ballistician', shortCode: 'BAL', tier: 4 },
-  { classId: 'philanderer', name: 'Philanderer', shortCode: 'PHL', tier: 4 },
-  { classId: 'theurge', name: 'Theurge', shortCode: 'THG', tier: 4 },
-  { classId: 'arcanist', name: 'Arcanist', shortCode: 'ARC', tier: 4 }
-];
+/**
+ * Authored class matchup profiles derived dynamically from CLASS_PACKAGES and CLASS_CATALOG,
+ * ordered by tier ascending then catalog index.
+ */
+export const MATCHUP_CLASSES: readonly ClassMatchupProfile[] = Object.values(CLASS_PACKAGES)
+  .map((pkg) => {
+    const cls = CLASSES_BY_ID[pkg.classId];
+    return {
+      classId: pkg.classId,
+      name: cls?.name ?? pkg.className,
+      shortCode: pkg.shortCode,
+      tier: cls?.totalPoints ?? 1,
+      catalogIdx: CLASS_CATALOG.findIndex((c) => c.id === pkg.classId)
+    };
+  })
+  .sort((a, b) => a.tier - b.tier || a.catalogIdx - b.catalogIdx)
+  .map(({ classId, name, shortCode, tier }) => ({ classId, name, shortCode, tier }));
 
 export interface MatchupRecord {
   readonly classA: ClassMatchupProfile;
