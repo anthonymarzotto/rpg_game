@@ -660,4 +660,60 @@ describe('Condition Registry', () => {
       expect(banditCu.activeConditions.some((c) => c.type === 'CHALLENGED')).toBe(false);
     });
   });
+
+  describe('Turn-Start DoT vs Stealth Interaction', () => {
+    it('breaks STEALTH and logs CONDITION_BROKEN when a stealthed unit takes turn-start BURN damage', () => {
+      const arena = createRadialArena(3);
+      const rogue = createRecruit('rogue', 'Rogue', { faction: 'PLAYER' });
+      const mage = createRecruit('mage', 'Mage', { faction: 'ENEMY' });
+      arena.setUnitPosition('rogue', { q: -1, r: 0 });
+      arena.setUnitPosition('mage', { q: 2, r: 0 });
+
+      const state = createCombatState(arena, [rogue, mage], 'mage');
+      const rogueCu = state.units.get('rogue')!;
+      rogueCu.initiativeGauge = 200;
+      applyConditionToUnit(rogueCu, 'STEALTH', 2, 'rogue');
+      applyConditionToUnit(rogueCu, 'BURN', 2, 'mage', 2);
+
+      endActiveTurn(state, 0);
+
+      expect(rogueCu.currentHp).toBe(rogueCu.unit.effectiveVitals.maxHp - 2);
+      expect(rogueCu.activeConditions.some((c) => c.type === 'STEALTH')).toBe(false);
+      expect(
+        state.combatLog.some(
+          (entry) =>
+            entry.metadata?.type === 'CONDITION_BROKEN' &&
+            entry.metadata?.condition === 'STEALTH' &&
+            entry.actorUnitId === 'rogue'
+        )
+      ).toBe(true);
+    });
+
+    it('preserves STEALTH when a stealthed unit takes turn-start POISON damage', () => {
+      const arena = createRadialArena(3);
+      const rogue = createRecruit('rogue', 'Rogue', { faction: 'PLAYER' });
+      const enemy = createRecruit('enemy', 'Enemy', { faction: 'ENEMY' });
+      arena.setUnitPosition('rogue', { q: -1, r: 0 });
+      arena.setUnitPosition('enemy', { q: 2, r: 0 });
+
+      const state = createCombatState(arena, [rogue, enemy], 'enemy');
+      const rogueCu = state.units.get('rogue')!;
+      rogueCu.initiativeGauge = 200;
+      applyConditionToUnit(rogueCu, 'STEALTH', 2, 'rogue');
+      applyConditionToUnit(rogueCu, 'POISON', 2, 'enemy', 2);
+
+      endActiveTurn(state, 0);
+
+      expect(rogueCu.currentHp).toBe(rogueCu.unit.effectiveVitals.maxHp - 2);
+      expect(rogueCu.activeConditions.some((c) => c.type === 'STEALTH')).toBe(true);
+      expect(
+        state.combatLog.some(
+          (entry) =>
+            entry.metadata?.type === 'CONDITION_BROKEN' &&
+            entry.metadata?.condition === 'STEALTH' &&
+            entry.actorUnitId === 'rogue'
+        )
+      ).toBe(false);
+    });
+  });
 });

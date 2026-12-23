@@ -3,8 +3,8 @@ import { Archetype } from '../../core/types/class';
 import { PassiveTrait } from '../../core/types/passive';
 import { LEVEL_XP_THRESHOLDS } from '../../core/config/balance';
 import { MAX_LEVEL } from '../../core/progression/pyramid';
-import { CLASSES_BY_ID } from '../../data/classes';
 import { getClassPackage, getPassiveById, MOMENTUM } from '../../data/packages';
+import { getClassDisplayName } from '../common/classDisplay';
 
 export interface LevelReadyStatus {
   readonly isReady: boolean;
@@ -58,9 +58,7 @@ const ROMAN_NUMERALS: readonly string[] = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'
  * (e.g. 'Warrior • Wayfarer I' through 'Wayfarer VI') when off-node milestones are reached.
  */
 export function getHeroDisplayTitle(unit: Unit): string {
-  const classId = unit.loadout.activeClassId;
-  const classDef = CLASSES_BY_ID[classId.toLowerCase()];
-  const className = classDef ? classDef.name : classId.charAt(0).toUpperCase() + classId.slice(1);
+  const className = getClassDisplayName(unit.loadout.activeClassId);
   const milestoneCount = unit.progression.offNodeMilestones?.length ?? 0;
 
   if (milestoneCount > 0) {

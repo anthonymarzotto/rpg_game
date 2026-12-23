@@ -13,6 +13,7 @@ import { Faction } from '../types/unit';
 import { combatLogger } from './combatLogger';
 import { accumulateZeroedInOnTurnEnd } from './zeroedIn';
 import { tickHexHazardsOnTurnStart, resolvePendingBombardmentsOnTurnStart } from './battlefieldZones';
+import { applyCombatEvents } from './eventApplication';
 
 /**
  * Minimal interface required to participate in CTB clock ticking.
@@ -138,15 +139,16 @@ export function advanceTurnClock(state: CombatState): string {
     }
 
     // Resolve turn-start damage-over-time via declarative condition lifecycle hooks before AP grant
-    let dotDamageTotal = 0;
     let lethalCondition: string | undefined;
-    for (const cond of nextActive.activeConditions) {
+    for (const cond of [...nextActive.activeConditions]) {
+      if (nextActive.isDefeated || nextActive.currentHp <= 0) {
+        break;
+      }
       const def = getConditionDefinition(cond.type);
       const turnStartResult = def?.onTurnStart?.(cond, nextActive, state);
       if (turnStartResult?.damage) {
         const dmg = turnStartResult.damage;
-        const updatedHp = Math.max(0, nextActive.currentHp - (dotDamageTotal + dmg));
-        dotDamageTotal += dmg;
+        const updatedHp = Math.max(0, nextActive.currentHp - dmg);
         if (updatedHp <= 0 && !lethalCondition) {
           lethalCondition = cond.type;
         }
@@ -158,11 +160,26 @@ export function advanceTurnClock(state: CombatState): string {
           text: `Suffered ${dmg} ${cond.type} status damage`,
           message: `${nextActive.unit.name} suffered ${dmg} ${cond.type} damage! (HP: ${updatedHp}/${nextActive.unit.effectiveVitals.maxHp})`
         });
+        applyCombatEvents(
+          state,
+          [
+            {
+              type: 'DAMAGE',
+              targetUnitId: nextActive.unit.id,
+              amount: dmg,
+              damageType:
+                turnStartResult.damageType && turnStartResult.damageType !== 'NONE'
+                  ? turnStartResult.damageType
+                  : 'TRUE',
+              reason: 'STATUS_TICK',
+              sourceUnitId: cond.sourceUnitId,
+              sourceConditionType: cond.type,
+              logged: true
+            }
+          ],
+          { claimed: true }
+        );
       }
-    }
-
-    if (dotDamageTotal > 0) {
-      nextActive.currentHp = Math.max(0, nextActive.currentHp - dotDamageTotal);
     }
 
     // Decrement durations on active unit's TURN_START conditions and purge expired ones generically

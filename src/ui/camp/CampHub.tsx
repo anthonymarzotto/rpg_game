@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { CampaignState } from '../../core/campaign/types';
 import { Unit } from '../../core/types/unit';
 import {
@@ -16,6 +16,7 @@ import { formatConjunctionDecreeGoal } from '../../core/campaign/conjunction';
 import { isLocalhost } from '../../core/config/environment';
 import { CLASSES_BY_ID } from '../../data/classes';
 import { resolveTokenAssetPath } from '../combat/tokenAssets';
+import { getClassDisplayName } from '../common/classDisplay';
 import { ActiveSquadDock } from './ActiveSquadDock';
 import { ReserveBarracksTray } from './ReserveBarracksTray';
 import { HeroProgressionDrawer } from './HeroProgressionDrawer';
@@ -97,13 +98,27 @@ export function CampHub({
     [standings]
   );
 
+  const saveResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (saveResetTimerRef.current) {
+        clearTimeout(saveResetTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleSave = useCallback(async () => {
     if (!onSaveCampaign || saveStatus === 'saving') return;
     setSaveStatus('saving');
     try {
       await onSaveCampaign();
       setSaveStatus('saved');
-      setTimeout(() => {
+      if (saveResetTimerRef.current) {
+        clearTimeout(saveResetTimerRef.current);
+      }
+      saveResetTimerRef.current = setTimeout(() => {
+        saveResetTimerRef.current = null;
         setSaveStatus('idle');
       }, 2000);
     } catch {
@@ -469,7 +484,7 @@ export function CampHub({
                                 {unit.name}
                               </span>
                               <span className="camp-recon-popover-enemy-class font-mono">
-                                Lv {unit.progression.currentLevel} {unit.loadout.activeClassId}
+                                Lv {unit.progression.currentLevel} {getClassDisplayName(unit.loadout.activeClassId)}
                               </span>
                             </div>
                           </div>

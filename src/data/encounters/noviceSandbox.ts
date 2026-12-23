@@ -13,6 +13,11 @@ function createSandboxEnemy(
   id: string,
   name: string,
   activeClassId: string,
+  progression: {
+    readonly currentLevel: number;
+    readonly archetypePoints: { fighter: number; rogue: number; mage: number };
+    readonly constellation: string[];
+  },
   wildcardAbilityIds: string[],
   starterAbilityIds: string[],
   vitals: Partial<Unit['effectiveVitals']>
@@ -25,12 +30,16 @@ function createSandboxEnemy(
     faction: 'ENEMY',
     progression: {
       unitId: id,
-      currentLevel: 1,
-      archetypePoints: { fighter: 1, rogue: 0, mage: 0 },
-      constellation: [],
+      currentLevel: progression.currentLevel,
+      archetypePoints: progression.archetypePoints,
+      constellation: progression.constellation,
       milestoneSelections: {}
     },
-    baseAttributes: { force: 0, finesse: 0, focus: 0 },
+    baseAttributes: {
+      force: progression.archetypePoints.fighter,
+      finesse: progression.archetypePoints.rogue,
+      focus: progression.archetypePoints.mage
+    },
     effectiveVitals: {
       maxHp: 20,
       maxAp: 3,
@@ -87,11 +96,11 @@ export function createNoviceSandboxEncounter(
     starterAbilityIds: ['strike', 'quick_thrust', 'spark']
   };
 
-  // 2. Lyra (Infiltrator - Stealth & Flanking)
+  // 2. Lyra (Thief - Stealth & Flanking)
   const lyraAttrs = { force: 0, finesse: 1, focus: 0 };
   const lyra: Unit = {
     id: 'player-thief',
-    name: 'Lyra (Infiltrator)',
+    name: 'Lyra (Thief)',
     gender: 'female',
     race: 'human',
     faction: 'PLAYER',
@@ -99,17 +108,17 @@ export function createNoviceSandboxEncounter(
       unitId: 'player-thief',
       currentLevel: 1,
       archetypePoints: { fighter: 0, rogue: 1, mage: 0 },
-      constellation: ['infiltrator'],
+      constellation: ['thief'],
       milestoneSelections: {}
     },
     baseAttributes: lyraAttrs,
     effectiveVitals: computeDerivedVitals(lyraAttrs, 1),
     loadout: {
-      activeClassId: 'infiltrator',
-      wildcardAbilityIds: ['skirmish', 'strike'],
+      activeClassId: 'thief',
+      wildcardAbilityIds: ['quick_thrust', 'strike'],
       wildcardPassiveIds: ['momentum']
     },
-    starterAbilityIds: ['smoke_veil', 'toxic_shiv', 'expose_weakness', 'skirmish']
+    starterAbilityIds: ['skirmish', 'strike', 'quick_thrust']
   };
 
   // 3. Vael (Wizard - Arcane Support / Blaster)
@@ -134,7 +143,7 @@ export function createNoviceSandboxEncounter(
       wildcardAbilityIds: ['minor_ward', 'strike'],
       wildcardPassiveIds: ['momentum']
     },
-    starterAbilityIds: ['spark', 'arcane_blast', 'minor_ward']
+    starterAbilityIds: ['spark', 'minor_ward', 'strike']
   };
 
   // 4. Rival Squire A (adjacent frontline at 1, 0)
@@ -142,16 +151,26 @@ export function createNoviceSandboxEncounter(
     'dummy-a',
     'Riverbend Squire A',
     'warrior',
+    {
+      currentLevel: 1,
+      archetypePoints: { fighter: 1, rogue: 0, mage: 0 },
+      constellation: ['warrior']
+    },
     ['quick_thrust'],
     ['strike', 'quick_thrust'],
     { maxHp: 25, speed: 8, armor: 2 }
   );
 
-  // 5. Rival Scout B (behind fighter at 2, 0)
+  // 5. Rival Scout B (on ridge at 1, -1)
   const enemyB = createSandboxEnemy(
     'dummy-b',
     'Lantern Scout B',
     'thief',
+    {
+      currentLevel: 1,
+      archetypePoints: { fighter: 0, rogue: 1, mage: 0 },
+      constellation: ['thief']
+    },
     ['throw_dart', 'strike'],
     ['strike', 'throw_dart'],
     { maxHp: 20, speed: 9, evasion: 12, armor: 1 }
@@ -162,8 +181,13 @@ export function createNoviceSandboxEncounter(
     'dummy-c',
     'Academy Apprentice C',
     'wizard',
-    ['spark', 'minor_ward'],
-    ['spark', 'minor_ward'],
+    {
+      currentLevel: 1,
+      archetypePoints: { fighter: 0, rogue: 0, mage: 1 },
+      constellation: ['wizard']
+    },
+    ['minor_ward', 'strike'],
+    ['minor_ward', 'strike'],
     { maxHp: 20, speed: 7, ward: 2, resolve: 12, armor: 0 }
   );
 
@@ -172,8 +196,13 @@ export function createNoviceSandboxEncounter(
     'dummy-d',
     'Guild Skirmisher D',
     'infiltrator',
-    ['smoke_veil', 'toxic_shiv'],
-    ['smoke_veil', 'toxic_shiv', 'skirmish'],
+    {
+      currentLevel: 2,
+      archetypePoints: { fighter: 0, rogue: 2, mage: 0 },
+      constellation: ['thief', 'infiltrator']
+    },
+    ['shadow_step', 'skirmish'],
+    ['skirmish', 'strike'],
     { maxHp: 20, speed: 8, evasion: 11, ward: 1, armor: 0 }
   );
 

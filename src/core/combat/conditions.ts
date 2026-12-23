@@ -45,6 +45,7 @@ export interface DamageConditionContext {
   readonly damageType: 'PHYSICAL' | 'MAGICAL' | 'TRUE';
   readonly reason?: string;
   readonly sourceUnitId?: string;
+  readonly sourceConditionType?: ConditionType;
 }
 
 export interface DamageReactionResult {
@@ -199,7 +200,11 @@ export const CONDITION_REGISTRY: Readonly<Record<ConditionType, ConditionDefinit
     },
     onTakeDamage: (_condition, _bearer, context) => {
       // Turn-start Poison DoT damage does NOT break stealth
-      if (context.reason === 'POISON' || context.reason === 'poison') {
+      if (
+        context.sourceConditionType === 'POISON' ||
+        context.reason === 'POISON' ||
+        context.reason === 'poison'
+      ) {
         return undefined;
       }
       // Direct attack damage, AoE splash, or Burn damage breaks stealth

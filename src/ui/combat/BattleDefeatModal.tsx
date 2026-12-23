@@ -6,14 +6,12 @@ export interface BattleDefeatModalProps {
   readonly isOpen: boolean;
   readonly squadMembers: readonly { readonly unit: Unit }[];
   readonly onRetry?: () => void;
-  readonly onRetreatToCamp?: () => void;
 }
 
 export function BattleDefeatModal({
   isOpen,
   squadMembers,
-  onRetry,
-  onRetreatToCamp
+  onRetry
 }: BattleDefeatModalProps) {
   if (!isOpen) return null;
 
@@ -57,19 +55,9 @@ export function BattleDefeatModal({
 
         {/* Actions */}
         <div className="defeat-actions">
-          {onRetreatToCamp ? (
-            <button
-              className="btn-defeat-retry btn-defeat-retreat"
-              onClick={onRetreatToCamp}
-              data-testid="defeat-retreat-camp-btn"
-            >
-              ⛺ Return to The Nexus
-            </button>
-          ) : (
-            <button className="btn-defeat-retry" onClick={onRetry}>
-              ↺ Rematch Bout
-            </button>
-          )}
+          <button className="btn-defeat-retry" onClick={onRetry}>
+            ↺ Rematch Bout
+          </button>
         </div>
       </div>
     </div>

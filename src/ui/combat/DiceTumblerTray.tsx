@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo, useId } from 'react';
 import { DiceRollBreakdown, DamageDieRoll } from '../../core/combat/types';
 import { Unit } from '../../core/types/unit';
 import { DEFAULT_TERRAIN_BIOME, TerrainBiome, TerrainSurface } from '../../core/grid/terrain';
@@ -68,6 +68,11 @@ export const SvgD20: React.FC<{
   isTumbling?: boolean;
   displayNumber: number;
 }> = ({ isDiscarded, isCrit, isMiss, isTumbling, displayNumber }) => {
+  const uid = useId();
+  const facetGoldId = `${uid}-facetGold`;
+  const facetCyanId = `${uid}-facetCyan`;
+  const facetDarkId = `${uid}-facetDark`;
+
   return (
     <div
       className={`dice-wrapper dice-d20 ${isTumbling ? 'tumbling' : 'settled'} ${
@@ -77,15 +82,15 @@ export const SvgD20: React.FC<{
     >
       <svg viewBox="0 0 100 100" className="polyhedral-svg">
         <defs>
-          <linearGradient id="facetGold" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={facetGoldId} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#fbbf24" />
             <stop offset="100%" stopColor="#b45309" />
           </linearGradient>
-          <linearGradient id="facetCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={facetCyanId} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#38bdf8" />
             <stop offset="100%" stopColor="#0369a1" />
           </linearGradient>
-          <linearGradient id="facetDark" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={facetDarkId} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#334155" />
             <stop offset="100%" stopColor="#0f172a" />
           </linearGradient>

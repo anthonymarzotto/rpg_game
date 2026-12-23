@@ -283,7 +283,6 @@ export function useCombatSimulation({
   );
 
   const [squadSummaries, setSquadSummaries] = useState<readonly SquadMemberVictorySummary[]>([]);
-  const [activeSquadUnitId, setActiveSquadUnitId] = useState<string>('player-warrior');
   const [isVictoryModalOpen, setIsVictoryModalOpen] = useState(false);
   const [isDefeatModalOpen, setIsDefeatModalOpen] = useState(false);
 
@@ -664,9 +663,6 @@ export function useCombatSimulation({
         }));
 
         setSquadSummaries(summaries);
-        if (summaries.length > 0) {
-          setActiveSquadUnitId(summaries[0].unit.id);
-        }
         setIsVictoryModalOpen(true);
       } else if (nextState.outcome === 'DEFEAT') {
         setIsDefeatModalOpen(true);
@@ -1363,14 +1359,6 @@ export function useCombatSimulation({
     [phase, activeCu, state]
   );
 
-  // Selects which squad member to inspect/customize in the victory modal
-  const handleSelectSquadUnit = useCallback(
-    (unitId: string) => {
-      setActiveSquadUnitId(unitId);
-    },
-    []
-  );
-
   // Resets the arena encounter
   const handleRematch = useCallback(
     (_configuredLoadout?: UnitLoadout) => {
@@ -1529,8 +1517,6 @@ export function useCombatSimulation({
     facingCompassCoord,
     handleSelectFacing,
     squadSummaries,
-    activeSquadUnitId,
-    handleSelectSquadUnit,
     isVictoryModalOpen,
     setIsVictoryModalOpen,
     isDefeatModalOpen,

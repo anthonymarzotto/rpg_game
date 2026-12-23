@@ -18,6 +18,7 @@ import { formatConjunctionDecreeGoal } from '../../core/campaign/conjunction';
 import { computeSquadThreat, computeUnitThreat } from '../../core/campaign/threatBudget';
 import { CLASSES_BY_ID } from '../../data/classes';
 import { resolveTokenAssetPath } from '../combat/tokenAssets';
+import { getClassDisplayName } from '../common/classDisplay';
 import {
   LivingPyramidSvg,
   PLAYER_LIGHT_HEX,
@@ -787,7 +788,7 @@ export function LivingPyramidView({
                     <div className="lp-enemy-info">
                       <div className="lp-enemy-name font-ui">{unit.name}</div>
                       <div className="lp-enemy-class font-mono">
-                        Lv {unit.progression.currentLevel} {unit.loadout.activeClassId}
+                        Lv {unit.progression.currentLevel} {getClassDisplayName(unit.loadout.activeClassId)}
                       </div>
                     </div>
                     <span className="lp-scouting-unit-threat font-mono">
@@ -808,7 +809,7 @@ export function LivingPyramidView({
                     <div key={unit.id} className="lp-reserve-row font-mono" data-testid={`rival-reserve-${unit.id}`}>
                       <span className="lp-reserve-name font-ui">{unit.name}</span>
                       <span className="lp-reserve-meta">
-                        Lv {unit.progression.currentLevel} {unit.loadout.activeClassId} · {computeUnitThreat(unit)} pts
+                        Lv {unit.progression.currentLevel} {getClassDisplayName(unit.loadout.activeClassId)} · {computeUnitThreat(unit)} pts
                       </span>
                     </div>
                   ))}
@@ -882,7 +883,7 @@ export function LivingPyramidView({
                       <div className="lp-enemy-info">
                         <div className="lp-enemy-name font-ui">{unit.name}</div>
                         <div className="lp-enemy-class font-mono">
-                          Lv {unit.progression.currentLevel} {unit.loadout.activeClassId}
+                          Lv {unit.progression.currentLevel} {getClassDisplayName(unit.loadout.activeClassId)}
                         </div>
                       </div>
                     </div>

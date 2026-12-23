@@ -1,7 +1,7 @@
 .codex-modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1200;
+  z-index: var(--z-modal-top);
   display: flex;
   align-items: center;
   justify-content: center;

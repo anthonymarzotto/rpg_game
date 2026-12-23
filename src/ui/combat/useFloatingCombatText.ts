@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { HexCoord } from '../../core/grid/hex';
 import { CombatState, AbilityResolution, CombatEvent, DisplacementKind, HitOutcome } from '../../core/combat/types';
 import { Ability } from '../../core/types/ability';
@@ -209,8 +209,9 @@ export function collectResolutionFloatingTexts(
     } else if (event.type === 'STATUS_APPLIED') {
       const unitPos = state.arena.getUnitPosition(event.targetUnitId) ?? clickedCoord;
       if (event.modifier) {
+        const sign = event.modifier.value > 0 ? '+' : '';
         result.push({
-          text: `+${event.modifier.value} ${event.modifier.stat.toUpperCase()}`,
+          text: `${sign}${event.modifier.value} ${event.modifier.stat.toUpperCase()}`,
           type: 'buff',
           tier: 'utility',
           coord: unitPos,
@@ -244,8 +245,9 @@ export function collectResolutionFloatingTexts(
     resolution.modifierApplied.value !== 0 &&
     !events.some((e) => e.type === 'STATUS_APPLIED')
   ) {
+    const sign = resolution.modifierApplied.value > 0 ? '+' : '';
     result.push({
-      text: `+${resolution.modifierApplied.value} ${resolution.modifierApplied.stat.toUpperCase()}`,
+      text: `${sign}${resolution.modifierApplied.value} ${resolution.modifierApplied.stat.toUpperCase()}`,
       type: 'buff',
       tier: 'utility',
       coord: clickedCoord,
@@ -279,6 +281,25 @@ export function collectResolutionFloatingTexts(
 export function useFloatingCombatText() {
   const [floatingTexts, setFloatingTexts] = useState<FloatingText[]>([]);
   const floatingTextsRef = useRef<FloatingText[]>([]);
+  const timeoutsRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
+  const clearScheduledTimers = useCallback(() => {
+    for (const timer of timeoutsRef.current) {
+      clearTimeout(timer);
+    }
+    timeoutsRef.current.clear();
+  }, []);
+
+  useEffect(() => clearScheduledTimers, [clearScheduledTimers]);
+
+  const scheduleTimeout = useCallback((fn: () => void, ms: number) => {
+    const timer = setTimeout(() => {
+      timeoutsRef.current.delete(timer);
+      fn();
+    }, ms);
+    timeoutsRef.current.add(timer);
+    return timer;
+  }, []);
 
   const addFloatingText = useCallback(
     (text: string, type: FloatingText['type'], coord: HexCoord, tier?: FloatingTextTier) => {
@@ -287,18 +308,19 @@ export function useFloatingCombatText() {
       const item: FloatingText = { id, text, type, coord, tier: resolvedTier };
       floatingTextsRef.current = [...floatingTextsRef.current, item];
       setFloatingTexts((prev) => [...prev, item]);
-      setTimeout(() => {
+      scheduleTimeout(() => {
         floatingTextsRef.current = floatingTextsRef.current.filter((i) => i.id !== id);
         setFloatingTexts((prev) => prev.filter((item) => item.id !== id));
       }, 1400);
     },
-    []
+    [scheduleTimeout]
   );
 
   const clearFloatingTexts = useCallback(() => {
+    clearScheduledTimers();
     floatingTextsRef.current = [];
     setFloatingTexts([]);
-  }, []);
+  }, [clearScheduledTimers]);
 
   const dispatchResolutionFeedback = useCallback(
     (
@@ -324,13 +346,13 @@ export function useFloatingCombatText() {
         if (item.delay === 0) {
           addFloatingText(item.text, item.type, item.coord, item.tier);
         } else {
-          setTimeout(() => {
+          scheduleTimeout(() => {
             addFloatingText(item.text, item.type, item.coord, item.tier);
           }, item.delay);
         }
       }
     },
-    [addFloatingText]
+    [addFloatingText, scheduleTimeout]
   );
 
   return {

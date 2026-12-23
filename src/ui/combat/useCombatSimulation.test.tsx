@@ -498,8 +498,13 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
     const enemyCu = capturedHook!.state.units.get('e1')!;
     enemyCu.currentHp = 2;
 
-    // Click on target tile (1, 0) to execute lethal STRIKE
-    capturedHook!.handleTileClick({ q: 1, r: 0 });
+    // Click on target tile (1, 0) to execute lethal STRIKE (pin Math.random so natural-1 auto-miss cannot flake)
+    const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    try {
+      capturedHook!.handleTileClick({ q: 1, r: 0 });
+    } finally {
+      randomSpy.mockRestore();
+    }
 
     // While activeDiceRoll is open, the tray captures pre- and post-attack HP,
     // and the battlefield unit remains visible with pre-attack HP!

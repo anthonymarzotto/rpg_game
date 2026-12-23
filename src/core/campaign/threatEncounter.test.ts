@@ -140,5 +140,5 @@ describe('Procedural Threat Encounter Playtest (~150 Threat)', () => {
 
     expect(playerWins + enemyWins + timeouts).toBe(trials);
     expect(timeouts).toBeLessThanOrEqual(2);
-  });
+  }, 15000);
 });

@@ -11,7 +11,7 @@
   background: var(--surface-overlay);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  z-index: 500;
+  z-index: var(--z-drawer);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1112,7 +1112,7 @@
   gap: 0.45rem;
 }
 
-.mini-card-name {
+.mini-card-head .mini-card-name {
   font-size: 0.82rem;
   font-weight: 700;
   color: var(--color-text-main);

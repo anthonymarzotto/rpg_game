@@ -34,6 +34,7 @@ export type CombatEvent =
       readonly damageType: 'PHYSICAL' | 'MAGICAL' | 'TRUE';
       readonly reason: CombatDamageReason;
       readonly sourceUnitId?: string;
+      readonly sourceConditionType?: ConditionType;
       readonly isCrit?: boolean;
       readonly label?: string;
       readonly logged?: boolean;

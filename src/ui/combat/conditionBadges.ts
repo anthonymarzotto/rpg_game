@@ -132,7 +132,7 @@ export function formatConditionBadge(
 
   const tooltip: ConditionTooltipInfo = {
     icon: icon.trim(),
-    name: label.split(' ')[0],
+    name: label,
     durationText: `${cond.durationTurns} turn${cond.durationTurns === 1 ? '' : 's'} remaining`,
     sourceName: rawSource ? `Source: ${rawSource}` : undefined,
     ruleText

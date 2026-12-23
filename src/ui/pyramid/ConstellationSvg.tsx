@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { UnitProgression } from '../../core/types/class';
 import {
   isClassEligibleNextLevel,
@@ -24,6 +25,14 @@ export interface ConstellationSvgProps {
   readonly onClickWaypoint?: (coordKey: string) => void;
 }
 
+function useSafeSvgId(fallback: string): string {
+  try {
+    return useId();
+  } catch {
+    return fallback;
+  }
+}
+
 export function ConstellationSvg({
   progression,
   unlockedSet,
@@ -38,6 +47,10 @@ export function ConstellationSvg({
   selectedWaypointKey,
   onClickWaypoint
 }: ConstellationSvgProps) {
+  const uid = useSafeSvgId('constellation');
+  const starGlowId = `${uid}-star-glow`;
+  const nebulaId = `${uid}-nebula`;
+
   // Off-Node Starlight Waypoints: unlocked and eligible
   const rootClassId = progression.constellation?.[0];
   const unlockedOffNodes = progression.offNodeMilestones ?? [];
@@ -90,14 +103,14 @@ export function ConstellationSvg({
     >
       <defs>
         {/* Glow Filter */}
-        <filter id="star-glow" x="-50%" y="-50%" width="200%" height="200%">
+        <filter id={starGlowId} x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
-        <radialGradient id="nebula" cx="50%" cy="50%" r="50%">
+        <radialGradient id={nebulaId} cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="rgba(139, 92, 246, 0.15)" />
           <stop offset="60%" stopColor="rgba(245, 158, 11, 0.05)" />
           <stop offset="100%" stopColor="transparent" />
@@ -105,7 +118,7 @@ export function ConstellationSvg({
       </defs>
 
       {/* Cosmic Nebula Backing */}
-      <circle cx="0" cy="-90" r="390" fill="url(#nebula)" />
+      <circle cx="0" cy="-90" r="390" fill={`url(#${nebulaId})`} />
 
 
       {/* Archetype Directional Apex Markers */}
@@ -236,7 +249,7 @@ export function ConstellationSvg({
                   stroke={strokeColor}
                   strokeWidth={strokeWidth}
                   strokeDasharray={strokeDasharray}
-                  filter={isUnlocked || isHovered || isSelected ? 'url(#star-glow)' : undefined}
+                  filter={isUnlocked || isHovered || isSelected ? `url(#${starGlowId})` : undefined}
                 />
 
                 {/* Centroid Waypoint Beacon for Unlocked & Selected Only */}
@@ -246,7 +259,7 @@ export function ConstellationSvg({
                     cy={pt.triangle.centroidY}
                     r={isSelected ? 5 : 4}
                     fill={isSelected ? '#38bdf8' : '#fff'}
-                    filter="url(#star-glow)"
+                    filter={`url(#${starGlowId})`}
                     className="pointer-events-none"
                   />
                 )}
@@ -333,7 +346,7 @@ export function ConstellationSvg({
                       fill="none"
                       stroke={wp.isUnlocked ? '#67e8f9' : '#fbbf24'}
                       strokeWidth="2"
-                      filter="url(#star-glow)"
+                      filter={`url(#${starGlowId})`}
                       className="waypoint-selected-ring"
                     />
                   )}
@@ -345,7 +358,7 @@ export function ConstellationSvg({
                     stroke={wp.isUnlocked ? '#38bdf8' : '#f59e0b'}
                     strokeWidth={wp.isUnlocked ? 1.6 : 1.3}
                     strokeDasharray={wp.isUnlocked ? undefined : '3 2'}
-                    filter="url(#star-glow)"
+                    filter={`url(#${starGlowId})`}
                     opacity={wp.isUnlocked ? 0.95 : 0.85}
                   />
 
@@ -356,7 +369,7 @@ export function ConstellationSvg({
                     stroke={wp.isUnlocked ? '#38bdf8' : '#fbbf24'}
                     strokeWidth={wp.isUnlocked ? 1.2 : 1.4}
                     strokeDasharray={wp.isUnlocked ? undefined : '3 2'}
-                    filter="url(#star-glow)"
+                    filter={`url(#${starGlowId})`}
                   />
 
                   {/* Centroid Pip */}

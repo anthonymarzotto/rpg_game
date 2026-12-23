@@ -23,7 +23,7 @@ Nothing in progress.
 - [ ] Add new class assets and update for female assets
 - [ ] **Chore — Nested OpenSpec Capabilities**: Decide on a nested `<capability-path>` layout (e.g., `classes/tier-5/<class>` and optionally migrating existing flat `tier-3-*` / `tier-4-*` specs) before `openspec/specs/` grows past 60+ top-level directories during Tier 5 work.
 - [ ] **Chore — OpenSpec Spec Warning Cleanup**: Clean up the 98 `Requirement text is very long (>500 characters)` warnings across 27 existing specs flagged by `openspec validate --all` by tightening requirement prose and moving examples/edge cases into `#### Scenario:` blocks (can be batched with the nested-capabilities pass).
-- [ ] **Chore — Vite Production Bundle Chunk-Size Warning (`npm run deploy`)**: Address the Vite `>500 kB` minified bundle warning (`dist/assets/index-*.js` is ~964 kB / 291 kB gzip) via dynamic `import()` code-splitting (e.g., lazy-loading localhost-only dev views and heavy modals) and/or `build.rollupOptions.output.manualChunks`.
+- [ ] **Chore — Vite Production Bundle Chunk-Size Warning (`npm run deploy`)**: `RivalCampLab` is now dev-only/lazy-loaded and `CHANGELOG.md` is lazy-loaded (~90 kB saved; `dist/assets/index-*.js` is ~1,043 kB / 314 kB gzip). Address the remaining `>500 kB` warning via further route/modal code-splitting (`CombatArena`, `AstralCodexModal`) and/or `build.rollupOptions.output.manualChunks`.
 
 ---
 

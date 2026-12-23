@@ -4,7 +4,6 @@ import { SaveSlotDrawer } from './SaveSlotDrawer';
 import { ChangelogModal } from './ChangelogModal';
 import { AstralCodexModal } from '../common/AstralCodexModal';
 import { CosmicSprite } from '../common/CosmicSprite';
-import packageJson from '../../../package.json';
 import './StartScreen.css';
 
 export interface StartScreenProps {
@@ -145,7 +144,7 @@ export function StartScreen({
             data-testid="start-version-btn"
             title="View Release Notes / Changelog"
           >
-            v{packageJson.version}
+            v{__APP_VERSION__}
           </button>
         </footer>
       </div>
