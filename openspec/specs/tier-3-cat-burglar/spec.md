@@ -80,7 +80,7 @@ When a unit possessing `Feline Grace` executes a retreat step displacement (such
 - **THEN** the unit vaults over the 1-hex obstacle and lands safely on the far-side tile
 
 ### Requirement: Global Catalog and Campaign Integration
-The system SHALL register the Cat-burglar package in the global class catalog, include Cat-burglar in Stage 5+ enemy generation pools with dynamic threat budgeting, and map pixel token assets (`83_human_male`) with dedicated class badge palette colors.
+The system SHALL register the Cat-burglar package in the global class catalog, include Cat-burglar in Stage 5+ enemy generation pools with dynamic threat budgeting, and map gendered pixel token assets (`83_human/<gender>`) with dedicated class badge palette colors.
 
 #### Scenario: Spawning Cat-burglar in campaign encounters
 - **WHEN** an encounter is generated at Stage 5 or higher with sufficient threat budget (55+ points)

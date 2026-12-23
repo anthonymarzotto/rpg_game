@@ -66,7 +66,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## 5. Tooling & Command Execution in Windows Sandbox
 
-**Always run Node, npm, and OpenSpec tooling with `cmd.exe /c` and `BypassSandbox: true`.**
+**When running in a Windows local sandbox, always run Node, npm, and OpenSpec tooling with `cmd.exe /c` and `BypassSandbox: true`.** *(Skip this section on Linux/macOS environments where `node`, `npm`, and `openspec` run directly on `PATH`.)*
 
 - **Node/Tooling Path Visibility**: Node is installed outside the workspace (`C:\Program Files\nodejs\node.exe`). In sandboxed mode (`BypassSandbox: false`), `node` is inaccessible and commands fail with `'"node"' is not recognized`. Always set `BypassSandbox: true` when running Node, npm, npx, or OpenSpec commands. Git commands inside the workspace work fine sandboxed.
 - **PowerShell Script Policy vs Batch Files**: The default shell is PowerShell, which blocks unsigned npm `.ps1` wrappers (e.g. `openspec.ps1` fails with `AuthorizationManager check failed` / `PSSecurityException`). Always invoke via `cmd.exe /c <command>` (e.g., `cmd.exe /c openspec ...`, `cmd.exe /c npm test`), which executes the `.cmd` batch wrappers and sidesteps PowerShell execution policy restrictions.
@@ -79,4 +79,10 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ## 7. Styling System (Plain CSS — No Tailwind)
 
 - **No Tailwind CSS**: This project uses plain `.css` stylesheets with CSS custom properties in `src/styles/tokens.css` and shared utility classes in `src/styles/utilities.css`. Tailwind CSS is **not** installed. Do NOT invent Tailwind utility classes (such as `flex`, `gap-2`, `text-sm`, or unverified `text-*`/`bg-*` classes); only use utility classes explicitly defined in `src/styles/utilities.css` or component stylesheets.
-- **Top-Level Overlay Layering**: Use the semantic `--z-*` tokens in `src/styles/tokens.css` (`--z-hud`, `--z-drawer`, `--z-modal`, `--z-modal-top`, `--z-tooltip`) for top-level overlays rather than arbitrary `z-index` numbers.
+- **Top-Level Overlay Layering**: Use the semantic `--z-*` tokens in `src/styles/tokens.css` (`--z-hud`, `--z-drawer`, `--z-modal`, `--z-modal-top`, `--z-tooltip`) for top-level overlays rather than arbitrary `z-index` numbers.
+
+## 8. Core Architectural Boundaries
+
+- **Zero UI/DOM Dependencies in Core**: Code inside `src/core/` must never import from React, SVG/DOM APIs, or browser globals (`window`, `document`).
+- **Headless Execution**: All combat, campaign, progression, and AI rules must execute deterministically and pass verification in a headless Node.js / Vitest environment without a browser.
+- **Unidirectional State Flow**: Domain state in `src/core/` is the single source of truth; the React + SVG + CSS presentation layer under `src/ui/` is a reactive projection that dispatches user intent back into pure domain transitions.
