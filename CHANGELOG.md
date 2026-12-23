@@ -2,6 +2,15 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.43.1] - 2026-12-23
+
+### Combat & UI Polish
+- **Stealth vs. Burn & Poison Consistency**: Turn-start **Burn** damage now reliably breaks active **Stealth** (and logs the reveal in the Combat Log), while turn-start **Poison** damage continues to preserve **Stealth** as intended.
+- **Condition Badge & Floating Text Clarity**: Fixed the **Mortal Ebb** status badge so its full name is always shown without truncation, and fixed negative stat change callouts above units to display cleanly (for example, `-2` instead of `+-2`).
+- **Consistent Class Titles Across Every Screen**: Multi-word classes such as **Cat-burglar** and **Shield-bearer** now display their proper formatted titles consistently across Camp, the Living Pyramid, Post-Trial XP sharing, and the Combat HUD.
+- **Sharper Typography, Dice Rendering & Overlay Layering**: Restored distinct display, UI, and monospace numeric typography across HUD panels, fixed multi-die gradient rendering during Advantage and Disadvantage rolls, and ensured drawers, modals, and tooltips always layer cleanly above background controls.
+- **Faster Initial Load**: Release Notes now load on demand when opened from the Start Screen rather than during initial startup.
+
 ## [0.43.0] - 2026-12-21
 
 ### Unified Wayfarer Cards & In-Battle Contender Inspection

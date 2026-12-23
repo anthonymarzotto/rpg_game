@@ -21,6 +21,8 @@ import {
 } from './threatBudget';
 import {
   getAuthoredClasses,
+  getStrictEligibleAuthoredClasses,
+  getStrictEligibleHighTierClasses,
   isClassStrictlyAligned,
   resolveClosestAuthoredAncestor,
   createScaledEnemyUnit,
@@ -439,6 +441,18 @@ describe('Living Pyramid Class-Themed Encounters (2A.3)', () => {
 
       expect(sumThreat3).toBeGreaterThan(sumThreat1);
       expect(sumAvgLevel3).toBeGreaterThanOrEqual(sumAvgLevel1);
+    });
+
+    it('excludes newly authored Tier 5+ classes from getStrictEligibleHighTierClasses so they are never duplicated', () => {
+      const pugilistDef = CLASSES_BY_ID['pugilist'];
+      const fakeProvider = (classId: string) =>
+        classId === 'pugilist' ? getClassPackage('shield-bearer') : getClassPackage(classId);
+
+      const strictAuthored = getStrictEligibleAuthoredClasses(pugilistDef.requirements, fakeProvider);
+      const strictHighTier = getStrictEligibleHighTierClasses(pugilistDef.requirements, fakeProvider);
+
+      expect(strictAuthored.some((c) => c.id === 'pugilist')).toBe(true);
+      expect(strictHighTier.some((c) => c.id === 'pugilist')).toBe(false);
     });
   });
 });

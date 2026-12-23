@@ -171,10 +171,14 @@ export function getStrictEligibleAuthoredClasses(
  * Returns all catalog classes (Tiers 5-9) that satisfy strict discipline purity for high-budget scaling.
  */
 export function getStrictEligibleHighTierClasses(
-  targetReq: ArchetypePoints
+  targetReq: ArchetypePoints,
+  packageProvider: ClassPackageProvider = getClassPackage
 ): readonly ClassDefinition[] {
   return CLASS_CATALOG.filter(
-    (cls) => cls.totalPoints >= 5 && isClassStrictlyAligned(cls.requirements, targetReq)
+    (cls) =>
+      cls.totalPoints >= 5 &&
+      !packageProvider(cls.id) &&
+      isClassStrictlyAligned(cls.requirements, targetReq)
   );
 }
 
@@ -553,7 +557,7 @@ export function assemblePyramidEnemySquad(
   const challengeStarRank: PyramidChallengeStarRank = options?.challengeStarRank ?? 1;
   const targetReq = triangleDef.requirements;
   const strictAuthored = getStrictEligibleAuthoredClasses(targetReq, packageProvider);
-  const strictHighTier = getStrictEligibleHighTierClasses(targetReq);
+  const strictHighTier = getStrictEligibleHighTierClasses(targetReq, packageProvider);
 
   // Higher Star Ranks concentrate extra threat into tougher champions & elites rather than Novice filler
   const secondAnchorBudgetThreshold =
@@ -697,6 +701,7 @@ export function assemblePyramidEnemySquad(
       Math.max(5, Math.min(8, Math.floor((maxSpend - BASE_RECRUIT_THREAT) / THREAT_PER_LEVEL)))
     );
 
+    const seenCandidateIds = new Set<string>();
     const candidateDefs: ClassDefinition[] = [
       ...strictAuthored.filter((c) => getThreatCostForLevel(c.totalPoints) <= maxSpend),
       ...(allowHighTierElites
@@ -706,7 +711,11 @@ export function assemblePyramidEnemySquad(
               getThreatCostForLevel(c.totalPoints) <= maxSpend
           )
         : [])
-    ];
+    ].filter((cls) => {
+      if (seenCandidateIds.has(cls.id)) return false;
+      seenCandidateIds.add(cls.id);
+      return true;
+    });
 
     if (candidateDefs.length === 0) {
       break;

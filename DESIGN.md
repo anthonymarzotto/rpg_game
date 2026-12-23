@@ -34,7 +34,7 @@ The user interface uses a cohesive celestial tournament vocabulary to frame core
 
 ## 2. Design Tokens (`src/styles/tokens.css`)
 
-All color values, typography choices, and elevation surfaces MUST use the CSS custom properties defined in [`src/styles/tokens.css`](file:///c:/Repos/rpg_game/src/styles/tokens.css). Do not use one-off hardcoded hex values in component styles.
+All color values, typography choices, overlay z-index tiers, and elevation surfaces should use the CSS custom properties defined in `src/styles/tokens.css` and shared utility classes in `src/styles/utilities.css`. **Note:** This project uses plain `.css` stylesheets only — Tailwind CSS is **not** installed, so never invent Tailwind utility classes.
 
 ### 2.1. Archetype Triad & Attributes
 

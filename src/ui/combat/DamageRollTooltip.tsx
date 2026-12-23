@@ -120,7 +120,7 @@ export const DamageRollTooltip: React.FC<DamageRollTooltipProps> = ({
               bottom: pos.bottom !== undefined ? `${pos.bottom}px` : undefined,
               left: pos.left !== undefined ? `${pos.left}px` : undefined,
               transform: pos.centerHorizontally ? 'translateX(-50%)' : undefined,
-              zIndex: 9999,
+              zIndex: 'var(--z-tooltip)',
               pointerEvents: 'none'
             }
           : undefined

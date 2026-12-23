@@ -92,3 +92,11 @@ Every pixel token entry registered in `AVAILABLE_PIXEL_TOKENS` (covering both `m
 #### Scenario: Theurge and Ballistician pixel tokens resolve to exact-case gendered files on disk
 - **WHEN** `resolveTokenAssetPath` is called for a male or female Theurge (`79_human`) or Ballistician (`65_human`)
 - **THEN** the resolved URL `${BASE_URL}assets/tokens/pixel/<classNo>_human/<gender>/rotations/<direction>.png` matches exact-case subdirectories and existing PNG files on disk
+
+### Requirement: Clean Production Asset Distribution
+Production builds SHALL exclude non-runtime documentation and generator metadata files (`metadata.json`, `README.md`) from `dist/assets/` while preserving all runtime pixel sprite, obstacle, campfire, and background assets, and generator metadata prompt records SHALL match each variant's gender.
+
+#### Scenario: Production dist excludes non-runtime asset metadata
+- **WHEN** `npm run build` produces the `dist/` bundle
+- **THEN** all runtime sprite PNGs, `campfire.gif`, and `background1..3.webp` exist under `dist/assets/`
+- **THEN** zero `metadata.json` or `README.md` files are emitted under `dist/assets/`

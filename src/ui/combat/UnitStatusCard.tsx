@@ -17,6 +17,7 @@ import {
   PassiveTooltipContent,
   PassiveBadgeItem
 } from '../common/UnitCard';
+import { getClassDisplayName } from '../common/classDisplay';
 
 export {
   formatConditionBadge,
@@ -100,8 +101,7 @@ export function ConditionBadgeItem({
 
 function formatRoleTitle(cu: CombatUnit): string {
   const level = cu.unit.progression?.currentLevel ?? 0;
-  const classId = cu.unit.loadout?.activeClassId ?? 'novice';
-  const className = classId.charAt(0).toUpperCase() + classId.slice(1);
+  const className = getClassDisplayName(cu.unit.loadout?.activeClassId);
   return `Level ${level} ${className}`;
 }
 

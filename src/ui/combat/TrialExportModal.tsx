@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { CombatState } from '../../core/combat/types';
 import { generateTrialMarkdownReport } from '../../core/combat/reportGenerator';
 import { exportTrialJson } from '../../core/combat/stateSerializer';
@@ -25,6 +25,15 @@ export function TrialExportModal({
 }: TrialExportModalProps) {
   const [activeTab, setActiveTab] = useState<ExportTab>('MARKDOWN');
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
+  const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current) {
+        clearTimeout(feedbackTimerRef.current);
+      }
+    };
+  }, []);
 
   const markdownReport = useMemo(() => {
     return generateTrialMarkdownReport(state, {
@@ -44,6 +53,16 @@ export function TrialExportModal({
 
   if (!isOpen) return null;
 
+  const scheduleFeedbackClear = () => {
+    if (feedbackTimerRef.current) {
+      clearTimeout(feedbackTimerRef.current);
+    }
+    feedbackTimerRef.current = setTimeout(() => {
+      feedbackTimerRef.current = null;
+      setCopyFeedback(null);
+    }, 2500);
+  };
+
   const handleCopy = async (text: string, label: string) => {
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -58,11 +77,11 @@ export function TrialExportModal({
         document.body.removeChild(textArea);
       }
       setCopyFeedback(`Copied ${label}!`);
-      setTimeout(() => setCopyFeedback(null), 2500);
+      scheduleFeedbackClear();
     } catch (err) {
       console.warn('Failed to copy text:', err);
       setCopyFeedback('Failed to copy');
-      setTimeout(() => setCopyFeedback(null), 2500);
+      scheduleFeedbackClear();
     }
   };
 

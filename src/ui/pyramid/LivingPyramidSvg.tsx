@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useId, useMemo } from 'react';
 import {
   PYRAMID_CORNER_IDS,
   PyramidBoardState,
@@ -9,7 +9,7 @@ import { RivalCompany } from '../../core/campaign/rivalCompany';
 import { POINTS_BY_ID, STAR_POINTS } from './geometry';
 import './LivingPyramidSvg.css';
 
-export type PyramidLens = 'territory' | 'my-reach' | string;
+export type PyramidLens = 'territory' | 'my-reach' | (string & {});
 
 export interface LivingPyramidSvgProps {
   readonly board: PyramidBoardState;
@@ -114,6 +114,11 @@ export const LivingPyramidSvg = memo(function LivingPyramidSvg({
   onPinTile,
   viewBox = '-420 -452 840 716'
 }: LivingPyramidSvgProps) {
+  const uid = useId();
+  const lpGlowId = `${uid}-lp-glow`;
+  const lpNebulaId = `${uid}-lp-nebula`;
+  const lpRivalHatchId = `${uid}-lp-rival-lock-hatch`;
+
   const rivalsById = useMemo(
     () => new Map(rivalCompanies.map((rival) => [rival.id, rival])),
     [rivalCompanies]
@@ -459,20 +464,20 @@ export const LivingPyramidSvg = memo(function LivingPyramidSvg({
       data-lens={activeLens}
     >
       <defs>
-        <filter id="lp-glow" x="-40%" y="-40%" width="180%" height="180%">
+        <filter id={lpGlowId} x="-40%" y="-40%" width="180%" height="180%">
           <feGaussianBlur in="SourceGraphic" stdDeviation="3.5" result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
-        <radialGradient id="lp-nebula" cx="50%" cy="50%" r="50%">
+        <radialGradient id={lpNebulaId} cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="rgba(139, 92, 246, 0.16)" />
           <stop offset="60%" stopColor="rgba(245, 158, 11, 0.06)" />
           <stop offset="100%" stopColor="transparent" />
         </radialGradient>
         <pattern
-          id="lp-rival-lock-hatch"
+          id={lpRivalHatchId}
           width="8"
           height="8"
           patternUnits="userSpaceOnUse"
@@ -491,7 +496,7 @@ export const LivingPyramidSvg = memo(function LivingPyramidSvg({
       </defs>
 
       {/* Cosmic Nebula Backing */}
-      <circle cx="0" cy="-95" r="395" fill="url(#lp-nebula)" />
+      <circle cx="0" cy="-95" r="395" fill={`url(#${lpNebulaId})`} />
 
       {/* Archetype Directional Apex Markers */}
       <g opacity="0.95" className="lp-pointer-none">
@@ -675,7 +680,7 @@ export const LivingPyramidSvg = memo(function LivingPyramidSvg({
               >
                 <polygon
                   points={pt.triangle.pointsStr}
-                  fill="url(#lp-rival-lock-hatch)"
+                  fill={`url(#${lpRivalHatchId})`}
                   stroke="rgba(248, 250, 252, 0.72)"
                   strokeWidth={1.6}
                 />
@@ -725,7 +730,7 @@ export const LivingPyramidSvg = memo(function LivingPyramidSvg({
                 fill="none"
                 stroke={rival.bannerColor.primaryHex}
                 strokeWidth={isRivalLens && rival.id === activeLens ? 2.6 : 1.7}
-                filter={isRivalLens && rival.id === activeLens ? 'url(#lp-glow)' : undefined}
+                filter={isRivalLens && rival.id === activeLens ? `url(#${lpGlowId})` : undefined}
               />
               {/* Compact swallowtail Intent Banner pennant */}
               <line
@@ -765,7 +770,7 @@ export const LivingPyramidSvg = memo(function LivingPyramidSvg({
             fill="none"
             stroke="#ffffff"
             strokeWidth={2.6}
-            filter="url(#lp-glow)"
+            filter={`url(#${lpGlowId})`}
             data-testid={`pyramid-pinned-outline-${pinnedStar.cls.id}`}
           />
         )}
@@ -777,7 +782,7 @@ export const LivingPyramidSvg = memo(function LivingPyramidSvg({
               fill="rgba(56, 189, 248, 0.14)"
               stroke="#38bdf8"
               strokeWidth={3}
-              filter="url(#lp-glow)"
+              filter={`url(#${lpGlowId})`}
               className="lp-staged-polygon"
             />
             <circle

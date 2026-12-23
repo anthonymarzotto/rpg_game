@@ -433,9 +433,9 @@
 
 .target-preview-card {
   pointer-events: all;
-  background: rgba(15, 23, 42, 0.82);
+  background: rgba(30, 27, 75, 0.85);
   backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.4);
   border-radius: 10px;
   padding: 0.85rem 1rem;
   width: 280px;
@@ -542,6 +542,7 @@
 }
 
 .mod-badge {
+  position: relative;
   font-size: 0.68rem;
   padding: 0.12rem 0.4rem;
   border-radius: 4px;
@@ -549,6 +550,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
+  cursor: help;
+  user-select: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .mod-badge.buff {
@@ -593,13 +597,6 @@
   color: #fcd34d;
   border: 1px solid rgba(245, 158, 11, 0.5);
   box-shadow: 0 0 6px rgba(245, 158, 11, 0.3);
-}
-
-.mod-badge {
-  position: relative;
-  cursor: help;
-  user-select: none;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .mod-badge:hover {
@@ -835,12 +832,7 @@
   padding-top: 0.4rem;
 }
 
-/* Target Preview Card */
-.target-preview-card {
-  border-color: rgba(245, 158, 11, 0.4);
-  background: rgba(30, 27, 75, 0.85);
-}
-
+/* Target Preview Card Variants */
 .target-preview-card.blocked-los {
   border-color: rgba(239, 68, 68, 0.5);
   background: rgba(69, 10, 10, 0.85);
@@ -1649,7 +1641,7 @@
 
 .attack-roll-tooltip.portal-floating {
   position: fixed;
-  z-index: 9999;
+  z-index: var(--z-tooltip);
   pointer-events: none;
   box-shadow: 0 12px 35px rgba(0, 0, 0, 0.75), 0 0 15px rgba(56, 189, 248, 0.2);
   border: 1px solid rgba(56, 189, 248, 0.35);

@@ -25,21 +25,14 @@
   --color-mage:    var(--color-archetype-mage);
 
   /* ------------------------------------------------------------------------
-     Class Highlights
-     ------------------------------------------------------------------------ */
-  --color-class-novice:   #94a3b8;
-  --color-class-warrior:  #f97316;
-  --color-class-berserker: #dc2626;
-  --color-class-thief:    #34d399;
-  --color-class-wizard:   #a78bfa;
-
-  /* ------------------------------------------------------------------------
      Tactical Factions & State Accents
      ------------------------------------------------------------------------ */
   --color-player-active: #f59e0b; /* Amber Gold active halo & actions */
   --color-player-ally:   #06b6d4; /* Luminous Cyan ally buffs & targeting */
   --color-hostile:       #ef4444; /* Vicious Crimson threat */
   --color-hostile-glow:  rgba(239, 68, 68, 0.4);
+  --color-success:       #10b981;
+  --color-danger:        var(--color-hostile);
 
   /* Aliases for legacy combat styles */
   --color-cyan: var(--color-player-ally);
@@ -109,4 +102,13 @@
      Pixel Sprite Asset Rules
      ------------------------------------------------------------------------ */
   --pixel-rendering:        pixelated;
+
+  /* ------------------------------------------------------------------------
+     Semantic Overlay Layering (Top-Level UI Shells)
+     ------------------------------------------------------------------------ */
+  --z-hud:                  50;
+  --z-drawer:               200;
+  --z-modal:                400;
+  --z-modal-top:            600;
+  --z-tooltip:              1000;
 }

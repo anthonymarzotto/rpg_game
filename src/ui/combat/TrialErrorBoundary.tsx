@@ -22,6 +22,8 @@ export class TrialErrorBoundary extends Component<
   TrialErrorBoundaryProps,
   TrialErrorBoundaryState
 > {
+  private copyFeedbackTimer: ReturnType<typeof setTimeout> | null = null;
+
   constructor(props: TrialErrorBoundaryProps) {
     super(props);
     this.state = {
@@ -38,6 +40,23 @@ export class TrialErrorBoundary extends Component<
   public componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     console.error('[TrialErrorBoundary] Uncaught combat error:', error, errorInfo);
   }
+
+  public componentWillUnmount(): void {
+    if (this.copyFeedbackTimer) {
+      clearTimeout(this.copyFeedbackTimer);
+      this.copyFeedbackTimer = null;
+    }
+  }
+
+  private scheduleFeedbackClear = (): void => {
+    if (this.copyFeedbackTimer) {
+      clearTimeout(this.copyFeedbackTimer);
+    }
+    this.copyFeedbackTimer = setTimeout(() => {
+      this.copyFeedbackTimer = null;
+      this.setState({ copyFeedback: null });
+    }, 2500);
+  };
 
   private handleCopyCrashReport = async (): Promise<void> => {
     const { state, encounterName, stage } = this.props;
@@ -66,10 +85,10 @@ export class TrialErrorBoundary extends Component<
         document.body.removeChild(textArea);
       }
       this.setState({ copyFeedback: 'Copied Crash Report!' });
-      setTimeout(() => this.setState({ copyFeedback: null }), 2500);
+      this.scheduleFeedbackClear();
     } catch {
       this.setState({ copyFeedback: 'Failed to copy' });
-      setTimeout(() => this.setState({ copyFeedback: null }), 2500);
+      this.scheduleFeedbackClear();
     }
   };
 

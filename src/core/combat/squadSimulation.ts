@@ -94,7 +94,7 @@ export const DEFAULT_CLASS_RESONANT_LOADOUTS: Readonly<Record<string, ResonantLo
     wildcardPassiveIds: ['momentum']
   },
   dragoon: {
-    wildcardAbilityIds: ['power_strike', 'spark'],
+    wildcardAbilityIds: ['cleave', 'spark'],
     wildcardPassiveIds: ['momentum']
   },
   ballistician: {

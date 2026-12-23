@@ -57,7 +57,8 @@ export function applyCombatEvents(
                 damageAmount: event.amount,
                 damageType: event.damageType,
                 reason: event.reason,
-                sourceUnitId: event.sourceUnitId
+                sourceUnitId: event.sourceUnitId,
+                sourceConditionType: event.sourceConditionType
               },
               state
             );
