@@ -118,7 +118,7 @@ export const UNYIELDING_STANCE: PassiveTrait = {
 
 export const SHIELD_BEARER_PACKAGE: ClassPackage = {
   classId: 'shield-bearer',
-  className: 'Shield-Bearer',
+  className: 'Shieldbearer',
   signatureAbility: BASTION_PLANT,
   domainAbilities: [INTERCEPT_STEP, CONCUSSIVE_SLAM],
   passive: UNYIELDING_STANCE,

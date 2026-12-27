@@ -197,9 +197,9 @@ All registered class and novice abilities using customizable or non-obvious move
 - **THEN** a `DISPLACEMENT` event with `kind: 'CHARGE'` and `label: null` is emitted
 - **THEN** no `"KNOCKBACK!"` or other displacement shout floater is displayed over the Cavalier
 
-#### Scenario: Intercept Step shouts INTERCEPT! on the Shield-bearer only (B.18)
-- **WHEN** a Shield-bearer executes `Intercept Step` (`POSITION_SWAP` configured with `shout: { actor: 'INTERCEPT!', target: null }`) on an allied unit
-- **THEN** the Shield-bearer's `DISPLACEMENT` event carries `label: 'INTERCEPT!'` and displays `"INTERCEPT!"` at the Shield-bearer's destination hex
+#### Scenario: Intercept Step shouts INTERCEPT! on the Shieldbearer only (B.18)
+- **WHEN** a Shieldbearer executes `Intercept Step` (`POSITION_SWAP` configured with `shout: { actor: 'INTERCEPT!', target: null }`) on an allied unit
+- **THEN** the Shieldbearer's `DISPLACEMENT` event carries `label: 'INTERCEPT!'` and displays `"INTERCEPT!"` at the Shieldbearer's destination hex
 - **THEN** the rescued ally's `DISPLACEMENT` event carries `label: null` and emits no displacement shout, showing only the `+2 ARMOR` buff floater
 
 #### Scenario: Lance Charge keeps actor rush silent and target knockback loud

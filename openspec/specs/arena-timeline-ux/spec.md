@@ -520,8 +520,8 @@ The UI layer SHALL define concrete `.font-mono`, `.font-ui`, and `.font-display`
 - **THEN** the rendered badge displays `MORTAL EBB` rather than truncating to `MORTAL`
 
 #### Scenario: Formatted class names displayed across Camp, Pyramid, and Combat
-- **WHEN** a unit with active class ID `cat-burglar` or `shield-bearer` renders in Camp Hub, Living Pyramid, Harvest Distribution, or Combat HUD
-- **THEN** all views render the canonical display name from `CLASSES_BY_ID` rather than raw kebab-case IDs or inconsistent manual capitalization
+- **WHEN** a unit with active class ID `cat-burglar`, `shield-bearer`, `blade-singer`, `battle-priest`, `trap-master`, `dream-walker`, or `shadow-mancer` renders in Camp Hub, Living Pyramid, Harvest Distribution, or Combat HUD
+- **THEN** all views render the canonical hyphen-free display name from `CLASSES_BY_ID` (`Cat Burglar`, `Shieldbearer`, `Bladesinger`, `Battle Priest`, `Trapmaster`, `Dreamwalker`, `Shadowmancer`) rather than raw kebab-case IDs, hyphenated titles, or inconsistent manual capitalization
 
 #### Scenario: Simultaneous D20 dice avoid SVG gradient ID collisions
 - **WHEN** `DiceTumblerTray` renders two D20 dice concurrently for an Advantage or Disadvantage roll

@@ -5,11 +5,16 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { SvgD20 } from '../combat/DiceTumblerTray';
 
 describe('UI formatting & SVG ID integrity (Phase 1)', () => {
-  it('formats canonical class display names from CLASSES_BY_ID including hyphenated classes and Novice', () => {
+  it('formats canonical class display names from CLASSES_BY_ID including multi-word/compound classes and Novice', () => {
     expect(getClassDisplayName(undefined)).toBe('Novice');
     expect(getClassDisplayName('novice')).toBe('Novice');
-    expect(getClassDisplayName('cat-burglar')).toBe('Cat-Burglar');
-    expect(getClassDisplayName('shield-bearer')).toBe('Shield-Bearer');
+    expect(getClassDisplayName('cat-burglar')).toBe('Cat Burglar');
+    expect(getClassDisplayName('shield-bearer')).toBe('Shieldbearer');
+    expect(getClassDisplayName('blade-singer')).toBe('Bladesinger');
+    expect(getClassDisplayName('battle-priest')).toBe('Battle Priest');
+    expect(getClassDisplayName('trap-master')).toBe('Trapmaster');
+    expect(getClassDisplayName('dream-walker')).toBe('Dreamwalker');
+    expect(getClassDisplayName('shadow-mancer')).toBe('Shadowmancer');
     expect(getClassDisplayName('weapon-master')).toBe('Weapon Master');
     expect(getClassDisplayName('dark-knight')).toBe('Dark Knight');
   });
