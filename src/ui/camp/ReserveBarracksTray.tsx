@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Unit } from '../../core/types/unit';
 import { HeroMiniCard } from './HeroMiniCard';
+import { getClassDisplayName } from '../common/classDisplay';
 import { checkHeroLevelReady } from './heroUtils';
 import './ReserveBarracksTray.css';
 
@@ -89,7 +90,7 @@ export function ReserveBarracksTray({
               className={`reserve-filter-chip font-ui ${activeFilter === cls ? 'active' : ''}`}
               onClick={() => setActiveFilter(cls)}
             >
-              {cls.charAt(0).toUpperCase() + cls.slice(1)}
+              {getClassDisplayName(cls)}
             </button>
           ))}
         </div>

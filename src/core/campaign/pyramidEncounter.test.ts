@@ -21,6 +21,8 @@ import {
 } from './threatBudget';
 import {
   getAuthoredClasses,
+  getStrictEligibleAuthoredClasses,
+  getStrictEligibleHighTierClasses,
   isClassStrictlyAligned,
   resolveClosestAuthoredAncestor,
   createScaledEnemyUnit,
@@ -74,7 +76,7 @@ describe('Living Pyramid Class-Themed Encounters (2A.3)', () => {
       expect(bardAncestor.totalPoints).toBe(4);
     });
 
-    it('creates a normalized Tier-5 Pugilist backed by Shield-bearer with +1 Finesse, real name, and zero shards', () => {
+    it('creates a normalized Tier-5 Pugilist backed by Shieldbearer with +1 Finesse, real name, and zero shards', () => {
       const pugilist = CLASSES_BY_ID['pugilist'];
       const unit = createScaledEnemyUnit('enemy-1', pugilist.requirements, createRng(101));
 
@@ -82,7 +84,7 @@ describe('Living Pyramid Class-Themed Encounters (2A.3)', () => {
       expect(unit.baseAttributes).toEqual({ force: 3, finesse: 2, focus: 0 });
       expect(computeUnitThreat(unit)).toBe(85);
       expect(unit.loadout.activeClassId).toBe('shield-bearer');
-      expect(unit.name).toBe('Shield-bearer');
+      expect(unit.name).toBe('Shieldbearer');
       expect(unit.name).not.toContain('Pugilist');
       expect(unit.loadout.earnedShards ?? []).toHaveLength(0);
       expect(Object.keys(unit.loadout.slotAugments ?? {})).toHaveLength(0);
@@ -439,6 +441,18 @@ describe('Living Pyramid Class-Themed Encounters (2A.3)', () => {
 
       expect(sumThreat3).toBeGreaterThan(sumThreat1);
       expect(sumAvgLevel3).toBeGreaterThanOrEqual(sumAvgLevel1);
+    });
+
+    it('excludes newly authored Tier 5+ classes from getStrictEligibleHighTierClasses so they are never duplicated', () => {
+      const pugilistDef = CLASSES_BY_ID['pugilist'];
+      const fakeProvider = (classId: string) =>
+        classId === 'pugilist' ? getClassPackage('shield-bearer') : getClassPackage(classId);
+
+      const strictAuthored = getStrictEligibleAuthoredClasses(pugilistDef.requirements, fakeProvider);
+      const strictHighTier = getStrictEligibleHighTierClasses(pugilistDef.requirements, fakeProvider);
+
+      expect(strictAuthored.some((c) => c.id === 'pugilist')).toBe(true);
+      expect(strictHighTier.some((c) => c.id === 'pugilist')).toBe(false);
     });
   });
 });

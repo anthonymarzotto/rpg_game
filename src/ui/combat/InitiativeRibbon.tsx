@@ -3,6 +3,7 @@ import { CombatState } from '../../core/combat/types';
 import { isUnitConcealedFromPlayer } from '../../core/combat/conditions';
 import { predictTurnOrder } from '../../core/combat/turnClock';
 import { resolveTokenAssetPath } from './tokenAssets';
+import { getClassDisplayName } from '../common/classDisplay';
 import './InitiativeRibbon.css';
 
 export interface InitiativeRibbonProps {
@@ -57,8 +58,7 @@ export function InitiativeRibbon({
           const isConcealed = isUnitConcealedFromPlayer(cu);
           const isHighlighted = !isConcealed && highlightedUnitId != null && turn.unitId === highlightedUnitId;
           const level = unit?.progression?.currentLevel ?? 0;
-          const classId = unit?.loadout?.activeClassId ?? 'novice';
-          const className = classId.charAt(0).toUpperCase() + classId.slice(1);
+          const className = getClassDisplayName(unit?.loadout?.activeClassId);
           const maxHp = unit?.effectiveVitals.maxHp ?? cu?.currentHp ?? 0;
           const tooltip = isConcealed
             ? `${turn.name} • Concealed`

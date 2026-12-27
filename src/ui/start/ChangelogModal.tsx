@@ -1,6 +1,5 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { parseChangelog } from './changelogParser';
-import defaultChangelogRaw from '../../../CHANGELOG.md?raw';
 import './ChangelogModal.css';
 
 export interface ChangelogModalProps {
@@ -22,9 +21,26 @@ function renderFormattedText(text: string) {
 export function ChangelogModal({
   isOpen,
   onClose,
-  changelogRaw = defaultChangelogRaw
+  changelogRaw
 }: ChangelogModalProps) {
-  const releases = useMemo(() => parseChangelog(changelogRaw), [changelogRaw]);
+  const [loadedChangelogRaw, setLoadedChangelogRaw] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || changelogRaw !== undefined || loadedChangelogRaw !== null) return;
+    let cancelled = false;
+    void import('../../../CHANGELOG.md?raw').then((mod) => {
+      if (!cancelled) {
+        setLoadedChangelogRaw(mod.default);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, changelogRaw, loadedChangelogRaw]);
+
+  const effectiveRaw = changelogRaw ?? loadedChangelogRaw ?? '';
+  const isLoading = changelogRaw === undefined && loadedChangelogRaw === null;
+  const releases = useMemo(() => parseChangelog(effectiveRaw), [effectiveRaw]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -75,7 +91,9 @@ export function ChangelogModal({
         </header>
 
         <div className="changelog-modal-content">
-          {releases.length === 0 ? (
+          {isLoading ? (
+            <p className="changelog-empty-message font-ui">Loading release notes…</p>
+          ) : releases.length === 0 ? (
             <p className="changelog-empty-message font-ui">No release notes available.</p>
           ) : (
             releases.map((release) => (

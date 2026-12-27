@@ -1,19 +1,19 @@
-# Tier 3 Cat-burglar Specification
+# Tier 3 Cat Burglar Specification
 
 ## Purpose
 
-Defines the complete class package, active combat abilities, tempo siphoning, thrown facing disorientation, acrobatic knockback rebound, and skirmisher heuristics for the Tier 3 Cat-burglar class (0 Fighter, 2 Rogue, 1 Mage) in the celestial constellation progression.
+Defines the complete class package, active combat abilities, tempo siphoning, thrown facing disorientation, acrobatic knockback rebound, and skirmisher heuristics for the Tier 3 Cat Burglar class (0 Fighter, 2 Rogue, 1 Mage) in the celestial constellation progression.
 
 ## Requirements
 
-### Requirement: Cat-burglar Class Package Definition
-The system SHALL provide a bespoke class package for the Cat-burglar `(0 Fighter, 2 Rogue, 1 Mage)` consisting of signature ability `Rooftop Vault`, domain pool abilities `Pilfer` and `Flash Powder`, innate passive trait `Feline Grace`, and default AI profile `SKIRMISHER`.
+### Requirement: Cat Burglar Class Package Definition
+The system SHALL provide a bespoke class package for the Cat Burglar `(0 Fighter, 2 Rogue, 1 Mage)` consisting of signature ability `Rooftop Vault`, domain pool abilities `Pilfer` and `Flash Powder`, innate passive trait `Feline Grace`, and default AI profile `SKIRMISHER`.
 
-#### Scenario: Resolving Cat-burglar class package
+#### Scenario: Resolving Cat Burglar class package
 - **WHEN** `getClassPackage('cat-burglar')` is queried
 - **THEN** it returns a package with signature ability `rooftop_vault`, domain abilities `pilfer` and `flash_powder`, passive trait `feline_grace`, and AI profile `SKIRMISHER`
 
-#### Scenario: Equipping active loadout for Cat-burglar
+#### Scenario: Equipping active loadout for Cat Burglar
 - **WHEN** a unit equips `cat-burglar` as their active class
 - **THEN** their combat abilities include `Rooftop Vault`, `Pilfer`, and `Flash Powder`, and their active passives include `Feline Grace`
 
@@ -80,12 +80,12 @@ When a unit possessing `Feline Grace` executes a retreat step displacement (such
 - **THEN** the unit vaults over the 1-hex obstacle and lands safely on the far-side tile
 
 ### Requirement: Global Catalog and Campaign Integration
-The system SHALL register the Cat-burglar package in the global class catalog, include Cat-burglar in Stage 5+ enemy generation pools with dynamic threat budgeting, and map pixel token assets (`83_human_male`) with dedicated class badge palette colors.
+The system SHALL register the Cat Burglar package in the global class catalog, include Cat Burglar in Stage 5+ enemy generation pools with dynamic threat budgeting, and map pixel token assets (`83_human_male`) with dedicated class badge palette colors.
 
-#### Scenario: Spawning Cat-burglar in campaign encounters
+#### Scenario: Spawning Cat Burglar in campaign encounters
 - **WHEN** an encounter is generated at Stage 5 or higher with sufficient threat budget (55+ points)
 - **THEN** enemy units can be instantiated as `cat-burglar` with full progression constellation `['thief', 'infiltrator', 'cat-burglar']`
 
-#### Scenario: Resolving Cat-burglar badge styling
+#### Scenario: Resolving Cat Burglar badge styling
 - **WHEN** `getClassBadgePalette('cat-burglar')` is resolved
 - **THEN** it returns dedicated non-default theme colors matching the Rogue/Mage hybrid aesthetic

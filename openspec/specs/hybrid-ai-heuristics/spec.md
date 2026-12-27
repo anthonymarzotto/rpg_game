@@ -36,7 +36,7 @@ The AI decision system SHALL evaluate ally-targeted and AoE squad-buffing abilit
 - **WHEN** an AI unit with an AoE positive stat buff (`Lead the Charge`) starts a turn within blast radius of unbuffed allied units
 - **THEN** `scoreBuffAbility` scales utility upward per unbuffed ally in radius so the unit casts the rally buff rather than conserving AP
 
-#### Scenario: Shield-bearer only swaps positions to rescue a threatened forward ally
+#### Scenario: Shieldbearer only swaps positions to rescue a threatened forward ally
 - **WHEN** an AI unit evaluates a `POSITION_SWAP` buff (`Intercept Step`) targeting an ally
 - **THEN** the AI assigns zero utility if the ally is safe or further from hostile units than the actor
 - **AND** awards rescue bonus utility when the ally is within range 2 of hostiles and closer to hostiles than the actor
@@ -269,7 +269,7 @@ When evaluating movement for `SNIPER` and ranged `SUPPORT` units located beyond 
 For non-damaging abilities applying 1-turn negative stat debuffs or `FORCE_FACING_AWAY` (`Flash Powder`), the AI SHALL require either sufficient remaining actor AP to follow up with an attack or at least one other living allied unit within effective engagement reach (`allyMove + allyMaxAttackRange`) of the target before awarding setup utility (except when forcing an enemy already adjacent to an ally to face away defensively). Furthermore, the AI SHALL NOT spend `TELEPORT` mobility abilities on walk-reachable flat ground when no follow-up attack is enabled, SHALL apply an isolation penalty when moving or leaping into 3 or more hostiles with no allied support within 3 hexes unless securing a finishing blow, and SHALL apply an adjacent-ally crowding penalty on long-range approach moves (`distance >= 2`) to encourage flanking dispersion.
 
 #### Scenario: Skirmisher declines solo Turn 1 dive when allies are out of follow-up reach
-- **WHEN** a fast AI Cat-burglar evaluates leaping across the arena on Turn 1 into 3 or more player units to cast `Flash Powder` while all allied teammates remain out of `move + attackRange` reach
+- **WHEN** a fast AI Cat Burglar evaluates leaping across the arena on Turn 1 into 3 or more player units to cast `Flash Powder` while all allied teammates remain out of `move + attackRange` reach
 - **THEN** short-duration setup utility is withheld and the isolation penalty suppresses the suicide dive in favor of advancing closer to teammates
 
 #### Scenario: Advancing Brawlers fan out around congested approach lanes

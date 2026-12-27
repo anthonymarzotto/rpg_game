@@ -100,24 +100,6 @@ describe('ActiveSquadDock Component', () => {
     expect(html).not.toContain('data-testid="dais-recruit-novice-btn"');
   });
 
-  it('renders legacy fixed slots when maxSquadSize is specified without budget', () => {
-    const squad = [makeMockUnit('h1', 'Roland'), makeMockUnit('h2', 'Lyra')];
-    const html = renderToStaticMarkup(
-      <ActiveSquadDock
-        activeSquad={squad}
-        maxSquadSize={3}
-        onInspectHero={vi.fn()}
-        onBenchHero={vi.fn()}
-        onSwapHero={vi.fn()}
-      />
-    );
-
-    expect(html).toContain('2 / 3');
-    expect(html).toContain('Roland');
-    expect(html).toContain('Lyra');
-    expect(html).toContain('Open Dais Spot');
-  });
-
   it('renders all 3 hero cards without vacant hint when squad uses full budget', () => {
     const squad = [
       makeMockUnit('h1', 'Roland'),

@@ -1,15 +1,15 @@
 # tier-4-shield-bearer Specification
 
 ## Purpose
-Defines the complete class package, combat abilities, tactical positioning mechanics, and passive trait for the Tier 4 Shield-bearer (3 Fighter, 1 Rogue, 0 Mage) in the celestial constellation progression.
+Defines the complete class package, combat abilities, tactical positioning mechanics, and passive trait for the Tier 4 Shieldbearer (3 Fighter, 1 Rogue, 0 Mage) in the celestial constellation progression.
 
 ## Requirements
 
-### Requirement: Shield-bearer Class Package Resolution
-The system SHALL provide a bespoke class package for the Shield-bearer `(3 Fighter, 1 Rogue, 0 Mage)` consisting of signature ability `Bastion Plant`, domain pool abilities `Intercept Step` and `Concussive Slam`, and innate passive trait `Unyielding Stance`.
+### Requirement: Shieldbearer Class Package Resolution
+The system SHALL provide a bespoke class package for the Shieldbearer `(3 Fighter, 1 Rogue, 0 Mage)` consisting of signature ability `Bastion Plant`, domain pool abilities `Intercept Step` and `Concussive Slam`, and innate passive trait `Unyielding Stance`.
 
-#### Scenario: Shield-bearer package resolution
-- **WHEN** a unit equips the Shield-bearer active class
+#### Scenario: Shieldbearer package resolution
+- **WHEN** a unit equips the Shieldbearer active class
 - **THEN** their core combat abilities resolve to `Bastion Plant`, `Intercept Step`, and `Concussive Slam`
 - **THEN** their innate passive trait resolves to `Unyielding Stance`
 - **THEN** their default AI tactical profile resolves to `BRAWLER`
@@ -60,10 +60,10 @@ The system SHALL provide an innate passive trait `Unyielding Stance` that render
 - **WHEN** an enemy unit declares an attack against an ally positioned adjacent to a unit equipped with `Unyielding Stance`
 - **THEN** the incoming attack roll calculation applies a -2 penalty from the protective aura
 
-### Requirement: Shield-bearer Package Registration and Wildcard Integration
-The system SHALL register the Shield-bearer package in the global class package catalog, allowing eligible units to equip the package as their active class or equip `Intercept Step` and `Concussive Slam` into wildcard ability slots.
+### Requirement: Shieldbearer Package Registration and Wildcard Integration
+The system SHALL register the Shieldbearer package in the global class package catalog, allowing eligible units to equip the package as their active class or equip `Intercept Step` and `Concussive Slam` into wildcard ability slots.
 
-#### Scenario: Equipping Shield-bearer domain abilities as wildcards
-- **WHEN** a unit has unlocked the Shield-bearer node in their constellation
+#### Scenario: Equipping Shieldbearer domain abilities as wildcards
+- **WHEN** a unit has unlocked the Shieldbearer node in their constellation
 - **THEN** the unit can equip `Intercept Step` or `Concussive Slam` into active wildcard ability slots
 - **THEN** combat validation confirms the loadout as valid

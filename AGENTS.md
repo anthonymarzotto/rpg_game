@@ -74,4 +74,9 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## 6. Communication & Formatting
 
-- **No LaTeX Formatting**: Do NOT use LaTeX math syntax (`$...$` or `$$...$$`) in chat responses. The chat UI does not render LaTeX. Always use plain text, code spans, or standard characters for mathematical expressions (e.g. `Budget = Squad Threat * Stage Multiplier`, `dh >= 2`).
+- **No LaTeX Formatting**: Do NOT use LaTeX math syntax (`$...$` or `$$...$$`) in chat responses. The chat UI does not render LaTeX. Always use plain text, code spans, or standard characters for mathematical expressions (e.g. `Budget = Squad Threat * Stage Multiplier`, `dh >= 2`).
+
+## 7. Styling System (Plain CSS — No Tailwind)
+
+- **No Tailwind CSS**: This project uses plain `.css` stylesheets with CSS custom properties in `src/styles/tokens.css` and shared utility classes in `src/styles/utilities.css`. Tailwind CSS is **not** installed. Do NOT invent Tailwind utility classes (such as `flex`, `gap-2`, `text-sm`, or unverified `text-*`/`bg-*` classes); only use utility classes explicitly defined in `src/styles/utilities.css` or component stylesheets.
+- **Top-Level Overlay Layering**: Use the semantic `--z-*` tokens in `src/styles/tokens.css` (`--z-hud`, `--z-drawer`, `--z-modal`, `--z-modal-top`, `--z-tooltip`) for top-level overlays rather than arbitrary `z-index` numbers.

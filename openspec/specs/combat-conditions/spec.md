@@ -37,7 +37,7 @@ The system SHALL maintain an active condition collection on each combat unit whe
 - **THEN** the unit acquires the `EXPOSED` condition for 1 turn (or refreshes duration if already active)
 
 ### Requirement: Turn-Start Damage-Over-Time Resolution
-The system SHALL evaluate all active conditions at the beginning of a unit's combat turn before granting Action Points by delegating to each condition's registered `onTurnStart` lifecycle hook, applying returned unmitigated damage directly to HP and decrementing duration.
+The system SHALL evaluate active conditions at the start of a unit's combat turn before granting Action Points by invoking each condition's `onTurnStart` hook and routing returned DoT damage through unified damage event application with condition source metadata (`sourceConditionType`), triggering `onTakeDamage` hooks (so `BURN` breaks `STEALTH` while `POISON` preserves `STEALTH`), applying unmitigated HP loss, and decrementing duration.
 
 #### Scenario: Poison damage tick
 - **WHEN** a unit with an active `POISON` condition begins their combat turn
@@ -53,7 +53,17 @@ The system SHALL evaluate all active conditions at the beginning of a unit's com
 
 #### Scenario: Defeat by damage-over-time
 - **WHEN** a unit's current HP is reduced to 0 or below by a turn-start DoT tick
-- **THEN** the unit is marked as defeated immediately and their turn terminates without granting AP
+- **THEN** the unit is marked as defeated immediately, source-bound `clearWhenSourceDefeated` conditions are purged, and their turn terminates without granting AP
+
+#### Scenario: Poison damage tick preserves stealth
+- **WHEN** a unit with active `POISON` and `STEALTH` begins their combat turn
+- **THEN** the `onTurnStart` hook routes `POISON` damage (`sourceConditionType: 'POISON'`) through unified damage event application, reducing HP and decrementing duration
+- **THEN** `STEALTH.onTakeDamage` recognizes the `POISON` source condition and leaves `STEALTH` active
+
+#### Scenario: Burn damage tick breaks stealth
+- **WHEN** a unit with active `BURN` and `STEALTH` begins their combat turn
+- **THEN** the `onTurnStart` hook routes `BURN` fire damage (`sourceConditionType: 'BURN'`) through unified damage event application
+- **THEN** `STEALTH.onTakeDamage` removes `STEALTH` and logs a `CONDITION_BROKEN` entry
 
 ### Requirement: Behavioral Condition Enforcement
 The system SHALL enforce tactical and behavioral constraints imposed by active conditions through declarative condition registry metadata and lifecycle hooks: `canBeTargeted`, `maxActivePerSource`, and `blockedByTargetConditions` for targeting validation; `statModifiers`, `onOutgoingAttackRoll`, and `onIncomingAttackRoll` for derived stat deltas, roll advantage/disadvantage, and flat attack roll bonuses/penalties; `tickTiming`, `onExpireApplyCondition`, and `onRemoved` for turn-start/turn-end duration ticking and automatic condition transitions; `onAfterAction` for condition removal and secondary status triggers upon combat actions; and `onTakeDamage` for condition removal upon taking damage.

@@ -1,11 +1,18 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, lazy, Suspense } from 'react';
 import { CombatArena } from './ui/combat/CombatArena';
 import { StartScreen } from './ui/start/StartScreen';
 import { CampHub } from './ui/camp/CampHub';
 import { ConjunctionSummaryView } from './ui/camp/ConjunctionSummaryView';
 import { RoundResultsModal } from './ui/camp/RoundResultsModal';
-import { RivalCampLab } from './ui/dev/RivalCampLab';
 import { createCampaign } from './core/campaign/campaignFactory';
+
+const LazyRivalCampLab = import.meta.env.DEV
+  ? lazy(() =>
+      import('./ui/dev/RivalCampLab').then((module) => ({
+        default: module.RivalCampLab
+      }))
+    )
+  : null;
 import {
   beginCampaignRoundResolution,
   grantFallingStarWish,
@@ -675,7 +682,17 @@ export function App({
           />
         )}
 
-        {isDevEnvironment && currentView === 'DEV_RIVAL_LAB' && <RivalCampLab />}
+        {isDevEnvironment && currentView === 'DEV_RIVAL_LAB' && LazyRivalCampLab && (
+          <Suspense
+            fallback={
+              <div className="app-dev-loading font-ui" data-testid="rival-camp-lab-loading">
+                Loading Rival Camp Lab…
+              </div>
+            }
+          >
+            <LazyRivalCampLab />
+          </Suspense>
+        )}
       </div>
     </div>
   );

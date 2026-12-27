@@ -30,6 +30,10 @@
   color: var(--color-hostile);
 }
 
+.text-danger {
+  color: var(--color-danger);
+}
+
 .text-muted {
   color: var(--color-text-muted);
 }
@@ -76,8 +80,20 @@
 }
 
 /* --------------------------------------------------------------------------
-   Typography Weights
+   Typography Families & Weights
    -------------------------------------------------------------------------- */
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-ui {
+  font-family: var(--font-ui);
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
 .font-semibold {
   font-weight: 600;
 }

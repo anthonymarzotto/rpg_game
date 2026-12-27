@@ -103,7 +103,7 @@ export const EffectBadgeTooltip: React.FC<EffectBadgeTooltipProps> = ({
               bottom: pos.bottom !== undefined ? `${pos.bottom}px` : undefined,
               left: pos.left !== undefined ? `${pos.left}px` : undefined,
               transform: pos.bottom !== undefined ? 'translateX(-50%)' : undefined,
-              zIndex: 9999,
+              zIndex: 'var(--z-tooltip)',
               pointerEvents: 'none'
             }
           : undefined

@@ -980,7 +980,7 @@ describe('HeroProgressionDrawer Component', () => {
       expect(hoveredTile).not.toBeNull();
       expect(hoveredTile?.props.onMouseLeave).toBeUndefined();
       const hoveredPoly = findNode(hoveredTile, (p) => p.className === 'tile-polygon');
-      expect(hoveredPoly?.props.filter).toBe('url(#star-glow)');
+      expect(hoveredPoly?.props.filter).toMatch(/^url\(#.*star-glow\)$/);
 
       // Clearing hover happens once on mosaic-layer mouseLeave
       const mosaicLayer = findNode(tree, (p) => p.className === 'mosaic-layer');

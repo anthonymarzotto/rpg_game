@@ -77,7 +77,7 @@
   margin-bottom: 0.15rem;
 }
 
-.mini-card-name {
+.hero-mini-card .mini-card-name {
   font-size: 0.92rem;
   font-weight: 700;
   color: var(--color-text-main);

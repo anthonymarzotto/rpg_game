@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, Fragment } from 'react';
+import { useEffect, useMemo, useRef, useState, Fragment } from 'react';
 import { CombatLogEntry, AttackModifierComponent, DamageBreakdownComponent, EffectOutcome } from '../../core/combat/types';
 import { ConditionType } from '../../core/types/ability';
 import { Faction } from '../../core/types/unit';
@@ -1128,9 +1128,14 @@ export function CombatLogPanel({ logEntries, turnNumber, combatants, initialUnit
   const [selectedUnitId, setSelectedUnitId] = useState<string>(initialUnitFilter ?? 'ALL');
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Directly evaluate without brittle pointer-equality caching
   const entriesList = Array.isArray(logEntries) ? logEntries : [];
-  const parsedEntries = entriesList.map(parseCombatLogMessage);
+  const lastEntry = entriesList.length > 0 ? entriesList[entriesList.length - 1] : undefined;
+  const parsedEntries = useMemo(
+    () => entriesList.map(parseCombatLogMessage),
+    // Track length and tail entry in addition to array reference because combatLog may append in place
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [logEntries, entriesList.length, lastEntry]
+  );
 
   // Discover available combatants from props or dynamic entry scanning
   const unitOptions: { id: string; name: string }[] = (() => {

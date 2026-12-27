@@ -121,7 +121,7 @@ export const PortalConditionTooltip: React.FC<PortalConditionTooltipProps> = ({
               bottom: pos.bottom !== undefined ? `${pos.bottom}px` : undefined,
               left: `${pos.left}px`,
               transform: pos.centered ? 'translateX(-50%)' : undefined,
-              zIndex: 9999,
+              zIndex: 'var(--z-tooltip)',
               pointerEvents: 'none'
             }}
           >

@@ -6,6 +6,7 @@ import { LEVEL_XP_THRESHOLDS } from '../../core/config/balance';
 import { MAX_LEVEL } from '../../core/progression/pyramid';
 import { resolveTokenAssetPath } from './tokenAssets';
 import { SpriteHintBanner } from '../common/SpriteHintBanner';
+import { getClassDisplayName } from '../common/classDisplay';
 import './HarvestDistributionModal.css';
 
 export interface HarvestDistributionModalProps {
@@ -316,7 +317,7 @@ export function HarvestDistributionModal({
                       </div>
                       <div className="dock-sub-row">
                         <span className="dock-class">
-                          {unit.loadout?.activeClassId ? unit.loadout.activeClassId.toUpperCase() : 'NOVICE'}
+                          {getClassDisplayName(unit.loadout?.activeClassId)}
                         </span>
                         <span className="dock-level">Lvl {currentLevel}</span>
                       </div>
@@ -354,7 +355,7 @@ export function HarvestDistributionModal({
                     <span className="inspector-name">{unit.name}</span>
                     <div className="inspector-submeta">
                       <span className="unit-class-badge">
-                        {unit.loadout?.activeClassId ? unit.loadout.activeClassId.toUpperCase() : 'NOVICE'}
+                        {getClassDisplayName(unit.loadout?.activeClassId)}
                       </span>
                       <span className="unit-level-badge" data-testid={`unit-level-badge-${unit.id}`}>
                         Level {currentLevel} {!isMaxLevel ? `(Req: ${threshold} XP)` : '(MAX)'}
