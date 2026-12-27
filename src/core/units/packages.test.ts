@@ -155,8 +155,9 @@ describe('Class Packages & Catalog Verification', () => {
     expect(getClassPackage('unknown')).toBeUndefined();
   });
 
-  it('correctly maps Cat-burglar abilities, passive, and profile', () => {
+  it('correctly maps Cat Burglar abilities, passive, and profile', () => {
     expect(CAT_BURGLAR_PACKAGE.classId).toBe('cat-burglar');
+    expect(CAT_BURGLAR_PACKAGE.className).toBe('Cat Burglar');
     expect(CAT_BURGLAR_PACKAGE.signatureAbility.id).toBe('rooftop_vault');
     expect(CAT_BURGLAR_PACKAGE.signatureAbility.apCost).toBe(1);
     expect(CAT_BURGLAR_PACKAGE.signatureAbility.range).toBe(3);
@@ -230,9 +231,9 @@ describe('Class Packages & Catalog Verification', () => {
     expect(getPassiveById('soul_carapace')).toBeDefined();
   });
 
-  it('correctly maps Shield-bearer abilities, passive, and profile', () => {
+  it('correctly maps Shieldbearer abilities, passive, and profile', () => {
     expect(SHIELD_BEARER_PACKAGE.classId).toBe('shield-bearer');
-    expect(SHIELD_BEARER_PACKAGE.className).toBe('Shield-bearer');
+    expect(SHIELD_BEARER_PACKAGE.className).toBe('Shieldbearer');
     expect(SHIELD_BEARER_PACKAGE.signatureAbility.id).toBe('bastion_plant');
     expect(SHIELD_BEARER_PACKAGE.signatureAbility.apCost).toBe(2);
     expect(SHIELD_BEARER_PACKAGE.signatureAbility.effects?.some((e) => e.type === 'ARMOR_BUFF' && e.magnitude === 3)).toBe(true);

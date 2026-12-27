@@ -120,7 +120,7 @@ export const FELINE_GRACE: PassiveTrait = {
 
 export const CAT_BURGLAR_PACKAGE: ClassPackage = {
   classId: 'cat-burglar',
-  className: 'Cat-burglar',
+  className: 'Cat Burglar',
   signatureAbility: ROOFTOP_VAULT,
   domainAbilities: [PILFER, FLASH_POWDER],
   passive: FELINE_GRACE,

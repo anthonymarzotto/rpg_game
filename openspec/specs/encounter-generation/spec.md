@@ -25,7 +25,7 @@ The system SHALL compute the target encounter threat budget anchored directly to
 - **THEN** the system adds a `25%` proportional hostile bonus threat (rounded to 5-point steps, e.g. `+150` at Stage 25 and `+175` at Stage 30) to counterbalance late-game Wayfarer Attunements and Astral Augment Shards
 
 ### Requirement: Procedural Enemy Composition
-The system SHALL assemble an enemy combatant roster whose total threat budget matches the target encounter budget, selecting from verified class packages across Novices (10 threat), Tier-1 classes (25 threat), Tier-2 classes (40 threat), Tier-3 hybrid classes (55 threat), and Tier-4 specialized classes (70 threat, including Shield-bearer, Dragoon, Ballistician, Philanderer, Theurge, and Arcanist). The system SHALL dynamically spend the threat budget on multiple units of the highest appropriate tiers for the stage rather than capping the squad at one unit per tier, and SHALL NOT enforce an arbitrary 4-unit squad cap on enemy forces. On high-stage budgets (`>= 280`), the system SHALL scale Tier-4 and Tier-3 unit allowances proportionally with the budget and enforce a hard enemy squad ceiling of `18` units (matching Radius-5 East deployment capacity) so late-stage encounters draft elite anchors rather than overflowing deployment zones with low-tier swarms.
+The system SHALL assemble an enemy combatant roster whose total threat budget matches the target encounter budget, selecting from verified class packages across Novices (10 threat), Tier-1 classes (25 threat), Tier-2 classes (40 threat), Tier-3 hybrid classes (55 threat), and Tier-4 specialized classes (70 threat, including Shieldbearer, Dragoon, Ballistician, Philanderer, Theurge, and Arcanist). The system SHALL dynamically spend the threat budget on multiple units of the highest appropriate tiers for the stage rather than capping the squad at one unit per tier, and SHALL NOT enforce an arbitrary 4-unit squad cap on enemy forces. On high-stage budgets (`>= 280`), the system SHALL scale Tier-4 and Tier-3 unit allowances proportionally with the budget and enforce a hard enemy squad ceiling of `18` units (matching Radius-5 East deployment capacity) so late-stage encounters draft elite anchors rather than overflowing deployment zones with low-tier swarms.
 
 #### Scenario: Generating enemy squad for recruit party
 - **WHEN** generating a Stage 1 encounter for 3 Level-0 Novices
@@ -45,7 +45,7 @@ The system SHALL assemble an enemy combatant roster whose total threat budget ma
 
 #### Scenario: Generating enemy squad with Tier-4 adversaries
 - **WHEN** generating an encounter with a threat budget of 70 or higher (e.g. Stage 5+ or dedicated high-threat trials)
-- **THEN** the generated enemy squad can incorporate Tier-4 adversaries (Shield-bearer, Dragoon, Ballistician, Philanderer, Theurge, Arcanist) matching the stage budget
+- **THEN** the generated enemy squad can incorporate Tier-4 adversaries (Shieldbearer, Dragoon, Ballistician, Philanderer, Theurge, Arcanist) matching the stage budget
 
 #### Scenario: Generating multi-unit Tier-1 enemy squad
 - **WHEN** generating an encounter for Stage 2 with a calibrated threat budget of 75 to 85 points
@@ -72,7 +72,7 @@ The system SHALL initialize generated Tier-1, Tier-2, Tier-3, and Tier-4 enemy u
 
 #### Scenario: Initializing a Tier-4 enemy
 - **WHEN** `createEnemyUnit` creates an enemy unit with class `shield-bearer`, `dragoon`, or `arcanist`
-- **THEN** the unit progression receives 4 archetype advancements matching class requirements (e.g. 3 Fighter and 1 Rogue for Shield-bearer, 3 Fighter and 1 Mage for Dragoon, 1 Rogue and 3 Mage for Arcanist) and derives loadout options from unlocked lineage
+- **THEN** the unit progression receives 4 archetype advancements matching class requirements (e.g. 3 Fighter and 1 Rogue for Shieldbearer, 3 Fighter and 1 Mage for Dragoon, 1 Rogue and 3 Mage for Arcanist) and derives loadout options from unlocked lineage
 
 #### Scenario: Initializing an Arcanist enemy
 - **WHEN** `createEnemyUnit` creates an enemy unit with class `arcanist`
@@ -144,7 +144,7 @@ The encounter generation system SHALL place enemy combatants onto the East deplo
 If a squad contains more units than available walkable hexes in its candidate deployment zone, the placement algorithm SHALL spill excess units onto unoccupied walkable hexes within the arena biased toward that faction's side rather than wrapping onto an already-occupied tile.
 
 #### Scenario: Enemy frontline Brawlers deploy ahead of backline Snipers and Supports
-- **WHEN** `generateStageEncounter` places an enemy squad containing both frontline Brawler units (such as Warrior, Knight, or Shield-bearer) and backline Sniper/Support units (such as Wizard, Sorcerer, Witch, or Ballistician)
+- **WHEN** `generateStageEncounter` places an enemy squad containing both frontline Brawler units (such as Warrior, Knight, or Shieldbearer) and backline Sniper/Support units (such as Wizard, Sorcerer, Witch, or Ballistician)
 - **THEN** the Brawler units are placed on forward East deployment hexes closer to the center (`2*q + r` smaller) than the Sniper/Support units, which are positioned in rear or elevated hexes behind the frontline
 
 #### Scenario: Enemy Skirmishers deploy on North or South flank wings

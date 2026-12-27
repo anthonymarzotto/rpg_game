@@ -6,14 +6,14 @@ Provides centralized resolution, preloading, and display styling for unit pixel 
 ## Requirements
 
 ### Requirement: Pixel Token Asset Whitelist and Resolution
-The system SHALL resolve pixel sprite token paths for all authored classes across Novice, Tier-1, Tier-2, Tier-3, and Tier-4 classes (Warrior, Cavalier, Knight, Berserker, Highwayman, Warlock, Thief, Infiltrator, Cat-burglar, Witch, Sorcerer, Wizard, Shield-bearer, Dragoon, Ballistician, Philanderer, Theurge, and Arcanist) using 8-directional rotation assets for both `male` and `female` unit presentations under `${BASE_URL}assets/tokens/pixel/<classNo>_<race>/<gender>/rotations/<direction>.png`, falling back gracefully (exact race/gender -> alternate gender same race -> human same gender -> human male -> vector fallback `null`) when specific sprite sets are unavailable.
+The system SHALL resolve pixel sprite token paths for all authored classes across Novice, Tier-1, Tier-2, Tier-3, and Tier-4 classes (Warrior, Cavalier, Knight, Berserker, Highwayman, Warlock, Thief, Infiltrator, Cat Burglar, Witch, Sorcerer, Wizard, Shieldbearer, Dragoon, Ballistician, Philanderer, Theurge, and Arcanist) using 8-directional rotation assets for both `male` and `female` unit presentations under `${BASE_URL}assets/tokens/pixel/<classNo>_<race>/<gender>/rotations/<direction>.png`, falling back gracefully (exact race/gender -> alternate gender same race -> human same gender -> human male -> vector fallback `null`) when specific sprite sets are unavailable.
 
 #### Scenario: Resolving female pixel tokens for any authored class
 - **WHEN** `resolveTokenAssetPath` is called for a unit whose `gender` is `'female'` and active class is an authored class (e.g., Warrior `00`, Ballistician `65`, Theurge `79`, Arcanist `96`)
 - **THEN** the system resolves the corresponding pixel sprite URL from `${BASE_URL}assets/tokens/pixel/<classNo>_human/female/rotations/<direction>.png` matching the unit's facing direction
 
-#### Scenario: Resolving Tier-4 Shield-bearer pixel tokens
-- **WHEN** `resolveTokenAssetPath` is called for a unit whose active class is Shield-bearer
+#### Scenario: Resolving Tier-4 Shieldbearer pixel tokens
+- **WHEN** `resolveTokenAssetPath` is called for a unit whose active class is Shieldbearer
 - **THEN** the system resolves the corresponding pixel sprite URL from `${BASE_URL}assets/tokens/pixel/05_human/<gender>/rotations/<direction>.png` matching the unit's gender and facing direction
 
 #### Scenario: Resolving Tier-4 Philanderer pixel tokens
@@ -47,7 +47,7 @@ The system SHALL resolve pixel sprite token paths for all authored classes acros
 ### Requirement: Class Badge Color Palettes
 The system SHALL provide distinct, accessible primary and border color palettes for all authored classes and export a lookup helper that resolves the appropriate palette with a graceful fallback for unmapped classes.
 
-#### Scenario: Resolving badge palette for Tier-4 Shield-bearer
+#### Scenario: Resolving badge palette for Tier-4 Shieldbearer
 - **WHEN** `getClassBadgePalette` is requested for `shield-bearer`
 - **THEN** the system returns the class's dedicated Slate Iron primary (`#334155`) and Emerald border (`#10b981`) hex colors
 

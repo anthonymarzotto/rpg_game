@@ -28,7 +28,7 @@ The system SHALL generate Living Pyramid encounters anchored to the selected tri
 
 #### Scenario: High-stage revisit of a Tier-1 corner scales into elite branch units
 - **WHEN** generating a Stage 10 Living Pyramid encounter (`345` threat budget at `1★`) for the `warrior` (`(1, 0, 0)`) triangle
-- **THEN** the generator drafts higher-tier Force-dominant lineage elites (such as `Shield-bearer`, `Dragoon`, `Cavalier`, `Berserker`, `Knight`, or level-scaled Force elites) rather than filling the entire 345-point budget with low-tier `Warrior` swarms, while respecting the 18-unit deployment cap
+- **THEN** the generator drafts higher-tier Force-dominant lineage elites (such as `Shieldbearer`, `Dragoon`, `Cavalier`, `Berserker`, `Knight`, or level-scaled Force elites) rather than filling the entire 345-point budget with low-tier `Warrior` swarms, while respecting the 18-unit deployment cap
 
 #### Scenario: Dynamically adopting newly authored Tier 5+ class packages
 - **WHEN** a Tier 5+ class has an authored class package available in the package registry
@@ -60,7 +60,7 @@ For unauthored Tier 5–9 triangles (and late-stage high-tier elite slots), the 
 
 #### Scenario: Generating a normalized Tier-5 Pugilist anchor
 - **WHEN** generating a Living Pyramid encounter for the unauthored `pugilist` (`(3, 2, 0)`, Tier 5) triangle at a stage budget that accommodates a Level-5 anchor
-- **THEN** the anchor combatant is built on its closest authored ancestor `shield-bearer` (`(3, 1, 0)`) leveled up by `+1` Rogue (`+1` Finesse) to Level 5 with `baseAttributes` `{ force: 3, finesse: 2, focus: 0 }`, threat `85`, `activeClassId: 'shield-bearer'`, a display title based on `Shield-bearer` (not `Pugilist`), and no injected Augment Shards
+- **THEN** the anchor combatant is built on its closest authored ancestor `shield-bearer` (`(3, 1, 0)`) leveled up by `+1` Rogue (`+1` Finesse) to Level 5 with `baseAttributes` `{ force: 3, finesse: 2, focus: 0 }`, threat `85`, `activeClassId: 'shield-bearer'`, a display title based on `Shieldbearer` (not `Pugilist`), and no injected Augment Shards
 
 #### Scenario: Generating a normalized Tier-9 Paladin anchor
 - **WHEN** generating a Living Pyramid encounter for the unauthored `paladin` (`(5, 0, 4)`, Tier 9) triangle at Stage 10 (`370` threat budget)

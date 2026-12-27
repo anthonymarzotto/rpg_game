@@ -20,11 +20,11 @@ export const MATCHUP_CLASSES: readonly ClassMatchupProfile[] = [
   { classId: 'cavalier', name: 'Cavalier', shortCode: 'CAV', tier: 3 },
   { classId: 'berserker', name: 'Berserker', shortCode: 'BRS', tier: 3 },
   { classId: 'highwayman', name: 'Highwayman', shortCode: 'HWM', tier: 3 },
-  { classId: 'cat-burglar', name: 'Cat-Burglar', shortCode: 'CTB', tier: 3 },
+  { classId: 'cat-burglar', name: 'Cat Burglar', shortCode: 'CTB', tier: 3 },
   { classId: 'warlock', name: 'Warlock', shortCode: 'WLK', tier: 3 },
   { classId: 'witch', name: 'Witch', shortCode: 'WTC', tier: 3 },
   // Tier 4
-  { classId: 'shield-bearer', name: 'Shield-bearer', shortCode: 'SBR', tier: 4 },
+  { classId: 'shield-bearer', name: 'Shieldbearer', shortCode: 'SBR', tier: 4 },
   { classId: 'dragoon', name: 'Dragoon', shortCode: 'DRG', tier: 4 },
   { classId: 'ballistician', name: 'Ballistician', shortCode: 'BAL', tier: 4 },
   { classId: 'philanderer', name: 'Philanderer', shortCode: 'PHL', tier: 4 },

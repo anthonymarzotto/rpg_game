@@ -55,7 +55,7 @@ In addition to charting an individual Wayfarer's **Constellation**, this exact 1
   * **Top**: `(r - 1, c - 1)`
 * **Corner Opening Chains**:
   * `#00` **Warrior** `(0, 0)` $\leftrightarrow$ `#02` **Knight** `(1, 1)` $\leftrightarrow$ `#01` **Cavalier** `(1, 0)` & `#03` **Berserker** `(1, 2)`
-  * `#81` **Thief** `(9, 0)` $\leftrightarrow$ `#82` **Infiltrator** `(9, 1)` $\leftrightarrow$ `#64` **Highwayman** `(8, 0)` & `#83` **Cat-burglar** `(9, 2)`
+  * `#81` **Thief** `(9, 0)` $\leftrightarrow$ `#82` **Infiltrator** `(9, 1)` $\leftrightarrow$ `#64` **Highwayman** `(8, 0)` & `#83` **Cat Burglar** `(9, 2)`
   * `#99` **Wizard** `(9, 18)` $\leftrightarrow$ `#98` **Sorcerer** `(9, 17)` $\leftrightarrow$ `#80` **Warlock** `(8, 16)` & `#97` **Witch** `(9, 16)`
 * **Degree Distribution**: The 3 corner vertices have degree 1, non-corner perimeter upright tiles have degree 2, and all interior upright tiles plus all 45 inverted tiles have degree 3.
 
@@ -70,7 +70,7 @@ In addition to charting an individual Wayfarer's **Constellation**, this exact 1
 | 02 | Knight | 2 | 0 | 0 | 2 |
 | 03 | Berserker | 2 | 0 | 1 | 3 |
 | 04 | Pugilist | 3 | 2 | 0 | 5 |
-| 05 | Shield-bearer | 3 | 1 | 0 | 4 |
+| 05 | Shieldbearer | 3 | 1 | 0 | 4 |
 | 06 | Weapon Master | 3 | 1 | 1 | 5 |
 | 07 | Dragoon | 3 | 0 | 1 | 4 |
 | 08 | Sentinel | 3 | 0 | 2 | 5 |
@@ -88,7 +88,7 @@ In addition to charting an individual Wayfarer's **Constellation**, this exact 1
 | 20 | Warlord | 5 | 2 | 2 | 9 |
 | 21 | Herald | 5 | 1 | 2 | 8 |
 | 22 | Inquisitor | 5 | 1 | 3 | 9 |
-| 23 | Blade-singer | 5 | 0 | 3 | 8 |
+| 23 | Bladesinger | 5 | 0 | 3 | 8 |
 | 24 | Paladin | 5 | 0 | 4 | 9 |
 | 25 | Marksman | 4 | 5 | 0 | 9 |
 | 26 | Duellist | 4 | 4 | 0 | 8 |
@@ -113,7 +113,7 @@ In addition to charting an individual Wayfarer's **Constellation**, this exact 1
 | 45 | Red Mage | 3 | 1 | 4 | 8 |
 | 46 | Blue Mage | 3 | 1 | 5 | 9 |
 | 47 | Cleric | 3 | 0 | 5 | 8 |
-| 48 | Battle-priest | 3 | 0 | 4 | 7 |
+| 48 | Battle Priest | 3 | 0 | 4 | 7 |
 | 49 | Cutpurse | 2 | 3 | 0 | 5 |
 | 50 | Scout | 2 | 4 | 0 | 6 |
 | 51 | Hunter | 2 | 4 | 1 | 7 |
@@ -133,7 +133,7 @@ In addition to charting an individual Wayfarer's **Constellation**, this exact 1
 | 65 | Ballistician | 1 | 3 | 0 | 4 |
 | 66 | Spy | 1 | 3 | 1 | 5 |
 | 67 | Poisoner | 1 | 4 | 1 | 6 |
-| 68 | Trap-master | 1 | 4 | 2 | 7 |
+| 68 | Trapmaster | 1 | 4 | 2 | 7 |
 | 69 | Dark Delver | 1 | 5 | 2 | 8 |
 | 70 | Gambler | 1 | 5 | 3 | 9 |
 | 71 | Mentalist | 1 | 4 | 3 | 8 |
@@ -141,20 +141,20 @@ In addition to charting an individual Wayfarer's **Constellation**, this exact 1
 | 73 | Technomancer | 1 | 3 | 4 | 8 |
 | 74 | Animist | 1 | 3 | 5 | 9 |
 | 75 | Geomancer | 1 | 2 | 5 | 8 |
-| 76 | Dream-walker | 1 | 2 | 4 | 7 |
+| 76 | Dreamwalker | 1 | 2 | 4 | 7 |
 | 77 | Channeler | 1 | 1 | 4 | 6 |
 | 78 | Sage | 1 | 1 | 3 | 5 |
 | 79 | Theurge | 1 | 0 | 3 | 4 |
 | 80 | Warlock | 1 | 0 | 2 | 3 |
 | 81 | Thief (Corner) | 0 | 1 | 0 | 1 |
 | 82 | Infiltrator | 0 | 2 | 0 | 2 |
-| 83 | Cat-burglar | 0 | 2 | 1 | 3 |
+| 83 | Cat Burglar | 0 | 2 | 1 | 3 |
 | 84 | Philanderer | 0 | 3 | 1 | 4 |
 | 85 | Stalker | 0 | 3 | 2 | 5 |
 | 86 | Chameleon | 0 | 4 | 2 | 6 |
 | 87 | Trickster | 0 | 4 | 3 | 7 |
 | 88 | Magician | 0 | 5 | 3 | 8 |
-| 89 | Shadow-mancer | 0 | 5 | 4 | 9 |
+| 89 | Shadowmancer | 0 | 5 | 4 | 9 |
 | 90 | Alchemist | 0 | 4 | 4 | 8 |
 | 91 | Binder | 0 | 4 | 5 | 9 |
 | 92 | Conjurer | 0 | 3 | 5 | 8 |
