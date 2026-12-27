@@ -76,7 +76,7 @@ describe('Living Pyramid Class-Themed Encounters (2A.3)', () => {
       expect(bardAncestor.totalPoints).toBe(4);
     });
 
-    it('creates a normalized Tier-5 Pugilist backed by Shield-bearer with +1 Finesse, real name, and zero shards', () => {
+    it('creates a normalized Tier-5 Pugilist backed by Shieldbearer with +1 Finesse, real name, and zero shards', () => {
       const pugilist = CLASSES_BY_ID['pugilist'];
       const unit = createScaledEnemyUnit('enemy-1', pugilist.requirements, createRng(101));
 
@@ -84,7 +84,7 @@ describe('Living Pyramid Class-Themed Encounters (2A.3)', () => {
       expect(unit.baseAttributes).toEqual({ force: 3, finesse: 2, focus: 0 });
       expect(computeUnitThreat(unit)).toBe(85);
       expect(unit.loadout.activeClassId).toBe('shield-bearer');
-      expect(unit.name).toBe('Shield-bearer');
+      expect(unit.name).toBe('Shieldbearer');
       expect(unit.name).not.toContain('Pugilist');
       expect(unit.loadout.earnedShards ?? []).toHaveLength(0);
       expect(Object.keys(unit.loadout.slotAugments ?? {})).toHaveLength(0);
