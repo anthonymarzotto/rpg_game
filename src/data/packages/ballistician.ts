@@ -118,5 +118,12 @@ export const BALLISTICIAN_PACKAGE: ClassPackage = {
   signatureAbility: SIEGE_BARRAGE,
   domainAbilities: [SHRAPNEL_CANISTER, SIGHTING_BOLT],
   passive: ZEROED_IN,
-  aiProfile: 'SNIPER'
+  aiProfile: 'SNIPER',
+  badgePalette: { primary: '#065f46', border: '#e11d48' },
+  shortCode: 'BAL',
+  defaultResonantLoadout: {
+    wildcardAbilityIds: ['gallant_flourish', 'shield_bash'],
+    wildcardPassiveIds: ['quickstep']
+  },
+  hasPixelTokens: true
 };

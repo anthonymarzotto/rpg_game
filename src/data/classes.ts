@@ -1,7 +1,7 @@
 import { ClassDefinition } from '../core/types/class';
 import { ClassRegistry, createClassRegistry } from '../core/progression/registry';
 
-export const CLASS_CATALOG: readonly ClassDefinition[] = [
+export const CLASS_CATALOG = [
   { no: '00', id: 'warrior', name: 'Warrior', description: 'A stalwart frontline fighter disciplined in martial defense, heavy weaponry, and reliable combat fundamentals.', requirements: { fighter: 1, rogue: 0, mage: 0 }, totalPoints: 1 },
   { no: '01', id: 'cavalier', name: 'Cavalier', description: 'A mounted shock vanguard combining raw martial power with momentum to break enemy battle lines.', requirements: { fighter: 2, rogue: 1, mage: 0 }, totalPoints: 3 },
   { no: '02', id: 'knight', name: 'Knight', description: 'A disciplined commander directing the frontline with rallying charges, tactical taunts, and concussive strikes that leave foes exposed.', requirements: { fighter: 2, rogue: 0, mage: 0 }, totalPoints: 2 },
@@ -66,7 +66,7 @@ export const CLASS_CATALOG: readonly ClassDefinition[] = [
   { no: '61', id: 'necromancer', name: 'Necromancer', description: 'A dark occultist manipulating life essences, raising bone thralls, and spreading rot.', requirements: { fighter: 2, rogue: 1, mage: 4 }, totalPoints: 7 },
   { no: '62', id: 'druid', name: 'Druid', description: 'A guardian of natural balance commanding grasping vines, animal shapes, and soothing rain.', requirements: { fighter: 2, rogue: 0, mage: 4 }, totalPoints: 6 },
   { no: '63', id: 'acolyte', name: 'Acolyte', description: 'A humble practitioner learning holy rites, healing salves, and minor protective chants.', requirements: { fighter: 2, rogue: 0, mage: 3 }, totalPoints: 5 },
-  { no: '64', id: 'highwayman', name: 'Highwayman', description: 'A horseback-mounted "gentleman thief" who used firearms to ambush and rob wealthy travelers.', requirements: { fighter: 1, rogue: 2, mage: 0 }, totalPoints: 3 },
+  { no: '64', id: 'highwayman', name: 'Highwayman', description: 'A dashing road-duelist wielding short-range buckshot, dazzling flourishes, and swift initiative disruption.', requirements: { fighter: 1, rogue: 2, mage: 0 }, totalPoints: 3 },
   { no: '65', id: 'ballistician', name: 'Ballistician', description: 'A siege craft engineer calculating lethal projectile arcs for heavy ballistas and catapults.', requirements: { fighter: 1, rogue: 3, mage: 0 }, totalPoints: 4 },
   { no: '66', id: 'spy', name: 'Spy', description: 'An undercover agent gathering vital reconnaissance and sabotaging enemy abilities from within.', requirements: { fighter: 1, rogue: 3, mage: 1 }, totalPoints: 5 },
   { no: '67', id: 'poisoner', name: 'Poisoner', description: 'A sinister herbalist coating daggers and darts with insidious toxins that sap strength over time.', requirements: { fighter: 1, rogue: 4, mage: 1 }, totalPoints: 6 },
@@ -102,7 +102,9 @@ export const CLASS_CATALOG: readonly ClassDefinition[] = [
   { no: '97', id: 'witch', name: 'Witch', description: 'An occult practitioner hexing targets with debilitating curses, baleful omens, and bubbling brews.', requirements: { fighter: 0, rogue: 1, mage: 2 }, totalPoints: 3 },
   { no: '98', id: 'sorcerer', name: 'Sorcerer', description: 'A natural-born spellcaster pulsing with raw, volatile magic that alters reality through wild metamagic.', requirements: { fighter: 0, rogue: 0, mage: 2 }, totalPoints: 2 },
   { no: '99', id: 'wizard', name: 'Wizard', description: 'A dedicated academic who has mastered classical spellcraft through rigorous study and runic memorization.', requirements: { fighter: 0, rogue: 0, mage: 1 }, totalPoints: 1 }
-];
+] as const satisfies readonly ClassDefinition[];
+
+export type ClassId = (typeof CLASS_CATALOG)[number]['id'];
 
 export const CLASSES_BY_ID: Readonly<Record<string, ClassDefinition>> = Object.freeze(
   CLASS_CATALOG.reduce<Record<string, ClassDefinition>>((acc, cls) => {
@@ -112,17 +114,3 @@ export const CLASSES_BY_ID: Readonly<Record<string, ClassDefinition>> = Object.f
 );
 
 export const CLASS_REGISTRY: ClassRegistry = createClassRegistry(CLASS_CATALOG);
-
-export const CLASSES_BY_COORD: ReadonlyMap<string, ClassDefinition> = new Map(
-  CLASS_CATALOG.map((cls) => [`${cls.requirements.fighter},${cls.requirements.rogue},${cls.requirements.mage}`, cls])
-);
-
-export const CLASSES_BY_TIER: Readonly<Record<number, readonly ClassDefinition[]>> = Object.freeze(
-  CLASS_CATALOG.reduce<Record<number, ClassDefinition[]>>((acc, cls) => {
-    if (!acc[cls.totalPoints]) {
-      acc[cls.totalPoints] = [];
-    }
-    acc[cls.totalPoints].push(cls);
-    return acc;
-  }, {})
-);

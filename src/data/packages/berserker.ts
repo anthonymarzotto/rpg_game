@@ -116,5 +116,12 @@ export const BERSERKER_PACKAGE: ClassPackage = {
   signatureAbility: BLOOD_FRENZY,
   domainAbilities: [RECKLESS_CLEAVE, IGNITE_RAGE],
   passive: DEATHBOUND_FURY,
-  aiProfile: 'BRAWLER'
+  aiProfile: 'BRAWLER',
+  badgePalette: { primary: '#b91c1c', border: '#ef4444' },
+  shortCode: 'BRS',
+  defaultResonantLoadout: {
+    wildcardAbilityIds: ['shield_bash', 'spark'],
+    wildcardPassiveIds: ['momentum']
+  },
+  hasPixelTokens: true
 };

@@ -129,5 +129,12 @@ export const PHILANDERER_PACKAGE: ClassPackage = {
   signatureAbility: BILLET_DOUX,
   domainAbilities: [BECKONING_GLANCE, LOOKING_GLASS_GLARE],
   passive: CAPTIVATING_PRESENCE,
-  aiProfile: 'SUPPORT'
+  aiProfile: 'SUPPORT',
+  badgePalette: { primary: '#9f1239', border: '#f43f5e' },
+  shortCode: 'PHL',
+  defaultResonantLoadout: {
+    wildcardAbilityIds: ['pilfer', 'smoke_veil'],
+    wildcardPassiveIds: ['quickstep']
+  },
+  hasPixelTokens: true
 };

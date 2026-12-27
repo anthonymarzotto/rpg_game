@@ -1,4 +1,8 @@
 import { ActiveCondition, ActiveModifier, CombatUnit } from '../../core/combat/types';
+import {
+  formatConditionStatModifiers,
+  getConditionDefinition
+} from '../../core/combat/conditions';
 import { MAX_ZEROED_IN_STACKS } from '../../core/combat/zeroedIn';
 
 export interface ConditionTooltipInfo {
@@ -33,7 +37,8 @@ export function getShortUnitName(fullName: string): string {
 }
 
 /**
- * Produces structured data and formatting for an active status condition badge.
+ * Produces structured data and formatting for an active status condition badge,
+ * deriving display name, icon, polarity, CSS class, mnemonic, and rule text from CONDITION_REGISTRY.
  */
 export function formatConditionBadge(
   cond: ActiveCondition,
@@ -41,90 +46,21 @@ export function formatConditionBadge(
 ): FormattedConditionBadge {
   const rawSource = cond.sourceUnitId ? (getUnitName ? getUnitName(cond.sourceUnitId) : cond.sourceUnitId) : undefined;
   const shortSource = rawSource ? getShortUnitName(rawSource) : undefined;
+  const def = getConditionDefinition(cond.type);
 
-  let icon = '';
-  let label: string = cond.type;
-  let isDebuff = false;
-  let className = 'condition-stealth';
-  let mnemonic = '';
-  let ruleText = '';
-
-  if (cond.type === 'STEALTH') {
-    icon = '👤 ';
-    label = 'STEALTH';
-    isDebuff = false;
-    className = 'condition-stealth';
-    mnemonic = ': +Adv';
-    ruleText =
-      'Untargetable by direct attacks. Next attack gains Advantage and breaks stealth. Direct attack damage, AoE splash, or Burn damage breaks stealth. Proximity in enemy front arc reveals stealth.';
-  } else if (cond.type === 'POISON') {
-    icon = '🧪 ';
-    const dmg = cond.damagePerTurn ?? 2;
-    label = `POISON (${dmg} dmg)`;
-    isDebuff = true;
-    className = 'condition-poison';
-    mnemonic = '';
-    ruleText = `Suffers ${dmg} physical poison damage at the start of each turn. Stacks intensity.`;
-  } else if (cond.type === 'BURN') {
-    icon = '🔥 ';
-    const dmg = cond.damagePerTurn ?? 2;
-    label = `BURN (${dmg} dmg)`;
-    isDebuff = true;
-    className = 'condition-burn';
-    mnemonic = '';
-    ruleText = `Suffers ${dmg} fire damage at the start of each turn. Breaks stealth. Stacks intensity.`;
-  } else if (cond.type === 'CHALLENGED') {
-    icon = '⚔️ ';
-    label = 'CHALLENGED';
-    isDebuff = true;
-    className = 'condition-challenged';
-    mnemonic = ': Disadv';
-    const targetDesc = shortSource ? shortSource : 'the challenger';
-    ruleText = `Must attack ${targetDesc}. Attacks directed at any other target suffer Disadvantage and inflict EXPOSED for 1 turn after the action.`;
-  } else if (cond.type === 'EXPOSED') {
-    icon = '🎯 ';
-    label = 'EXPOSED';
-    isDebuff = true;
-    className = 'condition-exposed';
-    mnemonic = ': +Adv';
-    ruleText = 'Incoming attacks against this unit gain Advantage. Consumed immediately upon being attacked.';
-  } else if (cond.type === 'TELEMETRY') {
-    icon = '📡 ';
-    label = 'TELEMETRY';
-    isDebuff = true;
-    className = 'condition-exposed';
-    mnemonic = ': +2 Rng';
-    ruleText = 'Allied ranged and spell attacks (range 2+) gain +2 Range and ignore low-ground elevation and ranged cover penalties against this target.';
-  } else if (cond.type === 'CHARMED') {
-    icon = '💘 ';
-    label = 'CHARMED';
-    isDebuff = true;
-    className = 'condition-challenged';
-    mnemonic = ': Turncoat';
-    const targetDesc = shortSource ? shortSource : 'the charmer';
-    ruleText = `Temporarily fights for ${targetDesc}'s faction until the end of their turn when duration expires. Persists through damage.`;
-  } else if (cond.type === 'BLINDED') {
-    icon = '🕶️ ';
-    label = 'BLINDED';
-    isDebuff = true;
-    className = 'condition-exposed';
-    mnemonic = ': Disadv/Rng 1';
-    ruleText = 'Outgoing attacks suffer Disadvantage, maximum targeting range is clamped to 1 hex, and front-arc Stealth detection is disabled.';
-  } else if (cond.type === 'HENOSIS') {
-    icon = '✨ ';
-    label = 'HENOSIS';
-    isDebuff = false;
-    className = 'condition-stealth';
-    mnemonic = ': +2 Hit/Def';
-    ruleText = 'Divine Vessel: Grants +2 Attack Roll, +2 Armor, +2 Ward, +1 Move, and +1 Speed. When Henosis expires, the vessel enters Mortal Ebb for 1 turn.';
-  } else if (cond.type === 'MORTAL_EBB') {
-    icon = '🕯️ ';
-    label = 'MORTAL EBB';
-    isDebuff = true;
-    className = 'condition-exposed';
-    mnemonic = ': -1 All';
-    ruleText = 'Vessel Fatigue: Inflicts -1 Attack Roll, -1 Armor, -1 Ward, -1 Move, and -1 Speed, and blocks receiving Henosis until recovered. Cannot be cleansed.';
-  }
+  const dmg = cond.damagePerTurn ?? def?.defaultIntensity ?? 2;
+  const icon = def?.icon ? `${def.icon} ` : '';
+  const baseLabel = def ? def.displayName.toUpperCase() : cond.type.replace(/_/g, ' ');
+  const label = def?.polarity === 'DOT' ? `${baseLabel} (${dmg} dmg)` : baseLabel;
+  const isDebuff = def ? def.polarity !== 'BUFF' : false;
+  const className = def?.badgeClass ?? 'condition-stealth';
+  const mnemonic = def?.shortMnemonic ?? '';
+  const sourceFallback = def?.logSourceFallback ? `the ${def.logSourceFallback}` : 'the source';
+  const statModProse = formatConditionStatModifiers(def?.statModifiers, true);
+  const ruleText = (def?.ruleSummary ?? '')
+    .replace('{damage}', String(dmg))
+    .replace('{source}', shortSource ?? sourceFallback)
+    .replace('{statModifiers}', statModProse);
 
   const durationStr = `${cond.durationTurns}t`;
   const sourceTag = shortSource ? ` • ${shortSource}` : '';

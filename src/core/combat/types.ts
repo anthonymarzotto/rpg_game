@@ -201,12 +201,8 @@ export interface ActiveCondition {
   damagePerTurn?: number;
 }
 
-/**
- * Unified validation result for player actions (movement, abilities).
- */
-export type ValidationResult =
-  | { readonly valid: true }
-  | { readonly valid: false; readonly reason: string };
+import type { ValidationResult } from '../types/validation';
+export type { ValidationResult };
 
 /**
  * Tagged union representing the outcome of an executed ability.

@@ -1926,9 +1926,9 @@ describe('parseCombatLogMessage', () => {
         })
       );
 
-      // Stealth buff pill & wrapping summary tooltip
+      // Stealth buff pill & wrapping summary tooltip (derived from CONDITION_REGISTRY)
       expect(html).toContain('Stealth 2t');
-      expect(html).toContain('Conceals the unit from enemy targeting until broken or detected.');
+      expect(html).toContain('Untargetable by direct attacks.');
       expect(html).toContain('attack-roll-formula-summary');
 
       // Compact roll chip folded outcome + unified human-readable labels (no raw enum strings, no header badge)

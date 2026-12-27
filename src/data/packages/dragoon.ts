@@ -115,5 +115,12 @@ export const DRAGOON_PACKAGE: ClassPackage = {
   signatureAbility: DRAGON_DIVE,
   domainAbilities: [PIERCING_THRUST, WYRMFLAME_BREATH],
   passive: COILED_APEX,
-  aiProfile: 'BRAWLER'
+  aiProfile: 'BRAWLER',
+  badgePalette: { primary: '#312e81', border: '#e11d48' },
+  shortCode: 'DRG',
+  defaultResonantLoadout: {
+    wildcardAbilityIds: ['cleave', 'spark'],
+    wildcardPassiveIds: ['momentum']
+  },
+  hasPixelTokens: true
 };

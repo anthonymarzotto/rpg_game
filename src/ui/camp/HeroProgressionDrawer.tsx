@@ -4,7 +4,7 @@ import { Unit } from '../../core/types/unit';
 import { CombatUnit } from '../../core/combat/types';
 import { Archetype, ArchetypePoints, ClassDefinition } from '../../core/types/class';
 import { Ability } from '../../core/types/ability';
-import { UnitLoadout } from '../../core/types/loadout';
+import { NOVICE_CLASS_ID, UnitLoadout } from '../../core/types/loadout';
 import {
   allocateCampArchetypePoint,
   updateCampUnitLoadout
@@ -125,7 +125,7 @@ function getNeededArchetype(
 
 const NOVICE_CLASS_DEF: ClassDefinition = {
   no: '--',
-  id: 'novice',
+  id: NOVICE_CLASS_ID,
   name: 'Novice',
   description: 'A fresh arrival from the Starlight Docks, ready to discover their craft on the trail.',
   requirements: { fighter: 0, rogue: 0, mage: 0 },
@@ -133,7 +133,7 @@ const NOVICE_CLASS_DEF: ClassDefinition = {
 };
 
 function resolveClassDef(classId: string): ClassDefinition | undefined {
-  if (classId === 'novice') return NOVICE_CLASS_DEF;
+  if (classId === NOVICE_CLASS_ID) return NOVICE_CLASS_DEF;
   return POINTS_BY_ID.get(classId)?.cls;
 }
 
@@ -201,7 +201,7 @@ function ConstellationChartPanel({
   const hoveredClassDef = hoveredClassId ? resolveClassDef(hoveredClassId) : undefined;
   const isHoveredUnlocked = hoveredClassDef ? unlockedSet.has(hoveredClassDef.id) : false;
   const isHoveredLocked =
-    hoveredClassDef && hoveredClassDef.id !== 'novice'
+    hoveredClassDef && hoveredClassDef.id !== NOVICE_CLASS_ID
       ? isClassLockedOut(
           hoveredClassDef,
           progression.currentLevel,
@@ -210,7 +210,7 @@ function ConstellationChartPanel({
         )
       : false;
   const isHoveredEligible =
-    hoveredClassDef && hoveredClassDef.id !== 'novice'
+    hoveredClassDef && hoveredClassDef.id !== NOVICE_CLASS_ID
       ? isClassEligibleNextLevel(
           hoveredClassDef,
           progression.currentLevel,
@@ -222,7 +222,7 @@ function ConstellationChartPanel({
     ? getNeededArchetype(hoveredClassDef.requirements, progression.archetypePoints)
     : null;
   const isHoveredUnauthored =
-    hoveredClassDef && hoveredClassDef.id !== 'novice'
+    hoveredClassDef && hoveredClassDef.id !== NOVICE_CLASS_ID
       ? !getClassPackage(hoveredClassDef.id)
       : false;
 
@@ -447,10 +447,10 @@ export function HeroProgressionDrawer({
 
   // Unlocked class IDs set
   const unlockedSet = useMemo(() => {
-    return new Set(['novice', ...constellation]);
+    return new Set([NOVICE_CLASS_ID, ...constellation]);
   }, [constellation]);
 
-  const unlockedClasses = useMemo(() => ['novice', ...constellation], [constellation]);
+  const unlockedClasses = useMemo(() => [NOVICE_CLASS_ID, ...constellation], [constellation]);
 
   // Polyline for constellation paths including Starlight Waypoints
   const constellationPathD = useMemo(() => {
@@ -488,7 +488,7 @@ export function HeroProgressionDrawer({
   // Core abilities and innate passive of current active class
   const activeClassId = hero.loadout.activeClassId;
   const { coreAbilities, innatePassive } = useMemo(() => {
-    if (activeClassId === 'novice') {
+    if (activeClassId === NOVICE_CLASS_ID) {
       const starterAbilities = (hero.starterAbilityIds ?? [])
         .map((id) => getAbilityById(id))
         .filter((a): a is Ability => a !== undefined);
@@ -712,10 +712,10 @@ export function HeroProgressionDrawer({
   // Selected Class details for the persistent Inspector Card
   const selectedClassDef = resolveClassDef(selectedClassId ?? '') ?? NOVICE_CLASS_DEF;
   const activeClassDef = resolveClassDef(hero.loadout.activeClassId) ?? NOVICE_CLASS_DEF;
-  const selectedPackage = selectedClassDef.id !== 'novice' ? getClassPackage(selectedClassDef.id) : undefined;
+  const selectedPackage = selectedClassDef.id !== NOVICE_CLASS_ID ? getClassPackage(selectedClassDef.id) : undefined;
   const isSelectedUnlocked = unlockedSet.has(selectedClassDef.id);
   const isSelectedActive = hero.loadout.activeClassId === selectedClassDef.id;
-  const isSelectedLocked = selectedClassDef.id !== 'novice'
+  const isSelectedLocked = selectedClassDef.id !== NOVICE_CLASS_ID
     ? isClassLockedOut(
       selectedClassDef,
       hero.progression.currentLevel,
@@ -723,7 +723,7 @@ export function HeroProgressionDrawer({
       isSelectedUnlocked
     )
     : false;
-  const isSelectedEligible = selectedClassDef.id !== 'novice'
+  const isSelectedEligible = selectedClassDef.id !== NOVICE_CLASS_ID
     ? isClassEligibleNextLevel(
       selectedClassDef,
       hero.progression.currentLevel,
@@ -731,7 +731,7 @@ export function HeroProgressionDrawer({
       isSelectedUnlocked
     )
     : false;
-  const selectedClassReqArch = selectedClassDef.id !== 'novice'
+  const selectedClassReqArch = selectedClassDef.id !== NOVICE_CLASS_ID
     ? getNeededArchetype(selectedClassDef.requirements, hero.progression.archetypePoints)
     : null;
 
@@ -1599,7 +1599,7 @@ export function HeroProgressionDrawer({
                         <p className="kit-desc font-ui">{selectedPackage.passive.description}</p>
                       </div>
                     </div>
-                  ) : selectedClassDef.id === 'novice' ? (
+                  ) : selectedClassDef.id === NOVICE_CLASS_ID ? (
                     <div className="inspector-abilities-grid">
                       <div className="kit-item signature">
                         <div className="kit-item-head font-ui">

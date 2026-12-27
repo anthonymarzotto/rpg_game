@@ -5,7 +5,7 @@ import {
   generateArenaTerrain,
   TIER4_CLASSES
 } from './encounterGenerator';
-import { createSimulatedCombatant } from '../combat/simulation';
+import { createSimulatedCombatant } from '../../benchmarks/simulation';
 import { buildEncounterState, EncounterDefinition, PlacedUnit } from '../combat/encounter';
 import { decideNextActionWithTrace, executeAiAction } from '../ai/decisionEngine';
 import { endActiveTurn } from '../combat/turnClock';

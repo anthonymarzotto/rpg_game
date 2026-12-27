@@ -36,7 +36,7 @@ export interface MortalRegion {
   readonly tags: readonly MortalRegionTag[];
 }
 
-export const MORTAL_REGIONS: readonly MortalRegion[] = Object.freeze([
+export const MORTAL_REGIONS = Object.freeze([
   {
     id: 'millfield',
     name: 'Millfield',
@@ -93,7 +93,9 @@ export const MORTAL_REGIONS: readonly MortalRegion[] = Object.freeze([
       'Slate-roofed mountain hamlets where smiths, stonecutters, and weavers keep warm hearths against crisp passes.',
     tags: ['mountain', 'forge', 'artisan']
   }
-]);
+] as const satisfies readonly MortalRegion[]);
+
+export type MortalRegionId = (typeof MORTAL_REGIONS)[number]['id'];
 
 export const MORTAL_REGIONS_BY_ID: Readonly<Record<string, MortalRegion>> = Object.freeze(
   Object.fromEntries(MORTAL_REGIONS.map((region) => [region.id, region]))

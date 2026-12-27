@@ -1,119 +1,41 @@
-import { hexDistance, HEX_DIRECTIONS, getHexesInRange } from '../grid/hex';
-import { CLASS_CATALOG } from '../../data/classes';
+import { hexDistance, HEX_DIRECTIONS, getHexesInRange } from '../core/grid/hex';
+import { CLASS_CATALOG, CLASSES_BY_ID } from '../data/classes';
+import { CLASS_PACKAGES } from '../data/packages';
+import { ResonantLoadoutConfig } from '../core/types/classPackage';
 import { createSimulatedCombatant } from './simulation';
-import { buildEncounterState, EncounterDefinition, PlacedUnit } from './encounter';
-import { getDeploymentZones, generateArenaTerrain } from '../campaign/encounterGenerator';
-import { decideNextActionWithTrace, executeAiAction } from '../ai/decisionEngine';
-import { endActiveTurn } from './turnClock';
-import { SeededDiceRoller } from './dice';
-import { createRng, shuffle } from '../prng';
+import { buildEncounterState, EncounterDefinition, PlacedUnit } from '../core/combat/encounter';
+import { getDeploymentZones, generateArenaTerrain } from '../core/campaign/encounterGenerator';
+import { decideNextActionWithTrace, executeAiAction } from '../core/ai/decisionEngine';
+import { endActiveTurn } from '../core/combat/turnClock';
+import { SeededDiceRoller } from '../core/combat/dice';
+import { createRng, shuffle } from '../core/prng';
 
-export const ALL_AUTHORED_CLASS_IDS = [
-  'warrior',
-  'thief',
-  'wizard',
-  'knight',
-  'infiltrator',
-  'sorcerer',
-  'cavalier',
-  'berserker',
-  'highwayman',
-  'cat-burglar',
-  'warlock',
-  'witch',
-  'shield-bearer',
-  'dragoon',
-  'ballistician',
-  'philanderer',
-  'theurge',
-  'arcanist'
-] as const;
-
-export type AuthoredClassId = typeof ALL_AUTHORED_CLASS_IDS[number];
-
-export interface ResonantLoadoutConfig {
-  readonly wildcardAbilityIds: readonly string[];
-  readonly wildcardPassiveIds: readonly string[];
-}
+export type { ResonantLoadoutConfig };
 
 /**
- * Authentic, thematic resonant builds reflecting unlocked pyramid constellation paths
- * and starter pools for all 12 authored classes.
+ * All authored class IDs derived dynamically from CLASS_PACKAGES sorted by tier ascending.
  */
-export const DEFAULT_CLASS_RESONANT_LOADOUTS: Readonly<Record<string, ResonantLoadoutConfig>> = {
-  warrior: {
-    wildcardAbilityIds: ['shield_bash', 'throw_dart'],
-    wildcardPassiveIds: ['momentum']
-  },
-  knight: {
-    wildcardAbilityIds: ['shield_bash', 'brace'],
-    wildcardPassiveIds: ['unyielding']
-  },
-  cavalier: {
-    wildcardAbilityIds: ['shield_bash', 'skirmish'],
-    wildcardPassiveIds: ['momentum']
-  },
-  berserker: {
-    wildcardAbilityIds: ['shield_bash', 'spark'],
-    wildcardPassiveIds: ['momentum']
-  },
-  thief: {
-    wildcardAbilityIds: ['throw_dart', 'shield_bash'],
-    wildcardPassiveIds: ['momentum']
-  },
-  infiltrator: {
-    wildcardAbilityIds: ['skirmish', 'shadow_step'],
-    wildcardPassiveIds: ['quickstep']
-  },
-  highwayman: {
-    wildcardAbilityIds: ['smoke_veil', 'shield_bash'],
-    wildcardPassiveIds: ['quickstep']
-  },
-  'cat-burglar': {
-    wildcardAbilityIds: ['skirmish', 'smoke_veil'],
-    wildcardPassiveIds: ['quickstep']
-  },
-  wizard: {
-    wildcardAbilityIds: ['minor_ward', 'skirmish'],
-    wildcardPassiveIds: ['momentum']
-  },
-  sorcerer: {
-    wildcardAbilityIds: ['spark', 'minor_ward'],
-    wildcardPassiveIds: ['arcane_aegis']
-  },
-  warlock: {
-    wildcardAbilityIds: ['brace', 'spark'],
-    wildcardPassiveIds: ['arcane_aegis']
-  },
-  witch: {
-    wildcardAbilityIds: ['skirmish', 'minor_ward'],
-    wildcardPassiveIds: ['quickstep']
-  },
-  'shield-bearer': {
-    wildcardAbilityIds: ['brace', 'shield_bash'],
-    wildcardPassiveIds: ['momentum']
-  },
-  dragoon: {
-    wildcardAbilityIds: ['cleave', 'spark'],
-    wildcardPassiveIds: ['momentum']
-  },
-  ballistician: {
-    wildcardAbilityIds: ['gallant_flourish', 'shield_bash'],
-    wildcardPassiveIds: ['quickstep']
-  },
-  philanderer: {
-    wildcardAbilityIds: ['pilfer', 'smoke_veil'],
-    wildcardPassiveIds: ['quickstep']
-  },
-  theurge: {
-    wildcardAbilityIds: ['minor_ward', 'spark'],
-    wildcardPassiveIds: ['arcane_aegis']
-  },
-  arcanist: {
-    wildcardAbilityIds: ['gust', 'minor_ward'],
-    wildcardPassiveIds: ['arcane_aegis']
+export const ALL_AUTHORED_CLASS_IDS: readonly string[] = Object.keys(CLASS_PACKAGES).sort(
+  (a, b) => {
+    const tierA = CLASSES_BY_ID[a]?.totalPoints ?? 99;
+    const tierB = CLASSES_BY_ID[b]?.totalPoints ?? 99;
+    if (tierA !== tierB) return tierA - tierB;
+    return CLASS_CATALOG.findIndex((c) => c.id === a) - CLASS_CATALOG.findIndex((c) => c.id === b);
   }
-};
+);
+
+export type AuthoredClassId = string;
+
+/**
+ * Authentic, thematic resonant builds derived dynamically from each authored ClassPackage's
+ * `defaultResonantLoadout` declaration.
+ */
+export const DEFAULT_CLASS_RESONANT_LOADOUTS: Readonly<Record<string, ResonantLoadoutConfig>> =
+  Object.fromEntries(
+    Object.values(CLASS_PACKAGES)
+      .filter((pkg) => Boolean(pkg.defaultResonantLoadout))
+      .map((pkg) => [pkg.classId, pkg.defaultResonantLoadout!])
+  );
 
 export interface ClassSquadTelemetry {
   readonly classId: string;

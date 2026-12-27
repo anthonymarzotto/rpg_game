@@ -2,26 +2,24 @@ import { Unit } from '../types/unit';
 import { Ability } from '../types/ability';
 import { PassiveTrait } from '../types/passive';
 import { ClassPackage } from '../types/classPackage';
-import { UnitLoadout, ResolvedUnitLoadout } from '../types/loadout';
+import { NOVICE_CLASS_ID, UnitLoadout, ResolvedUnitLoadout } from '../types/loadout';
+import { ValidationResult } from '../types/validation';
 import { AbilityModifier } from '../types/modifier';
 import { getEffectiveAbility } from '../combat/modifiers';
 import { getShardById, evaluateShardCompatibility } from '../progression/harmonization';
 import { getAbilityById } from '../../data/packages';
 
+export type { ValidationResult };
+export { NOVICE_CLASS_ID };
+
 export const MAX_WILDCARD_ABILITIES = 2;
 export const MAX_WILDCARD_PASSIVES = 1;
-export const NOVICE_CLASS_ID = 'novice';
 export const NOVICE_PASSIVE_ID = 'momentum';
 
 export interface LoadoutLookupProviders {
   readonly getPackage: (classId: string) => ClassPackage | undefined;
   readonly getAbility: (abilityId: string) => Ability | undefined;
   readonly getPassive: (passiveId: string) => PassiveTrait | undefined;
-}
-
-export interface ValidationResult {
-  readonly valid: boolean;
-  readonly reason?: string;
 }
 
 interface ResolvedBaseSlots {

@@ -111,5 +111,12 @@ export const WITCH_PACKAGE: ClassPackage = {
   signatureAbility: BALEFUL_HEX,
   domainAbilities: [POPPET_NEEDLE, WITCHS_TALISMAN],
   passive: MISFORTUNE_WARD,
-  aiProfile: 'SUPPORT'
+  aiProfile: 'SUPPORT',
+  badgePalette: { primary: '#9333ea', border: '#a855f7' },
+  shortCode: 'WTC',
+  defaultResonantLoadout: {
+    wildcardAbilityIds: ['skirmish', 'minor_ward'],
+    wildcardPassiveIds: ['quickstep']
+  },
+  hasPixelTokens: true
 };

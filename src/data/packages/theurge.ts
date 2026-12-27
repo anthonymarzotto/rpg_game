@@ -99,5 +99,12 @@ export const THEURGE_PACKAGE: ClassPackage = {
   signatureAbility: HENOSIS,
   domainAbilities: [ABSOLUTION, EMPYREAN_PILLAR],
   passive: THEURGIC_SYNERGY,
-  aiProfile: 'SUPPORT'
+  aiProfile: 'SUPPORT',
+  badgePalette: { primary: '#1e3a8a', border: '#f59e0b' },
+  shortCode: 'THG',
+  defaultResonantLoadout: {
+    wildcardAbilityIds: ['minor_ward', 'spark'],
+    wildcardPassiveIds: ['arcane_aegis']
+  },
+  hasPixelTokens: true
 };

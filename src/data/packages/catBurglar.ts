@@ -124,5 +124,12 @@ export const CAT_BURGLAR_PACKAGE: ClassPackage = {
   signatureAbility: ROOFTOP_VAULT,
   domainAbilities: [PILFER, FLASH_POWDER],
   passive: FELINE_GRACE,
-  aiProfile: 'SKIRMISHER'
+  aiProfile: 'SKIRMISHER',
+  badgePalette: { primary: '#0f766e', border: '#14b8a6' },
+  shortCode: 'CTB',
+  defaultResonantLoadout: {
+    wildcardAbilityIds: ['skirmish', 'smoke_veil'],
+    wildcardPassiveIds: ['quickstep']
+  },
+  hasPixelTokens: true
 };

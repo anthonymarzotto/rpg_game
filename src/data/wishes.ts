@@ -1,5 +1,6 @@
 import type { RivalBannerColorFamily } from './names';
 import type { MortalRegionTag } from './regions';
+import type { WishSource } from '../core/types/unit';
 
 /**
  * Curated offline Firmament Wish & Everyday Origin corpus.
@@ -10,7 +11,7 @@ import type { MortalRegionTag } from './regions';
  * - Rival wishes: `{companyName}`, `{regionName}`, `{championUnit}`
  */
 
-export type WishSource = 'corpus' | 'legacy' | 'byok';
+export type { WishSource };
 
 export interface WayfarerOriginTemplate {
   readonly id: string;

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, Fragment } from 'react';
 import { CombatLogEntry, AttackModifierComponent, DamageBreakdownComponent, EffectOutcome } from '../../core/combat/types';
+import { CONDITION_REGISTRY, formatConditionStatModifiers } from '../../core/combat/conditions';
 import { ConditionType } from '../../core/types/ability';
 import { Faction } from '../../core/types/unit';
 import { AttackRollTooltip } from './AttackRollTooltip';
@@ -231,70 +232,25 @@ export interface EffectOutcomePresentation {
   readonly tooltipSummary?: string;
 }
 
-const CONDITION_PRESENTATION: Readonly<
-  Record<ConditionType, { readonly icon: string; readonly label: string; readonly tone: EffectPillTone; readonly summary: string }>
-> = {
-  BURN: {
-    icon: '🔥',
-    label: 'Burn',
-    tone: 'debuff',
-    summary: 'Deals magical burn damage at the start of each turn.'
-  },
-  POISON: {
-    icon: '🧪',
-    label: 'Poison',
-    tone: 'debuff',
-    summary: 'Deals poison damage at the start of each turn.'
-  },
-  CHALLENGED: {
-    icon: '⚔️',
-    label: 'Challenged',
-    tone: 'debuff',
-    summary: 'Imposes disadvantage when attacking targets other than the challenger.'
-  },
-  STEALTH: {
-    icon: '👤',
-    label: 'Stealth',
-    tone: 'buff',
-    summary: 'Conceals the unit from enemy targeting until broken or detected.'
-  },
-  EXPOSED: {
-    icon: '🎯',
-    label: 'Exposed',
-    tone: 'debuff',
-    summary: 'Lowers defenses against incoming attacks.'
-  },
-  TELEMETRY: {
-    icon: '📡',
-    label: 'Telemetry',
-    tone: 'debuff',
-    summary: 'Grants allied ranged and spell attacks +2 Range while bypassing low-ground elevation and ranged cover penalties.'
-  },
-  CHARMED: {
-    icon: '💘',
-    label: 'Charmed',
-    tone: 'debuff',
-    summary: 'Temporarily switches the unit to the charmer’s faction for the duration.'
-  },
-  BLINDED: {
-    icon: '🕶️',
-    label: 'Blinded',
-    tone: 'debuff',
-    summary: 'Imposes Disadvantage on outgoing attacks, clamps maximum ability range to 1 hex, and disables front-arc Stealth detection.'
-  },
-  HENOSIS: {
-    icon: '✨',
-    label: 'Henosis',
-    tone: 'buff',
-    summary: 'Divine vessel ascension: grants +2 Attack Roll, +2 Armor, +2 Ward, +1 Move, and +1 Speed. Transitions into 1 turn of Mortal Ebb when it expires.'
-  },
-  MORTAL_EBB: {
-    icon: '🕯️',
-    label: 'Mortal Ebb',
-    tone: 'debuff',
-    summary: 'Post-ascension vessel fatigue: inflicts -1 Attack Roll, -1 Armor, -1 Ward, -1 Move, and -1 Speed, and blocks receiving Henosis until recovered.'
-  }
-};
+function getConditionPresentation(condition: ConditionType): {
+  readonly icon: string;
+  readonly label: string;
+  readonly tone: EffectPillTone;
+  readonly summary: string;
+} {
+  const def = CONDITION_REGISTRY[condition];
+  const statModProse = formatConditionStatModifiers(def.statModifiers, true);
+  const sourceFallback = def.logSourceFallback ? `the ${def.logSourceFallback}` : 'the source';
+  return {
+    icon: def.icon,
+    label: def.displayName,
+    tone: def.polarity === 'BUFF' ? 'buff' : 'debuff',
+    summary: def.ruleSummary
+      .replace('{damage}', String(def.defaultIntensity ?? 2))
+      .replace('{source}', sourceFallback)
+      .replace('{statModifiers}', statModProse)
+  };
+}
 
 const DISPLACEMENT_LABELS: Readonly<Record<'KNOCKBACK' | 'PULL' | 'RETREAT' | 'CHARGE' | 'SWAP' | 'TELEPORT', string>> = {
   KNOCKBACK: 'Knockback',
@@ -327,7 +283,7 @@ function isNegativeEntryValue(value: number | string): boolean {
 export function presentEffectOutcome(outcome: EffectOutcome): EffectOutcomePresentation {
   switch (outcome.kind) {
     case 'CONDITION': {
-      const meta = CONDITION_PRESENTATION[outcome.condition];
+      const meta = getConditionPresentation(outcome.condition);
       const rows: EffectTooltipRow[] = [
         {
           label: 'Duration',
@@ -533,7 +489,7 @@ export function presentEffectOutcome(outcome: EffectOutcome): EffectOutcomePrese
             : '💥';
       const condSuffix =
         !isMiss && outcome.conditions && outcome.conditions.length > 0
-          ? ` (${outcome.conditions.map((c) => CONDITION_PRESENTATION[c.condition].label).join(', ')})`
+          ? ` (${outcome.conditions.map((c) => getConditionPresentation(c.condition).label).join(', ')})`
           : '';
       const resultText = isMiss
         ? 'Miss'
@@ -555,7 +511,7 @@ export function presentEffectOutcome(outcome: EffectOutcome): EffectOutcomePrese
       }
       if (outcome.conditions) {
         for (const c of outcome.conditions) {
-          const condMeta = CONDITION_PRESENTATION[c.condition];
+          const condMeta = getConditionPresentation(c.condition);
           rows.push({
             label: condMeta.label,
             value: `${c.durationTurns}t${c.damagePerTurn !== undefined ? ` (${c.damagePerTurn} dmg/turn)` : ''}`,
@@ -1649,23 +1605,18 @@ export function CombatLogPanel({ logEntries, turnNumber, combatants, initialUnit
               }
 
               if (entry.type === 'CONDITION_BROKEN') {
-                const condUpper = entry.condition.toUpperCase();
+                const condUpper = entry.condition.toUpperCase() as ConditionType;
+                const condDef = CONDITION_REGISTRY[condUpper];
+                const condIcon = condDef?.icon ?? '⚡';
+                const condLabel = (condDef?.displayName ?? entry.condition).toUpperCase();
                 const isStealth = condUpper === 'STEALTH';
                 const isChallenged = condUpper === 'CHALLENGED';
                 const isSourceDefeated = entry.reason === 'source_defeated';
                 const badgeText = isSourceDefeated
-                  ? condUpper === 'CHALLENGED'
-                    ? '⚔️ CHALLENGED CLEARED'
-                    : condUpper === 'CHARMED'
-                      ? '💘 CHARMED CLEARED'
-                      : condUpper === 'HENOSIS'
-                        ? '✨ HENOSIS CLEARED'
-                        : `⚡ ${condUpper} CLEARED`
-                  : isStealth
-                    ? '👤 STEALTH BROKEN'
-                    : isChallenged
-                      ? '⚔️ CHALLENGE DEFIED'
-                      : `⚡ ${entry.condition} BROKEN`;
+                  ? `${condIcon} ${condLabel} CLEARED`
+                  : isChallenged
+                    ? `${condIcon} CHALLENGE DEFIED`
+                    : `${condIcon} ${condLabel} BROKEN`;
                 const contextNote = isSourceDefeated
                   ? entry.rawMessage || `${condUpper} cleared because its source yielded.`
                   : isStealth
@@ -1697,9 +1648,11 @@ export function CombatLogPanel({ logEntries, turnNumber, combatants, initialUnit
               }
 
               if (entry.type === 'DOT_DAMAGE') {
-                const isBurn = entry.condition.toUpperCase() === 'BURN';
+                const dotUpper = entry.condition.toUpperCase() as ConditionType;
+                const dotDef = CONDITION_REGISTRY[dotUpper];
+                const isBurn = dotUpper === 'BURN';
                 const badgeClass = isBurn ? 'log-burn-badge' : 'log-poison-badge';
-                const badgeText = isBurn ? '🔥 BURN TICK' : '🧪 POISON TICK';
+                const badgeText = `${dotDef?.icon ?? (isBurn ? '🔥' : '🧪')} ${(dotDef?.displayName ?? entry.condition).toUpperCase()} TICK`;
 
                 return (
                   <div

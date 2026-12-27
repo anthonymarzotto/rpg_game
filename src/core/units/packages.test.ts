@@ -151,7 +151,7 @@ describe('Class Packages & Catalog Verification', () => {
     expect(getClassPackage('highwayman')).toBe(HIGHWAYMAN_PACKAGE);
     expect(getClassPackage('witch')).toBe(WITCH_PACKAGE);
     expect(getClassPackage('cat-burglar')).toBe(CAT_BURGLAR_PACKAGE);
-    expect(getClassPackage('catburglar')).toBe(CAT_BURGLAR_PACKAGE);
+    expect(getClassPackage('catburglar')).toBeUndefined();
     expect(getClassPackage('unknown')).toBeUndefined();
   });
 
@@ -261,7 +261,7 @@ describe('Class Packages & Catalog Verification', () => {
     expect(getAbilityById('concussive_slam')).toBeDefined();
     expect(getPassiveById('unyielding_stance')).toBeDefined();
     expect(getClassPackage('shield-bearer')).toBe(SHIELD_BEARER_PACKAGE);
-    expect(getClassPackage('shieldbearer')).toBe(SHIELD_BEARER_PACKAGE);
+    expect(getClassPackage('shieldbearer')).toBeUndefined();
   });
 
   it('correctly maps Dragoon abilities, passive, and profile', () => {

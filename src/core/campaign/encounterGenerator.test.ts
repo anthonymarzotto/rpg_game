@@ -503,7 +503,7 @@ describe('Procedural Encounter Generator', () => {
       }
     });
 
-    it('generates identical enemy composition regardless of useProjectedThreat option', () => {
+    it('generates identical enemy composition for the same stage and seed regardless of player squad XP', () => {
       const promotedSquad = recruitSquad.map((u) => ({
         ...u,
         progression: {
@@ -513,15 +513,15 @@ describe('Procedural Encounter Generator', () => {
       }));
 
       const seed = 9999;
-      const standardEnc = generateStageEncounter(5, promotedSquad, seed);
-      const projectedEnc = generateStageEncounter(5, promotedSquad, seed, { useProjectedThreat: true });
+      const baseEnc = generateStageEncounter(5, recruitSquad, seed);
+      const promotedEnc = generateStageEncounter(5, promotedSquad, seed);
 
-      const enemiesStandard = standardEnc.units.filter((u) => u.unit.faction === 'ENEMY');
-      const enemiesProjected = projectedEnc.units.filter((u) => u.unit.faction === 'ENEMY');
+      const enemiesBase = baseEnc.units.filter((u) => u.unit.faction === 'ENEMY');
+      const enemiesPromoted = promotedEnc.units.filter((u) => u.unit.faction === 'ENEMY');
 
-      expect(enemiesStandard).toHaveLength(enemiesProjected.length);
-      for (let i = 0; i < enemiesStandard.length; i++) {
-        expect(enemiesStandard[i].unit.name).toBe(enemiesProjected[i].unit.name);
+      expect(enemiesBase).toHaveLength(enemiesPromoted.length);
+      for (let i = 0; i < enemiesBase.length; i++) {
+        expect(enemiesBase[i].unit.name).toBe(enemiesPromoted[i].unit.name);
       }
     });
 

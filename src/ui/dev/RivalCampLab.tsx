@@ -1,3 +1,4 @@
+import { NOVICE_CLASS_ID } from '../../core/units/loadout';
 import { useState, useMemo, useRef, useEffect } from 'react';
 import {
   RivalCompany,
@@ -1169,7 +1170,7 @@ export function RivalCampLab({ initialState }: RivalCampLabProps) {
               const isActive = activeIdSet.has(unit.id);
               const threat = computeUnitThreat(unit);
               const activeClassName =
-                unit.loadout.activeClassId === 'novice'
+                unit.loadout.activeClassId === NOVICE_CLASS_ID
                   ? 'Novice'
                   : CLASSES_BY_ID[unit.loadout.activeClassId]?.name ?? unit.loadout.activeClassId;
               const hasUnauthoredUnlock = unit.progression.constellation.some(

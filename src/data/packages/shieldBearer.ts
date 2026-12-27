@@ -122,5 +122,13 @@ export const SHIELD_BEARER_PACKAGE: ClassPackage = {
   signatureAbility: BASTION_PLANT,
   domainAbilities: [INTERCEPT_STEP, CONCUSSIVE_SLAM],
   passive: UNYIELDING_STANCE,
-  aiProfile: 'BRAWLER'
+  aiProfile: 'BRAWLER',
+  badgePalette: { primary: '#334155', border: '#10b981' },
+  shortCode: 'SBR',
+  formationRole: 'frontline_anchor',
+  defaultResonantLoadout: {
+    wildcardAbilityIds: ['brace', 'shield_bash'],
+    wildcardPassiveIds: ['momentum']
+  },
+  hasPixelTokens: true
 };

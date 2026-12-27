@@ -2,6 +2,8 @@ import { Ability } from './ability';
 import { PassiveTrait } from './passive';
 import { AbilityModifier } from './modifier';
 
+export const NOVICE_CLASS_ID = 'novice' as const;
+
 export interface UnitLoadout {
   /** The currently designated active class (e.g. 'novice', 'warrior', 'thief') */
   readonly activeClassId: string;

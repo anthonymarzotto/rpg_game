@@ -132,5 +132,12 @@ export const HIGHWAYMAN_PACKAGE: ClassPackage = {
   signatureAbility: POINT_BLANK_BUCKSHOT,
   domainAbilities: [STAND_AND_DELIVER, GALLANT_FLOURISH],
   passive: HIGHWAY_TOLL,
-  aiProfile: 'SKIRMISHER'
+  aiProfile: 'SKIRMISHER',
+  badgePalette: { primary: '#d97706', border: '#f59e0b' },
+  shortCode: 'HWM',
+  defaultResonantLoadout: {
+    wildcardAbilityIds: ['smoke_veil', 'shield_bash'],
+    wildcardPassiveIds: ['quickstep']
+  },
+  hasPixelTokens: true
 };

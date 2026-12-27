@@ -2,6 +2,13 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.43.2] - 2026-12-23
+
+### Class Title & Description Polish
+- **Consistent Title Case for Compound Classes**: Standardized the capitalization of hyphenated class titles across the Constellation, Living Pyramid, and Combat HUD (**Shield-Bearer**, **Cat-Burglar**, **Blade-Singer**, **Battle-Priest**, **Trap-Master**, **Dream-Walker**, and **Shadow-Mancer**).
+- **Updated Highwayman Description**: Refreshed the **Highwayman** Constellation description to match the tone and active combat kit of the Firmament.
+- **Unified Status Descriptions**: Synchronized condition icons, titles, and rule descriptions across unit status cards, ability tooltips, and the Astral Chronicle.
+
 ## [0.43.1] - 2026-12-23
 
 ### Combat & UI Polish

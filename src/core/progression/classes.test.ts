@@ -1,9 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   CLASS_CATALOG,
-  CLASSES_BY_COORD,
   CLASSES_BY_ID,
-  CLASSES_BY_TIER,
   CLASS_REGISTRY
 } from '../../data/classes';
 import { createClassRegistry } from './registry';
@@ -25,7 +23,7 @@ describe('Class Pyramid Master Catalog Integrity', () => {
 
   it('contains unique class numbers from 00 to 99', () => {
     const numbers = CLASS_CATALOG.map((c) => c.no);
-    const uniqueNumbers = new Set(numbers);
+    const uniqueNumbers = new Set<string>(numbers);
     expect(uniqueNumbers.size).toBe(100);
 
     for (let i = 0; i < 100; i++) {
@@ -47,7 +45,7 @@ describe('Class Pyramid Master Catalog Integrity', () => {
     );
     const uniqueCoords = new Set(coords);
     expect(uniqueCoords.size).toBe(100);
-    expect(CLASSES_BY_COORD.size).toBe(100);
+    expect(CLASS_REGISTRY.getAllClasses()).toHaveLength(100);
   });
 
   it('satisfies the mathematical constraint: Fighter + Rogue + Mage === Total Points for every class', () => {
@@ -85,8 +83,8 @@ describe('Class Pyramid Master Catalog Integrity', () => {
 
     for (const [tier, count] of Object.entries(expectedTiers)) {
       const tierNum = Number(tier);
-      expect(CLASSES_BY_TIER[tierNum]).toBeDefined();
-      expect(CLASSES_BY_TIER[tierNum]).toHaveLength(count);
+      const tierClasses = CLASS_CATALOG.filter((c) => c.totalPoints === tierNum);
+      expect(tierClasses).toHaveLength(count);
     }
   });
 

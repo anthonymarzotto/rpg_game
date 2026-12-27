@@ -7,7 +7,7 @@ import {
 import { toCoordKey } from '../../core/progression/registry';
 import { isOffNodeCoordinate } from '../../core/progression/harmonization';
 import { getClassPackage } from '../../data/packages';
-import { STAR_POINTS, getOffNodeWaypoint } from './geometry';
+import { CORNER_CLASS_IDS, STAR_POINTS, getOffNodeWaypoint } from './geometry';
 import './ConstellationSvg.css';
 
 export interface ConstellationSvgProps {
@@ -279,11 +279,7 @@ export function ConstellationSvg({
                 )}
 
                 {/* Tile Label - only for key classes or unlocked/selected, dark text when hovered */}
-                {(isSelected ||
-                  isUnlocked ||
-                  pt.cls.id === 'warrior' ||
-                  pt.cls.id === 'thief' ||
-                  pt.cls.id === 'wizard') && (
+                {(isSelected || isUnlocked || CORNER_CLASS_IDS.has(pt.cls.id)) && (
                   <text
                     x={pt.triangle.centroidX}
                     y={pt.triangle.centroidY + (pt.triangle.orientation === 'up' ? 8 : -8)}

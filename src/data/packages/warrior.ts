@@ -69,5 +69,12 @@ export const WARRIOR_PACKAGE: ClassPackage = {
   signatureAbility: POWER_STRIKE,
   domainAbilities: [CLEAVE, BRACE],
   passive: UNYIELDING,
-  aiProfile: 'BRAWLER'
+  aiProfile: 'BRAWLER',
+  badgePalette: { primary: '#ea580c', border: '#f97316' },
+  shortCode: 'WAR',
+  defaultResonantLoadout: {
+    wildcardAbilityIds: ['shield_bash', 'throw_dart'],
+    wildcardPassiveIds: ['momentum']
+  },
+  hasPixelTokens: true
 };
