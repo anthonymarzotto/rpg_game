@@ -28,17 +28,17 @@
 
 1. **The Living Pyramid — Core Campaign Game Loop**:
    * Full phased breakdown & bite-sized implementation milestones live in [`docs/plans/LIVING_PYRAMID_PLAN.md`](LIVING_PYRAMID_PLAN.md) *(exploration archive in [`docs/plans/archive/GAME_LOOP_OPTIONS.md`](archive/GAME_LOOP_OPTIONS.md))*:
-     * **Phase 2A — The Living Pyramid Board *(Core)***: 100-triangle Living Pyramid dialog, company-wide unlocked-constellation + 1-step reach, themed encounters + normalized T5–9 scaling, usage-based + scaled bonus Harvest XP, and Global Star Ranks (`0★ -> 3★` complete lockout).
-     * **Phase 2B — Rival Companies & Territory League *(Core)***: 3 free-roaming AI Rival Companies with persistent leveled rosters, telegraphed Intent Banners, voluntary Face-Offs, Rival-vs-Rival lockouts, Pyramid Lens toggle, `3★` permanent lockouts, and additive depth-weighted League Points.
-     * **Phase 2C — Conjunction Closure & Wish Finale *(Core)***: Conjunction end trigger, winner summary + **Begin New Conjunction** loop reset, and Procedural Wayfarer Wishes / Falling Star's Favor epilogue.
+     * **Phase 2A — The Living Pyramid Board *(Core — ✅ Completed)***: 100-triangle Living Pyramid twin-view tab, company-wide unlocked-constellation + company-cleared edge adjacency, themed encounters + normalized T5–9 scaling, usage-based Harvest XP, and Global Star Ranks (`0★ -> 3★` complete lockout).
+     * **Phase 2B — Rival Companies & Territory League *(Core — ✅ Completed)***: 3 free-roaming AI Rival Companies with persistent leveled rosters, telegraphed Intent Banners, voluntary Face-Offs, Rival-vs-Rival lockouts, Pyramid Lens toggle, `3★` permanent lockouts, and strictly additive `1★ = 1 / 2★ = 2 / 3★ = 3` League Points.
+     * **Phase 2C — Conjunction Closure & Wish Finale *(Core — ✅ Completed)***: Conjunction Decree (`First to 45 LP` / board exhaustion), N-way Starlight Lot tiebreaker, Conjunction Summary + **Begin New Conjunction** loop reset, and Procedural Wayfarer Wishes / Falling Star's Favor epilogue.
      * **Phase 2D — Showmanship, Telemetry & Bylaws**: Per-unit combat telemetry, post-match Ratings & Bout MVP, unlockable Titles, optional Handicap Dares, and Milestone Festival Bylaws (25/50/75 stars).
-     * **Phase 2E — Further Refinements & Optional Spice**: Sprite's Master Atlas, *Continue After the Bell* overtime sandbox, Persistent Home Registry & Elder Mentors, Drifting Starlight Bounties, Active Squad Resonance, Lamarckian Rival Counter-Adaptation, Post-Bout AI-Par Grade, and post-playtest Kindled-Territory Reach evaluation.
+     * **Phase 2E — Further Refinements & Optional Spice**: Sprite's Master Atlas, *Continue After the Bell* overtime sandbox, Persistent World Chronicle & Elder Mentors, Drifting Starlight Bounties, Active Squad Resonance, Lamarckian Rival Counter-Adaptation, and Post-Bout AI-Par Grade.
 2. **Ambient Micro-Lore & Narrative Framing**:
    * Maintain a **gameplay-first, zero-friction** narrative style aligned with the finalized campaign loop:
      * **Battle Barks**: 1-sentence floating combat whispers triggered on key events (entering stealth, blood frenzy, killing blows).
      * **Shard & Class Epigraphs**: Short, poetic lore fragments embedded in ability tooltips and Constellation cards.
 3. **Tactical Terrain Hexes & Environmental Hazards (`src/core/grid/terrain.ts`)**:
-   * *(Visual foundation — procedural pixel-art biome surfaces & dormant `water`/`lava` texture generators — tracked in `ACTIVE.md` as **UX.30**.)*
+   * *(Visual foundation — procedural pixel-art biome surfaces & dormant `water`/`lava` texture generators — is already shipped in `src/ui/combat/terrainTextures.ts`.)*
    * Expand the hex grid beyond basic obstacles and elevation terraces to support distinct tactical terrain types:
      * **Hazard Hexes**: Void fissures, magma pools, lava, and toxic miasmas dealing damage or applying status conditions (`BURN`, `POISON`) upon entry or turn end.
      * **Impeding Terrain**: Water/rivers, astral mire, crystal rubble, and ice sheets increasing movement AP costs (e.g. 2 MP to enter) or inducing involuntary slides.
@@ -57,7 +57,7 @@
 
 **Goal**: Give every tactical choice visceral physical feedback.
 
-1. **Visual Dice Tumbler Tray** (✅ Completed — Moved to ACTIVE.md):
+1. **Visual Dice Tumbler Tray** (✅ Completed):
    * Procedural 2.5D tumbling dice banner animating attack checks and damage rolls, landing on values with kinetic screen impacts, advantage discard styling, and hit outcome stamps.
 2. **Procedural & Synthesized Audio**:
    * Lightweight Web Audio API or audio sprite sound engine:
@@ -76,7 +76,7 @@
 **Goal**: Scale the 100-class pyramid and introduce massive adversaries.
 
 1. **Tier 4 Class Packages (6 Classes)** (✅ Completed)
-   * Dragoon, Shield Bearer, Ballistician, Philanderer, Arcanist, Theurge.
+   * Dragoon, Shield-bearer, Ballistician, Philanderer, Arcanist, Theurge.
 2. **Multi-Hex Boss Behemoths**:
    * Multi-tile astral entities occupying 2–3 contiguous hex footprints with custom directional arcs and multi-phase action economies.
 3. **Higher Pyramid Horizons**:
@@ -100,5 +100,5 @@ Broad mechanical concepts to prototype and evaluate after the core run loop is e
 * **Camp Tutoring**: Veterans training Novices in Camp by passing on earned archetype XP while sitting out trials for a set number of rounds.
 * **Wayfarer Aging & Mortality**: Units aging after each skirmish, progressing through age brackets with changing stat modifiers, and eventually retiring into Constellation legends.
 * **Large-Scale 20v20 Battles (Alternate Mode)**: Dedicated oversized-map skirmish mode (`Radius 6+`) for longer sittings, keeping core Living Pyramid bouts snappy for work-break play.
-* **Progression & Shard Balance Simulation**: Automated headless simulation harness testing Wayfarer stat progression curves across Levels 1–9, and systematically measuring how socketed Augment Shards (e.g. Bloodbound Shard, Kinetic Shards, Ward Batteries) scale ability damage, time-to-kill (TTK), and class balance across long campaign runs.
+* **Progression & Shard Balance Simulation**: Automated headless simulation harness testing Wayfarer stat progression curves across Levels 1–9, and systematically measuring how socketed Astral Augment Shards (e.g. *Searing Shard*, *Vampiric Shard*, *Reach Shard*, *Impact Shard*) scale ability damage, time-to-kill (TTK), and class balance across long campaign runs.
 

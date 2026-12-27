@@ -25,7 +25,7 @@
 | 17 | **Wizard** | T1 | **18.8%** | 32-138-0 | 2-15-0 | 12.1 | `frostbite` (642), `spark` (378) |
 | 18 | **Thief** | T1 | **1.8%** | 3-167-0 | 0-17-0 | 6.4 | `skirmish` (771), `shadow_step` (64), `sneak_attack` (1) |
 
-## 12x12 Head-to-Head Win Rate Matrix
+## 18x18 Head-to-Head Win Rate Matrix
 
 > *Values represent the Win % of the **Row Class** against the **Column Class** across all trials.*
 

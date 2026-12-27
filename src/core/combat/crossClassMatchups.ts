@@ -376,7 +376,8 @@ export function formatCrossClassMarkdown(result: CrossClassSimulationResult): st
     );
   });
 
-  lines.push('\n## 12x12 Head-to-Head Win Rate Matrix\n');
+  const classCount = MATCHUP_CLASSES.length;
+  lines.push(`\n## ${classCount}x${classCount} Head-to-Head Win Rate Matrix\n`);
   lines.push('> *Values represent the Win % of the **Row Class** against the **Column Class** across all trials.*');
 
   const headers = ['Class', 'Tier', ...MATCHUP_CLASSES.map((c) => c.shortCode), 'Overall Win %'];

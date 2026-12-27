@@ -19,7 +19,7 @@ summary: "Facing, Flanking, Allied Pincers, High Ground elevation modifiers, Arm
 * Every unit's pedestal displays a **directional chevron** defining their **Front** (3 forward hexes), **Flank** (2 side hexes), and **Rear** (1 hex directly behind).
 * After moving, you can pivot your Wayfarer's facing for `0 AP` with the facing compass. Landing a hit also forces the target to turn and face the attacker.
 * **Flanking & Allied Pincers:** A target counts as **Flanked** if you strike from their **Flank or Rear** arc, **or** if another ally is adjacent to them (an **Allied Pincer**, which triggers Flanking even from the Front!). Flanking activates `Flank/Rear` bonuses on abilities and passives—such as bonus precision damage on **Sneak Attack**.
-* **Stealth & Arcs:** Concealed foes are spotted if they enter your **Front** arc, while foes positioned in your **Flank** or **Rear** stay hidden.
+* **Stealth & Arcs:** Concealed foes are spotted if they are **adjacent (1 hex away)** within your **Front** arc (unless you are **Blinded**), while foes positioned farther away or in your **Flank** or **Rear** stay hidden.
 
 ## High Ground & Elevation
 

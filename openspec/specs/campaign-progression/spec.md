@@ -62,11 +62,11 @@ Upon resolving a combat victory, the system SHALL retain 100% of the accumulated
 - **THEN** `currentEncounter` is cleared to `undefined` and `pyramidBoard.stagedTriangleId` resets to `null` rather than pre-generating an encounter before the player allocates XP and explicitly stages their next Living Pyramid ground
 
 ### Requirement: Battle Defeat Reconciliation
-Upon resolving a combat defeat, the system SHALL retain 50% (`Math.floor(pool * 0.5)`) of the accumulated in-battle party XP pool for player distribution, restore all roster units to full maximum HP, credit the player's allocated XP shares to each squad unit's `accumulatedXp`, preserve the current stage index, `pyramidBoard.stagedTriangleId`, and `currentEncounter` (without mutating tile claims), and log the defeat in campaign history.
+Upon resolving a combat defeat, the system SHALL retain 50% (`Math.floor(pool * 0.5)`) of the in-battle party XP pool, restore all roster units to full HP, credit allocated XP shares, advance the campaign stage by 1, clear `pyramidBoard.stagedTriangleId` and `currentEncounter`, resolve off-screen rival bouts and symmetric Rival Face-Off stakes, refresh next-round rival intents, and log the defeat in history.
 
 #### Scenario: Defeat transition
 - **WHEN** `resolveCampaignDefeat` is invoked with a failed combat result and unit XP allocations distributed from the 50% retained party pool while `warrior` is staged
-- **THEN** squad HP is fully restored, each squad unit's `accumulatedXp` increases by their allocated share of the halved pool, the stage index does not advance, `pyramidBoard.stagedTriangleId` and `currentEncounter` remain intact for retry or re-staging, no claim is added to `warrior`, and the defeat is recorded in history
+- **THEN** squad HP is fully restored, each squad unit's `accumulatedXp` increases by their allocated share of the halved pool, the stage index advances by 1, `pyramidBoard.stagedTriangleId` resets to `null`, `currentEncounter` clears to `undefined`, off-screen rival bouts and any Face-Off rival stakes resolve, and the defeat is recorded in history
 
 ### Requirement: Camp Level Advancement
 In Camp, the system SHALL allow players to advance a unit's level by allocating an archetype point if the unit's accumulated XP in that archetype meets or exceeds the required threshold for their current level. The system SHALL deduct the threshold cost from that archetype while preserving all excess and non-selected archetype XP. The per-archetype point cap (`MAX_ARCHETYPE_POINTS`) SHALL be `10` (bounded by `MAX_LEVEL = 9`), allowing pure single-archetype Wayfarer builds to advance past 5 points in one archetype through off-node Wayfarer milestones rather than soft-locking at Level 5.

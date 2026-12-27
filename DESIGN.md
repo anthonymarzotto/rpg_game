@@ -3,12 +3,12 @@
 ## 1. Vision & Core Philosophy
 
 The game presents a **Hopeful Twilight Celestial Tactics** aesthetic combining two core visual pillars:
-1. **Crisp Pixel Art Characters**: Retro, directionally-aware pixel art sprites (`64x64` multi-directional PNGs scaled with `image-rendering: pixelated;`) representing everyday mortal Wayfarers and Rival Company contenders with tactical personality across 6 hex orientations + south facing.
+1. **Crisp Pixel Art Characters**: Retro, directionally-aware pixel art sprites (`64x64` multi-directional PNGs scaled with `image-rendering: pixelated;`) representing everyday mortal Wayfarers and Rival Company contenders with tactical personality across all 8 compass orientations (`east`, `north-east`, `north`, `north-west`, `west`, `south-west`, `south`, `south-east`).
 2. **Modern Glassmorphic Tactical UI**: Sleek, high-contrast, semi-translucent twilight slate surfaces (`backdrop-filter: blur(12px)`) with warm golden lantern and tradition-colored accents that keep tactical calculations, timelines, and vitals immediately readable.
 
 ### 1.1. Thematic UI Framing Glossary
 
-The user interface uses a cohesive celestial tournament vocabulary to frame core tactical RPG systems (for the full authoritative lexicon and copy guide, see [`docs/architecture/GLOSSARY.md`](file:///c:/Repos/rpg_game/docs/architecture/GLOSSARY.md)):
+The user interface uses a cohesive celestial tournament vocabulary to frame core tactical RPG systems (for the full authoritative lexicon and copy guide, see [`docs/architecture/GLOSSARY.md`](docs/architecture/GLOSSARY.md)):
 
 | System / Area | Thematic Term | UI Presentation & Context |
 | :--- | :--- | :--- |
@@ -48,16 +48,7 @@ The primary progression engine revolves around the three archetypes. Each archet
 
 ### 2.2. Class Highlights & Badges
 
-Key class nodes in the Constellation and arena have thematic CSS color tokens in `tokens.css`:
-* `--color-class-novice`: `#94a3b8` (Unformed Slate / Silver)
-* `--color-class-warrior`: `#f97316` (Tempered Bronze / Amber)
-* `--color-class-thief`: `#34d399` (Shadow Emerald)
-* `--color-class-wizard`: `#a78bfa` (Starlight Lavender)
-* `--color-class-knight`: `#f59e0b` (Royal Amber Gold)
-* `--color-class-infiltrator`: `#059669` (Nightshade Jade)
-* `--color-class-sorcerer`: `#7c3aed` (Deep Starlight Indigo)
-
-*(Note: Advanced and hybrid class cards dynamically resolve high-contrast primary and border colors via `CLASS_BADGE_PALETTES` in `src/ui/combat/tokenAssets.ts`)*.
+Per-class badge primary and border colors are resolved dynamically via `CLASS_BADGE_PALETTES` / `getClassBadgePalette` (backed by authored class package palettes in `src/ui/combat/tokenAssets.ts`), rather than static `--color-class-*` CSS custom properties. Archetype accents continue to use `--color-archetype-fighter`, `--color-archetype-rogue`, and `--color-archetype-mage` from `src/styles/tokens.css`.
 
 ### 2.3. Tactical Factions & UI States
 
@@ -124,22 +115,22 @@ Key class nodes in the Constellation and arena have thematic CSS color tokens in
 ## 3. Asset & Token Guidelines
 
 ### 3.1. Primary Character Sprites: Pixel Art
-* **Location**: [`public/assets/tokens/pixel/`](file:///c:/Repos/rpg_game/public/assets/tokens/pixel/)
+* **Location**: [`public/assets/tokens/pixel/`](public/assets/tokens/pixel/)
 * **Resolution**: Standardized `64x64` PNGs with transparency, clean pixel grid.
-* **Rotations**: 6 hex-grid directions + front-facing `south`:
-  * `east.png`, `north-east.png`, `north-west.png`, `west.png`, `south-west.png`, `south-east.png`, `south.png`.
+* **Rotations**: All 8 compass directions (`male` and `female` variants under `<classNo>_<race>/<gender>/rotations/`):
+  * `east.png`, `north-east.png`, `north.png`, `north-west.png`, `west.png`, `south-west.png`, `south.png`, `south-east.png`.
 * **CSS Display Requirement**: Always use `image-rendering: pixelated;` to avoid bilinear blurring when sprites are scaled up.
 * **Scoped Preloading**: Scoped asset preloader (`preloadCombatUnitTokens`) asynchronously caches token graphics into the browser cache before combat encounters start.
 * **Graceful Fallback**: If a newly added class or monster does not yet have a pixel sprite generated, the system falls back to a procedural vector circular token badge with the unit's initials and class icon.
 
 ### 3.2. Camp & Background Artwork
 * Backgrounds support CSS gradients as default with clean image overrides.
-* When dropping in painted background images (e.g. The Nexus at night), use modern `.webp` formats placed in `public/assets/art/` and referenced via CSS class.
+* Painted background images (such as arena backdrops `background1.webp`–`background3.webp`) use `.webp` formats placed in [`public/assets/backgrounds/`](public/assets/backgrounds/).
 
 ---
 
 ## 4. How to Change Aesthetics in the Future
 
 * **Swapping Global Fonts**: Edit `--font-display`, `--font-ui`, or `--font-mono` in `src/styles/tokens.css`.
-* **Tuning Class Highlights (e.g., Warrior)**: Update `--color-class-warrior` in `src/styles/tokens.css`.
+* **Tuning Class Badge Palettes**: Update the class's badge palette entry (`CLASS_BADGE_PALETTES` / class package metadata).
 * **Adjusting Arena or Camp Backdrop**: Update `--surface-app-bg` or `--surface-panel` in `src/styles/tokens.css`.

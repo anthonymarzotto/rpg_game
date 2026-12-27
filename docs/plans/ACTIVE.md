@@ -28,11 +28,11 @@ Nothing in progress.
 ---
 
 ## 🎨 UX Updates
-- [ ] **UX.15**: Make Vanguard Squad area in Post Trial XP distribution dialog scrollable.
+- [ ] **UX.15**: Make the Staged Wayfarers area in the Share Trail Experience (Post-Bout XP distribution) dialog scrollable.
 - [ ] **UX.29**: Gender-Aware Class Sprite Preview: When inspecting unlocked or upcoming class nodes in the Hero Progression Drawer's Constellation Chart, preview the pixel sprite rendered with that Wayfarer's gender so players can see what their hero will look like before ascending.
 - [ ] **UX.32**: Consolidate Attack Roll/Damage tooltips in Combat Log to one tooltip.
 - [ ] **UX.33**: In the "Room on the Dais" square in the Staging Dais, maybe we can show some recommended units that would fit.
-- [ ] **UX.34**: Upgrade The Nexus Hearth. Have it show all units on the Dais around the campfire, all other units around the outside. They can be milling about, moving around. Hovering a unit shows their stats, clicking opens the unit details as now.
+- [ ] **UX.34**: *(Follow-up polish on shipped `NexusHearth`)* Expand The Nexus Hearth campfire scene with richer hover stat readouts and ambient milling animations around the campfire for staged and resting Wayfarers.
 
 ---
 

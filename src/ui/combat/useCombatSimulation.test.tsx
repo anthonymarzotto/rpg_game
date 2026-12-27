@@ -493,34 +493,34 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
       return null;
     }
 
-    renderToStaticMarkup(<Harness />);
-    capturedHook!.state.units.get('p1')!.currentAp = 3;
-    const enemyCu = capturedHook!.state.units.get('e1')!;
-    enemyCu.currentHp = 2;
-
-    // Click on target tile (1, 0) to execute lethal STRIKE (pin Math.random so natural-1 auto-miss cannot flake)
-    const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const dateNowSpy = vi.spyOn(Date, 'now').mockReturnValue(1700000000000);
     try {
+      renderToStaticMarkup(<Harness />);
+      capturedHook!.state.units.get('p1')!.currentAp = 3;
+      const enemyCu = capturedHook!.state.units.get('e1')!;
+      enemyCu.currentHp = 2;
+
+      // Click on target tile (1, 0) to execute lethal STRIKE
       capturedHook!.handleTileClick({ q: 1, r: 0 });
+
+      // While activeDiceRoll is open, the tray captures pre- and post-attack HP,
+      // and the battlefield unit remains visible with pre-attack HP!
+      expect(capturedHook!.activeDiceRoll).not.toBeNull();
+      expect(capturedHook!.activeDiceRoll!.targetHpBefore).toBe(2);
+      expect(capturedHook!.activeDiceRoll!.targetHpAfter).toBe(0);
+      expect(enemyCu.currentHp).toBe(2);
+      expect(enemyCu.isDefeated).toBe(false);
+      expect(capturedHook!.state.arena.getUnitAt({ q: 1, r: 0 })).toBe('e1');
+
+      // Completing the dice roll applies the defeat to the battlefield
+      capturedHook!.activeDiceRoll!.onComplete();
+      expect(capturedHook!.activeDiceRoll).toBeNull();
+      expect(enemyCu.currentHp).toBe(0);
+      expect(enemyCu.isDefeated).toBe(true);
+      expect(capturedHook!.state.arena.getUnitAt({ q: 1, r: 0 })).toBeUndefined();
     } finally {
-      randomSpy.mockRestore();
+      dateNowSpy.mockRestore();
     }
-
-    // While activeDiceRoll is open, the tray captures pre- and post-attack HP,
-    // and the battlefield unit remains visible with pre-attack HP!
-    expect(capturedHook!.activeDiceRoll).not.toBeNull();
-    expect(capturedHook!.activeDiceRoll!.targetHpBefore).toBe(2);
-    expect(capturedHook!.activeDiceRoll!.targetHpAfter).toBe(0);
-    expect(enemyCu.currentHp).toBe(2);
-    expect(enemyCu.isDefeated).toBe(false);
-    expect(capturedHook!.state.arena.getUnitAt({ q: 1, r: 0 })).toBe('e1');
-
-    // Completing the dice roll applies the defeat to the battlefield
-    capturedHook!.activeDiceRoll!.onComplete();
-    expect(capturedHook!.activeDiceRoll).toBeNull();
-    expect(enemyCu.currentHp).toBe(0);
-    expect(enemyCu.isDefeated).toBe(true);
-    expect(capturedHook!.state.arena.getUnitAt({ q: 1, r: 0 })).toBeUndefined();
   });
 
   it('triggers activeDiceRoll on player attack when tray is enabled and fast-forwards on tile click', () => {

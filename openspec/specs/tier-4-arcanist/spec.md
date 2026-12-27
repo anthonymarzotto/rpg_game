@@ -96,7 +96,7 @@ The system SHALL provide a domain combat ability `Distributive Proof` costing 1 
 - **THEN** both Enemy B and the adjacent friendly unit contest the spellcast roll against their Resolve for `1d4` magical splash damage
 
 ### Requirement: Arcanist Package Registration and Wildcard Integration
-The system SHALL register the Arcanist package in the global class package catalog, whitelist the `96_human_male` pixel token identifier, configure the class badge palette with Deep Arcane Violet (`#5b21b6`) and Geometric Emerald (`#10b981`), include `arcanist` in Stage 6+ Tier-4 enemy encounter generation, and allow eligible units to equip the package or equip `Adaptive Formula` and `Distributive Proof` as wildcard abilities and `Exclusion Matrix` as a wildcard passive.
+The system SHALL register the Arcanist package in the global class package catalog, map gendered `96_human/<gender>` pixel token assets (`male` and `female`), configure the class badge palette with Deep Arcane Violet (`#5b21b6`) and Geometric Emerald (`#10b981`), include `arcanist` in Stage 6+ Tier-4 enemy encounter generation, and allow eligible units to equip the package or equip `Adaptive Formula`, `Distributive Proof`, and `Exclusion Matrix` as wildcards.
 
 #### Scenario: Equipping Arcanist domain abilities and passive as wildcards
 - **WHEN** a unit has unlocked the Arcanist node in their celestial constellation

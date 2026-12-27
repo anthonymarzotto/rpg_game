@@ -16,7 +16,7 @@ A chibi [class/archetype] in [distinctive stance], wearing [thematic clothing/ar
 
 ---
 
-## Prompts for Missing Classes (88 Classes)
+## Prompts for Missing Classes
 
 #### #04 - Pugilist (`pugilist`)
 * **Requirements**: Fighter: 3, Rogue: 2, Mage: 0 (Total: 5)

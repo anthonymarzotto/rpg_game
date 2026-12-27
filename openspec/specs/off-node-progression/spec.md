@@ -6,19 +6,7 @@ Establishes the progression, calculation, and visual mechanics for the 39 off-no
 ## Requirements
 
 ### Requirement: Wayfarer Attunements & Choice Milestone
-When a unit advances to an off-node level (a coordinate in the 100-class lattice with no canonical catalog class node), the system SHALL present an interactive two-step modal in Camp:
-1. **Step 1: Wayfarer Attunement**: The player SHALL select one balanced defensive attunement to add to the unit's permanent derived vitals:
-   - **Wayfarer's Bastion** (Force): $+6$ Max HP and $+1$ Armor.
-   - **Wayfarer's Stride** (Finesse): $+2$ Evasion and $+2$ Speed.
-   - **Wayfarer's Ward** (Focus): $+2$ Resolve and $+1$ Ward.
-   - **Wayfarer's Zenith** (Tri-Centroid at Levels 3 & 6): $+4$ Max HP, $+1$ Armor, $+1$ Ward, $+1$ Speed, $+1$ Evasion, $+1$ Resolve.
-2. **Step 2: Milestone Specialization**: The player SHALL select one of two strategic advancements:
-   - **Domain Skill Unlock**: Deterministically select 1 unlearned domain ability from the advancing archetype's domain pool where $\text{Tier} \le \text{Current Unit Level}$, adding it to the hero's permanent Wildcard ability pool.
-   - **Astral Augment Shard**: Select 1 socketable `AstralAugmentShard` module (e.g. *Starlight Lens*, *Astral Reach*, *Supernova Flare*, *Impact Shard*, *Venom Shard*, or *Static Shard*). Shards are assigned to compatible **Ability Slots** (0..4) in the hero's combat loadout, up to a maximum of **2 shards per slot**, augmenting whichever compatible ability occupies that slot.
-
-The system SHALL record the player's choices as a first-class provenance entry in `milestoneSelections[coordKey]` on the unit's progression record, capturing `attunementId` and the chosen `reward` (`ABILITY` with `abilityId` or `SHARD` with `shardId`).
-
-When a unit's equipped ability in a slot changes in Camp (via switching active class or swapping a wildcard ability), any socketed shard that remains compatible with the newly equipped ability SHALL remain bound to that slot, while any socketed shard that is incompatible with the newly equipped ability (or left in an empty wildcard slot) SHALL automatically be unsocketed back into the unit's unassigned shard inventory.
+When a unit advances to an off-node coordinate, the system SHALL present a two-step modal for selecting a Wayfarer Attunement (`Bastion`, `Stride`, `Ward`, or `Zenith` at any tri-hybrid off-node where `fighter > 0 && rogue > 0 && mage > 0`) and a Milestone Specialization (tier-gated Domain Skill Unlock or Astral Augment Shard, max 2 shards per slot 0..4), recording provenance in `milestoneSelections[coordKey]` and auto-unsocketing incompatible shards on ability swaps.
 
 #### Scenario: Selecting a Wayfarer Attunement on off-node level-up
 - **WHEN** a Level 1 Warrior `(1, 0, 0)` advances with Rogue XP to Level 2 `(1, 1, 0)` and the player selects *Wayfarer's Stride*
@@ -29,12 +17,12 @@ When a unit's equipped ability in a slot changes in Camp (via switching active c
 - **THEN** the unit's `progression.milestoneSelections['1,1,0']` records `{ attunementId: 'wayfarer_stride', reward: { type: 'SHARD', shardId: 'starlight_lens' } }`
 
 #### Scenario: Tri-centroid Wayfarer's Zenith option
-- **WHEN** a unit advances from `(1, 1, 0)` with Mage XP to Level 3 `(1, 1, 1)`
+- **WHEN** a unit advances into any off-node coordinate with `fighter > 0 && rogue > 0 && mage > 0` (such as `(1, 1, 1)` at Level 3 or `(2, 1, 1)` at Level 4)
 - **THEN** the attunement selection includes *Wayfarer's Zenith*, granting +4 Max HP and +1 to all secondary defenses upon selection
 
 #### Scenario: Unlocking an eligible tier-gated domain skill in step 2
 - **WHEN** a Level 2 hero completes Step 1 with Rogue advancement and chooses Domain Skill Unlock
-- **THEN** the system presents all unlearned Rogue domain abilities of Tier $\le 2$ (excluding Tier 3+), and adds the selected skill to the hero's permanent wildcard pool and milestone selection record
+- **THEN** the system presents all unlearned Rogue domain abilities of Tier <= 2 (excluding Tier 3+), and adds the selected skill to the hero's permanent wildcard pool and milestone selection record
 
 #### Scenario: Earning and socketing an Astral Augment Shard to an ability slot
 - **WHEN** a player completes Step 1 and chooses the Astral Augment Shard option
@@ -76,23 +64,7 @@ The progression system SHALL compute a dynamic "Wayfarer Rank" based on the tota
 - **THEN** their display title updates to `Warrior • Wayfarer I`
 
 ### Requirement: Declarative Astral Augment Shard Compatibility & Strict Validation
-Every registered `AstralAugmentShard` SHALL declare a category (`'POWER' | 'GEOMETRY' | 'AFFLICTION' | 'SUPPORT'`) and structural ability compatibility criteria evaluated by a deterministic pure compatibility check against the base `Ability` occupying a loadout slot, returning both a boolean result and a concise human-readable incompatibility reason when ineligible:
-- **Damage Scaling** (`starlight_lens`, `force_shard`, `keen_shard`, `momentum_shard`, `fury_shard`): requires a damaging attack (`damageType !== 'NONE'`).
-- **Contested Attack** (`adaptive_shard`): requires a contested attack ability (`defenseTarget !== 'NONE'`).
-- **Ranged Contested Attack** (`arcing_shard`): requires a non-cone contested attack with `range >= 2` (`defenseTarget !== 'NONE'`, `range >= 2`, no `coneTemplate`).
-- **Arcane Conversion** (`aether_shard`): requires a physical damaging attack (`damageType === 'PHYSICAL'`).
-- **Range Geometry** (`astral_reach`): requires a non-cone ability with `range >= 1`.
-- **Hostile AoE Geometry** (`supernova_flare`): requires a non-cone hostile AoE ability (`aoeRadius >= 1` and hostile intent, excluding friendly `SELF` auras).
-- **Hostile Infusions & Displacement** (`impact_shard`, `venom_shard`, `pyre_shard`, `static_shard`, `mire_shard`, `vanguard_shard`, `confrontation_shard`, `disorient_shard`, `glare_shard`, `marking_shard`, `hex_shard`, `toll_shard`, `concussion_shard`): requires a hostile-targeting ability whose effects deliver target-scoped effects (damaging attacks, single-target hostile utilities, hostile unit-targeting AoE utilities, and delayed bombardments; excludes `SELF`, `ALLY`, `TELEPORT`, and `SHRAPNEL_RUBBLE`).
-- **Hostile Ranged Displacement** (`beckoning_shard`): requires a hostile-targeting ability delivering target-scoped effects with `range >= 2`.
-- **Melee Geometry** (`cleave_shard`, `trample_shard`): requires a melee single-target damaging attack (`damageType !== 'NONE'`, `targetType === 'SINGLE_TARGET'`, `range === 1`, no `aoeRadius`, no `coneTemplate`).
-- **Single-Target Attack Geometry & Formula** (`recoil_shard`, `skewer_shard`, `breath_shard`, `fractal_shard`): requires a single-target damaging attack (`damageType !== 'NONE'`, `targetType === 'SINGLE_TARGET'`, no `aoeRadius`, no `coneTemplate`), permitting both melee and ranged attacks.
-- **Unit Swap** (`interchange_shard`): requires a single-unit ability (`targetType === 'SINGLE_TARGET'` or `targetType === 'ALLY'`, no `aoeRadius`, no `coneTemplate`).
-- **Hit-Triggered Self-Buffs** (`aegis_shard`, `warding_shard`, `flourish_shard`): requires a damaging attack (`damageType !== 'NONE'`).
-- **Friendly or Self Support** (`purifying_shard`, `tempo_shard`): requires a friendly or self-targeted ability (`targetType === 'ALLY'` or `targetType === 'SELF'`).
-- **Universal Self-Buffs** (`shadow_shard`): compatible with any ability.
-
-Loadout validation SHALL strictly reject any loadout containing a shard socketed into an empty slot or into a slot whose resolved base ability fails compatibility evaluation, returning a descriptive validation error without silent legacy fallback shims.
+Every registered `AstralAugmentShard` SHALL declare a category (`'POWER' | 'GEOMETRY' | 'AFFLICTION' | 'SUPPORT'`) and structural ability compatibility criteria evaluated deterministically against the slot's base `Ability`, returning a boolean and concise incompatibility reason, and loadout validation SHALL reject shards socketed into empty or incompatible slots without silent legacy shims.
 
 #### Scenario: Rejecting incompatible shard during loadout validation
 - **WHEN** loadout validation evaluates a loadout with `Aether Shard` or `Venom Shard` socketed on `Minor Ward` (`ALLY`, `damageType: 'NONE'`) or `Supernova Flare` socketed on `Shadow Step` (`TELEPORT`)
@@ -112,7 +84,7 @@ Loadout validation SHALL strictly reject any loadout containing a shard socketed
 #### Scenario: Evaluating friendly-or-self support shards and hostile ranged pull shard
 - **WHEN** shard compatibility evaluates `Purifying Shard` and `Tempo Shard` against `Minor Ward` (`ALLY`), `Smoke Veil` (`SELF`), and `Spark` (`SINGLE_TARGET`, `MAGICAL`)
 - **THEN** both evaluate as compatible with `Minor Ward` and `Smoke Veil`, and incompatible with `Spark`
-- **WHEN** shard compatibility evaluates `Beckoning Shard` against `Spark` (`range: 2`) and `Sneak Attack` (`range: 1`)
+- **WHEN** shard compatibility evaluates `Beckoning Shard` against `Spark` (`range: 3`) and `Sneak Attack` (`range: 1`)
 - **THEN** `Beckoning Shard` evaluates as compatible with `Spark` and incompatible with `Sneak Attack` (`Requires ranged hostile target (range 2+)`)
 
 ### Requirement: Astral Augment Shard Governance & Duration Caps

@@ -90,7 +90,7 @@ The system SHALL provide a domain combat ability `Sighting Bolt` costing 1 AP wi
 - **THEN** the attack ignores low-ground elevation penalties and Bastion ranged cover
 
 ### Requirement: Ballistician Package Registration and Wildcard Integration
-The system SHALL register the Ballistician package in the global class package catalog, whitelist the `65_human_male` pixel token identifier, configure the class badge palette with Engineer Emerald and Safety Crimson, and allow eligible units to equip the package or equip `Shrapnel Canister` and `Sighting Bolt` as wildcard abilities.
+The system SHALL register the Ballistician package in the global class package catalog, map gendered `65_human/<gender>` pixel token assets (`male` and `female`), configure the class badge palette with Engineer Emerald and Safety Crimson, and allow eligible units to equip the package or equip `Shrapnel Canister` and `Sighting Bolt` as wildcard abilities.
 
 #### Scenario: Equipping Ballistician abilities as wildcards
 - **WHEN** a unit has unlocked the Ballistician node in their celestial constellation
