@@ -33,7 +33,7 @@
 - [x] 6.1 Review and update affected player-facing Field Guide articles in `docs/guide/` (such as Combat & AP / Conditions for `STAGGERED` and multi-strike combos) and `SpriteHintBanner` copy if affected, and sync canonical terminology (`STAGGERED`, `Infighter's Cadence`, Pugilist) in `DESIGN.md` and `docs/architecture/GLOSSARY.md`; verify guide/codex loader tests pass.
 - [x] 6.2 Bump `package.json` version from `0.44.0` to `0.45.0` and add a strictly end-user-facing `0.45.0` release entry to `CHANGELOG.md` describing the new Tier 5 Pugilist class, `STAGGERED` condition, `Knockout Shard`, and multi-strike clash presentation; verify `changelogParser.test.ts` passes.
 - [x] 6.3 Run full verification suite (`npm run typecheck`, `npm run lint`, `npm test`, `npm run build`) and combat balance benchmarks (`npm run sim`, `npm run sim:matrix`, `npm run sim:benchmarks`) confirming zero regressions and healthy Tier 5 Pugilist win rates and damage output.
-- [ ] 6.4 Commit verified changes on the feature branch, push the branch to `origin`, and open a GitHub Pull Request targeting `main` summarizing the Pugilist kit, engine extensions, and test/benchmark results; verify `gh pr view` confirms the PR is open and linked.
+- [x] 6.4 Commit verified changes on the feature branch, push the branch to `origin`, and open a GitHub Pull Request targeting `main` summarizing the Pugilist kit, engine extensions, and test/benchmark results; verify `gh pr view` confirms the PR is open and linked.
 
 ## Workflow follow-up
 
