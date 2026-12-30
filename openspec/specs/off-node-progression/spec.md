@@ -101,20 +101,12 @@ Every timed status condition, stat debuff, or buff applied by an Astral Augment 
 - **THEN** none of the removed signature, passive, or strict-dominance combo shards (`bastion_shard`, `bloodbound_shard`, `carapace_shard`, `anchorite_shard`, `repelling_shard`, `buckshot_shard`, `holdup_shard`) exist in the catalog
 
 ### Requirement: Categorized Off-Node Shard Forge Interface
-Every registered `AstralAugmentShard` SHALL belong to one of four balanced categories: `'POWER'`, `'GEOMETRY'`, `'AFFLICTION'`, or `'SUPPORT'`.
-
-When the player selects the Astral Augment Shard tab in Step 2 of the Off-Node Choice Modal, the modal SHALL present:
-1. Five category filter tabs: `All`, `Power`, `Geometry`, `Affliction`, and `Support`, each displaying its shard count.
-2. Alphabetical (A–Z) ordering by shard name within `All` and within every category tab.
-3. For each shard card: its icon, name, category badge, concise description, a human-readable compatibility requirement badge (e.g., `Hostile Target`, `Single-Target Attack`, `Ally or Self`), and an explicit `+1 AP` cost badge when the shard increases ability AP cost.
-4. Ownership protection: any shard already present in the hero's `earnedShards` inventory SHALL remain visible in its alphabetical position but SHALL be rendered disabled with an `OWNED` badge and cannot be selected again.
-
-The modal SHALL NOT render a text search bar or a live equipped-loadout fit counter.
+Every registered `AstralAugmentShard` SHALL belong to `'POWER'`, `'GEOMETRY'`, `'AFFLICTION'`, or `'SUPPORT'`. Step 2 of the Off-Node Choice Modal SHALL render five category filter tabs (`All`, `Power`, `Geometry`, `Affliction`, `Support`) with live counts, A–Z ordering, shard icon/category/description/compatibility badges, `+1 AP` cost badges where applicable, and disabled `OWNED` states for already-earned shards, without a text search bar or live fit counter.
 
 #### Scenario: Filtering shards by category tab and verifying alphabetical order
-- **WHEN** a player opens Step 2 of the Off-Node Choice Modal and switches to the `Support` tab
-- **THEN** only `SUPPORT` shards are rendered (`Aegis Shard`, `Flourish Shard`, `Purifying Shard`, `Shadow Shard`, `Tempo Shard`, `Warding Shard`) in strict alphabetical order
-- **THEN** switching to `All` renders all 37 shards in strict alphabetical order
+- **WHEN** a player opens Step 2 of the Off-Node Choice Modal and switches to the `Affliction` tab or `All` tab
+- **THEN** `Affliction` renders all 13 affliction shards including `Knockout Shard` in strict alphabetical order
+- **THEN** `All` renders all 38 shards in strict alphabetical order
 
 #### Scenario: Already-owned shard is disabled in alphabetical place
 - **WHEN** a hero who already owns `Astral Reach` opens the Astral Augment Shard tab of the Off-Node Choice Modal
@@ -145,3 +137,15 @@ Combat loadout resolution (`resolveUnitLoadout`) SHALL defensively skip any sock
 - **WHEN** `resolveUnitLoadout` hydrates combat abilities for a hero loaded from a legacy save that has `Aether Shard` socketed on `Minor Ward` (`ALLY`, `damageType: 'NONE'`) alongside `Shadow Shard` (`ANY`)
 - **THEN** `Aether Shard` is skipped and `Minor Ward` retains `damageType: 'NONE'` and `defenseTarget: 'NONE'`
 - **THEN** `Shadow Shard` still applies cleanly to `Minor Ward`
+
+### Requirement: Knockout Shard and Multi-Strike Shard Compatibility
+The Astral Augment Shard catalog SHALL include `'knockout_shard'` (`Knockout Shard`, category `'AFFLICTION'`, compatibility `'MELEE_SINGLE_TARGET'`) appending `STAGGERED` (`durationTurns: 1`, `applyOn: 'CRIT_ONLY'`). `evaluateShardCompatibility` SHALL reject `Breath Shard` (cone conversion) on multi-strike abilities (`strikeCount > 1`) with a clear incompatibility reason.
+
+#### Scenario: Knockout Shard triggers Staggered exclusively on Critical Hits
+- **WHEN** `Knockout Shard` is socketed onto a melee single-target attack such as `Strike` or `Body Blow`
+- **THEN** `evaluateShardCompatibility` returns `compatible: true`
+- **THEN** scoring a `CRITICAL_HIT` applies `STAGGERED` (`1` turn), while a `SOLID_HIT`, `GRAZE`, or `MISS` does not apply `STAGGERED`
+
+#### Scenario: Breath Shard is rejected on multi-strike abilities
+- **WHEN** `evaluateShardCompatibility` evaluates `Breath Shard` against `Flurry of Blows` (`strikeCount: 3`)
+- **THEN** validation returns `compatible: false` with a reason stating cone conversion is incompatible with multi-strike abilities

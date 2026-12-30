@@ -5,7 +5,7 @@
 ---
 
 ## 🔨 In Progress
-- [ ] **C5.1**: Pugilist (`openspec/changes/tier-5-pugilist`)
+*(None currently)*
 
 ---
 

@@ -6,29 +6,33 @@ Provides automated headless 3v3 combat simulation at normalized character level 
 ## Requirements
 
 ### Requirement: Normalized Combatant Instantiation
-The system SHALL instantiate simulated combatants at a designated target normalized level (default Level 4) with derived vitals computed from that level (32 HP at Level 4). The system SHALL assign mandatory base attributes matching the combatant's class unlock requirements and SHALL distribute any remaining attribute points randomly among the class's required archetypes.
+The system SHALL instantiate simulated combatants at a target normalized level defaulting dynamically to `getHighestAuthoredTier()`, scaling lower-tier classes up without ever dropping higher-tier classes below their natural tier (`Math.max(normalizedLevel, naturalTier)`). Derived vitals SHALL be computed from that resolved level, mandatory base attributes SHALL match class unlock requirements, and remaining points SHALL be distributed randomly among the class's required archetypes.
 
 #### Scenario: Pure archetype normalized combatant reaches maximum domain attribute
-- **WHEN** a normalized combatant is created at Level 4 for a pure class requiring a single archetype (e.g. Warrior, Thief, or Wizard)
-- **THEN** all 4 attribute points are assigned to that class's required archetype (4 Force for Warrior, 4 Finesse for Thief, 4 Focus for Wizard), yielding maximum archetype vitals and 32 HP
+- **WHEN** a normalized combatant is created at `getHighestAuthoredTier()` for a pure class requiring a single archetype (e.g. Warrior, Thief, or Wizard)
+- **THEN** all attribute points up to that parity level are assigned to that class's required archetype, yielding maximum archetype vitals and equal derived max HP (`12 + 5 * level`)
 
 #### Scenario: Hybrid archetype normalized combatant distributes remaining points
-- **WHEN** a normalized combatant is created at Level 4 for a hybrid class requiring multiple archetypes (e.g. Cavalier requiring 2 Fighter and 1 Rogue)
-- **THEN** the combatant receives the minimum requirement in each archetype (2 Force, 1 Finesse) and the remaining 1 point is randomly allocated between Force and Finesse, preserving archetype alignment
+- **WHEN** a normalized combatant is created at a normalized level above its natural tier for a hybrid class requiring multiple archetypes (e.g. Cavalier requiring 2 Fighter and 1 Rogue)
+- **THEN** the combatant receives the minimum requirement in each archetype (2 Force, 1 Finesse) and the remaining points are randomly allocated between Force and Finesse, preserving archetype alignment
 
 #### Scenario: Vitals computation at normalized level parity
-- **WHEN** any combatant is generated under normalized Level 4 rules regardless of whether their kit is Tier 1, 2, 3, or 4
-- **THEN** their derived maximum HP is exactly 32 points (12 base HP plus 5 HP per level), eliminating tier-based health disparities
+- **WHEN** any authored combatant is generated under dynamic highest-tier normalized parity (`getHighestAuthoredTier()`)
+- **THEN** their derived maximum HP is identical across all tiers (`12 + 5 * level`), eliminating tier-based health disparities
+
+#### Scenario: Higher-tier class never drops below its natural tier
+- **WHEN** a normalized combatant is created for a class whose natural tier exceeds the requested `normalizedLevel` (e.g. Tier 5 Pugilist with `normalizedLevel: 4`)
+- **THEN** the combatant retains its natural tier level, derived max HP, and class-requirement attributes rather than scaling downward
 
 ### Requirement: Normalized 3v3 Squad Benchmarking
-The system SHALL execute automated batch 3v3 combat simulations where both competing squads are composed of combatants instantiated under normalized level rules, collecting granular telemetry on win contribution, damage dealt, survival rate, and ability utilization.
+The system SHALL execute automated batch squad combat simulations (3v3 and 6v6) where both competing squads are instantiated under dynamic highest-tier normalized parity (`getHighestAuthoredTier()`), collecting granular telemetry on win contribution, damage dealt, survival rate, and ability utilization without requiring manual level updates as new class tiers are authored.
 
 #### Scenario: Executing normalized 3v3 simulation trial batch
-- **WHEN** `runSquadSimulation` is invoked with `normalizedLevel` specified (e.g. `normalizedLevel: 4`)
-- **THEN** all drafted units on both teams are instantiated at Level 4 with archetype-weighted attributes, and simulation results record win rate and combat performance at level parity
+- **WHEN** `runSquadSimulation` is invoked with `normalizedLevel` set to `getHighestAuthoredTier()`
+- **THEN** all drafted units on both teams are scaled up to the highest authored tier with archetype-weighted attributes and equal derived HP, and simulation results record win rate and combat performance at level parity
 
 #### Scenario: Isolating class kit balance from stat disparity
-- **WHEN** evaluating normalized simulation telemetry across Tier-1, Tier-2, Tier-3, and Tier-4 classes
+- **WHEN** evaluating normalized simulation telemetry across all authored class tiers (including Tier 5 and future higher tiers)
 - **THEN** combat outcomes reflect ability kit synergy, AP economy efficiency, and tactical AI heuristics rather than raw level and HP advantages
 
 ### Requirement: Registry-Derived Benchmark Rosters and Core Isolation
