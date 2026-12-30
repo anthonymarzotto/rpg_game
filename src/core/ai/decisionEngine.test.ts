@@ -1307,8 +1307,8 @@ describe('Headless AI Decision Engine', () => {
         const targetCu = state.units.get(target.id)!;
 
         const utility = scoreDebuffAndUtility(mageCu, targetCu, FROSTBITE, { q: 0, r: 0 }, { q: 1, r: 0 }, state, 'SNIPER');
-        expect(utility.score).toBeGreaterThanOrEqual(6.0);
-        expect(utility.reason).toContain('Impair target Move (-1 Move)');
+        expect(utility.score).toBe(6.0);
+        expect(utility.reason).toBe('Impair target Move (-1 Move)');
       });
 
       it('awards kiting utility bonus when applying SLOW to advancing melee BRAWLER at distance >= 2', () => {
@@ -1330,8 +1330,39 @@ describe('Headless AI Decision Engine', () => {
         const brawlerCu = state.units.get(brawler.id)!;
 
         const utility = scoreDebuffAndUtility(mageCu, brawlerCu, FROSTBITE, { q: 0, r: 0 }, { q: 2, r: 0 }, state, 'SNIPER');
-        expect(utility.score).toBeGreaterThanOrEqual(10.0);
+        expect(utility.score).toBe(10.0);
         expect(utility.reason).toContain('Kite advancing melee threat');
+        expect(utility.reason).not.toContain('Debuff target move');
+      });
+
+      it('does not double-score negative Move STAT_MODIFIER on Concussive Slam and yields zero utility when target effective Move < 2', () => {
+        const arena = createRadialArena(3);
+        const sb = createMockUnit('sb', 'Shieldbearer', 'ENEMY', {
+          activeClassId: 'shield-bearer',
+          baseAttributes: { force: 3, finesse: 1, focus: 0 }
+        });
+        const mobileTarget = createMockUnit('hero', 'Mobile Hero', 'PLAYER', { move: 3 });
+        const slowTarget = createMockUnit('snail', 'Immobile Hero', 'PLAYER', { move: 1 });
+
+        arena.setUnitPosition(sb.id, { q: 0, r: 0 });
+        arena.setUnitPosition(mobileTarget.id, { q: 1, r: 0 });
+        arena.setUnitPosition(slowTarget.id, { q: 0, r: 1 });
+
+        const state = createCombatState(arena, [sb, mobileTarget, slowTarget], sb.id);
+        const sbCu = state.units.get(sb.id)!;
+        const mobileCu = state.units.get(mobileTarget.id)!;
+        const slowCu = state.units.get(slowTarget.id)!;
+
+        // Single-pass BRAWLER scoring: 6.0 base + 4.0 Brawler pinning = 10.0 (not 16.0)
+        const mobileUtility = scoreDebuffAndUtility(sbCu, mobileCu, CONCUSSIVE_SLAM, { q: 0, r: 0 }, { q: 1, r: 0 }, state, 'BRAWLER');
+        expect(mobileUtility.score).toBe(10.0);
+        expect(mobileUtility.reason).toContain('Impair target Move (-2 Move)');
+        expect(mobileUtility.reason).not.toContain('Debuff target move');
+
+        // Effective Move < 2 receives zero movement-denial utility
+        const slowUtility = scoreDebuffAndUtility(sbCu, slowCu, CONCUSSIVE_SLAM, { q: 0, r: 0 }, { q: 0, r: 1 }, state, 'BRAWLER');
+        expect(slowUtility.score).toBe(0);
+        expect(slowUtility.reason).toBeUndefined();
       });
 
       it('suppresses SLOW utility when target already has an active negative Move modifier', () => {

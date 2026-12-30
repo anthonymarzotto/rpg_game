@@ -876,6 +876,9 @@ export function scoreDebuffAndUtility(
             } else if (statKey === 'attackRoll') {
               score += 10.0;
               reasons.push(`Debuff target Attack Roll (-${mag})`);
+            } else if (statKey === 'move') {
+              // Movement denial is scored exclusively in Section 2b (with targetMove >= 2 gating,
+              // kiting, Brawler pinning, and Bastion ZOC bonuses) to avoid double-counting.
             } else {
               score += 6.0;
               reasons.push(`Debuff target ${statKey} (-${mag})`);
