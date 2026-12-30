@@ -9,6 +9,7 @@ import { classifyHitOutcome } from './hitOutcome';
 import { HexCoord } from '../grid/hex';
 import { evaluateTargetAuras } from './auras';
 import { getConditionDefinition, hasTelemetryMark } from './conditions';
+import { evaluateConsecutiveHitComboBonus } from './passives';
 
 export interface AttackRollEvaluationOptions {
   readonly state?: CombatState;
@@ -440,6 +441,21 @@ export function evaluateAttackRollContext(
           label: mod.description ?? `${cond.type} Penalty`,
           value: -mod.attackRollPenalty,
           source: 'CONDITION'
+        });
+      }
+    }
+  }
+
+  // 6b. Consecutive-hit combo passives (e.g. Infighter's Cadence)
+  const comboEval = evaluateConsecutiveHitComboBonus(actorCu, targetCu, ability);
+  if (comboEval.attackRollBonus > 0) {
+    totalBonus += comboEval.attackRollBonus;
+    for (const src of comboEval.sources) {
+      if (src.attackRollBonus > 0) {
+        modifierBreakdown.push({
+          label: `${src.passiveName} (${src.stacks}x)`,
+          value: src.attackRollBonus,
+          source: 'MODIFIER'
         });
       }
     }

@@ -16,6 +16,7 @@ import { wildSurgeHandler } from './wildSurgeHandler';
 import { penetrateHandler } from './penetrateHandler';
 import { positionSwapHandler } from './positionSwapHandler';
 import { linePierceHandler } from './linePierceHandler';
+import { walkableStepHandler } from './walkableStepHandler';
 import { CombatEvent, EffectOutcome } from '../types';
 import {
   EFFECT_METADATA,
@@ -50,6 +51,7 @@ export const EFFECT_HANDLERS: Record<string, EffectHandler<any>> = {
   BASTION_STANCE: modifierHandler,
   STAT_MODIFIER: modifierHandler,
   TELEPORT: teleportHandler,
+  WALKABLE_STEP: walkableStepHandler,
   CLEAVE: cleaveHandler,
   LINE_PIERCE: linePierceHandler,
   CTB_DELAY: ctbDelayHandler,

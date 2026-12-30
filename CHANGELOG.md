@@ -2,6 +2,18 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.45.0] - 2026-12-30
+
+### Tier 5 Debut: The Pugilist, Staggered Condition & Multi-Strike Combos
+- **New Tier 5 Class — Pugilist (3 Force, 2 Finesse)**: Welcome the first authored Tier 5 class to the Constellation and Living Pyramid! The **Pugilist** is a relentless bare-knuckle infighter built around rapid combinations, guard-breaking hooks, and compact footwork:
+  - **Flurry of Blows** (*Signature, 2 AP*): Unleashes three rapid independent strikes against an adjacent contender, stopping early if the target yields.
+  - **Body Blow** (*Domain, 1 AP*): Drives a rib-cracking hook that strips **-2 Armor** for 2 turns while priming your combo rhythm.
+  - **Bob & Weave** (*Domain, 1 AP, once per turn*): Slips up to 2 hexes across walkable terrain—honoring obstacles, rough terrain, and Bastion phalanx lines—while raising a tight **+2 Armor / +1 Evasion** guard for 1 turn.
+  - **Infighter's Cadence** (*Innate Passive*): Every consecutive melee Solid or Critical hit on the same contender this turn builds **Cadence** (**+2 Attack Roll** per stack, up to 2 stacks) and inflicts **Staggered** on the 2nd qualifying hit.
+- **New Status Condition — Staggered**: A contender afflicted with **Staggered** opens their next turn with **-1 AP** (`2 AP` instead of `3 AP`) before recovering—and allies can cleanse it beforehand with abilities such as **Absolution** to restore full tempo.
+- **New Astral Augment Shard — Knockout Shard**: Added **Knockout Shard** to the Affliction shard catalog for melee single-target attacks, inflicting **Staggered** for 1 turn on Critical Hits.
+- **Rapid Multi-Strike Clash Diorama & Chronicle Cards**: Multi-strike combinations now unfold inside a single rapid clash diorama with a live strike strip, beat-by-beat HP updates, **Cadence** and **Staggered** callouts, staggered battlefield damage popups, and one unified Astral Chronicle card detailing every strike's roll and damage breakdown.
+
 ## [0.44.0] - 2026-12-23
 
 ### Tactical Preview Accuracy & Smarter Combat AI

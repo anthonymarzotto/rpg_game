@@ -20,7 +20,7 @@ export type CombatDamageReason =
   | 'FALL'
   | 'PASSIVE';
 
-export type DisplacementKind = 'KNOCKBACK' | 'RETREAT' | 'PULL' | 'TELEPORT' | 'CHARGE' | 'SWAP';
+export type DisplacementKind = 'KNOCKBACK' | 'RETREAT' | 'PULL' | 'TELEPORT' | 'CHARGE' | 'SWAP' | 'STEP';
 
 export type CollisionKind = 'WALL' | 'UNIT' | 'CLIFF' | 'VOID';
 
@@ -169,6 +169,18 @@ export interface DiceRollBreakdown {
 }
 
 /**
+ * Per-strike resolution breakdown for multi-strike abilities (e.g. Flurry of Blows).
+ */
+export interface StrikeBreakdownEntry {
+  readonly strikeIndex: number;
+  readonly diceBreakdown: DiceRollBreakdown;
+  readonly targetHpBefore: number;
+  readonly targetHpAfter: number;
+  readonly cadenceStacksAfter?: number;
+  readonly triggeredStagger?: boolean;
+}
+
+/**
  * Detailed result of an attack roll and damage resolution.
  */
 export interface AttackResolution {
@@ -187,6 +199,7 @@ export interface AttackResolution {
   readonly fallDamage?: number;
   readonly events: readonly CombatEvent[];
   readonly diceBreakdown?: DiceRollBreakdown;
+  readonly strikeBreakdowns?: readonly StrikeBreakdownEntry[];
 }
 
 /**
@@ -333,6 +346,8 @@ export interface CombatUnit {
   zeroedInStacks?: number;
   /** Whether the unit moved, teleported, or was displaced during the current turn */
   movedThisTurn?: boolean;
+  /** Per-turn landed qualifying hits keyed by target unit ID (used by consecutiveHitCombo passives) */
+  consecutiveHitsByTargetThisTurn?: Record<string, number>;
 }
 
 
@@ -355,7 +370,7 @@ export type EffectOutcome =
     }
   | {
       readonly kind: 'DISPLACEMENT';
-      readonly displacement: 'KNOCKBACK' | 'PULL' | 'RETREAT' | 'CHARGE' | 'SWAP' | 'TELEPORT';
+      readonly displacement: 'KNOCKBACK' | 'PULL' | 'RETREAT' | 'CHARGE' | 'SWAP' | 'TELEPORT' | 'STEP';
       readonly toCoord?: { readonly q: number; readonly r: number };
       readonly targetName?: string;
       readonly resisted?: boolean;
@@ -432,6 +447,7 @@ export type CombatLogMetadata =
       readonly totalScore?: number;
       readonly attackRollBreakdown?: readonly AttackModifierComponent[];
       readonly damageBreakdownComponents?: readonly DamageBreakdownComponent[];
+      readonly strikeBreakdowns?: readonly StrikeBreakdownEntry[];
     }
   | {
       readonly type: 'MOVE';

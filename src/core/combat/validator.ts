@@ -121,6 +121,23 @@ export function getAbilityRangeCoords(
     return arena.hasTile(actorCoord) ? [actorCoord] : [];
   }
 
+  const isWalkableStep = Boolean(effectiveAbility.effects?.some((e) => e.type === 'WALKABLE_STEP'));
+  if (isWalkableStep) {
+    const isBlinded = Boolean(cu?.activeConditions?.some((c) => c.type === 'BLINDED'));
+    const maxSteps = isBlinded ? Math.min(effectiveAbility.range, 1) : effectiveAbility.range;
+    if (state && cu) {
+      const zocKeys = getBastionZocHexKeys(state, cu.unit.id);
+      const roughKeys = getRoughTerrainHexKeys(state);
+      const concealedIds = getConcealedOpposingUnitIds(state, cu.unit.id);
+      return arena.getReachableHexes(actorCoord, maxSteps, {
+        terminalHexKeys: zocKeys,
+        roughTerrainHexKeys: roughKeys,
+        passableOccupiedUnitIds: concealedIds
+      });
+    }
+    return arena.getReachableHexes(actorCoord, maxSteps);
+  }
+
   const actorElevation = arena.getElevation(actorCoord);
 
   if (effectiveAbility.range <= 1) {
@@ -322,6 +339,29 @@ export function canExecuteAbility(
         reason: 'Missing destination coordinate for hex-targeted ability.'
       };
     }
+
+    const isWalkableStep = Boolean(effectiveAbility.effects?.some((e) => e.type === 'WALKABLE_STEP'));
+    if (isWalkableStep) {
+      const isBlinded = Boolean(cu.activeConditions?.some((c) => c.type === 'BLINDED'));
+      const maxSteps = isBlinded ? Math.min(effectiveAbility.range, 1) : effectiveAbility.range;
+      const zocKeys = getBastionZocHexKeys(state, actorUnitId);
+      const roughKeys = getRoughTerrainHexKeys(state);
+      const concealedIds = getConcealedOpposingUnitIds(state, actorUnitId);
+      const reachable = state.arena.getReachableHexes(actorCoord, maxSteps, {
+        terminalHexKeys: zocKeys,
+        roughTerrainHexKeys: roughKeys,
+        passableOccupiedUnitIds: concealedIds
+      });
+      if (!reachable.some((h) => h.q === destCoord.q && h.r === destCoord.r)) {
+        return {
+          valid: false,
+          code: 'OUT_OF_RANGE',
+          reason: `Destination (${destCoord.q}, ${destCoord.r}) is not reachable within ${maxSteps} walkable step(s).`
+        };
+      }
+      return { valid: true };
+    }
+
     const hexOccupantId = state.arena.getUnitAt(destCoord);
     const hexTargetCu = hexOccupantId ? state.units.get(hexOccupantId) : undefined;
     const dist = hexDistance(actorCoord, destCoord);

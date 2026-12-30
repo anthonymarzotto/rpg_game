@@ -588,6 +588,7 @@ export function CombatArena({
                 targetName={activeDiceRoll.targetName}
                 abilityName={activeDiceRoll.abilityName}
                 diceBreakdown={activeDiceRoll.diceBreakdown}
+                strikeBreakdowns={activeDiceRoll.strikeBreakdowns}
                 attackerUnit={activeDiceRoll.attackerUnit}
                 targetUnit={activeDiceRoll.targetUnit}
                 attackerHp={activeDiceRoll.attackerHp}

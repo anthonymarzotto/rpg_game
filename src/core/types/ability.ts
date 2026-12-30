@@ -27,7 +27,8 @@ export type ConditionType =
   | 'CHARMED'
   | 'BLINDED'
   | 'HENOSIS'
-  | 'MORTAL_EBB';
+  | 'MORTAL_EBB'
+  | 'STAGGERED';
 
 export type AbilityEffectType =
   | 'DAMAGE'           // Deals physical or magical damage via dice profile and/or flat damage
@@ -55,7 +56,8 @@ export type AbilityEffectType =
   | 'DELAYED_BOMBARDMENT' // Marks a hex cluster for delayed artillery impact at next turn start
   | 'SHRAPNEL_RUBBLE' // Strips stealth and blankets hexes in rough terrain (+2 MP entry cost)
   | 'ALLY_REFRACTION' // Spared allies inside an AoE blast redirect extra strikes onto enemies in the blast
-  | 'DISTRIBUTIVE_PROOF'; // Isolated target takes bonus damage + EXPOSED; clustered target splashes adjacent units
+  | 'DISTRIBUTIVE_PROOF' // Isolated target takes bonus damage + EXPOSED; clustered target splashes adjacent units
+  | 'WALKABLE_STEP'; // Walkable tactical movement along legal hex paths respecting terrain, ZOC, and stealth bumps
 
 export type EffectTargetScope = 'TARGET' | 'SELF' | 'ALLIES';
 export type EffectApplyCondition = 'ALWAYS' | 'HIT_OR_CRIT' | 'CRIT_ONLY' | 'HIT_ONLY' | 'GRAZE_ONLY';
@@ -144,6 +146,10 @@ export interface AbilityEffect {
   readonly sourceTier?: 'SHARD' | 'TRIAL';
   /** Optional provenance source name when injected or patched by a modifier */
   readonly sourceName?: string;
+  /** Flat damage portion added by Astral Augment Shards (applied once on first connecting strike for multi-strike abilities) */
+  readonly shardFlatDamage?: number;
+  /** Extra damage dice count added by Astral Augment Shards (applied once on first connecting strike for multi-strike abilities) */
+  readonly shardExtraDiceCount?: number;
 }
 
 export type AIRole = 'PRIMER' | 'FINISHER' | 'DEFENSIVE' | 'DISRUPTION' | 'UTILITY' | 'MELEE_CONTINGENCY';
@@ -207,6 +213,8 @@ export interface Ability {
   readonly damageType: DamageType;
   /** Atomic effects array composed on the ability */
   readonly effects: readonly AbilityEffect[];
+  /** Number of consecutive independent strikes resolved against the primary target (defaults to 1) */
+  readonly strikeCount?: number;
   /** Blast AoE radius in hexes (undefined or 0 = single target hex, 1 = target + adjacent ring) */
   readonly aoeRadius?: number;
   /** Whether the ability projects a 4-hex directional forward cone (1 apex at dist 1, 3 fan hexes at dist 2) */

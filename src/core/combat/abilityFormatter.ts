@@ -221,6 +221,12 @@ export function formatAbilityEffectClause(
         undefined
       );
 
+    case 'WALKABLE_STEP':
+      return buildClause(
+        `Weaves up to ${ability.range} walkable hexes (respects terrain and ZOC)`,
+        undefined
+      );
+
     case 'POSITION_SWAP':
       return buildClause(`Swaps hex positions with ${scopePhrase}`, triggerLabel);
 
@@ -437,6 +443,8 @@ function formatCompactEffectTag(effect: AbilityEffect): string | null {
       return 'Vault';
     case 'TELEPORT':
       return 'Teleport';
+    case 'WALKABLE_STEP':
+      return 'Step';
     case 'POSITION_SWAP':
       return 'Swap';
     case 'CLEAVE':
@@ -592,12 +600,13 @@ export function formatAbilityDescription(
     const dmgStr = primaryDamageEffect.damageProfile
       ? formatDiceProfile(primaryDamageEffect.damageProfile, primaryDamageEffect.flatDamage)
       : `${primaryDamageEffect.flatDamage ?? 0}`;
+    const strikePrefix = (ability.strikeCount ?? 1) > 1 ? `${ability.strikeCount}x ` : '';
     const dmgTypeLabel = ability.damageType === 'PHYSICAL'
       ? 'Physical'
       : ability.damageType === 'MAGICAL'
       ? 'Magical'
       : '';
-    const label = dmgTypeLabel ? `${dmgStr} ${dmgTypeLabel}` : dmgStr;
+    const label = dmgTypeLabel ? `${strikePrefix}${dmgStr} ${dmgTypeLabel}` : `${strikePrefix}${dmgStr}`;
     statPills.push({ id: 'damage', label, tier: damageTier });
     compactSegments.push({ text: label, tier: damageTier });
   }

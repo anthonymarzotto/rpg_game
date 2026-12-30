@@ -12,7 +12,11 @@ import {
 import { canExecuteAbility, formatLoSObstructionReason } from './validator';
 import { computeEffectiveRange } from './range';
 import { computeConditionalDamageBonuses } from './damageEngine';
-import { evaluateRollPassives } from './passives';
+import {
+  evaluateRollPassives,
+  doesAbilityMatchConsecutiveHitCombo,
+  evaluateConsecutiveHitComboBonus
+} from './passives';
 import { isFlankOrRear } from './flanking';
 import { getEffectiveAbility } from './modifiers';
 import { evaluateAttackRollContext } from './attackRoll';
@@ -63,6 +67,7 @@ export interface AbilityMetrics {
   readonly isDamaging: boolean;
   readonly rollAdvantage?: RollAdvantage;
   readonly elevationVantageRange?: number;
+  readonly strikeCount?: number;
   readonly splashUnits?: readonly SplashTargetMetrics[];
 }
 
@@ -89,6 +94,7 @@ export interface TargetPreview {
   readonly targetMaxHp?: number;
   readonly rollAdvantage?: RollAdvantage;
   readonly elevationVantageRange?: number;
+  readonly strikeCount?: number;
   readonly splashUnits?: readonly SplashTargetMetrics[];
 }
 
@@ -538,6 +544,8 @@ export function computeAbilityMetrics(
   const bonusCount = bonusDamageProfile?.count ?? 0;
   const bonusSides = bonusDamageProfile?.sides ?? 0;
 
+  const strikeCount = Math.max(1, effectiveAbility.strikeCount ?? 1);
+
   let diceDesc = diceProfile
     ? `${diceProfile.count}d${diceProfile.sides} + ${damageAttr ?? ''}`
     : 'Support';
@@ -546,6 +554,9 @@ export function computeAbilityMetrics(
   }
   if (bonusDamageProfile) {
     diceDesc += ` (+${bonusCount}d${bonusSides})`;
+  }
+  if (strikeCount > 1 && (diceProfile || flatDamage > 0)) {
+    diceDesc = `${strikeCount}× ${diceDesc}`;
   }
 
   const mitigationType: 'Armor' | 'Ward' =
@@ -580,22 +591,117 @@ export function computeAbilityMetrics(
   const baseSides = diceProfile?.sides ?? 0;
 
   const hasCover = hasBastionRangedCover(state, targetCu, effectiveOrigin, effectiveAbility);
-  let minDmg = Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, baseCount + bonusCount + damageModifier - mitigation);
-  let maxDmg = Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, baseCount * baseSides + bonusCount * bonusSides + damageModifier - mitigation);
+  const applyCover = (dmg: number): number =>
+    hasCover
+      ? Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, Math.floor(dmg * COMBAT_RESOLUTION_CONFIG.bastionCoverDamageMultiplier))
+      : dmg;
+
+  let minDmg = applyCover(
+    Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, baseCount + bonusCount + damageModifier - mitigation)
+  );
+  let maxDmg = applyCover(
+    Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, baseCount * baseSides + bonusCount * bonusSides + damageModifier - mitigation)
+  );
 
   const avgBaseRoll = baseCount * ((baseSides + 1) / 2);
   const avgBonusRoll = bonusCount * ((bonusSides + 1) / 2);
   const avgUnmitigated = avgBaseRoll + avgBonusRoll + damageModifier;
-  let avgHitDamage = Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, avgUnmitigated - mitigation);
+  const avgHitDamage = applyCover(
+    Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, avgUnmitigated - mitigation)
+  );
 
-  if (hasCover) {
-    const coverMult = COMBAT_RESOLUTION_CONFIG.bastionCoverDamageMultiplier;
-    minDmg = Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, Math.floor(minDmg * coverMult));
-    maxDmg = Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, Math.floor(maxDmg * coverMult));
-    avgHitDamage = Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, Math.floor(avgHitDamage * coverMult));
+  let centerExpectedDamage: number;
+  if (strikeCount > 1) {
+    const shardFlat = damageEffect?.shardFlatDamage ?? 0;
+    const shardExtraDice = damageEffect?.shardExtraDiceCount ?? 0;
+    const perStrikeCount = Math.max(0, baseCount - shardExtraDice);
+    const perStrikeModifier = damageModifier - shardFlat;
+
+    const repeatStrikeMin = applyCover(
+      Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, perStrikeCount + bonusCount + perStrikeModifier - mitigation)
+    );
+    const repeatStrikeMax = applyCover(
+      Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, perStrikeCount * baseSides + bonusCount * bonusSides + perStrikeModifier - mitigation)
+    );
+
+    minDmg = minDmg + (strikeCount - 1) * repeatStrikeMin;
+    maxDmg = maxDmg + (strikeCount - 1) * repeatStrikeMax;
+
+    const repeatAvgBaseRoll = perStrikeCount * ((baseSides + 1) / 2);
+    const initialHits = actorCu.consecutiveHitsByTargetThisTurn?.[targetCu.unit.id] ?? 0;
+    const matchingCombos = (actorCu.passives ?? [])
+      .map((p) => p.consecutiveHitCombo)
+      .filter((c): c is NonNullable<typeof c> => Boolean(c && doesAbilityMatchConsecutiveHitCombo(effectiveAbility, c)));
+    const baseCombo = evaluateConsecutiveHitComboBonus(actorCu, targetCu, effectiveAbility);
+
+    const computeHitProb = (netMod: number): number => {
+      const needed = Math.max(1, Math.min(20, rollContext.targetDefense - netMod));
+      const rawP = Math.max(0.05, Math.min(0.95, (21 - needed) / 20));
+      const p =
+        rollContext.finalAdvantage === 'ADVANTAGE'
+          ? 1 - Math.pow(1 - rawP, 2)
+          : rollContext.finalAdvantage === 'DISADVANTAGE'
+            ? Math.pow(rawP, 2)
+            : rawP;
+      return Math.max(0.05, Math.min(0.95, p));
+    };
+
+    // Track exact probability mass over (extraHitsLanded, shardBonusConsumed) across 1..strikeCount
+    let states = new Map<string, { extraHits: number; shardConsumed: boolean; prob: number }>();
+    states.set('0:0', { extraHits: 0, shardConsumed: false, prob: 1 });
+    let totalExpected = 0;
+
+    for (let s = 0; s < strikeCount; s++) {
+      const nextStates = new Map<string, { extraHits: number; shardConsumed: boolean; prob: number }>();
+      for (const st of states.values()) {
+        const totalHits = initialHits + st.extraHits;
+        let comboAtkDelta = 0;
+        let comboDmgDelta = 0;
+        if (matchingCombos.length > 0) {
+          let totalComboAtk = 0;
+          let totalComboDmg = 0;
+          for (const combo of matchingCombos) {
+            const stacks = Math.min(combo.maxStacks, totalHits);
+            totalComboAtk += stacks * combo.attackRollPerStack;
+            totalComboDmg += stacks * (combo.flatDamagePerStack ?? 0);
+          }
+          comboAtkDelta = totalComboAtk - baseCombo.attackRollBonus;
+          comboDmgDelta = totalComboDmg - baseCombo.flatDamageBonus;
+        }
+
+        const pHit = computeHitProb(rollContext.netModifier + comboAtkDelta);
+        const strikeUnmitigated = st.shardConsumed
+          ? repeatAvgBaseRoll + avgBonusRoll + perStrikeModifier + comboDmgDelta
+          : avgBaseRoll + avgBonusRoll + damageModifier + comboDmgDelta;
+        const strikeAvgDmg = applyCover(
+          Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, strikeUnmitigated - mitigation)
+        );
+        totalExpected += st.prob * pHit * strikeAvgDmg;
+
+        const hitExtra = st.extraHits + (matchingCombos.length > 0 ? 1 : 0);
+        const hitKey = `${hitExtra}:1`;
+        const prevHit = nextStates.get(hitKey);
+        nextStates.set(hitKey, {
+          extraHits: hitExtra,
+          shardConsumed: true,
+          prob: (prevHit?.prob ?? 0) + st.prob * pHit
+        });
+
+        const missKey = `${st.extraHits}:${st.shardConsumed ? 1 : 0}`;
+        const prevMiss = nextStates.get(missKey);
+        nextStates.set(missKey, {
+          extraHits: st.extraHits,
+          shardConsumed: st.shardConsumed,
+          prob: (prevMiss?.prob ?? 0) + st.prob * (1 - pHit)
+        });
+      }
+      states = nextStates;
+    }
+
+    centerExpectedDamage = Math.round(totalExpected * 10) / 10;
+  } else {
+    centerExpectedDamage = Math.round((toHitChance / 100) * avgHitDamage * 10) / 10;
   }
-
-  const centerExpectedDamage = Math.round((toHitChance / 100) * avgHitDamage * 10) / 10;
 
   const enemySplashExpDmg = splashUnits
     .filter((s) => !s.isAlly)
@@ -623,6 +729,7 @@ export function computeAbilityMetrics(
     isDamaging: true,
     rollAdvantage: rollContext.finalAdvantage,
     elevationVantageRange,
+    strikeCount: strikeCount > 1 ? strikeCount : undefined,
     splashUnits: splashUnits.length > 0 ? splashUnits : undefined
   };
 }
@@ -670,6 +777,7 @@ export function computeTargetPreview(
     targetMaxHp: metrics.targetMaxHp,
     rollAdvantage: metrics.rollAdvantage,
     elevationVantageRange: metrics.elevationVantageRange,
+    strikeCount: metrics.strikeCount,
     splashUnits: metrics.splashUnits
   };
 }

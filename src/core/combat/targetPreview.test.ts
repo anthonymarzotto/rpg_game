@@ -707,4 +707,45 @@ describe('Target Preview Calculation', () => {
     expect(metrics!.maxDamage).toBe(9);
     expect(preview!.damageRange).toContain('4 – 9');
   });
+
+  it('scales Flurry of Blows multi-strike preview damage range, applies Force Shard once, and reflects Infighter\'s Cadence stacks', async () => {
+    const { FLURRY_OF_BLOWS, INFIGHTERS_CADENCE } = await import('../../data/packages/pugilist');
+    const { ASTRAL_AUGMENT_SHARDS } = await import('../../data/shards');
+
+    const arena = createRadialArena(3);
+    const pug = createRecruit('pug', 'Pugilist', { faction: 'PLAYER' });
+    (pug as any).baseAttributes = { force: 3, finesse: 2, focus: 0 };
+    const foe = createRecruit('foe', 'Foe', { faction: 'ENEMY' });
+    (foe as any).effectiveVitals = { ...foe.effectiveVitals, evasion: 12, armor: 2 };
+
+    arena.setUnitPosition('pug', { q: 0, r: 0 });
+    arena.setUnitPosition('foe', { q: 1, r: 0 });
+
+    const state = createCombatState(arena, [pug, foe], 'pug');
+    const pugCu = state.units.get('pug')!;
+    (pugCu as { passives: readonly PassiveTrait[] }).passives = [INFIGHTERS_CADENCE];
+
+    // Base Flurry (3x 1d4+3 vs Armor 2): per strike min = 1+3-2 = 2, max = 4+3-2 = 5 -> 3 strikes: 6 – 15
+    const basePreview = computeTargetPreview(state, 'pug', FLURRY_OF_BLOWS, { q: 1, r: 0 });
+    expect(basePreview).not.toBeNull();
+    expect(basePreview!.strikeCount).toBe(3);
+    expect(basePreview!.diceDescription).toBe('3× 1d4 + force');
+    expect(basePreview!.damageRange).toBe('6 – 15 (Armor: 2)');
+    // Strike 1 to-hit: d20+2 vs 12 -> needed 10 -> 55%
+    expect(basePreview!.toHitChance).toBe(55);
+    const baseExp = basePreview!.expectedDamage;
+
+    // With 1 pre-existing Cadence stack on foe, Strike 1 to-hit rises to d20+4 vs 12 -> 65%, raising expectedDamage
+    pugCu.consecutiveHitsByTargetThisTurn = { foe: 1 };
+    const primedPreview = computeTargetPreview(state, 'pug', FLURRY_OF_BLOWS, { q: 1, r: 0 });
+    expect(primedPreview!.toHitChance).toBe(65);
+    expect(primedPreview!.expectedDamage).toBeGreaterThan(baseExp);
+
+    // With Force Shard (+2 flatDamage once on first connecting strike): min = 4+2+2 = 8, max = 7+5+5 = 17 (NOT 12–21!)
+    pugCu.consecutiveHitsByTargetThisTurn = undefined;
+    pugCu.abilityModifiers = [{ ...ASTRAL_AUGMENT_SHARDS.force_shard.modifier, targetAbilityIds: [FLURRY_OF_BLOWS.id] }];
+    const shardedMetrics = computeAbilityMetrics(state, 'pug', FLURRY_OF_BLOWS, { q: 1, r: 0 });
+    expect(shardedMetrics!.minDamage).toBe(8);
+    expect(shardedMetrics!.maxDamage).toBe(17);
+  });
 });

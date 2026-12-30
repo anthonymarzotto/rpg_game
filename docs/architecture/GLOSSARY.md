@@ -103,7 +103,9 @@ The world of Astral Tactics centers on hopeful celestial tournaments, everyday m
 | **Combat Arcs** | Angles, Directions | The three tactical engagement angles: **Front Arc** (180°), **Flank Arc** (±120°), and **Rear Arc** (180°). |
 | **Reactive Facing** | Turn-to-hit | The rule where a contender hit by an attack immediately turns to face the attack vector. |
 | **Allied Pincer** | Flank Bonus | Flanking status granted to attackers when an ally is engaged adjacent to the target. |
-| **Status Condition** | Debuff, Status effect, Buff | An attributed persistent state on a contender (`POISON`, `BURN`, `CHALLENGED`, `STEALTH`, etc.). |
+| **Status Condition** | Debuff, Status effect, Buff | An attributed persistent state on a contender (`POISON`, `BURN`, `CHALLENGED`, `STEALTH`, `STAGGERED`, etc.). |
+| **Staggered (`⚡`)** | Stunned, AP-drained | A purgeable turn-start condition that reduces a contender's starting Action Points by `-1 AP` on their next turn before expiring. |
+| **Infighter's Cadence** | Combo meter, Hit streak | The Pugilist's innate bare-knuckle rhythm: consecutive melee physical Solid or Critical hits against the same contender this turn stack `+2` Attack Roll (up to 2 stacks) and inflict **Staggered** on the 2nd qualifying hit. |
 | **Metamagic Primer** | Buff, Spell charge | An in-bout modifier that enhances and is consumed by the next cast spell (e.g. *Spell Sculpt*). |
 | **Wild Surge** | Magic miscast, Wild magic | Spontaneous celestial surges triggered by spell critical hits from the Sorcerer's *Wild Surge*. |
 | **Wall-Slam Impact** | Knockback damage, Collision | Bonus physical damage suffered when forced displacement collides with walls or colonnades. |

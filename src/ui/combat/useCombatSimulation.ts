@@ -10,7 +10,8 @@ import {
   CombatOutcome,
   CombatUnitVisualSnapshot,
   InBattleXp,
-  DiceRollBreakdown
+  DiceRollBreakdown,
+  StrikeBreakdownEntry
 } from '../../core/combat/types';
 import { ACTION_ECONOMY_CONFIG } from '../../core/config/balance';
 import { canMove, canExecuteAbility, getAbilityRangeCoords } from '../../core/combat/validator';
@@ -222,6 +223,7 @@ export interface ActiveDiceRollState {
   readonly targetName: string;
   readonly abilityName: string;
   readonly diceBreakdown: DiceRollBreakdown;
+  readonly strikeBreakdowns?: readonly StrikeBreakdownEntry[];
   readonly attackerUnit?: Unit;
   readonly targetUnit?: Unit;
   readonly attackerHp?: number;
@@ -888,6 +890,10 @@ export function useCombatSimulation({
                 targetName: targetCu?.unit.name ?? 'Target Hex',
                 abilityName: result.ability.name,
                 diceBreakdown: hostileDiceBreakdown,
+                strikeBreakdowns:
+                  result.resolution.type === 'ATTACK'
+                    ? result.resolution.details.strikeBreakdowns
+                    : undefined,
                 attackerUnit: actor.unit,
                 targetUnit: targetCu?.unit,
                 attackerHp: actor.currentHp,
@@ -1226,6 +1232,7 @@ export function useCombatSimulation({
               targetName,
               abilityName: selectedAbility.name,
               diceBreakdown: resolution.details.diceBreakdown,
+              strikeBreakdowns: resolution.details.strikeBreakdowns,
               attackerUnit: activeCu.unit,
               targetUnit: targetCu?.unit,
               attackerHp: activeCu.currentHp,

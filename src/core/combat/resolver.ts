@@ -25,7 +25,8 @@ import {
   EffectOutcome,
   InBattleXp,
   AbilityPresentationSnapshot,
-  CombatUnitVisualSnapshot
+  CombatUnitVisualSnapshot,
+  StrikeBreakdownEntry
 } from './types';
 import { canMove, canExecuteAbility } from './validator';
 import {
@@ -64,7 +65,11 @@ import {
   resolveApplyOn
 } from './effects';
 import { applyCombatEvents, ApplyCombatEventsOptions, pickBestHitOutcome } from './eventApplication';
-import { evaluateRollPassives, onTurnStartPassives } from './passives';
+import {
+  evaluateRollPassives,
+  onTurnStartPassives,
+  recordConsecutiveHitAndEvaluateThreshold
+} from './passives';
 import { evaluateEncounterOutcome } from './objectives';
 import { resolveUnitLoadout, LoadoutLookupProviders } from '../units/loadout';
 import { getClassPackage, getAbilityById, getPassiveById } from '../../data/packages';
@@ -1283,11 +1288,88 @@ interface PrimaryAttackPhaseResult {
   readonly auraEval: { readonly attackRollPenalty: number; readonly sourceAuraNames: readonly string[] };
   readonly distributiveEffect: AbilityEffect | undefined;
   readonly distributiveMode: 'ISOLATED' | 'CLUSTERED' | undefined;
+  readonly strikeBreakdowns?: readonly StrikeBreakdownEntry[];
+  readonly comboOutcomes?: readonly EffectOutcome[];
+  readonly appliedEventsCursor?: number;
+}
+
+function buildMultiStrikeDamageOverride(
+  baseDmgEff: AbilityEffect | undefined,
+  includeOnceShardBonus: boolean,
+  isolatedFlatDamage?: number
+): AbilityEffect | undefined {
+  if (!baseDmgEff) return undefined;
+  const stripFlat = !includeOnceShardBonus ? (baseDmgEff.shardFlatDamage ?? 0) : 0;
+  const stripDice = !includeOnceShardBonus ? (baseDmgEff.shardExtraDiceCount ?? 0) : 0;
+  const extraIsolated = isolatedFlatDamage ?? 0;
+
+  if (stripFlat === 0 && stripDice === 0 && extraIsolated === 0) {
+    return undefined;
+  }
+
+  return {
+    ...baseDmgEff,
+    ...(baseDmgEff.damageProfile && stripDice > 0
+      ? {
+          damageProfile: {
+            ...baseDmgEff.damageProfile,
+            count: Math.max(1, baseDmgEff.damageProfile.count - stripDice)
+          }
+        }
+      : {}),
+    flatDamage: (baseDmgEff.flatDamage ?? 0) - stripFlat + extraIsolated
+  };
+}
+
+function applyComboHitRecording(
+  state: CombatState,
+  actorCu: CombatUnit,
+  targetCu: CombatUnit,
+  effectiveAbility: EffectiveAbility,
+  hitOutcome: HitOutcome,
+  events: CombatEvent[],
+  comboOutcomes: EffectOutcome[]
+): { readonly stacks: number; readonly triggeredStagger: boolean } {
+  const record = recordConsecutiveHitAndEvaluateThreshold(
+    actorCu,
+    targetCu,
+    effectiveAbility,
+    hitOutcome
+  );
+  let triggeredStagger = false;
+
+  for (const trig of record.triggeredConditions) {
+    const condEvent: CombatEvent = {
+      type: 'CONDITION_APPLIED',
+      targetUnitId: targetCu.unit.id,
+      condition: {
+        type: trig.conditionType,
+        durationTurns: trig.durationTurns,
+        sourceUnitId: actorCu.unit.id
+      },
+      sourceFaction: actorCu.faction
+    };
+    applyCombatEvents(state, [condEvent], { claimed: true });
+    events.push(condEvent);
+    comboOutcomes.push({
+      kind: 'CONDITION',
+      condition: trig.conditionType,
+      durationTurns: trig.durationTurns,
+      sourceName: actorCu.unit.name,
+      targetName: targetCu.unit.name
+    });
+    if (trig.conditionType === 'STAGGERED') {
+      triggeredStagger = true;
+    }
+  }
+
+  return { stacks: record.stacks, triggeredStagger };
 }
 
 /**
  * PRIMARY_ATTACK phase: evaluates conditional/passive/aura/elevation modifiers,
- * resolves the primary or ground attack roll, consumes EXPOSED, and rolls primary damage.
+ * resolves the primary or ground attack roll (supporting multi-strike `strikeCount > 1`),
+ * consumes EXPOSED, and rolls primary damage.
  */
 function resolvePrimaryAttackPhase(
   state: CombatState,
@@ -1301,7 +1383,7 @@ function resolvePrimaryAttackPhase(
   events: CombatEvent[]
 ): PrimaryAttackPhaseResult {
   // Tactical condition evaluation (e.g. Sneak Attack)
-  let rollAdvantage: RollAdvantage = 'NORMAL';
+  let baseConditionalAdvantage: RollAdvantage = 'NORMAL';
   let bonusDamageProfile = undefined;
   let conditionalRollBonus = 0;
 
@@ -1310,7 +1392,7 @@ function resolvePrimaryAttackPhase(
     const isFlanked = isFlankOrRear(state, actorUnitId, targetCu.unit.id);
     if (isFlanked) {
       if (Boolean(flankEffect.grantsAdvantage)) {
-        rollAdvantage = 'ADVANTAGE';
+        baseConditionalAdvantage = 'ADVANTAGE';
       }
       if (flankEffect.attackRollBonus) {
         conditionalRollBonus += flankEffect.attackRollBonus;
@@ -1324,7 +1406,7 @@ function resolvePrimaryAttackPhase(
     const isTargetChallenged = targetCu.activeConditions?.some((c) => c.type === 'CHALLENGED');
     if (isTargetChallenged) {
       if (Boolean(challengedEffect.grantsAdvantage)) {
-        rollAdvantage = 'ADVANTAGE';
+        baseConditionalAdvantage = 'ADVANTAGE';
       }
       if (challengedEffect.attackRollBonus) {
         conditionalRollBonus += challengedEffect.attackRollBonus;
@@ -1351,12 +1433,6 @@ function resolvePrimaryAttackPhase(
     }
   }
 
-  // Evaluate passive roll modifiers (e.g. Momentum)
-  const passiveRoll = evaluateRollPassives(actorCu);
-  if (passiveRoll.grantsAdvantage) {
-    rollAdvantage = 'ADVANTAGE';
-  }
-
   // Evaluate target-centric protective auras (e.g. Misfortune Ward)
   const auraEval = targetCu
     ? evaluateTargetAuras(targetCu, actorCu, state)
@@ -1376,6 +1452,204 @@ function resolvePrimaryAttackPhase(
     elevationDelta,
     effectiveAbility
   );
+
+  const strikeCount = Math.max(1, effectiveAbility.strikeCount ?? 1);
+
+  // Multi-strike sequential resolution (e.g. Flurry of Blows)
+  if (strikeCount > 1 && targetCu) {
+    const hasRangedCover = hasBastionRangedCover(state, targetCu, attackOriginCoord, effectiveAbility);
+    const baseDmgEff = effectiveAbility.effects?.find((e) => e.type === 'DAMAGE');
+    const isolatedBonus = distributiveMode === 'ISOLATED' ? distributiveEffect?.isolatedFlatDamage : undefined;
+
+    const strikeBreakdowns: StrikeBreakdownEntry[] = [];
+    const strikeOutcomes: HitOutcome[] = [];
+    const comboOutcomes: EffectOutcome[] = [];
+    const perStrikeSummaries: string[] = [];
+
+    let appliedOnceShardBonus = false;
+    let totalRawDamage = 0;
+    let totalMitigation = 0;
+    let totalDamageDealt = 0;
+    let lastRollResult: AttackRollResult | undefined;
+    let lastDamageResult: DamageResult | undefined;
+    let representativeRollResult: AttackRollResult | undefined;
+
+    const outcomeRank: Record<HitOutcome, number> = {
+      MISS: 0,
+      GRAZE: 1,
+      SOLID_HIT: 2,
+      CRITICAL_HIT: 3
+    };
+
+    for (let strikeIndex = 0; strikeIndex < strikeCount; strikeIndex++) {
+      if (targetCu.isDefeated || targetCu.currentHp <= 0) {
+        break;
+      }
+
+      let strikeAdvantage: RollAdvantage = baseConditionalAdvantage;
+      if (strikeIndex === 0) {
+        const passiveRoll = evaluateRollPassives(actorCu);
+        if (passiveRoll.grantsAdvantage) {
+          strikeAdvantage = 'ADVANTAGE';
+        }
+      }
+
+      const strikeRoll = resolveAttackRoll(actorCu, targetCu, effectiveAbility, diceRoller, {
+        advantage: strikeAdvantage,
+        rollBonus: conditionalRollBonus,
+        rollPenalty: auraEval.attackRollPenalty,
+        elevationDelta: physicalElevationDelta
+      });
+
+      // Single-attack consumption of EXPOSED on first strike
+      if (targetCu.activeConditions?.some((c) => c.type === 'EXPOSED')) {
+        targetCu.activeConditions = targetCu.activeConditions.filter((c) => c.type !== 'EXPOSED');
+        combatLogger.logConditionBroken(state, {
+          cu: targetCu,
+          condition: 'EXPOSED',
+          reason: 'consumed',
+          actionId: 'condition_removed',
+          text: 'EXPOSED consumed',
+          message: `${targetCu.unit.name}'s EXPOSED condition was consumed!`
+        });
+      }
+
+      const primaryDamageOverride = buildMultiStrikeDamageOverride(
+        baseDmgEff,
+        !appliedOnceShardBonus,
+        strikeIndex === 0 ? isolatedBonus : undefined
+      );
+
+      const strikeDmg = resolveDamage(
+        strikeRoll.hitOutcome,
+        effectiveAbility,
+        actorCu,
+        targetCu,
+        diceRoller,
+        bonusDamageProfile,
+        primaryDamageOverride,
+        { hasRangedCover, elevationDelta }
+      );
+
+      if (strikeRoll.hitOutcome !== 'MISS' && !appliedOnceShardBonus) {
+        appliedOnceShardBonus = true;
+      }
+
+      const targetHpBefore = targetCu.currentHp;
+      if (strikeDmg.damageDealt > 0) {
+        const dmgEvent: CombatEvent = {
+          type: 'DAMAGE',
+          targetUnitId: targetCu.unit.id,
+          amount: strikeDmg.damageDealt,
+          damageType: effectiveAbility.damageType === 'PHYSICAL' ? 'PHYSICAL' : 'MAGICAL',
+          reason: 'ATTACK',
+          sourceUnitId: actorCu.unit.id,
+          isCrit: strikeRoll.hitOutcome === 'CRITICAL_HIT'
+        };
+        applyCombatEvents(state, [dmgEvent], { claimed: true });
+        events.push(dmgEvent);
+      }
+      const targetHpAfter = targetCu.currentHp;
+
+      const comboRes = applyComboHitRecording(
+        state,
+        actorCu,
+        targetCu,
+        effectiveAbility,
+        strikeRoll.hitOutcome,
+        events,
+        comboOutcomes
+      );
+
+      strikeOutcomes.push(strikeRoll.hitOutcome);
+      totalRawDamage += strikeDmg.rawDamage;
+      totalMitigation += strikeDmg.mitigation;
+      totalDamageDealt += strikeDmg.damageDealt;
+      perStrikeSummaries.push(
+        strikeRoll.hitOutcome === 'MISS' ? 'Miss' : String(strikeDmg.damageDealt)
+      );
+
+      lastRollResult = strikeRoll;
+      lastDamageResult = strikeDmg;
+      if (
+        !representativeRollResult ||
+        outcomeRank[strikeRoll.hitOutcome] > outcomeRank[representativeRollResult.hitOutcome]
+      ) {
+        representativeRollResult = strikeRoll;
+      }
+
+      const strikeDiceBreakdown: DiceRollBreakdown = {
+        d20Rolls: strikeRoll.rawD20Rolls ?? [strikeRoll.d20],
+        keptD20: strikeRoll.d20,
+        advantage: strikeRoll.advantage ?? 'NORMAL',
+        netModifier: strikeRoll.modifier,
+        totalScore: strikeRoll.totalScore,
+        targetDefense: strikeRoll.targetDefense,
+        defenseType:
+          strikeRoll.defenseType ??
+          (effectiveAbility.defenseTarget === 'RESOLVE' ? 'Resolve' : 'Evasion'),
+        hitOutcome: strikeRoll.hitOutcome,
+        damageDice: strikeDmg.damageDice ?? [],
+        damageModifier: strikeDmg.damageModifier ?? 0,
+        totalDamage: strikeDmg.damageDealt,
+        mitigation: strikeDmg.mitigation,
+        mitigationType:
+          strikeDmg.mitigationType ??
+          (effectiveAbility.damageType === 'MAGICAL' ? 'Ward' : 'Armor'),
+        critMaxBonus: strikeDmg.critMaxBonus,
+        modifierBreakdown: strikeRoll.modifierBreakdown,
+        damageBreakdownComponents: strikeDmg.damageBreakdownComponents
+      };
+
+      strikeBreakdowns.push({
+        strikeIndex,
+        diceBreakdown: strikeDiceBreakdown,
+        targetHpBefore,
+        targetHpAfter,
+        ...(comboRes.stacks > 0 ? { cadenceStacksAfter: comboRes.stacks } : {}),
+        ...(comboRes.triggeredStagger ? { triggeredStagger: true } : {})
+      });
+    }
+
+    const bestOutcome = pickBestHitOutcome(strikeOutcomes);
+    const chosenRoll = representativeRollResult ?? lastRollResult!;
+    const aggregateRollResult: AttackRollResult = {
+      ...chosenRoll,
+      hitOutcome: bestOutcome
+    };
+
+    const aggregateDamageResult: DamageResult = {
+      rawDamage: totalRawDamage,
+      mitigation: totalMitigation,
+      mitigationType:
+        lastDamageResult?.mitigationType ??
+        (effectiveAbility.damageType === 'MAGICAL' ? 'Ward' : 'Armor'),
+      damageDealt: totalDamageDealt,
+      damageBreakdown: `${strikeBreakdowns.length} Strikes (${perStrikeSummaries.join(' + ')}) = ${totalDamageDealt}`,
+      damageDice: lastDamageResult?.damageDice ?? [],
+      damageModifier: lastDamageResult?.damageModifier ?? 0,
+      damageBreakdownComponents: lastDamageResult?.damageBreakdownComponents
+    };
+
+    return {
+      rollResult: aggregateRollResult,
+      damageResult: aggregateDamageResult,
+      elevMod,
+      auraEval,
+      distributiveEffect,
+      distributiveMode,
+      strikeBreakdowns,
+      comboOutcomes,
+      appliedEventsCursor: events.length
+    };
+  }
+
+  // Standard single-strike resolution
+  let rollAdvantage: RollAdvantage = baseConditionalAdvantage;
+  const passiveRoll = evaluateRollPassives(actorCu);
+  if (passiveRoll.grantsAdvantage) {
+    rollAdvantage = 'ADVANTAGE';
+  }
 
   let rollResult: AttackRollResult;
   if (targetCu) {
@@ -1869,7 +2143,9 @@ function resolveOnResolvePhase(
   secondary: SecondaryGeometryPhaseResult,
   diceRoller: DiceRoller,
   events: CombatEvent[],
-  initialAppliedCursor: number
+  initialAppliedCursor: number,
+  primaryComboOutcomes?: readonly EffectOutcome[],
+  isMultiStrike = false
 ): OnResolvePhaseResult {
   let appliedEventsCursor = initialAppliedCursor;
 
@@ -1892,7 +2168,19 @@ function resolveOnResolvePhase(
     isDispatchableEffect(e) &&
     !isSelfScopedEffect(e);
 
-  const primaryEffectOutcomes: EffectOutcome[] = [];
+  const primaryEffectOutcomes: EffectOutcome[] = [...(primaryComboOutcomes ?? [])];
+  if (!isMultiStrike && targetCu) {
+    applyComboHitRecording(
+      state,
+      actorCu,
+      targetCu,
+      effectiveAbility,
+      rollResult.hitOutcome,
+      events,
+      primaryEffectOutcomes
+    );
+    appliedEventsCursor = events.length;
+  }
   let knockbackResult: any = undefined;
   let wallSlamDamage: number | undefined = undefined;
   let fallDamage: number | undefined = undefined;
@@ -2206,7 +2494,11 @@ function resolvePostActionPhase(
     : `- ${Math.abs(rollResult.modifier)}`;
   const d20Formatted = `${rollResult.d20} ${d20ModFormatted}`;
 
-  const logMessage = targetCu
+  const multiStrikeBreakdowns = primary.strikeBreakdowns;
+  const isMultiStrike = Boolean(multiStrikeBreakdowns && multiStrikeBreakdowns.length > 0);
+  const logMessage = isMultiStrike && targetCu
+    ? `${actorCu.unit.name} used ${ability.name} on ${targetDesc} (${multiStrikeBreakdowns!.length} Strikes, ${totalDamageDealt} Total Dmg)${hpClause}${secondaryText ? ` ${secondaryText}` : ''}`
+    : targetCu
     ? `${actorCu.unit.name} used ${ability.name} on ${targetDesc}: [d20: ${d20Formatted}${dcClause}]${elevDetail}${auraDetail}${damageDetail}${hpClause}${secondaryText ? ` ${secondaryText}` : ''}`
     : `${actorCu.unit.name} cast ${ability.name} at ${targetDesc}: [Spellcast roll: ${d20Formatted}${dcClause}]${elevDetail}${auraDetail}${secondaryText ? ` ${secondaryText}` : ''}`;
 
@@ -2222,6 +2514,7 @@ function resolvePostActionPhase(
     effects: attackEffects.length > 0 ? attackEffects : undefined,
     isAreaTarget: !targetCu,
     affectedUnitIds: targetedUnitIds,
+    strikeBreakdowns: multiStrikeBreakdowns,
     message: logMessage
   });
 
@@ -2294,7 +2587,10 @@ function resolvePostActionPhase(
       wallSlamDamage: onResolve.wallSlamDamage,
       fallDamage: onResolve.fallDamage,
       events,
-      diceBreakdown
+      diceBreakdown,
+      ...(multiStrikeBreakdowns && multiStrikeBreakdowns.length > 0
+        ? { strikeBreakdowns: multiStrikeBreakdowns }
+        : {})
     }
   };
 }
@@ -2458,7 +2754,9 @@ export function executeAbility(
     secondary,
     diceRoller,
     events,
-    initialAppliedCursor
+    primary.appliedEventsCursor ?? initialAppliedCursor,
+    primary.comboOutcomes,
+    Boolean(primary.strikeBreakdowns && primary.strikeBreakdowns.length > 0)
   );
 
   const attackResolution = resolvePostActionPhase(

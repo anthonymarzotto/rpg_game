@@ -394,7 +394,7 @@ describe('Campaign State Transitions & Lifecycle Reducers', () => {
     expect(
       pugilistEnemies.some(
         (u) =>
-          u.loadout.activeClassId === 'shield-bearer' &&
+          u.loadout.activeClassId === 'pugilist' &&
           u.progression.currentLevel === 5 &&
           u.baseAttributes.force === 3 &&
           u.baseAttributes.finesse === 2

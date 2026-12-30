@@ -718,4 +718,25 @@ describe('Condition Registry', () => {
       ).toBe(false);
     });
   });
+
+  describe('STAGGERED', () => {
+    it('registers STAGGERED with TURN_START timing, REFRESH_DURATION, purgeableByCleanse, and turnStartApDelta -1', () => {
+      const def = CONDITION_REGISTRY.STAGGERED;
+      expect(def.displayName).toBe('Staggered');
+      expect(def.polarity).toBe('DEBUFF');
+      expect(def.tickTiming).toBe('TURN_START');
+      expect(def.stackingPolicy).toBe('REFRESH_DURATION');
+      expect(def.purgeableByCleanse).toBe(true);
+      expect(def.turnStartApDelta).toBe(-1);
+    });
+
+    it('refreshes duration without duplicating STAGGERED entries', () => {
+      const target = createMockUnit('target-1', 'ENEMY');
+      applyConditionToUnit(target, 'STAGGERED', 1, 'pugilist-1');
+      applyConditionToUnit(target, 'STAGGERED', 1, 'pugilist-2');
+
+      expect(target.activeConditions.filter((c) => c.type === 'STAGGERED')).toHaveLength(1);
+      expect(target.activeConditions[0].durationTurns).toBe(1);
+    });
+  });
 });

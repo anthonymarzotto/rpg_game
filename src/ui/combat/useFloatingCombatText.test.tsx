@@ -748,5 +748,74 @@ describe('useFloatingCombatText: getDefaultFloaterTier & tiers', () => {
     const normalRes = resolveDamageFloatingText(normalEvent, 'SOLID_HIT');
     expect(normalRes.tier).toBe('standard');
   });
+
+  it('staggers multiple same-target multi-strike ATTACK damage floaters by 200ms increments with per-strike hit outcomes', async () => {
+    const { collectResolutionFloatingTexts } = await import('./useFloatingCombatText');
+    const { createRadialArena } = await import('../../core/grid/templates');
+    const { createRecruit } = await import('../../core/units/unitFactory');
+    const { createCombatState } = await import('../../core/combat/resolver');
+    const { FLURRY_OF_BLOWS } = await import('../../data/packages/pugilist');
+
+    const arena = createRadialArena(3);
+    const pug = createRecruit('pug', 'Pugilist');
+    const dummy = createRecruit('dummy', 'Dummy');
+    arena.setUnitPosition('pug', { q: 0, r: 0 });
+    arena.setUnitPosition('dummy', { q: 1, r: 0 });
+    const state = createCombatState(arena, [pug, dummy], 'pug');
+
+    const makeBd = (hitOutcome: 'SOLID_HIT' | 'GRAZE' | 'CRITICAL_HIT', dmg: number) => ({
+      d20Rolls: [12],
+      keptD20: 12,
+      advantage: 'NORMAL' as const,
+      netModifier: 2,
+      totalScore: 14,
+      targetDefense: 12,
+      defenseType: 'Evasion' as const,
+      hitOutcome,
+      damageDice: [{ sides: 4, roll: 3 }],
+      damageModifier: 3,
+      totalDamage: dmg
+    });
+
+    const resolution = {
+      type: 'ATTACK' as const,
+      details: {
+        hitOutcome: 'CRITICAL_HIT' as const,
+        d20Roll: 20,
+        modifier: 6,
+        totalAttackScore: 26,
+        defenseTargetScore: 12,
+        rawDamage: 14,
+        mitigation: 0,
+        damageDealt: 14,
+        effectsApplied: [],
+        strikeBreakdowns: [
+          { strikeIndex: 1, targetHpBefore: 30, targetHpAfter: 28, diceBreakdown: makeBd('GRAZE', 2) },
+          { strikeIndex: 2, targetHpBefore: 28, targetHpAfter: 24, diceBreakdown: makeBd('SOLID_HIT', 4) },
+          { strikeIndex: 3, targetHpBefore: 24, targetHpAfter: 16, diceBreakdown: makeBd('CRITICAL_HIT', 8) }
+        ],
+        events: [
+          { type: 'DAMAGE' as const, targetUnitId: 'dummy', amount: 2, damageType: 'PHYSICAL' as const, reason: 'ATTACK' as const, isCrit: false },
+          { type: 'DAMAGE' as const, targetUnitId: 'dummy', amount: 4, damageType: 'PHYSICAL' as const, reason: 'ATTACK' as const, isCrit: false },
+          { type: 'DAMAGE' as const, targetUnitId: 'dummy', amount: 8, damageType: 'PHYSICAL' as const, reason: 'ATTACK' as const, isCrit: true }
+        ]
+      }
+    };
+
+    const items = collectResolutionFloatingTexts(
+      state,
+      resolution,
+      FLURRY_OF_BLOWS,
+      { q: 1, r: 0 },
+      { q: 0, r: 0 },
+      { q: 1, r: 0 },
+      'dummy'
+    );
+
+    const dmgItems = items.filter((i) => i.type === 'graze' || i.type === 'damage' || i.type === 'crit');
+    expect(dmgItems).toHaveLength(3);
+    expect(dmgItems.map((i) => i.delay)).toEqual([0, 200, 400]);
+    expect(dmgItems.map((i) => i.text)).toEqual(['GRAZE -2', '-4', 'CRITICAL! -8']);
+  });
 });
 

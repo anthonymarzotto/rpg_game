@@ -2164,6 +2164,84 @@ describe('Headless AI Decision Engine', () => {
           expect(decision.target.coord!.q).toBeGreaterThan(0);
         }
       });
+
+      it('sequences Pugilist Body Blow primer before Flurry of Blows at 3 AP, then follows with Flurry at 2 AP', async () => {
+        const { FLURRY_OF_BLOWS, BODY_BLOW, BOB_AND_WEAVE, INFIGHTERS_CADENCE } = await import('../../data/packages/pugilist');
+        const arena = createRadialArena(3);
+        const pug = createMockUnit('pug', 'Pugilist', 'ENEMY', {
+          activeClassId: 'pugilist',
+          maxHp: 37,
+          baseAttributes: { force: 3, finesse: 2, focus: 0 }
+        });
+        const foe = createMockUnit('foe', 'Armored Hero', 'PLAYER', {
+          maxHp: 40,
+          armor: 3,
+          evasion: 12
+        });
+
+        arena.setUnitPosition('pug', { q: 0, r: 0 });
+        arena.setUnitPosition('foe', { q: 1, r: 0 });
+
+        const state = createCombatState(arena, [pug, foe], 'pug');
+        const pugCu = state.units.get('pug')!;
+        (pugCu as { abilities: readonly any[]; passives: readonly any[] }).abilities = [FLURRY_OF_BLOWS, BODY_BLOW, BOB_AND_WEAVE];
+        (pugCu as { abilities: readonly any[]; passives: readonly any[] }).passives = [INFIGHTERS_CADENCE];
+        pugCu.currentAp = 3;
+
+        // At 3 AP against a healthy armored foe, Body Blow primes -2 Armor + Cadence before Flurry
+        const firstAction = decideNextAction(state, 'pug');
+        expect(firstAction.type).toBe('ABILITY');
+        if (firstAction.type === 'ABILITY') {
+          expect(firstAction.ability.id).toBe('body_blow');
+        }
+
+        // After priming (2 AP remaining, target has armor shred & 1 Cadence hit), Flurry of Blows is chosen
+        pugCu.currentAp = 2;
+        pugCu.consecutiveHitsByTargetThisTurn = { foe: 1 };
+        state.units.get('foe')!.activeModifiers.push({
+          stat: 'armor',
+          value: -2,
+          durationTurns: 2
+        });
+
+        const secondAction = decideNextAction(state, 'pug');
+        expect(secondAction.type).toBe('ABILITY');
+        if (secondAction.type === 'ABILITY') {
+          expect(secondAction.ability.id).toBe('flurry_of_blows');
+        }
+      });
+
+      it('uses Bob & Weave WALKABLE_STEP to close into melee with guard and follow up with Flurry of Blows', async () => {
+        const { FLURRY_OF_BLOWS, BODY_BLOW, BOB_AND_WEAVE, INFIGHTERS_CADENCE } = await import('../../data/packages/pugilist');
+        const arena = createRadialArena(4);
+        const pug = createMockUnit('pug', 'Pugilist', 'ENEMY', {
+          activeClassId: 'pugilist',
+          maxHp: 37,
+          baseAttributes: { force: 3, finesse: 2, focus: 0 }
+        });
+        const foe = createMockUnit('foe', 'Hero', 'PLAYER', {
+          maxHp: 35,
+          armor: 2,
+          evasion: 12
+        });
+
+        // Distance 3: Bob & Weave (range 2) closes to distance 1 (enabling 2 AP Flurry of Blows + defensive guard!)
+        arena.setUnitPosition('pug', { q: 0, r: 0 });
+        arena.setUnitPosition('foe', { q: 3, r: 0 });
+
+        const state = createCombatState(arena, [pug, foe], 'pug');
+        const pugCu = state.units.get('pug')!;
+        (pugCu as { abilities: readonly any[]; passives: readonly any[] }).abilities = [FLURRY_OF_BLOWS, BODY_BLOW, BOB_AND_WEAVE];
+        (pugCu as { abilities: readonly any[]; passives: readonly any[] }).passives = [INFIGHTERS_CADENCE];
+        pugCu.currentAp = 3;
+
+        const action = decideNextAction(state, 'pug');
+        expect(action.type).toBe('ABILITY');
+        if (action.type === 'ABILITY') {
+          expect(action.ability.id).toBe('bob_and_weave');
+          expect(action.target.coord).toEqual({ q: 2, r: 0 });
+        }
+      });
     });
   });
 });

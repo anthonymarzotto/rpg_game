@@ -23,6 +23,7 @@ import { BALLISTICIAN_PACKAGE } from './ballistician';
 import { PHILANDERER_PACKAGE } from './philanderer';
 import { THEURGE_PACKAGE } from './theurge';
 import { ARCANIST_PACKAGE } from './arcanist';
+import { PUGILIST_PACKAGE } from './pugilist';
 
 export * from './novice';
 export * from './warrior';
@@ -43,6 +44,7 @@ export * from './ballistician';
 export * from './philanderer';
 export * from './theurge';
 export * from './arcanist';
+export * from './pugilist';
 
 export const CLASS_PACKAGES: Readonly<Record<string, ClassPackage>> = {
   warrior: WARRIOR_PACKAGE,
@@ -62,7 +64,8 @@ export const CLASS_PACKAGES: Readonly<Record<string, ClassPackage>> = {
   ballistician: BALLISTICIAN_PACKAGE,
   philanderer: PHILANDERER_PACKAGE,
   theurge: THEURGE_PACKAGE,
-  arcanist: ARCANIST_PACKAGE
+  arcanist: ARCANIST_PACKAGE,
+  pugilist: PUGILIST_PACKAGE
 };
 
 /**

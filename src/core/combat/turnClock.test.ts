@@ -258,5 +258,78 @@ describe('CTB Turn Clock Advancement & Unspent AP Recovery', () => {
         cause: 'Yielded to Burn'
       });
     });
+
+    it('reduces starting AP by 1 when STAGGERED, emits AP_DELTA, clears condition, and restores 3 AP next turn', () => {
+      const arena = createRadialArena(2);
+      const hero = createRecruit('hero', 'Pugilist', { faction: 'PLAYER' });
+      const enemy = createRecruit('enemy', 'Bruiser', { faction: 'ENEMY' });
+      arena.setUnitPosition('hero', { q: 0, r: 0 });
+      arena.setUnitPosition('enemy', { q: 1, r: 0 });
+
+      const state = createCombatState(arena, [hero, enemy], 'hero');
+      const heroCu = state.units.get('hero')!;
+      const enemyCu = state.units.get('enemy')!;
+
+      enemyCu.activeConditions.push({
+        type: 'STAGGERED',
+        durationTurns: 1,
+        sourceUnitId: 'hero'
+      });
+
+      enemyCu.initiativeGauge = 100;
+      heroCu.initiativeGauge = 0;
+
+      endActiveTurn(state, 0);
+
+      expect(state.activeUnitId).toBe('enemy');
+      expect(enemyCu.currentAp).toBe(2);
+      expect(enemyCu.activeConditions.some((c) => c.type === 'STAGGERED')).toBe(false);
+      expect(
+        state.lastTurnStartEvents?.some(
+          (ev) => ev.type === 'AP_DELTA' && ev.targetUnitId === 'enemy' && ev.delta === -1
+        )
+      ).toBe(true);
+
+      // Next turn for enemy should grant full 3 AP
+      enemyCu.initiativeGauge = 0;
+      heroCu.initiativeGauge = 100;
+      endActiveTurn(state, 0); // back to hero
+      enemyCu.initiativeGauge = 100;
+      heroCu.initiativeGauge = 0;
+      endActiveTurn(state, 0); // back to enemy
+
+      expect(state.activeUnitId).toBe('enemy');
+      expect(enemyCu.currentAp).toBe(3);
+    });
+
+    it('preserves full 3 AP when STAGGERED is purged by CLEANSE before the unit turn starts', () => {
+      const arena = createRadialArena(2);
+      const hero = createRecruit('hero', 'Theurge', { faction: 'PLAYER' });
+      const ally = createRecruit('ally', 'Knight', { faction: 'PLAYER' });
+      arena.setUnitPosition('hero', { q: 0, r: 0 });
+      arena.setUnitPosition('ally', { q: 1, r: 0 });
+
+      const state = createCombatState(arena, [hero, ally], 'hero');
+      const heroCu = state.units.get('hero')!;
+      const allyCu = state.units.get('ally')!;
+
+      allyCu.activeConditions.push({
+        type: 'STAGGERED',
+        durationTurns: 1,
+        sourceUnitId: 'enemy-1'
+      });
+
+      // Simulate cleanse removing purgeable conditions before ally's turn
+      allyCu.activeConditions = allyCu.activeConditions.filter(
+        (c) => c.type !== 'STAGGERED'
+      );
+
+      allyCu.initiativeGauge = 100;
+      heroCu.initiativeGauge = 0;
+      endActiveTurn(state, 0);
+
+      expect(state.activeUnitId).toBe('ally');
+      expect(allyCu.currentAp).toBe(3);
+    });
   });
 });

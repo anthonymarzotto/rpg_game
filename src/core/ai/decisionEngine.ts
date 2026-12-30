@@ -486,9 +486,10 @@ export function decideNextActionWithTrace(
             }
           }
         }
-      } else if (effectiveAbility.effects?.some((e) => e.type === 'TELEPORT')) {
-        // Mobility leap ability (e.g. Rooftop Vault, Shadow Step)
-        const rangeHexes = getAbilityRangeCoords(state.arena, currentCoord, ability, cu);
+      } else if (effectiveAbility.effects?.some((e) => e.type === 'TELEPORT' || e.type === 'WALKABLE_STEP')) {
+        // Mobility ability (e.g. Rooftop Vault, Shadow Step, Bob & Weave)
+        const isWalkableStep = Boolean(effectiveAbility.effects?.some((e) => e.type === 'WALKABLE_STEP'));
+        const rangeHexes = getAbilityRangeCoords(state.arena, currentCoord, ability, cu, state);
         const remainingAp = cu.currentAp - effectiveAbility.apCost;
 
         // Identify follow-up single target attacks affordable with remaining AP
@@ -510,7 +511,18 @@ export function decideNextActionWithTrace(
             continue;
           }
           const selfBuff = ability.effects?.find((e) => e.type === 'STAT_MODIFIER' && e.targetScope === 'SELF');
-          const selfBuffScore = selfBuff ? 4.0 : 0;
+          let selfBuffScore = 0;
+          if (selfBuff?.statModifiers) {
+            const positiveStats = Object.entries(selfBuff.statModifiers).filter(
+              ([statKey, rawVal]) =>
+                typeof rawVal === 'number' &&
+                rawVal > 0 &&
+                !cu.activeModifiers.some((m) => m.stat === statKey && m.value > 0)
+            );
+            if (positiveStats.length > 0) {
+              selfBuffScore = positiveStats.length > 1 ? 6.0 : 4.0;
+            }
+          }
 
           const zocKeys = getBastionZocHexKeys(state, actorUnitId);
           const roughKeys = getRoughTerrainHexKeys(state);
@@ -524,7 +536,7 @@ export function decideNextActionWithTrace(
             .some((h) => hexEquals(h, candHex));
 
           // If destination is already reachable by walk and ability offers no self-buff or elevation climb, prefer standard move
-          if (isReachableByWalk && !selfBuff && candElevation <= currentElevation) {
+          if (isReachableByWalk && selfBuffScore <= 0 && candElevation <= currentElevation) {
             continue;
           }
 
@@ -550,8 +562,9 @@ export function decideNextActionWithTrace(
                 const vulnScore = scoreVulnerability(metrics, weights.vulnerabilityWeight);
                 const flank = scoreFlankOpportunity(metrics.combatArc, metrics.isFlankAdvantage, weights.flankWeight);
                 const focusScore = scoreFocusFire(targetCu, weights.focusFireWeight);
+                const postStepCu = { ...cu, currentAp: remainingAp };
                 const utility = scoreDebuffAndUtility(
-                  cu,
+                  postStepCu,
                   targetCu,
                   atk,
                   candHex,
@@ -585,8 +598,8 @@ export function decideNextActionWithTrace(
                   reasons.push('High-ground vantage advantage');
                 }
 
-                if (selfBuff) {
-                  reasons.push('Defensive evasion boost on landing');
+                if (selfBuffScore > 0) {
+                  reasons.push(isWalkableStep ? 'Defensive guard boost on step' : 'Defensive evasion boost on landing');
                 }
 
                 if (utility.reason) reasons.push(utility.reason);
@@ -624,14 +637,14 @@ export function decideNextActionWithTrace(
               ability,
               target: { coord: candHex },
               score: Math.round(bestAttackFromCand.score * 10) / 10,
-              reason: `Vault to (${candHex.q}, ${candHex.r}) — ${bestAttackFromCand.reason}`
+              reason: `${isWalkableStep ? 'Step' : 'Vault'} to (${candHex.q}, ${candHex.r}) — ${bestAttackFromCand.reason}`
             });
           } else {
-            if (isReachableByWalk && candElevation <= currentElevation) {
+            if (isReachableByWalk && (!isWalkableStep || selfBuffScore <= 0) && candElevation <= currentElevation) {
               continue;
             }
 
-            // Repositioning / High Ground leaping when no attack is immediately followable
+            // Repositioning / High Ground leaping / Guarded footwork when no attack is immediately followable
             const isolationPenalty = computeIsolationPenalty(state, cu, candHex, false);
             let bestLeapRepositionScore = -Infinity;
             let leapRepositionReason = '';
@@ -642,6 +655,12 @@ export function decideNextActionWithTrace(
 
               const currentDist = hexDistance(currentCoord, targetCoord);
               const candDist = hexDistance(candHex, targetCoord);
+
+              const advancesOrClimbs = candDist < currentDist || candElevation > currentElevation;
+              const meleeGuardStep = isWalkableStep && selfBuffScore > 0 && candDist <= 2;
+              if (!advancesOrClimbs && !meleeGuardStep) {
+                continue;
+              }
 
               let score = 0;
               const reasons: string[] = [];
@@ -656,8 +675,12 @@ export function decideNextActionWithTrace(
                 reasons.push(`Leap up cliff to high ground (elev ${candElevation})`);
               }
 
+              if (meleeGuardStep && candDist === 1) {
+                score += 2.0;
+              }
+
               score += selfBuffScore;
-              if (selfBuff) {
+              if (selfBuffScore > 0) {
                 reasons.push('Defensive evasion boost on landing');
               }
 

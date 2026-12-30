@@ -79,6 +79,8 @@ export interface ConditionDefinition extends ConditionPresentationMetadata {
   readonly maxIntensity?: number;
   /** Declarative stat deltas active while the condition is on a unit */
   readonly statModifiers?: Partial<Record<ModifiableCombatStat, number>>;
+  /** Optional turn-start AP delta applied when the bearer's turn begins (e.g. -1 for STAGGERED) */
+  readonly turnStartApDelta?: number;
   /** Whether this condition is removed by negative-status purification (CLEANSE) */
   readonly purgeableByCleanse?: boolean;
   /** Whether this condition is purged from all living units when its originating sourceUnitId is defeated */
@@ -322,6 +324,14 @@ export const CONDITION_REGISTRY: Readonly<Record<ConditionType, ConditionDefinit
       move: -1,
       speed: -1
     }
+  },
+  STAGGERED: {
+    ...CONDITION_PRESENTATION_METADATA.STAGGERED,
+    type: 'STAGGERED',
+    stackingPolicy: 'REFRESH_DURATION',
+    tickTiming: 'TURN_START',
+    purgeableByCleanse: true,
+    turnStartApDelta: -1
   }
 };
 
@@ -334,6 +344,18 @@ export function getConditionStatModifier(
 ): number {
   return (conditions ?? []).reduce(
     (sum, c) => sum + (CONDITION_REGISTRY[c.type]?.statModifiers?.[stat] ?? 0),
+    0
+  );
+}
+
+/**
+ * Computes the aggregate turn-start AP delta across all active conditions on a unit.
+ */
+export function getConditionTurnStartApDelta(
+  conditions: readonly ActiveCondition[] | undefined
+): number {
+  return (conditions ?? []).reduce(
+    (sum, c) => sum + (CONDITION_REGISTRY[c.type]?.turnStartApDelta ?? 0),
     0
   );
 }

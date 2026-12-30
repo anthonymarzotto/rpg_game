@@ -1469,3 +1469,108 @@
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Multi-Strike Combo Strip & Cadence / Stagger Badges                        */
+/* -------------------------------------------------------------------------- */
+
+.diorama-combo-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.combo-strike-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.82);
+  color: #94a3b8;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.combo-strike-pill.is-active {
+  border-color: #fb923c;
+  color: #ffedd5;
+  background: rgba(154, 52, 18, 0.72);
+  transform: scale(1.05);
+  box-shadow: 0 0 8px rgba(251, 146, 60, 0.45);
+}
+
+.combo-strike-pill.pill-hit {
+  border-color: var(--outcome-hit-border);
+  background: var(--outcome-hit-bg);
+  color: var(--outcome-hit-text);
+}
+
+.combo-strike-pill.pill-crit {
+  border-color: var(--outcome-crit-border);
+  background: var(--outcome-crit-bg);
+  color: var(--outcome-crit-text);
+}
+
+.combo-strike-pill.pill-graze {
+  border-color: var(--outcome-graze-border);
+  background: var(--outcome-graze-bg);
+  color: var(--outcome-graze-text);
+}
+
+.combo-strike-pill.pill-miss {
+  border-color: var(--outcome-miss-border);
+  background: var(--outcome-miss-bg);
+  color: var(--outcome-miss-text);
+  opacity: 0.85;
+}
+
+.combo-total-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #fef3c7;
+  background: rgba(180, 83, 9, 0.78);
+  border: 1px solid rgba(251, 191, 36, 0.65);
+}
+
+.diorama-combo-badges {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.diorama-cadence-badge {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: rgba(234, 88, 12, 0.25);
+  color: #fdba74;
+  border: 1px solid rgba(251, 146, 60, 0.6);
+}
+
+.diorama-stagger-badge {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: rgba(245, 158, 11, 0.3);
+  color: #fde047;
+  border: 1px solid rgba(250, 204, 21, 0.8);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
+}

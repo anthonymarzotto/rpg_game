@@ -52,16 +52,18 @@ function makeStarterSquad(count = 4) {
 
 describe('Living Pyramid Class-Themed Encounters (2A.3)', () => {
   describe('Normalized Tier 5–9 Ancestor Resolution & Scaled Unit Creation', () => {
-    it('discovers all 18 currently authored Tier 1–4 class packages dynamically', () => {
+    it('discovers all 19 currently authored Tier 1–5 class packages dynamically', () => {
       const authored = getAuthoredClasses();
-      expect(authored).toHaveLength(18);
-      expect(authored.every((c) => c.totalPoints <= 4)).toBe(true);
+      expect(authored).toHaveLength(19);
+      expect(authored.some((c) => c.id === 'pugilist' && c.totalPoints === 5)).toBe(true);
     });
 
-    it('resolves closest authored ancestor for unauthored T5–9 triangles', () => {
-      const pugilist = CLASSES_BY_ID['pugilist']; // (3, 2, 0)
-      const ancestor = resolveClosestAuthoredAncestor(pugilist.requirements);
-      expect(ancestor.id).toBe('shield-bearer');
+    it('resolves authored Tier 5 Pugilist directly and closest authored ancestor for unauthored T5–9 triangles', () => {
+      const pugilist = CLASSES_BY_ID['pugilist']; // (3, 2, 0) — authored Tier 5
+      expect(resolveClosestAuthoredAncestor(pugilist.requirements).id).toBe('pugilist');
+
+      const sentinel = CLASSES_BY_ID['sentinel']; // (3, 0, 2) — unauthored Tier 5
+      expect(resolveClosestAuthoredAncestor(sentinel.requirements).id).toBe('dragoon');
 
       const paladin = CLASSES_BY_ID['paladin']; // (5, 0, 4)
       const paladinAncestor = resolveClosestAuthoredAncestor(paladin.requirements, createRng(7));
@@ -73,22 +75,41 @@ describe('Living Pyramid Class-Themed Encounters (2A.3)', () => {
 
       const bard = CLASSES_BY_ID['bard']; // (3, 3, 3)
       const bardAncestor = resolveClosestAuthoredAncestor(bard.requirements, createRng(19));
-      expect(bardAncestor.totalPoints).toBe(4);
+      expect(bardAncestor.totalPoints).toBe(5); // Pugilist (3,2,0) is closest authored ancestor at T5
     });
 
-    it('creates a normalized Tier-5 Pugilist backed by Shieldbearer with +1 Finesse, real name, and zero shards', () => {
+    it('creates an authored Level 5 Pugilist directly with real Pugilist package and zero shards', () => {
       const pugilist = CLASSES_BY_ID['pugilist'];
-      const unit = createScaledEnemyUnit('enemy-1', pugilist.requirements, createRng(101));
+      const unit = createScaledEnemyUnit('enemy-pug-1', pugilist.requirements, createRng(101));
 
       expect(unit.progression.currentLevel).toBe(5);
       expect(unit.baseAttributes).toEqual({ force: 3, finesse: 2, focus: 0 });
       expect(computeUnitThreat(unit)).toBe(85);
-      expect(unit.loadout.activeClassId).toBe('shield-bearer');
-      expect(unit.name).toBe('Shieldbearer');
-      expect(unit.name).not.toContain('Pugilist');
+      expect(unit.loadout.activeClassId).toBe('pugilist');
+      expect(unit.name).toBe('Pugilist');
       expect(unit.loadout.earnedShards ?? []).toHaveLength(0);
       expect(Object.keys(unit.loadout.slotAugments ?? {})).toHaveLength(0);
-      expect(unit.progression.constellation).toContain('shield-bearer');
+      expect(unit.progression.constellation).toContain('pugilist');
+
+      const validation = validateUnitLoadout(unit, unit.loadout, LOADOUT_PROVIDERS);
+      expect(validation.valid).toBe(true);
+      const resolved = resolveUnitLoadout(unit, LOADOUT_PROVIDERS);
+      expect(resolved.combatAbilities.map((a) => a.id)).toContain('flurry_of_blows');
+    });
+
+    it('creates a normalized Tier-5 Sentinel backed by Dragoon with +1 Focus, real name, and zero shards', () => {
+      const sentinel = CLASSES_BY_ID['sentinel'];
+      const unit = createScaledEnemyUnit('enemy-1', sentinel.requirements, createRng(101));
+
+      expect(unit.progression.currentLevel).toBe(5);
+      expect(unit.baseAttributes).toEqual({ force: 3, finesse: 0, focus: 2 });
+      expect(computeUnitThreat(unit)).toBe(85);
+      expect(unit.loadout.activeClassId).toBe('dragoon');
+      expect(unit.name).toBe('Dragoon');
+      expect(unit.name).not.toContain('Sentinel');
+      expect(unit.loadout.earnedShards ?? []).toHaveLength(0);
+      expect(Object.keys(unit.loadout.slotAugments ?? {})).toHaveLength(0);
+      expect(unit.progression.constellation).toContain('dragoon');
       expect(unit.background).toBeUndefined();
 
       const validation = validateUnitLoadout(unit, unit.loadout, LOADOUT_PROVIDERS);
@@ -117,24 +138,24 @@ describe('Living Pyramid Class-Themed Encounters (2A.3)', () => {
     });
 
     it('dynamically adopts a newly authored Tier 5+ class package when registered in packageProvider', () => {
-      const mockPugilistPkg: ClassPackage = {
+      const mockCutpursePkg: ClassPackage = {
         ...SHIELD_BEARER_PACKAGE,
-        classId: 'pugilist',
-        className: 'Pugilist'
+        classId: 'cutpurse',
+        className: 'Cutpurse'
       };
       const customProvider = (classId: string) =>
-        classId === 'pugilist' ? mockPugilistPkg : getClassPackage(classId);
+        classId === 'cutpurse' ? mockCutpursePkg : getClassPackage(classId);
 
-      const pugilistDef = CLASSES_BY_ID['pugilist'];
-      const squad = assemblePyramidEnemySquad(pugilistDef, 255, createRng(303), {
+      const cutpurseDef = CLASSES_BY_ID['cutpurse'];
+      const squad = assemblePyramidEnemySquad(cutpurseDef, 255, createRng(303), {
         packageProvider: customProvider
       });
 
-      const pugilistAnchor = squad.find((u) => u.loadout.activeClassId === 'pugilist');
-      expect(pugilistAnchor).toBeDefined();
-      expect(pugilistAnchor!.progression.currentLevel).toBe(5);
-      expect(pugilistAnchor!.baseAttributes).toEqual({ force: 3, finesse: 2, focus: 0 });
-      expect(pugilistAnchor!.name).toContain('Pugilist');
+      const cutpurseAnchor = squad.find((u) => u.loadout.activeClassId === 'cutpurse');
+      expect(cutpurseAnchor).toBeDefined();
+      expect(cutpurseAnchor!.progression.currentLevel).toBe(5);
+      expect(cutpurseAnchor!.baseAttributes).toEqual({ force: 2, finesse: 3, focus: 0 });
+      expect(cutpurseAnchor!.name).toContain('Cutpurse');
     });
   });
 

@@ -35,7 +35,8 @@ const ALL_EFFECT_TYPES: readonly AbilityEffectType[] = [
   'DELAYED_BOMBARDMENT',
   'SHRAPNEL_RUBBLE',
   'ALLY_REFRACTION',
-  'DISTRIBUTIVE_PROOF'
+  'DISTRIBUTIVE_PROOF',
+  'WALKABLE_STEP'
 ];
 
 describe('EFFECT_METADATA & lifecycle helpers', () => {

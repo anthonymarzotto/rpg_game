@@ -353,12 +353,16 @@ export function getEffectiveAbility(
 
         if (patch.diceCount && updatedEff.damageProfile) {
           const newCount = Math.max(1, updatedEff.damageProfile.count + patch.diceCount);
+          const addedDice = newCount - updatedEff.damageProfile.count;
           updatedEff = {
             ...updatedEff,
             damageProfile: {
               ...updatedEff.damageProfile,
               count: newCount
-            }
+            },
+            ...(tier === 'SHARD' && addedDice > 0
+              ? { shardExtraDiceCount: (updatedEff.shardExtraDiceCount ?? 0) + addedDice }
+              : {})
           };
           const sign = patch.diceCount > 0 ? `+${patch.diceCount}` : `${patch.diceCount}`;
           patchLabels.push(`${sign}d${updatedEff.damageProfile!.sides}`);
@@ -371,7 +375,10 @@ export function getEffectiveAbility(
           const newFlat = currentFlat + patch.flatDamage;
           updatedEff = {
             ...updatedEff,
-            flatDamage: newFlat
+            flatDamage: newFlat,
+            ...(tier === 'SHARD' && patch.flatDamage > 0
+              ? { shardFlatDamage: (updatedEff.shardFlatDamage ?? 0) + patch.flatDamage }
+              : {})
           };
           const sign = patch.flatDamage > 0 ? `+${patch.flatDamage}` : `${patch.flatDamage}`;
           patchLabels.push(`${sign} Dmg`);

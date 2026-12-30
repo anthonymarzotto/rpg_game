@@ -5,6 +5,7 @@ import { evaluateEncounterOutcome } from './objectives';
 import { onTurnStartPassives } from './passives';
 import {
   getConditionDefinition,
+  getConditionTurnStartApDelta,
   evaluateFrontArcDetection,
   tickUnitConditions,
   purgeConditionsFromDefeatedSource
@@ -186,6 +187,9 @@ export function advanceTurnClock(state: CombatState): string {
       }
     }
 
+    // Snapshot any turn-start AP deltas (e.g. STAGGERED -1 AP) before TURN_START conditions tick and expire
+    const turnStartApDelta = getConditionTurnStartApDelta(nextActive.activeConditions);
+
     // Decrement durations on active unit's TURN_START conditions and purge expired ones generically
     tickUnitConditions(nextActive, 'TURN_START', state);
 
@@ -209,8 +213,17 @@ export function advanceTurnClock(state: CombatState): string {
       continue;
     }
 
-    // Grant standard 3 AP
+    // Grant standard 3 AP, then apply any declarative turn-start condition AP delta (e.g. STAGGERED -1 AP)
     nextActive.currentAp = ACTION_ECONOMY_CONFIG.standardApPerTurn;
+    if (turnStartApDelta !== 0) {
+      const apEvent: CombatEvent = {
+        type: 'AP_DELTA',
+        targetUnitId: nextActive.unit.id,
+        delta: turnStartApDelta
+      };
+      applyCombatEvents(state, [apEvent], { claimed: true });
+      turnStartEvents.push(apEvent);
+    }
     onTurnStartPassives(nextActive);
 
     // Evaluate front-arc detection for any opposing stealthed units in direct field of view
@@ -377,6 +390,7 @@ export function endActiveTurnWithSummary(
     return [m];
   });
   activeCombatUnit.abilitiesUsedThisTurn = undefined;
+  activeCombatUnit.consecutiveHitsByTargetThisTurn = undefined;
   accumulateZeroedInOnTurnEnd(activeCombatUnit);
   activeCombatUnit.hexesMovedThisTurn = 0;
 

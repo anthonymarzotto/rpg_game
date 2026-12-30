@@ -118,10 +118,10 @@ describe('OffNodeChoiceModal', () => {
     advanceToShardTab(getByTestId);
     const html = container.innerHTML;
 
-    expect(html).toContain('All (37)');
+    expect(html).toContain('All (38)');
     expect(html).toContain('Power (9)');
     expect(html).toContain('Geometry (10)');
-    expect(html).toContain('Affliction (12)');
+    expect(html).toContain('Affliction (13)');
     expect(html).toContain('Support (6)');
     expect(html).not.toContain('<input');
 

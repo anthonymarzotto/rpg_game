@@ -16,7 +16,8 @@ export const DISPLACEMENT_DEFAULT_SHOUT: Record<DisplacementKind, string | null>
   TELEPORT: 'TELEPORT!',
   PULL: 'PULL!',
   CHARGE: null,
-  SWAP: 'SWAP!'
+  SWAP: 'SWAP!',
+  STEP: null
 };
 
 export type FloatingTextTier = 'impact' | 'standard' | 'utility';
@@ -162,6 +163,13 @@ export function collectResolutionFloatingTexts(
   const result: Array<{ text: string; type: FloatingText['type']; tier: FloatingTextTier; coord: HexCoord; delay: number }> = [];
 
   const hitOutcome = resolution.type === 'ATTACK' ? resolution.details.hitOutcome : 'SOLID_HIT';
+  const multiStrikes =
+    resolution.type === 'ATTACK' &&
+    resolution.details.strikeBreakdowns &&
+    resolution.details.strikeBreakdowns.length > 1
+      ? resolution.details.strikeBreakdowns
+      : undefined;
+
   if (resolution.type === 'ATTACK' && hitOutcome === 'MISS' && targetCoordBefore) {
     result.push({ text: 'MISS', type: 'miss', tier: 'standard', coord: targetCoordBefore, delay: 0 });
   }
@@ -171,6 +179,13 @@ export function collectResolutionFloatingTexts(
       ? resolution.details.events
       : (resolution.events ?? []);
 
+  const attackDamageCountByUnit = new Map<string, number>();
+  const connectingStrikeOutcomes = multiStrikes
+    ? multiStrikes
+        .filter((s) => s.diceBreakdown.hitOutcome !== 'MISS' && s.diceBreakdown.totalDamage > 0)
+        .map((s) => s.diceBreakdown.hitOutcome)
+    : undefined;
+
   for (const event of events) {
     if (event.type === 'DAMAGE') {
       const unitPos =
@@ -178,8 +193,17 @@ export function collectResolutionFloatingTexts(
           ? targetCoordBefore
           : state.arena.getUnitPosition(event.targetUnitId);
       if (unitPos) {
-        const delay = event.reason === 'ATTACK' ? 0 : 350;
-        const { text, textType, tier } = resolveDamageFloatingText(event, hitOutcome);
+        let delay = 350;
+        let eventHitOutcome: HitOutcome = hitOutcome;
+        if (event.reason === 'ATTACK') {
+          const seqIndex = attackDamageCountByUnit.get(event.targetUnitId) ?? 0;
+          attackDamageCountByUnit.set(event.targetUnitId, seqIndex + 1);
+          delay = seqIndex * 200;
+          if (connectingStrikeOutcomes && seqIndex < connectingStrikeOutcomes.length) {
+            eventHitOutcome = connectingStrikeOutcomes[seqIndex];
+          }
+        }
+        const { text, textType, tier } = resolveDamageFloatingText(event, eventHitOutcome);
         result.push({ text, type: textType, tier, coord: unitPos, delay });
       }
     } else if (event.type === 'MISS') {

@@ -25,7 +25,9 @@ import {
   SIEGE_BARRAGE,
   SHRAPNEL_CANISTER,
   SIGHTING_BOLT,
-  FLASH_POWDER
+  FLASH_POWDER,
+  FLURRY_OF_BLOWS,
+  BOB_AND_WEAVE
 } from '../../data/packages';
 import { RECRUIT_BASE_VITALS } from '../config/balance';
 import { DerivedCombatVitals } from '../types/stats';
@@ -132,7 +134,7 @@ describe('harmonization domain engine', () => {
   });
 
   describe('ASTRAL_AUGMENT_SHARDS', () => {
-    it('registers all 37 canonical shards sorted A-Z across 4 balanced categories with 1-turn duration cap', () => {
+    it('registers all 38 canonical shards sorted A-Z across 4 balanced categories with 1-turn duration cap', () => {
       const shardIds: AstralShardId[] = [
         // POWER (9)
         'adaptive_shard',
@@ -155,12 +157,13 @@ describe('harmonization domain engine', () => {
         'skewer_shard',
         'supernova_flare',
         'trample_shard',
-        // AFFLICTION (12)
+        // AFFLICTION (13)
         'concussion_shard',
         'confrontation_shard',
         'disorient_shard',
         'glare_shard',
         'hex_shard',
+        'knockout_shard',
         'marking_shard',
         'mire_shard',
         'pyre_shard',
@@ -176,17 +179,17 @@ describe('harmonization domain engine', () => {
         'tempo_shard',
         'warding_shard'
       ];
-      expect(shardIds).toHaveLength(37);
-      expect(ALL_ASTRAL_SHARDS).toHaveLength(37);
+      expect(shardIds).toHaveLength(38);
+      expect(ALL_ASTRAL_SHARDS).toHaveLength(38);
 
       // Verify alphabetical ordering in ALL_ASTRAL_SHARDS
       const names = ALL_ASTRAL_SHARDS.map((s) => s.name);
       expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
 
-      // Verify category balance: 9 / 10 / 12 / 6
+      // Verify category balance: 9 / 10 / 13 / 6
       expect(ALL_ASTRAL_SHARDS.filter((s) => s.category === 'POWER')).toHaveLength(9);
       expect(ALL_ASTRAL_SHARDS.filter((s) => s.category === 'GEOMETRY')).toHaveLength(10);
-      expect(ALL_ASTRAL_SHARDS.filter((s) => s.category === 'AFFLICTION')).toHaveLength(12);
+      expect(ALL_ASTRAL_SHARDS.filter((s) => s.category === 'AFFLICTION')).toHaveLength(13);
       expect(ALL_ASTRAL_SHARDS.filter((s) => s.category === 'SUPPORT')).toHaveLength(6);
 
       // Verify permanent flag and strict 1-turn duration cap on all timed effects
@@ -293,8 +296,8 @@ describe('harmonization domain engine', () => {
       expect(dmgEffect?.flatDamage).toBe(1);
     });
 
-    it('evaluates compatibility accurately across all 37 shards and representative ability families', () => {
-      expect(ALL_ASTRAL_SHARDS).toHaveLength(37);
+    it('evaluates compatibility accurately across all 38 shards and representative ability families', () => {
+      expect(ALL_ASTRAL_SHARDS).toHaveLength(38);
       for (const shard of ALL_ASTRAL_SHARDS) {
         expect(shard.compatibility).toBeDefined();
       }
@@ -389,14 +392,22 @@ describe('harmonization domain engine', () => {
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.beckoning_shard, SNEAK_ATTACK).compatible).toBe(false);
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.beckoning_shard, MINOR_WARD).compatible).toBe(false);
 
-      // 8. Melee geometry (Cleave, Trample) strictly melee single-target damaging attacks
-      for (const id of ['cleave_shard', 'trample_shard'] as const) {
+      // 8. Melee single-target shards (Cleave, Trample, Knockout) strictly melee single-target damaging attacks
+      for (const id of ['cleave_shard', 'trample_shard', 'knockout_shard'] as const) {
         const shard = ASTRAL_AUGMENT_SHARDS[id];
         expect(evaluateShardCompatibility(shard, SNEAK_ATTACK).compatible).toBe(true);
+        expect(evaluateShardCompatibility(shard, FLURRY_OF_BLOWS).compatible).toBe(true);
         expect(evaluateShardCompatibility(shard, SIGHTING_BOLT).compatible).toBe(false);
         expect(evaluateShardCompatibility(shard, ARCANE_BLAST).compatible).toBe(false);
         expect(evaluateShardCompatibility(shard, EXPOSE_WEAKNESS).compatible).toBe(false);
       }
+
+      // 8b. Knockout Shard specifically applies STAGGERED (1 turn) on CRIT_ONLY
+      const knockoutEff = ASTRAL_AUGMENT_SHARDS.knockout_shard.modifier.appendEffects?.[0];
+      expect(knockoutEff?.type).toBe('CONDITION');
+      expect(knockoutEff?.conditionType).toBe('STAGGERED');
+      expect(knockoutEff?.durationTurns).toBe(1);
+      expect(knockoutEff?.applyOn).toBe('CRIT_ONLY');
 
       // 9. Single-target damaging attacks (Recoil, Skewer, Breath, Fractal)
       for (const id of ['recoil_shard', 'skewer_shard', 'breath_shard', 'fractal_shard'] as const) {
@@ -406,6 +417,13 @@ describe('harmonization domain engine', () => {
         expect(evaluateShardCompatibility(shard, ARCANE_BLAST).compatible).toBe(false);
         expect(evaluateShardCompatibility(shard, MINOR_WARD).compatible).toBe(false);
       }
+
+      // 9b. Breath Shard rejects multi-strike abilities (e.g. Flurry of Blows) and Bob & Weave rejects hostile infusions
+      const breathOnFlurry = evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.breath_shard, FLURRY_OF_BLOWS);
+      expect(breathOnFlurry.compatible).toBe(false);
+      expect(breathOnFlurry.reason).toContain('multi-strike');
+      expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.impact_shard, BOB_AND_WEAVE).compatible).toBe(false);
+      expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.astral_reach, BOB_AND_WEAVE).compatible).toBe(true);
 
       // 10. Interchange requires single-unit ability
       expect(evaluateShardCompatibility(ASTRAL_AUGMENT_SHARDS.interchange_shard, SNEAK_ATTACK).compatible).toBe(true);

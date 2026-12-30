@@ -5,7 +5,8 @@ import {
   HitOutcome,
   AttackModifierComponent,
   DamageBreakdownComponent,
-  EffectOutcome
+  EffectOutcome,
+  StrikeBreakdownEntry
 } from './types';
 import { Faction } from '../types/unit';
 import { HexCoord } from '../grid/hex';
@@ -51,6 +52,8 @@ export function formatEffectOutcome(outcome: EffectOutcome): string {
           return `[${outcome.label ?? 'Charge'} to ${coordText}]`;
         case 'TELEPORT':
           return `[${outcome.label ?? 'Teleport'} to ${coordText}]`;
+        case 'STEP':
+          return `[${outcome.label ?? 'Step'} to ${coordText}]`;
         case 'SWAP':
           return `[Swapped positions with ${outcome.targetName ?? 'target'}]`;
       }
@@ -155,6 +158,7 @@ export interface LogAttackParams {
   readonly effects?: readonly EffectOutcome[];
   readonly isAreaTarget?: boolean;
   readonly affectedUnitIds?: readonly string[];
+  readonly strikeBreakdowns?: readonly StrikeBreakdownEntry[];
   readonly message?: string;
 }
 
@@ -287,7 +291,8 @@ export const combatLogger = {
       damageBreakdownComponents,
       effects,
       isAreaTarget = false,
-      affectedUnitIds = []
+      affectedUnitIds = [],
+      strikeBreakdowns
     } = params;
 
     const actorFaction = actorCu.unit.faction ?? 'PLAYER';
@@ -345,7 +350,8 @@ export const combatLogger = {
         isAreaTarget,
         totalScore: rollResult?.totalScore,
         attackRollBreakdown: rollResult?.modifierBreakdown,
-        damageBreakdownComponents
+        damageBreakdownComponents,
+        ...(strikeBreakdowns && strikeBreakdowns.length > 1 ? { strikeBreakdowns } : {})
       }
     };
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo, useId } from 'react';
-import { DiceRollBreakdown, DamageDieRoll } from '../../core/combat/types';
+import { DiceRollBreakdown, DamageDieRoll, StrikeBreakdownEntry } from '../../core/combat/types';
 import { Unit } from '../../core/types/unit';
 import { DEFAULT_TERRAIN_BIOME, TerrainBiome, TerrainSurface } from '../../core/grid/terrain';
 import { ArenaBackgroundConfig } from './arenaBackground';
@@ -28,6 +28,7 @@ export interface DiceTumblerTrayProps {
   readonly targetName: string;
   readonly abilityName: string;
   readonly diceBreakdown: DiceRollBreakdown;
+  readonly strikeBreakdowns?: readonly StrikeBreakdownEntry[];
   readonly onComplete: () => void;
   readonly attackerUnit?: Unit;
   readonly targetUnit?: Unit;
@@ -226,6 +227,15 @@ export const DICE_TRAY_TIMINGS = {
   STAGE2_TUMBLE_MS: 1000,  // Damage dice tumble duration (~1.0s)
   STAGE2_SETTLE_MS: 2200,  // Pause on damage dice, impact & total damage before finishing (~2.2s)
   NUMBER_CYCLE_MS: 55      // Dice face number cycling speed during tumble
+} as const;
+
+export const MULTI_STRIKE_TRAY_TIMINGS = {
+  STAGE1_TUMBLE_MS: 400,   // Accelerated d20 tumble per combo strike
+  STAGE1_SETTLE_MS: 450,   // Brief hit confirmation before damage roll
+  STAGE1_MISS_MS: 550,     // Brief miss flash before advancing to next strike
+  STAGE2_TUMBLE_MS: 350,   // Accelerated damage die tumble
+  STAGE2_SETTLE_MS: 450,   // Impact & HP step before advancing to next strike (~1.65s/beat)
+  NUMBER_CYCLE_MS: 45
 } as const;
 
 /**
@@ -437,6 +447,7 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
   targetName,
   abilityName,
   diceBreakdown,
+  strikeBreakdowns,
   onComplete,
   attackerUnit,
   targetUnit,
@@ -455,14 +466,22 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
   terrainSeed = DEFAULT_TERRAIN_SEED,
   instant = false
 }) => {
+  const isMultiStrike = Boolean(strikeBreakdowns && strikeBreakdowns.length > 1);
+  const [strikeIndex, setStrikeIndex] = useState(0);
+  const activeStrike = isMultiStrike ? strikeBreakdowns![Math.min(strikeIndex, strikeBreakdowns!.length - 1)] : undefined;
+  const activeBreakdown = activeStrike ? activeStrike.diceBreakdown : diceBreakdown;
+  const activeTargetHpBefore = activeStrike ? activeStrike.targetHpBefore : targetHpBefore;
+  const activeTargetHpAfter = activeStrike ? activeStrike.targetHpAfter : targetHpAfter;
+  const timings = isMultiStrike ? MULTI_STRIKE_TRAY_TIMINGS : DICE_TRAY_TIMINGS;
+
   const [stage, setStage] = useState<RollStage>(
     instant ? 'COMPLETE' : 'STAGE1_TUMBLE'
   );
   const [d20DisplayNumbers, setD20DisplayNumbers] = useState<number[]>(
-    diceBreakdown.d20Rolls.map(() => 10)
+    activeBreakdown.d20Rolls.map(() => 10)
   );
   const [damageDisplayNumbers, setDamageDisplayNumbers] = useState<number[]>(
-    diceBreakdown.damageDice.map((d) => d.roll)
+    activeBreakdown.damageDice.map((d) => d.roll)
   );
 
   const isCompletedRef = useRef(false);
@@ -473,6 +492,19 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
       onComplete();
     }
   }, [onComplete]);
+
+  const advanceStrikeOrFinish = useCallback(() => {
+    if (isMultiStrike && strikeBreakdowns && strikeIndex + 1 < strikeBreakdowns.length) {
+      const nextIdx = strikeIndex + 1;
+      const nextBreakdown = strikeBreakdowns[nextIdx].diceBreakdown;
+      setStrikeIndex(nextIdx);
+      setD20DisplayNumbers(nextBreakdown.d20Rolls.map(() => 10));
+      setDamageDisplayNumbers(nextBreakdown.damageDice.map((d) => d.roll));
+      setStage('STAGE1_TUMBLE');
+      return;
+    }
+    finish();
+  }, [isMultiStrike, strikeBreakdowns, strikeIndex, finish]);
 
   // Handle instant mode (e.g. unit tests or when disabled)
   useEffect(() => {
@@ -487,40 +519,49 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
 
     // Cycle random d20 numbers rapidly during tumble
     const interval = setInterval(() => {
-      setD20DisplayNumbers(diceBreakdown.d20Rolls.map(() => Math.floor(Math.random() * 20) + 1));
-    }, DICE_TRAY_TIMINGS.NUMBER_CYCLE_MS);
+      setD20DisplayNumbers(activeBreakdown.d20Rolls.map(() => Math.floor(Math.random() * 20) + 1));
+    }, timings.NUMBER_CYCLE_MS);
 
     const tumbleTimer = setTimeout(() => {
       clearInterval(interval);
-      setD20DisplayNumbers([...diceBreakdown.d20Rolls]);
+      setD20DisplayNumbers([...activeBreakdown.d20Rolls]);
       setStage('STAGE1_SETTLE');
-    }, DICE_TRAY_TIMINGS.STAGE1_TUMBLE_MS);
+    }, timings.STAGE1_TUMBLE_MS);
 
     return () => {
       clearInterval(interval);
       clearTimeout(tumbleTimer);
     };
-  }, [stage, instant, diceBreakdown.d20Rolls]);
+  }, [stage, instant, strikeIndex, activeBreakdown.d20Rolls, timings.NUMBER_CYCLE_MS, timings.STAGE1_TUMBLE_MS]);
 
-  // Stage 1 -> Stage 2 (or Dismiss on Miss)
+  // Stage 1 -> Stage 2 (or Advance/Dismiss on Miss)
   useEffect(() => {
     if (instant || stage !== 'STAGE1_SETTLE') return;
 
     const delay =
-      diceBreakdown.hitOutcome === 'MISS' || diceBreakdown.damageDice.length === 0
-        ? DICE_TRAY_TIMINGS.STAGE1_MISS_MS
-        : DICE_TRAY_TIMINGS.STAGE1_SETTLE_MS;
+      activeBreakdown.hitOutcome === 'MISS' || activeBreakdown.damageDice.length === 0
+        ? timings.STAGE1_MISS_MS
+        : timings.STAGE1_SETTLE_MS;
 
     const timer = setTimeout(() => {
-      if (diceBreakdown.hitOutcome === 'MISS' || diceBreakdown.damageDice.length === 0) {
-        finish();
+      if (activeBreakdown.hitOutcome === 'MISS' || activeBreakdown.damageDice.length === 0) {
+        advanceStrikeOrFinish();
       } else {
         setStage('STAGE2_TUMBLE');
       }
     }, delay);
 
     return () => clearTimeout(timer);
-  }, [stage, instant, diceBreakdown.hitOutcome, diceBreakdown.damageDice.length, finish]);
+  }, [
+    stage,
+    instant,
+    strikeIndex,
+    activeBreakdown.hitOutcome,
+    activeBreakdown.damageDice.length,
+    timings.STAGE1_MISS_MS,
+    timings.STAGE1_SETTLE_MS,
+    advanceStrikeOrFinish
+  ]);
 
   // Stage 2: Damage Dice Tumble & Settle
   useEffect(() => {
@@ -528,32 +569,32 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
 
     const interval = setInterval(() => {
       setDamageDisplayNumbers(
-        diceBreakdown.damageDice.map((d) => Math.floor(Math.random() * d.sides) + 1)
+        activeBreakdown.damageDice.map((d) => Math.floor(Math.random() * d.sides) + 1)
       );
-    }, DICE_TRAY_TIMINGS.NUMBER_CYCLE_MS);
+    }, timings.NUMBER_CYCLE_MS);
 
     const timer = setTimeout(() => {
       clearInterval(interval);
-      setDamageDisplayNumbers(diceBreakdown.damageDice.map((d) => d.roll));
+      setDamageDisplayNumbers(activeBreakdown.damageDice.map((d) => d.roll));
       setStage('STAGE2_SETTLE');
-    }, DICE_TRAY_TIMINGS.STAGE2_TUMBLE_MS);
+    }, timings.STAGE2_TUMBLE_MS);
 
     return () => {
       clearInterval(interval);
       clearTimeout(timer);
     };
-  }, [stage, instant, diceBreakdown.damageDice]);
+  }, [stage, instant, strikeIndex, activeBreakdown.damageDice, timings.NUMBER_CYCLE_MS, timings.STAGE2_TUMBLE_MS]);
 
-  // Stage 2 Settle -> Finish
+  // Stage 2 Settle -> Advance Strike or Finish
   useEffect(() => {
     if (instant || stage !== 'STAGE2_SETTLE') return;
 
     const timer = setTimeout(() => {
-      finish();
-    }, DICE_TRAY_TIMINGS.STAGE2_SETTLE_MS);
+      advanceStrikeOrFinish();
+    }, timings.STAGE2_SETTLE_MS);
 
     return () => clearTimeout(timer);
-  }, [stage, instant, finish]);
+  }, [stage, instant, strikeIndex, timings.STAGE2_SETTLE_MS, advanceStrikeOrFinish]);
 
   // Global click-to-skip & Spacebar handler
   useEffect(() => {
@@ -574,24 +615,24 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
     return null;
   }
 
-  const isAdvantage = diceBreakdown.advantage === 'ADVANTAGE';
-  const isDisadvantage = diceBreakdown.advantage === 'DISADVANTAGE';
-  const isCrit = diceBreakdown.hitOutcome === 'CRITICAL_HIT';
-  const isGraze = diceBreakdown.hitOutcome === 'GRAZE';
-  const isMiss = diceBreakdown.hitOutcome === 'MISS';
+  const isAdvantage = activeBreakdown.advantage === 'ADVANTAGE';
+  const isDisadvantage = activeBreakdown.advantage === 'DISADVANTAGE';
+  const isCrit = activeBreakdown.hitOutcome === 'CRITICAL_HIT';
+  const isGraze = activeBreakdown.hitOutcome === 'GRAZE';
+  const isMiss = activeBreakdown.hitOutcome === 'MISS';
 
-  const sign = diceBreakdown.netModifier >= 0 ? `+${diceBreakdown.netModifier}` : `${diceBreakdown.netModifier}`;
-  const dmgModSign = diceBreakdown.damageModifier >= 0 ? `+${diceBreakdown.damageModifier}` : `${diceBreakdown.damageModifier}`;
+  const sign = activeBreakdown.netModifier >= 0 ? `+${activeBreakdown.netModifier}` : `${activeBreakdown.netModifier}`;
+  const dmgModSign = activeBreakdown.damageModifier >= 0 ? `+${activeBreakdown.damageModifier}` : `${activeBreakdown.damageModifier}`;
 
   const isDamageSettled = stage === 'STAGE2_SETTLE';
   const displayedTargetHp = isDamageSettled
-    ? (targetHpAfter ?? targetHpBefore)
-    : (targetHpBefore ?? targetHpAfter);
+    ? (activeTargetHpAfter ?? activeTargetHpBefore)
+    : (activeTargetHpBefore ?? activeTargetHpAfter);
   const resolvedTargetMaxHp = targetMaxHp ?? targetUnit?.effectiveVitals.maxHp;
   const resolvedAttackerMaxHp = attackerMaxHp ?? attackerUnit?.effectiveVitals.maxHp;
   const resolvedAttackerHp = attackerHp ?? resolvedAttackerMaxHp;
   const isTargetDefeatedVisible =
-    isDamageSettled && targetHpAfter !== undefined && targetHpAfter <= 0;
+    isDamageSettled && activeTargetHpAfter !== undefined && activeTargetHpAfter <= 0;
 
   const perspective = resolveClashPerspective(attackerUnit, targetUnit);
   const fgIsAttacker = perspective.foregroundRole === 'ATTACKER';
@@ -697,13 +738,31 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
 
   const deliveryIcon = attackDelivery === 'MAGIC' ? '✨' : attackDelivery === 'RANGED' ? '🏹' : '⚔️';
 
-  const rolledDiceSum = diceBreakdown.damageDice.reduce((sum, d) => sum + d.roll, 0);
-  const critMaxBonus = diceBreakdown.critMaxBonus ?? 0;
-  const mitigation = diceBreakdown.mitigation ?? 0;
-  const mitigationType = diceBreakdown.mitigationType ?? 'Armor';
+  const rolledDiceSum = activeBreakdown.damageDice.reduce((sum, d) => sum + d.roll, 0);
+  const critMaxBonus = activeBreakdown.critMaxBonus ?? 0;
+  const mitigation = activeBreakdown.mitigation ?? 0;
+  const mitigationType = activeBreakdown.mitigationType ?? 'Armor';
   const hasDamageTooltip = Boolean(
-    diceBreakdown.damageBreakdownComponents && diceBreakdown.damageBreakdownComponents.length > 0
+    activeBreakdown.damageBreakdownComponents && activeBreakdown.damageBreakdownComponents.length > 0
   );
+
+  // Compute running combo total damage across completed beats (and current beat once STAGE2_SETTLE)
+  const runningComboDamage = isMultiStrike && strikeBreakdowns
+    ? strikeBreakdowns.reduce((sum, entry, i) => {
+        if (i < strikeIndex || (i === strikeIndex && stage === 'STAGE2_SETTLE')) {
+          return sum + entry.diceBreakdown.totalDamage;
+        }
+        return sum;
+      }, 0)
+    : 0;
+  const showActiveCadenceBadge =
+    isMultiStrike &&
+    stage !== 'STAGE1_TUMBLE' &&
+    Boolean(activeStrike?.cadenceStacksAfter && activeStrike.cadenceStacksAfter > 0);
+  const showActiveStaggerBadge =
+    isMultiStrike &&
+    stage !== 'STAGE1_TUMBLE' &&
+    Boolean(activeStrike?.triggeredStagger);
 
   const renderHudPlate = (slot: ReturnType<typeof buildSlot>, placementClass: string) => {
     const hpStateClass =
@@ -724,7 +783,7 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
           <span className="unit-name">{slot.name}</span>
           {!slot.isAttacker && (
             <span className="defense-badge">
-              {diceBreakdown.defenseType} {diceBreakdown.targetDefense}
+              {activeBreakdown.defenseType} {activeBreakdown.targetDefense}
             </span>
           )}
         </div>
@@ -845,6 +904,7 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
           data-testid="clash-diorama-stage"
           data-attack-direction={perspective.attackDirection}
           data-attack-delivery={attackDelivery}
+          data-strike-index={isMultiStrike ? strikeIndex : undefined}
         >
           {/* Cosmic Arena Backdrop */}
           <div
@@ -867,6 +927,64 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
               <span className="ability-delivery-icon" aria-hidden="true">{deliveryIcon}</span>
               {abilityName}
             </span>
+            {isMultiStrike && strikeBreakdowns && (
+              <div className="diorama-combo-strip" data-testid="diorama-combo-strip">
+                {strikeBreakdowns.map((entry, i) => {
+                  const isDone =
+                    i < strikeIndex ||
+                    (i === strikeIndex &&
+                      (stage === 'STAGE2_SETTLE' ||
+                        (stage === 'STAGE1_SETTLE' && entry.diceBreakdown.hitOutcome === 'MISS')));
+                  const isCurrent = i === strikeIndex;
+                  let pillTone = '';
+                  let pillText = `Strike ${entry.strikeIndex}`;
+                  if (isDone) {
+                    const out = entry.diceBreakdown.hitOutcome;
+                    if (out === 'MISS') {
+                      pillTone = 'pill-miss';
+                      pillText = `#${entry.strikeIndex} MISS`;
+                    } else if (out === 'CRITICAL_HIT') {
+                      pillTone = 'pill-crit';
+                      pillText = `#${entry.strikeIndex} CRIT -${entry.diceBreakdown.totalDamage}`;
+                    } else if (out === 'GRAZE') {
+                      pillTone = 'pill-graze';
+                      pillText = `#${entry.strikeIndex} GRZ -${entry.diceBreakdown.totalDamage}`;
+                    } else {
+                      pillTone = 'pill-hit';
+                      pillText = `#${entry.strikeIndex} -${entry.diceBreakdown.totalDamage}`;
+                    }
+                  }
+                  return (
+                    <span
+                      key={entry.strikeIndex}
+                      className={`combo-strike-pill ${isCurrent ? 'is-active' : ''} ${pillTone}`.trim()}
+                      data-testid={`combo-strike-pill-${i}`}
+                    >
+                      {pillText}
+                    </span>
+                  );
+                })}
+                {runningComboDamage > 0 && (
+                  <span className="combo-total-pill" data-testid="combo-total-pill">
+                    Total -{runningComboDamage}
+                  </span>
+                )}
+              </div>
+            )}
+            {(showActiveCadenceBadge || showActiveStaggerBadge) && (
+              <div className="diorama-combo-badges">
+                {showActiveCadenceBadge && (
+                  <span className="diorama-cadence-badge" data-testid="diorama-cadence-badge">
+                    Cadence ×{activeStrike!.cadenceStacksAfter}
+                  </span>
+                )}
+                {showActiveStaggerBadge && (
+                  <span className="diorama-stagger-badge" data-testid="diorama-stagger-badge">
+                    ⚡ STAGGERED!
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Background-Left Combatant (South-East) */}
@@ -899,7 +1017,7 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
 
             {/* RANGED Projectile Streak */}
             {showProjectileVfx && attackDelivery === 'RANGED' && (
-              <g className={`vfx-ranged-projectile ${attackDirClass}`} data-testid="vfx-ranged-projectile">
+              <g key={`ranged-${strikeIndex}`} className={`vfx-ranged-projectile ${attackDirClass}`} data-testid="vfx-ranged-projectile">
                 <line
                   x1={attackerPoint.x}
                   y1={attackerPoint.y}
@@ -922,7 +1040,7 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
 
             {/* MAGIC Arcane Surge / Bolt */}
             {showProjectileVfx && attackDelivery === 'MAGIC' && (
-              <g className={`vfx-magic-bolt ${attackDirClass}`} data-testid="vfx-magic-bolt">
+              <g key={`magic-${strikeIndex}`} className={`vfx-magic-bolt ${attackDirClass}`} data-testid="vfx-magic-bolt">
                 <line
                   x1={attackerPoint.x}
                   y1={attackerPoint.y}
@@ -947,6 +1065,7 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
             {/* STAGE2_SETTLE Impact Effects */}
             {showImpactVfx && attackDelivery === 'MELEE' && (
               <g
+                key={`melee-impact-${strikeIndex}`}
                 className={`vfx-melee-slash ${isCrit ? 'vfx-crit' : ''}`}
                 transform={`translate(${targetPoint.x}, ${targetPoint.y})`}
                 data-testid="vfx-melee-slash"
@@ -968,6 +1087,7 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
 
             {showImpactVfx && attackDelivery === 'RANGED' && (
               <g
+                key={`ranged-impact-${strikeIndex}`}
                 className={`vfx-ranged-impact ${isCrit ? 'vfx-crit' : ''}`}
                 transform={`translate(${targetPoint.x}, ${targetPoint.y})`}
                 data-testid="vfx-ranged-impact"
@@ -984,6 +1104,7 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
 
             {showImpactVfx && attackDelivery === 'MAGIC' && (
               <g
+                key={`magic-impact-${strikeIndex}`}
                 className={`vfx-magic-impact ${isCrit ? 'vfx-crit' : ''}`}
                 transform={`translate(${targetPoint.x}, ${targetPoint.y})`}
                 data-testid="vfx-magic-impact"
@@ -1012,6 +1133,7 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
           {/* In-Stage Floating Callout (MISS / Damage) */}
           {(showMissCallout || showDamageCallout) && (
             <div
+              key={`callout-${strikeIndex}-${stage}`}
               className={`diorama-callout ${targetIsFg ? 'callout-fg' : 'callout-bg'} ${
                 showMissCallout
                   ? 'callout-miss'
@@ -1026,10 +1148,10 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
               {showMissCallout
                 ? 'MISS!'
                 : isCrit
-                ? `CRIT -${diceBreakdown.totalDamage}!`
+                ? `CRIT -${activeBreakdown.totalDamage}!`
                 : isGraze
-                ? `GRAZE -${diceBreakdown.totalDamage}`
-                : `-${diceBreakdown.totalDamage}`}
+                ? `GRAZE -${activeBreakdown.totalDamage}`
+                : `-${activeBreakdown.totalDamage}`}
             </div>
           )}
 
@@ -1043,22 +1165,26 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
           {/* Stage 1: Attack Check */}
           <div className="tray-stage stage-attack-check">
             <div className="stage-title">
-              <span>Attack Check (d20)</span>
+              <span>
+                {isMultiStrike && activeStrike
+                  ? `Strike ${activeStrike.strikeIndex}/${strikeBreakdowns!.length} — Attack (d20)`
+                  : 'Attack Check (d20)'}
+              </span>
               {isAdvantage && <span className="advantage-pill advantage">ADVANTAGE</span>}
               {isDisadvantage && <span className="advantage-pill disadvantage">DISADVANTAGE</span>}
             </div>
 
             <div className="d20-rolls-row">
-              {diceBreakdown.d20Rolls.map((roll, idx) => {
+              {activeBreakdown.d20Rolls.map((roll, idx) => {
                 const isDiscarded =
-                  diceBreakdown.d20Rolls.length > 1 &&
+                  activeBreakdown.d20Rolls.length > 1 &&
                   (isAdvantage
-                    ? roll < diceBreakdown.keptD20 || (roll === diceBreakdown.keptD20 && idx > 0 && diceBreakdown.d20Rolls[0] === roll)
-                    : roll > diceBreakdown.keptD20 || (roll === diceBreakdown.keptD20 && idx > 0 && diceBreakdown.d20Rolls[0] === roll));
+                    ? roll < activeBreakdown.keptD20 || (roll === activeBreakdown.keptD20 && idx > 0 && activeBreakdown.d20Rolls[0] === roll)
+                    : roll > activeBreakdown.keptD20 || (roll === activeBreakdown.keptD20 && idx > 0 && activeBreakdown.d20Rolls[0] === roll));
 
                 return (
                   <SvgD20
-                    key={idx}
+                    key={`${strikeIndex}-${idx}`}
                     value={roll}
                     displayNumber={d20DisplayNumbers[idx] ?? roll}
                     isDiscarded={stage !== 'STAGE1_TUMBLE' && isDiscarded}
@@ -1074,36 +1200,36 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
             <div className="tray-equation">
               {stage === 'STAGE1_TUMBLE' ? (
                 <span className="pending-text">
-                  Rolling vs {diceBreakdown.defenseType} {diceBreakdown.targetDefense}...
+                  Rolling vs {activeBreakdown.defenseType} {activeBreakdown.targetDefense}...
                 </span>
               ) : (
                 <>
-                  <span className="die-val">{diceBreakdown.keptD20}</span>
+                  <span className="die-val">{activeBreakdown.keptD20}</span>
                   <span
                     className={`mod-val ${
-                      diceBreakdown.modifierBreakdown && diceBreakdown.modifierBreakdown.length > 0
+                      activeBreakdown.modifierBreakdown && activeBreakdown.modifierBreakdown.length > 0
                         ? 'has-tooltip'
                         : ''
                     }`}
                   >
                     {sign}
-                    {diceBreakdown.modifierBreakdown && diceBreakdown.modifierBreakdown.length > 0 && (
+                    {activeBreakdown.modifierBreakdown && activeBreakdown.modifierBreakdown.length > 0 && (
                       <AttackRollTooltip
-                        breakdown={diceBreakdown.modifierBreakdown}
-                        d20={diceBreakdown.keptD20}
-                        netModifier={diceBreakdown.netModifier}
-                        totalScore={diceBreakdown.totalScore}
-                        targetDefense={diceBreakdown.targetDefense}
-                        defenseType={diceBreakdown.defenseType}
+                        breakdown={activeBreakdown.modifierBreakdown}
+                        d20={activeBreakdown.keptD20}
+                        netModifier={activeBreakdown.netModifier}
+                        totalScore={activeBreakdown.totalScore}
+                        targetDefense={activeBreakdown.targetDefense}
+                        defenseType={activeBreakdown.defenseType}
                         placement="top"
                       />
                     )}
                   </span>
                   <span className="equals">=</span>
                   <span className={`score-val ${isCrit ? 'crit' : ''}`}>
-                    {diceBreakdown.totalScore}
+                    {activeBreakdown.totalScore}
                   </span>
-                  <span className="vs-label">vs {diceBreakdown.targetDefense}</span>
+                  <span className="vs-label">vs {activeBreakdown.targetDefense}</span>
                 </>
               )}
             </div>
@@ -1111,6 +1237,7 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
             {/* Hit Outcome Stamp */}
             {stage !== 'STAGE1_TUMBLE' && (
               <div
+                key={`stamp-${strikeIndex}`}
                 className={`hit-outcome-stamp ${
                   isCrit
                     ? 'stamp-crit'
@@ -1133,7 +1260,7 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
           </div>
 
           {/* Stage 2: Damage Dice (Always visible if ability has damage dice, preserving spoiler-free layout) */}
-          {diceBreakdown.damageDice.length > 0 && (
+          {activeBreakdown.damageDice.length > 0 && (
             <div
               className={`tray-stage stage-damage ${
                 stage === 'STAGE2_TUMBLE' || stage === 'STAGE2_SETTLE'
@@ -1145,14 +1272,14 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
             >
               <div className="stage-title">Damage Roll</div>
               <div className="damage-rolls-row">
-                {diceBreakdown.damageDice.map((d, idx) => {
+                {activeBreakdown.damageDice.map((d, idx) => {
                   const isPending = stage === 'STAGE1_TUMBLE' || (stage === 'STAGE1_SETTLE' && !isMiss);
                   const showMissed = isMiss && stage !== 'STAGE1_TUMBLE';
                   const disp = isPending ? '?' : showMissed ? '-' : (damageDisplayNumbers[idx] ?? d.roll);
 
                   return (
                     <SvgDamageDie
-                      key={idx}
+                      key={`${strikeIndex}-${idx}`}
                       die={d}
                       displayNumber={disp}
                       isTumbling={stage === 'STAGE2_TUMBLE'}
@@ -1177,13 +1304,13 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
                     {critMaxBonus > 0 && (
                       <span className="crit-max-val">+{critMaxBonus}</span>
                     )}
-                    {diceBreakdown.damageModifier !== 0 && (
+                    {activeBreakdown.damageModifier !== 0 && (
                       <span className={`mod-val ${hasDamageTooltip ? 'has-tooltip' : ''}`}>
                         {dmgModSign}
                         {hasDamageTooltip && (
                           <DamageRollTooltip
-                            breakdown={diceBreakdown.damageBreakdownComponents}
-                            totalDamage={diceBreakdown.totalDamage}
+                            breakdown={activeBreakdown.damageBreakdownComponents}
+                            totalDamage={activeBreakdown.totalDamage}
                             placement="top"
                           />
                         )}
@@ -1197,8 +1324,8 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
                         - {mitigation} {mitigationType}
                         {hasDamageTooltip && (
                           <DamageRollTooltip
-                            breakdown={diceBreakdown.damageBreakdownComponents}
-                            totalDamage={diceBreakdown.totalDamage}
+                            breakdown={activeBreakdown.damageBreakdownComponents}
+                            totalDamage={activeBreakdown.totalDamage}
                             placement="top"
                           />
                         )}
@@ -1207,11 +1334,11 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
                     {isGraze && <span className="graze-mult-val">×0.5</span>}
                     <span className="equals">=</span>
                     <span className={`score-val dmg-val ${hasDamageTooltip ? 'has-tooltip' : ''}`}>
-                      {diceBreakdown.totalDamage} DMG
+                      {activeBreakdown.totalDamage} DMG
                       {hasDamageTooltip && (
                         <DamageRollTooltip
-                          breakdown={diceBreakdown.damageBreakdownComponents}
-                          totalDamage={diceBreakdown.totalDamage}
+                          breakdown={activeBreakdown.damageBreakdownComponents}
+                          totalDamage={activeBreakdown.totalDamage}
                           placement="top"
                         />
                       )}

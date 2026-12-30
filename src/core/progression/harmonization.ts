@@ -144,6 +144,10 @@ export function evaluateShardCompatibility(
     (e) => getEffectMetadata(e.type).deliversTargetEffects === false
   );
 
+  if (shard.modifier.overrides?.coneTemplate && (ability.strikeCount ?? 1) > 1) {
+    return { compatible: false, reason: 'Cannot reshape multi-strike abilities into a cone' };
+  }
+
   switch (shard.compatibility) {
     case 'ANY':
       return { compatible: true };
