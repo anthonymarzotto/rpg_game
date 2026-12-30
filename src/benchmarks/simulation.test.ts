@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
   createSimulatedCombatant,
+  getHighestAuthoredTier,
   runCombatSimulation,
   formatSimulationReport
 } from './simulation';
+import { computeDerivedVitals } from '../core/units/vitals';
 
 describe('Combat Simulation Framework', () => {
   describe('createSimulatedCombatant', () => {
@@ -55,6 +57,23 @@ describe('Combat Simulation Framework', () => {
       const cavFinesse = createSimulatedCombatant({ classId: 'cavalier', normalizedLevel: 4, rng: rngFinesse });
       expect(cavFinesse.baseAttributes).toEqual({ force: 2, finesse: 2, focus: 0 });
       expect(cavFinesse.effectiveVitals.maxHp).toBe(32);
+    });
+
+    it('derives the highest authored tier dynamically and never drops high-tier classes below their natural tier', () => {
+      const highestTier = getHighestAuthoredTier();
+      expect(highestTier).toBeGreaterThanOrEqual(5);
+
+      const expectedHp = computeDerivedVitals({ force: 0, finesse: 0, focus: 0 }, highestTier).maxHp;
+      const warriorUp = createSimulatedCombatant({ classId: 'warrior', normalizedLevel: highestTier });
+      expect(warriorUp.baseAttributes).toEqual({ force: highestTier, finesse: 0, focus: 0 });
+      expect(warriorUp.effectiveVitals.maxHp).toBe(expectedHp);
+
+      // Even if a lower normalizedLevel is passed, a Tier 5 class never drops below Tier 5 vitals/attributes
+      const pugilistFloor = createSimulatedCombatant({ classId: 'pugilist', normalizedLevel: 4 });
+      expect(pugilistFloor.baseAttributes).toEqual({ force: 3, finesse: 2, focus: 0 });
+      expect(pugilistFloor.effectiveVitals.maxHp).toBe(
+        computeDerivedVitals({ force: 3, finesse: 2, focus: 0 }, 5).maxHp
+      );
     });
   });
 
