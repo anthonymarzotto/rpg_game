@@ -3,12 +3,11 @@ import viteConfig from './vite.config';
 
 /**
  * Heavy multi-hundred-duel combat balance benchmarks excluded from the default
- * `npm test` suite. Run them explicitly via `npm run sim:matrix`,
- * `npm run sim:support`, or `npm run sim:benchmarks`.
+ * `npm test` suite. Run them explicitly via `npm run sim:matrix`
+ * or `npm run sim:benchmarks`.
  */
 export const COMBAT_BENCHMARK_EXCLUDES = [
   'src/benchmarks/crossClassMatchups.test.ts',
-  'src/benchmarks/supportSynergy.test.ts',
   'src/benchmarks/squadBenchmarks.test.ts',
   'src/benchmarks/squadNormalizedBenchmarks.test.ts',
   'src/benchmarks/tierPeerBenchmarks.test.ts',

@@ -14,7 +14,6 @@
     "test:watch": "vitest",
     "sim": "vitest run src/benchmarks/simulation.test.ts",
     "sim:matrix": "RUN_BENCHMARKS=1 vitest run src/benchmarks/crossClassMatchups.test.ts",
-    "sim:support": "RUN_BENCHMARKS=1 vitest run src/benchmarks/supportSynergy.test.ts",
     "sim:benchmarks": "RUN_BENCHMARKS=1 vitest run src/benchmarks/tierPeerBenchmarks.test.ts src/benchmarks/squadBenchmarks.test.ts src/benchmarks/squadNormalizedBenchmarks.test.ts"
   },
   "dependencies": {
