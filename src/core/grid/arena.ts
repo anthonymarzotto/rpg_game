@@ -70,7 +70,7 @@ export interface KnockbackResult {
  * Drops of dh <= -2 inflict |dh| * fallDamagePerElevation. Drops of dh >= -1 inflict 0.
  */
 export function calculateRawFallDamage(elevationDelta: number): number {
-  return elevationDelta <= -2
+  return elevationDelta <= DISPLACEMENT_CONFIG.fallHazardElevationDelta
     ? Math.abs(elevationDelta) * DISPLACEMENT_CONFIG.fallDamagePerElevation
     : 0;
 }

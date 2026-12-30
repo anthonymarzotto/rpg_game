@@ -107,7 +107,7 @@ export interface AbilityModifier extends AbilityModifierPatches, ModifierApplica
   /** If true, this modifier is permanent (e.g. unlocked in progression) */
   readonly isPermanent?: boolean;
   /** If specified, duration in turns until expiration (for combat buffs) */
-  durationTurns?: number;
+  readonly durationTurns?: number;
   /** If true, this modifier is consumed upon the first ability execution it affects */
   readonly consumesOnUse?: boolean;
   /** If true, expires at the end of the current turn even if not consumed */

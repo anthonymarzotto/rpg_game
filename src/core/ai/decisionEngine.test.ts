@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import * as resolver from '../combat/resolver';
 import { Unit } from '../types/unit';
 import { createRadialArena } from '../grid/templates';
+import { createRecruit } from '../units/unitFactory';
 import { createCombatState } from '../combat/resolver';
 import { HEX_DIRECTIONS, getDirectionBetween, hexDistance } from '../grid/hex';
 import {
@@ -1382,7 +1383,7 @@ describe('Headless AI Decision Engine', () => {
           id: 'mud_trap',
           name: 'Mud Trap',
           damageType: 'NONE' as const,
-          effects: [{ type: 'SLOW' as const, magnitude: 1, durationTurns: 1 }]
+          effects: [{ type: 'STAT_MODIFIER' as const, statModifiers: { move: -1 }, durationTurns: 1 }]
         };
 
         const utility = scoreDebuffAndUtility(actorCu, targetCu, nonDamagingSlowAbility, { q: 0, r: 0 }, { q: 1, r: 0 }, state, 'SUPPORT');
@@ -2058,6 +2059,109 @@ describe('Headless AI Decision Engine', () => {
         if (action.type === 'ABILITY') {
           // Should target heroB to avoid piercing allyBehindA
           expect(action.target?.targetUnitId).toBe(heroB.id);
+        }
+      });
+    });
+
+    describe('Phase 4 AI effectiveAbility, CHARMED faction, and effective vitals parity', () => {
+      it('evaluates Spell Sculpt (+1 Range / +1 AoE) using effectiveAbility when scoring hex targets', async () => {
+        const { ARCANE_BLAST } = await import('../../data/packages/wizard');
+        const arena = createRadialArena(5);
+        const caster = createRecruit('caster', 'Sculpted Wizard', {
+          faction: 'ENEMY',
+          starterAbilityIds: ['arcane_blast']
+        });
+        const heroA = createRecruit('heroA', 'Hero A', { faction: 'PLAYER' });
+        const heroB = createRecruit('heroB', 'Hero B', { faction: 'PLAYER' });
+
+        // Arcane Blast base range is 3, aoeRadius is 1.
+        // Place heroA at (4,0) (requires +1 Range) and heroB at (4,-2) (distance 2 from heroA -> requires +1 AoE to catch both!)
+        arena.setUnitPosition('caster', { q: 0, r: 0 });
+        arena.setUnitPosition('heroA', { q: 4, r: 0 });
+        arena.setUnitPosition('heroB', { q: 4, r: -2 });
+
+        const state = createCombatState(arena, [caster, heroA, heroB], 'caster');
+        const casterCu = state.units.get('caster')!;
+        casterCu.currentAp = 1;
+        (casterCu as { abilities: readonly any[] }).abilities = [ARCANE_BLAST];
+        casterCu.abilityModifiers.push({
+          id: 'spell_sculpt_test',
+          name: 'Spell Sculpt',
+          deltas: { range: 1, aoeRadius: 1 },
+          consumesOnUse: true
+        });
+
+        const decision = decideNextAction(state, 'caster');
+        expect(decision.type).toBe('ABILITY');
+        if (decision.type === 'ABILITY') {
+          expect(decision.ability.id).toBe('arcane_blast');
+          expect(decision.reason).toContain('Catch 2 targets');
+        }
+      });
+
+      it('scores 3-stack Zeroed In (+1 AoE Radius) expanded blast footprint accurately', () => {
+        const arena = createRadialArena(4);
+        const sniper = createRecruit('sniper', 'Zeroed Caster', {
+          faction: 'ENEMY',
+          starterAbilityIds: ['arcane_blast']
+        });
+        const targetA = createRecruit('tA', 'Target A', { faction: 'PLAYER' });
+        const targetB = createRecruit('tB', 'Target B', { faction: 'PLAYER' });
+
+        // Target A at (2,0) and Target B at (2,-3): distance 3 apart!
+        // Base aoeRadius 1 can never hit both; 3-stack Zeroed In (+1 aoeRadius = 2) catches both from (2,-1)!
+        arena.setUnitPosition('sniper', { q: 0, r: 0 });
+        arena.setUnitPosition('tA', { q: 2, r: 0 });
+        arena.setUnitPosition('tB', { q: 2, r: -3 });
+
+        const state = createCombatState(arena, [sniper, targetA, targetB], 'sniper');
+        const sniperCu = state.units.get('sniper')!;
+        sniperCu.currentAp = 1;
+        (sniperCu as { abilities: readonly any[] }).abilities = [ARCANE_BLAST];
+        sniperCu.abilityModifiers.push({
+          id: 'zeroed_in_3',
+          name: 'Zeroed In (3 stacks)',
+          deltas: { range: 3, aoeRadius: 1 }
+        });
+
+        const decision = decideNextAction(state, 'sniper');
+        expect(decision.type).toBe('ABILITY');
+        if (decision.type === 'ABILITY') {
+          expect(decision.ability.id).toBe('arcane_blast');
+          expect(decision.reason).toContain('Catch 2 targets');
+        }
+      });
+
+      it('respects CHARMED live combat faction override in targeting and bombardment scoring', () => {
+        const arena = createRadialArena(4);
+        const charmedEnemy = createRecruit('charmed', 'Charmed Gunner', {
+          faction: 'ENEMY'
+        });
+        const formerAlly = createRecruit('formerAlly', 'Enemy Guard', { faction: 'ENEMY' });
+        const playerHero = createRecruit('player', 'Player Hero', { faction: 'PLAYER' });
+
+        arena.setUnitPosition('charmed', { q: 0, r: 0 });
+        arena.setUnitPosition('formerAlly', { q: 3, r: 0 });
+        arena.setUnitPosition('player', { q: -3, r: 0 });
+
+        const state = createCombatState(arena, [charmedEnemy, formerAlly, playerHero], 'charmed');
+        const charmedCu = state.units.get('charmed')!;
+        (charmedCu as { abilities: readonly any[] }).abilities = [SIEGE_BARRAGE];
+        // Simulate CHARMED flipping live combat faction to PLAYER while unit.faction remains ENEMY
+        charmedCu.originalFaction = 'ENEMY';
+        charmedCu.faction = 'PLAYER';
+        charmedCu.activeConditions.push({
+          type: 'CHARMED',
+          durationTurns: 2,
+          sourceUnitId: 'player'
+        });
+
+        const decision = decideNextAction(state, 'charmed');
+        expect(decision.type).toBe('ABILITY');
+        if (decision.type === 'ABILITY') {
+          expect(decision.ability.id).toBe('siege_barrage');
+          // Must target former ENEMY ally at (3,0), never the PLAYER hero at (-3,0)
+          expect(decision.target.coord!.q).toBeGreaterThan(0);
         }
       });
     });

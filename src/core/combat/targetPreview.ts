@@ -10,13 +10,17 @@ import {
   isFriendlyUnit
 } from './effectiveVitals';
 import { canExecuteAbility, formatLoSObstructionReason } from './validator';
+import { computeEffectiveRange } from './range';
+import { computeConditionalDamageBonuses } from './damageEngine';
+import { evaluateRollPassives } from './passives';
 import { isFlankOrRear } from './flanking';
 import { getEffectiveAbility } from './modifiers';
 import { evaluateAttackRollContext } from './attackRoll';
 import { hasBastionRangedCover } from './bastionStance';
 import { resolveAerialVaultLandingHex } from './aerialVault';
-import { hasTelemetryMark, isUnitConcealedFromPlayer } from './conditions';
+import { isUnitConcealedFromPlayer } from './conditions';
 import { RollAdvantage } from './dice';
+import { COMBAT_RESOLUTION_CONFIG } from '../config/balance';
 
 /**
  * Tactical metrics for secondary targets within an AoE blast zone.
@@ -88,6 +92,20 @@ export interface TargetPreview {
   readonly splashUnits?: readonly SplashTargetMetrics[];
 }
 
+function getMitigationForDamageType(
+  damageType: Ability['damageType'],
+  cu: Parameters<typeof getEffectiveArmor>[0]
+): number {
+  return damageType === 'PHYSICAL' ? getEffectiveArmor(cu) : getEffectiveWard(cu);
+}
+
+function formatAttributeLabel(attr?: keyof TriadAttributes): string {
+  if (attr === 'force') return 'Force';
+  if (attr === 'finesse') return 'Finesse';
+  if (attr === 'focus') return 'Focus';
+  return '';
+}
+
 /**
  * Pure calculation function projecting hit rates, damage range, and combat arcs.
  * Supports an optional hypothetical originCoord for zero-clone spatial lookahead.
@@ -136,15 +154,13 @@ export function computeAbilityMetrics(
 
   const actorElevation = state.arena.getElevation(effectiveOrigin);
   const targetElevation = state.arena.getElevation(targetCoord);
-  const elevationDelta = actorElevation - targetElevation;
-  const elevationVantageRange =
-    effectiveAbility.range >= 2 && elevationDelta > 0 ? elevationDelta : undefined;
-  const telemetryRangeBonus =
-    effectiveAbility.range >= 2 && hasTelemetryMark(targetCu, actorCu) ? 2 : 0;
-  const maxRange =
-    effectiveAbility.range >= 2
-      ? effectiveAbility.range + Math.max(0, elevationDelta) + telemetryRangeBonus
-      : effectiveAbility.range;
+  const { effectiveRange: maxRange, elevationVantageRange } = computeEffectiveRange({
+    ability: effectiveAbility,
+    actorCu,
+    actorElevation,
+    targetElevation,
+    targetCu
+  });
 
   const dist = hexDistance(effectiveOrigin, targetCoord);
   if (!isSelf && effectiveAbility.minRange !== undefined && dist < effectiveAbility.minRange) {
@@ -161,7 +177,7 @@ export function computeAbilityMetrics(
     ignoreApCheck: true
   });
 
-  if (!validation.valid && !validation.reason?.startsWith('Line-of-Sight is blocked')) {
+  if (!validation.valid && validation.code !== 'LOS_BLOCKED') {
     return null;
   }
 
@@ -219,17 +235,24 @@ export function computeAbilityMetrics(
       });
 
       const splashToHit = Math.round(splashRollContext.hitProbability * 100);
-      const splashMitigation =
-        effectiveAbility.damageType === 'PHYSICAL'
-          ? getEffectiveArmor(secCu)
-          : getEffectiveWard(secCu);
+      const splashMitigation = getMitigationForDamageType(effectiveAbility.damageType, secCu);
+      const secVirtualElevDelta =
+        state.arena.getElevation(strikeOrigin) + (actorCu.virtualElevation ?? 0) -
+        (state.arena.getElevation(hex) + (secCu.virtualElevation ?? 0));
+      const secConditionalFlat = computeConditionalDamageBonuses(
+        effectiveAbility,
+        actorCu,
+        secCu,
+        secVirtualElevDelta
+      ).flatBonus;
 
       const sCount = splashProfile?.count ?? 0;
       const sSides = splashProfile?.sides ?? 0;
-      const sMin = Math.max(1, sCount + splashAttrMod - splashMitigation);
-      const sMax = Math.max(1, sCount * sSides + splashAttrMod - splashMitigation);
+      const totalSplashMod = splashAttrMod + secConditionalFlat;
+      const sMin = Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, sCount + totalSplashMod - splashMitigation);
+      const sMax = Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, sCount * sSides + totalSplashMod - splashMitigation);
       const avgBase = sCount * ((sSides + 1) / 2);
-      const avgHit = Math.max(1, avgBase + splashAttrMod - splashMitigation);
+      const avgHit = Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, avgBase + totalSplashMod - splashMitigation);
       const expDmg = Math.round((splashToHit / 100) * avgHit * 10) / 10;
 
       splashUnits.push({
@@ -247,9 +270,9 @@ export function computeAbilityMetrics(
     }
   }
 
-  // Evaluate LINE_PIERCE secondary rear-hex target (e.g. Piercing Thrust)
-  const isLinePierce = effectiveAbility.effects?.some((e) => e.type === 'LINE_PIERCE');
-  if (isLinePierce && targetCu) {
+  // Evaluate LINE_PIERCE secondary rear-hex target (e.g. Piercing Thrust or Skewer Shard)
+  const linePierceEffect = effectiveAbility.effects?.find((e) => e.type === 'LINE_PIERCE');
+  if (linePierceEffect && targetCu) {
     const dir = getDirectionBetween(effectiveOrigin, targetCoord);
     const rearHex = getHexNeighbor(targetCoord, dir);
     const rearUnitId = state.arena.getUnitAt(rearHex);
@@ -258,11 +281,34 @@ export function computeAbilityMetrics(
       if (rearCu && !rearCu.isDefeated && rearCu.currentHp > 0 && !(concealHostileStealth && isUnitConcealedFromPlayer(rearCu))) {
         const isAlly = isFriendlyUnit(actorCu, rearCu);
         if (!(excludeAllies && isAlly)) {
-          const rearMitigation = getEffectiveArmor(rearCu);
-          const pierceAttrMod = actorCu.unit.baseAttributes.force;
-          const pMin = Math.max(1, 1 + pierceAttrMod - rearMitigation);
-          const pMax = Math.max(1, 4 + pierceAttrMod - rearMitigation);
-          const avgHit = Math.max(1, 2.5 + pierceAttrMod - rearMitigation);
+          const rawProfile = linePierceEffect.damageProfile ?? {
+            count: 1,
+            sides: 4,
+            modifierAttribute: 'force' as const
+          };
+          const pierceAttrMod =
+            !linePierceEffect.unscaled && rawProfile.modifierAttribute
+              ? (actorCu.unit.baseAttributes[rawProfile.modifierAttribute] ?? 0)
+              : 0;
+          const rearMitigation = getMitigationForDamageType(effectiveAbility.damageType, rearCu);
+          const rearConditionalFlat = computeConditionalDamageBonuses(
+            effectiveAbility,
+            actorCu,
+            rearCu
+          ).flatBonus;
+          const totalPierceMod = pierceAttrMod + rearConditionalFlat;
+          const pMin = Math.max(
+            COMBAT_RESOLUTION_CONFIG.minimumDamage,
+            rawProfile.count + totalPierceMod - rearMitigation
+          );
+          const pMax = Math.max(
+            COMBAT_RESOLUTION_CONFIG.minimumDamage,
+            rawProfile.count * rawProfile.sides + totalPierceMod - rearMitigation
+          );
+          const avgHit = Math.max(
+            COMBAT_RESOLUTION_CONFIG.minimumDamage,
+            rawProfile.count * ((rawProfile.sides + 1) / 2) + totalPierceMod - rearMitigation
+          );
           const primaryRollCtx = evaluateAttackRollContext(actorCu, targetCu, effectiveAbility, {
             state,
             originCoord: strikeOrigin,
@@ -275,8 +321,8 @@ export function computeAbilityMetrics(
             targetUnitId: rearCu.unit.id,
             targetName: rearCu.unit.name,
             toHitChance: pierceChance,
-            targetDefense: getEffectiveArmor(rearCu),
-            defenseType: 'Evasion',
+            targetDefense: primaryRollCtx.targetDefense,
+            defenseType: primaryRollCtx.defenseType,
             minDamage: pMin,
             maxDamage: pMax,
             expectedDamage: expDmg,
@@ -302,13 +348,17 @@ export function computeAbilityMetrics(
     const diceProfile = isCone
       ? (effectiveAbility.effects?.find((e) => e.type === 'DAMAGE')?.damageProfile ?? effectiveAbility.splashDamageProfile)
       : effectiveAbility.splashDamageProfile;
+    const coneAttr =
+      diceProfile && 'modifierAttribute' in diceProfile
+        ? formatAttributeLabel(diceProfile.modifierAttribute as keyof TriadAttributes | undefined)
+        : '';
     const diceDesc = isCone
-      ? (diceProfile ? `${diceProfile.count}d${diceProfile.sides} + Focus (Cone Breath)` : 'Cone Breath')
+      ? (diceProfile ? `${diceProfile.count}d${diceProfile.sides}${coneAttr ? ` + ${coneAttr}` : ''} (Cone)` : `${effectiveAbility.name} (Cone)`)
       : (diceProfile ? `${diceProfile.count}d${diceProfile.sides} (Splash)` : 'AoE Blast');
 
     return {
       targetUnitId: '',
-      targetName: isCone ? `Wyrmflame Breath (${splashUnits.length} targets)` : `Ground Blast (${splashUnits.length} targets)`,
+      targetName: isCone ? `${effectiveAbility.name} (${splashUnits.length} targets)` : `Ground Blast (${splashUnits.length} targets)`,
       toHitChance: avgHitChance,
       targetDefense: splashUnits[0].targetDefense,
       defenseType: splashUnits[0].defenseType,
@@ -333,6 +383,7 @@ export function computeAbilityMetrics(
   let isFlankAdvantage = false;
   let bonusDamageProfile = undefined;
   let conditionalRollBonus = 0;
+  let conditionalExtraFlatDamage = 0;
 
   const flankEffect = effectiveAbility.effects?.find((e) => e.condition === 'FLANK_OR_REAR');
   if (flankEffect) {
@@ -370,10 +421,26 @@ export function computeAbilityMetrics(
         adjacentTargetAllies++;
       }
     }
-    if (adjacentTargetAllies === 0 && distributiveEffect.bonusDamage) {
-      bonusDamageProfile = distributiveEffect.bonusDamage;
+    if (adjacentTargetAllies === 0) {
+      if (distributiveEffect.bonusDamage) {
+        bonusDamageProfile = distributiveEffect.bonusDamage;
+      }
+      if (distributiveEffect.isolatedFlatDamage) {
+        conditionalExtraFlatDamage += distributiveEffect.isolatedFlatDamage;
+      }
     } else if (adjacentTargetAllies >= 1) {
+      const isFlatShardSplash = distributiveEffect.clusteredFlatDamage !== undefined;
       const distProfile = distributiveEffect.damageProfile ?? { count: 1, sides: 4 };
+      const primaryRollCtxForFlat = isFlatShardSplash
+        ? evaluateAttackRollContext(actorCu, targetCu, effectiveAbility, {
+            state,
+            originCoord: strikeOrigin,
+            targetCoord,
+            elevationDelta: state.arena.getElevation(strikeOrigin) - targetElevation,
+            rollBonus: conditionalRollBonus
+          })
+        : undefined;
+
       for (const neighbor of getHexNeighbors(targetCoord)) {
         const occId = state.arena.getUnitAt(neighbor);
         if (!occId || occId === actorUnitId || occId === targetCu.unit.id) continue;
@@ -382,40 +449,57 @@ export function computeAbilityMetrics(
         if (concealHostileStealth && isUnitConcealedFromPlayer(adjCu)) continue;
         const isAlly = isFriendlyUnit(actorCu, adjCu);
         if (excludeAllies && isAlly) continue;
-        const adjElevDelta = state.arena.getElevation(strikeOrigin) - state.arena.getElevation(neighbor);
-        const adjRollContext = evaluateAttackRollContext(actorCu, adjCu, effectiveAbility, {
-          state,
-          originCoord: strikeOrigin,
-          targetCoord: neighbor,
-          elevationDelta: adjElevDelta
-        });
-        const adjToHit = Math.round(adjRollContext.hitProbability * 100);
-        const adjMitigation = getEffectiveWard(adjCu);
-        const dMin = Math.max(1, distProfile.count - adjMitigation);
-        const dMax = Math.max(1, distProfile.count * distProfile.sides - adjMitigation);
-        const avgHit = Math.max(1, distProfile.count * ((distProfile.sides + 1) / 2) - adjMitigation);
-        const expDmg = Math.round((adjToHit / 100) * avgHit * 10) / 10;
-        splashUnits.push({
-          targetUnitId: adjCu.unit.id,
-          targetName: adjCu.unit.name,
-          toHitChance: adjToHit,
-          targetDefense: adjRollContext.targetDefense,
-          defenseType: adjRollContext.defenseType,
-          minDamage: dMin,
-          maxDamage: dMax,
-          expectedDamage: expDmg,
-          mitigation: adjMitigation,
-          isAlly
-        });
+
+        const adjMitigation = getMitigationForDamageType(effectiveAbility.damageType, adjCu);
+        if (isFlatShardSplash && primaryRollCtxForFlat) {
+          const flatAmt = Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, distributiveEffect.clusteredFlatDamage!);
+          const flatChance = Math.round(primaryRollCtxForFlat.hitProbability * 100);
+          const expDmg = Math.round((flatChance / 100) * flatAmt * 10) / 10;
+          splashUnits.push({
+            targetUnitId: adjCu.unit.id,
+            targetName: adjCu.unit.name,
+            toHitChance: flatChance,
+            targetDefense: primaryRollCtxForFlat.targetDefense,
+            defenseType: primaryRollCtxForFlat.defenseType,
+            minDamage: flatAmt,
+            maxDamage: flatAmt,
+            expectedDamage: expDmg,
+            mitigation: adjMitigation,
+            isAlly
+          });
+        } else {
+          const adjElevDelta = state.arena.getElevation(strikeOrigin) - state.arena.getElevation(neighbor);
+          const adjRollContext = evaluateAttackRollContext(actorCu, adjCu, effectiveAbility, {
+            state,
+            originCoord: strikeOrigin,
+            targetCoord: neighbor,
+            elevationDelta: adjElevDelta
+          });
+          const adjToHit = Math.round(adjRollContext.hitProbability * 100);
+          const dMin = Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, distProfile.count - adjMitigation);
+          const dMax = Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, distProfile.count * distProfile.sides - adjMitigation);
+          const avgHit = Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, distProfile.count * ((distProfile.sides + 1) / 2) - adjMitigation);
+          const expDmg = Math.round((adjToHit / 100) * avgHit * 10) / 10;
+          splashUnits.push({
+            targetUnitId: adjCu.unit.id,
+            targetName: adjCu.unit.name,
+            toHitChance: adjToHit,
+            targetDefense: adjRollContext.targetDefense,
+            defenseType: adjRollContext.defenseType,
+            minDamage: dMin,
+            maxDamage: dMax,
+            expectedDamage: expDmg,
+            mitigation: adjMitigation,
+            isAlly
+          });
+        }
       }
     }
   }
 
-  // Check Momentum Advantage
-  const isMomentumAdvantage =
-    (actorCu.hexesMovedThisTurn ?? 0) >= 2 &&
-    (actorCu.passives ?? []).some((p) => p.id === 'momentum');
-  const hasTacticalAdvantage = isFlankAdvantage || isChallengedAdvantage || isMomentumAdvantage;
+  // Evaluate declarative passive roll modifiers without consuming turn charges
+  const passiveRoll = evaluateRollPassives(actorCu, { consume: false });
+  const hasTacticalAdvantage = isFlankAdvantage || isChallengedAdvantage || passiveRoll.grantsAdvantage;
 
   // Evaluate centralized attack roll context (pass physical delta; evaluateAttackRollContext applies virtualElevation once)
   const strikeElev = state.arena.getElevation(strikeOrigin);
@@ -432,25 +516,24 @@ export function computeAbilityMetrics(
   // Damage effect lookup
   const damageEffect = effectiveAbility.effects?.find((e) => e.type === 'DAMAGE');
   const diceProfile = damageEffect?.damageProfile;
-  const flatDamage = damageEffect?.flatDamage ?? 0;
+  const flatDamage = (damageEffect?.flatDamage ?? 0) + conditionalExtraFlatDamage;
 
   const toHitChance = Math.round(rollContext.hitProbability * 100);
 
   const damageAttr = diceProfile?.modifierAttribute;
-  let damageModifier = (damageAttr ? actorCu.unit.baseAttributes[damageAttr] : 0) + flatDamage;
-
   const actorVirtual = actorCu.virtualElevation ?? 0;
   const targetVirtual = targetCu.virtualElevation ?? 0;
   const actorElev = (effectiveOrigin ? state.arena.getElevation(effectiveOrigin) : 0) + actorVirtual;
   const targetElev = (targetCoord ? state.arena.getElevation(targetCoord) : 0) + targetVirtual;
   const elevDelta = actorElev - targetElev;
-  if (elevDelta >= 1 && actorCu.passives) {
-    for (const p of actorCu.passives) {
-      if (p.lowerElevationDamageBonus) {
-        damageModifier += p.lowerElevationDamageBonus;
-      }
-    }
-  }
+  const passiveFlatBonus = computeConditionalDamageBonuses(
+    effectiveAbility,
+    actorCu,
+    targetCu,
+    elevDelta
+  ).flatBonus;
+  const damageModifier =
+    (damageAttr ? actorCu.unit.baseAttributes[damageAttr] : 0) + flatDamage + passiveFlatBonus;
 
   const bonusCount = bonusDamageProfile?.count ?? 0;
   const bonusSides = bonusDamageProfile?.sides ?? 0;
@@ -467,10 +550,7 @@ export function computeAbilityMetrics(
 
   const mitigationType: 'Armor' | 'Ward' =
     effectiveAbility.damageType === 'PHYSICAL' ? 'Armor' : 'Ward';
-  const mitigation =
-    mitigationType === 'Armor'
-      ? getEffectiveArmor(targetCu)
-      : getEffectiveWard(targetCu);
+  const mitigation = getMitigationForDamageType(effectiveAbility.damageType, targetCu);
 
   if (!diceProfile && flatDamage === 0) {
     return {
@@ -500,18 +580,19 @@ export function computeAbilityMetrics(
   const baseSides = diceProfile?.sides ?? 0;
 
   const hasCover = hasBastionRangedCover(state, targetCu, effectiveOrigin, effectiveAbility);
-  let minDmg = Math.max(1, baseCount + bonusCount + damageModifier - mitigation);
-  let maxDmg = Math.max(1, baseCount * baseSides + bonusCount * bonusSides + damageModifier - mitigation);
+  let minDmg = Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, baseCount + bonusCount + damageModifier - mitigation);
+  let maxDmg = Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, baseCount * baseSides + bonusCount * bonusSides + damageModifier - mitigation);
 
   const avgBaseRoll = baseCount * ((baseSides + 1) / 2);
   const avgBonusRoll = bonusCount * ((bonusSides + 1) / 2);
   const avgUnmitigated = avgBaseRoll + avgBonusRoll + damageModifier;
-  let avgHitDamage = Math.max(1, avgUnmitigated - mitigation);
+  let avgHitDamage = Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, avgUnmitigated - mitigation);
 
   if (hasCover) {
-    minDmg = Math.max(1, Math.floor(minDmg * 0.5));
-    maxDmg = Math.max(1, Math.floor(maxDmg * 0.5));
-    avgHitDamage = Math.max(1, Math.floor(avgHitDamage * 0.5));
+    const coverMult = COMBAT_RESOLUTION_CONFIG.bastionCoverDamageMultiplier;
+    minDmg = Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, Math.floor(minDmg * coverMult));
+    maxDmg = Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, Math.floor(maxDmg * coverMult));
+    avgHitDamage = Math.max(COMBAT_RESOLUTION_CONFIG.minimumDamage, Math.floor(avgHitDamage * coverMult));
   }
 
   const centerExpectedDamage = Math.round((toHitChance / 100) * avgHitDamage * 10) / 10;

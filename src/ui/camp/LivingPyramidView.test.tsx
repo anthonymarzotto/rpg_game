@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, fireEvent, cleanup } from '@testing-library/react';
 import { createCampaign } from '../../core/campaign/campaignFactory';
 import { stagePyramidTriangle } from '../../core/campaign/transitions';
 import { CLASS_CATALOG } from '../../data/classes';
@@ -15,11 +16,16 @@ import {
 } from './LivingPyramidView';
 
 describe('LivingPyramidView', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
   it('renders all 100 constellation triangles, all-Novice frontier summary, and omits unstaged filler recon', () => {
     const campaign = createCampaign({ seed: 42 });
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <LivingPyramidView campaign={campaign} onStageTriangle={vi.fn()} />
     );
+    const html = container.innerHTML;
 
     // All 100 tiles rendered
     expect(html).toContain('data-testid="living-pyramid-svg"');
@@ -81,9 +87,10 @@ describe('LivingPyramidView', () => {
       }
     };
 
-    const html = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <LivingPyramidView campaign={withProgress} onStageTriangle={vi.fn()} />
     );
+    const html = container.innerHTML;
 
     expect(html).toContain('Kindled: 3 / 100');
     expect(html).toContain('Locked: 1 / 100');
@@ -101,9 +108,8 @@ describe('LivingPyramidView', () => {
     expect(html).toContain('data-testid="pyramid-staged-outline-knight"');
 
     // My Reach lens renders solid inset borders for unlocked classes and dashed inset borders for open non-unlocked grounds
-    const htmlMyReach = renderToStaticMarkup(
-      <LivingPyramidView campaign={withProgress} onStageTriangle={vi.fn()} initialLens="my-reach" />
-    );
+    fireEvent.click(getByTestId('lp-lens-my-reach'));
+    const htmlMyReach = container.innerHTML;
     expect(htmlMyReach).not.toContain('pyramid-unlocked-pip-');
     expect(htmlMyReach).toContain('data-testid="pyramid-tile-warrior"');
     expect(htmlMyReach).toContain('data-company-unlocked="true" data-border-style="solid"');
@@ -115,13 +121,14 @@ describe('LivingPyramidView', () => {
 
   it('inspects a Beyond Reach triangle showing tier, recipe, 0★ Dormant, and touching prerequisite neighbor without Stage CTA', () => {
     const campaign = createCampaign({ seed: 101 });
-    const html = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <LivingPyramidView
         campaign={campaign}
         onStageTriangle={vi.fn()}
-        initialPinnedClassId="knight"
       />
     );
+    fireEvent.click(getByTestId('pyramid-tile-knight'));
+    const html = container.innerHTML;
 
     expect(html).toContain('data-testid="lp-inspector-class-name">Knight<');
     expect(html).toContain('Tier 2');
@@ -155,13 +162,14 @@ describe('LivingPyramidView', () => {
       }
     };
 
-    const htmlRadiant = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <LivingPyramidView
         campaign={withRadiantWarrior}
         onStageTriangle={vi.fn()}
-        initialPinnedClassId="warrior"
       />
     );
+    fireEvent.click(getByTestId('pyramid-tile-warrior'));
+    const htmlRadiant = container.innerHTML;
 
     expect(htmlRadiant).toContain('2★ Radiant');
     expect(htmlRadiant).toContain('data-testid="lp-inspector-claim-history"');
@@ -205,9 +213,10 @@ describe('LivingPyramidView', () => {
       }
     };
 
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <LivingPyramidView campaign={completed} onStageTriangle={vi.fn()} />
     );
+    const html = container.innerHTML;
 
     expect(html).toContain('Kindled: 100 / 100');
     expect(html).toContain('Locked: 100 / 100');
@@ -222,26 +231,27 @@ describe('LivingPyramidView', () => {
       ...raw,
       pyramidBoard: { ...raw.pyramidBoard, rivalIntents: [] }
     };
-    const htmlOpen = renderToStaticMarkup(
+    const { container, getByTestId, rerender } = render(
       <LivingPyramidView
         campaign={unstaged}
         onStageTriangle={vi.fn()}
-        initialPinnedClassId="warrior"
       />
     );
+    fireEvent.click(getByTestId('pyramid-tile-warrior'));
+    const htmlOpen = container.innerHTML;
     expect(htmlOpen).toContain('data-testid="stage-trial-ground-btn"');
     expect(htmlOpen).toContain('Stage 1★ Trial Ground');
     expect(htmlOpen).toContain('1★ Kindled');
     expect(htmlOpen).not.toContain('data-testid="lp-staged-recon"');
 
     const staged = stagePyramidTriangle(unstaged, 'warrior');
-    const htmlStaged = renderToStaticMarkup(
+    rerender(
       <LivingPyramidView
         campaign={staged}
         onStageTriangle={vi.fn()}
-        initialPinnedClassId="warrior"
       />
     );
+    const htmlStaged = container.innerHTML;
     expect(htmlStaged).toContain('Staged (1★) for Round 1');
     expect(htmlStaged).toContain('data-testid="lp-staged-recon"');
     expect(htmlStaged).toContain('data-testid="lp-recon-star-rank"');
@@ -267,13 +277,13 @@ describe('LivingPyramidView', () => {
       }
     };
     const staged2Star = stagePyramidTriangle(kindled, 'warrior');
-    const htmlStaged2 = renderToStaticMarkup(
+    rerender(
       <LivingPyramidView
         campaign={staged2Star}
         onStageTriangle={vi.fn()}
-        initialPinnedClassId="warrior"
       />
     );
+    const htmlStaged2 = container.innerHTML;
     expect(htmlStaged2).toContain('Staged (2★) for Round 3');
     expect(htmlStaged2).toContain('Staged · 2★ Radiant · Round 3');
   });
@@ -333,13 +343,14 @@ describe('LivingPyramidView', () => {
       }
     };
 
-    const htmlLockedInspect = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <LivingPyramidView
         campaign={withTerritoryAndIntents}
         onStageTriangle={vi.fn()}
-        initialPinnedClassId="warrior"
       />
     );
+    fireEvent.click(getByTestId('pyramid-tile-warrior'));
+    const htmlLockedInspect = container.innerHTML;
 
     // Default lens is Territory
     expect(htmlLockedInspect).toContain('data-lens="territory"');
@@ -363,13 +374,8 @@ describe('LivingPyramidView', () => {
     expect(htmlLockedInspect).not.toContain('data-testid="stage-trial-ground-btn"');
 
     // Inspecting single-rival tile shows clickable intent chip AND frames equal-cap Rival Face-Off stakes
-    const htmlSingleIntent = renderToStaticMarkup(
-      <LivingPyramidView
-        campaign={withTerritoryAndIntents}
-        onStageTriangle={vi.fn()}
-        initialPinnedClassId="thief"
-      />
-    );
+    fireEvent.click(getByTestId('pyramid-tile-thief'));
+    const htmlSingleIntent = container.innerHTML;
     expect(htmlSingleIntent).toContain('data-testid="lp-inspector-rival-intent"');
     expect(htmlSingleIntent).toContain(`data-testid="lp-intent-jump-${rival3.id}"`);
     expect(htmlSingleIntent).toContain(rival3.name);
@@ -407,10 +413,11 @@ describe('LivingPyramidView', () => {
 
     const staged = stagePyramidTriangle(uncontested, 'wizard');
 
-    // Territory lens shows Staged Recon with Rival Face-Off callout and active Conjunction Decree goal
-    const htmlTerritory = renderToStaticMarkup(
-      <LivingPyramidView campaign={staged} onStageTriangle={vi.fn()} initialLens="territory" />
+    // Territory lens (default) shows Staged Recon with Rival Face-Off callout and active Conjunction Decree goal
+    const { container, getByTestId } = render(
+      <LivingPyramidView campaign={staged} onStageTriangle={vi.fn()} />
     );
+    const htmlTerritory = container.innerHTML;
     expect(htmlTerritory).toContain('data-testid="ls-decree-goal"');
     expect(htmlTerritory).toContain('First to 45 LP');
     expect(htmlTerritory).toContain('data-testid="lp-staged-recon"');
@@ -421,17 +428,15 @@ describe('LivingPyramidView', () => {
     expect(htmlTerritory).toContain(rival3.name);
 
     // My Reach lens keeps Staged Recon visible and updates SVG data-lens
-    const htmlMyReach = renderToStaticMarkup(
-      <LivingPyramidView campaign={staged} onStageTriangle={vi.fn()} initialLens="my-reach" />
-    );
+    fireEvent.click(getByTestId('lp-lens-my-reach'));
+    const htmlMyReach = container.innerHTML;
     expect(htmlMyReach).toContain('data-lens="my-reach"');
     expect(htmlMyReach).toContain('data-testid="lp-staged-recon"');
     expect(htmlMyReach).not.toContain('data-testid="lp-rival-scouting-card"');
 
     // Rival lens replaces Staged Recon with Compact Rival Scouting Card (never both stacked)
-    const htmlRivalLens = renderToStaticMarkup(
-      <LivingPyramidView campaign={staged} onStageTriangle={vi.fn()} initialLens={rival1.id} />
-    );
+    fireEvent.click(getByTestId(`lp-lens-${rival1.id}`));
+    const htmlRivalLens = container.innerHTML;
     expect(htmlRivalLens).toContain(`data-lens="${rival1.id}"`);
     expect(htmlRivalLens).toContain('data-testid="lp-rival-scouting-card"');
     expect(htmlRivalLens).not.toContain('data-testid="lp-staged-recon"');
@@ -520,9 +525,11 @@ describe('LivingPyramidView', () => {
     };
 
     // 1. My Reach lens
-    const htmlMyReach = renderToStaticMarkup(
-      <LivingPyramidView campaign={boardState} onStageTriangle={vi.fn()} initialLens="my-reach" />
+    const { container, getByTestId } = render(
+      <LivingPyramidView campaign={boardState} onStageTriangle={vi.fn()} />
     );
+    fireEvent.click(getByTestId('lp-lens-my-reach'));
+    const htmlMyReach = container.innerHTML;
 
     // Player's own 3★ sanctuary stays lit in gold sanctuary fill
     const myReachWizard = extractTileMarkup(htmlMyReach, 'wizard');
@@ -553,9 +560,8 @@ describe('LivingPyramidView', () => {
     );
 
     // 2. Rival1 lens applies identical unified Company lens rules in rival1's banner palette
-    const htmlRival1 = renderToStaticMarkup(
-      <LivingPyramidView campaign={boardState} onStageTriangle={vi.fn()} initialLens={rival1.id} />
-    );
+    fireEvent.click(getByTestId(`lp-lens-${rival1.id}`));
+    const htmlRival1 = container.innerHTML;
 
     // Rival1's own 3★ sanctuary (knight) stays lit in rival1's locked sanctuary fill
     const rival1Knight = extractTileMarkup(htmlRival1, 'knight');
@@ -591,11 +597,12 @@ describe('LivingPyramidView', () => {
       return html.slice(start, end);
     };
 
-    // Territory lens legend
-    const htmlTerritory = renderToStaticMarkup(
-      <LivingPyramidView campaign={campaign} onStageTriangle={vi.fn()} initialLens="territory" />
+    const { container, getByTestId } = render(
+      <LivingPyramidView campaign={campaign} onStageTriangle={vi.fn()} />
     );
-    const territoryLegend = extractLegend(htmlTerritory);
+
+    // Territory lens legend
+    const territoryLegend = extractLegend(container.innerHTML);
     expect(territoryLegend).toContain('data-legend-mode="territory"');
     expect(territoryLegend).toContain('0★ Open');
     expect(territoryLegend).toContain('1★–2★ Claimed');
@@ -605,50 +612,53 @@ describe('LivingPyramidView', () => {
     expect(territoryLegend).not.toContain('Unlocked');
     expect(territoryLegend).not.toContain('Holder ★');
 
+    const hexToRgb = (hex: string): string => {
+      const clean = hex.replace('#', '');
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      return `rgb(${r}, ${g}, ${b})`;
+    };
+
     // My Reach lens legend (Player gold palette + Staged)
-    const htmlMyReach = renderToStaticMarkup(
-      <LivingPyramidView campaign={campaign} onStageTriangle={vi.fn()} initialLens="my-reach" />
-    );
-    const myReachLegend = extractLegend(htmlMyReach);
+    fireEvent.click(getByTestId('lp-lens-my-reach'));
+    const myReachLegend = extractLegend(container.innerHTML);
     expect(myReachLegend).toContain('data-legend-mode="company"');
     expect(myReachLegend).toContain('Owned');
     expect(myReachLegend).toContain('Open Reach');
     expect(myReachLegend).toContain('Unlocked');
     expect(myReachLegend).toContain('Holder ★');
     expect(myReachLegend).toContain('Staged');
-    expect(myReachLegend).toContain('#f59e0b');
+    expect(myReachLegend).toContain(hexToRgb('#f59e0b'));
     expect(myReachLegend).not.toContain('Intent');
 
     // Rival lens legend (Rival banner palette + Intent)
-    const htmlRival = renderToStaticMarkup(
-      <LivingPyramidView campaign={campaign} onStageTriangle={vi.fn()} initialLens={rival1.id} />
-    );
-    const rivalLegend = extractLegend(htmlRival);
+    fireEvent.click(getByTestId(`lp-lens-${rival1.id}`));
+    const rivalLegend = extractLegend(container.innerHTML);
     expect(rivalLegend).toContain('data-legend-mode="company"');
     expect(rivalLegend).toContain('Owned');
     expect(rivalLegend).toContain('Open Reach');
     expect(rivalLegend).toContain('Unlocked');
     expect(rivalLegend).toContain('Holder ★');
     expect(rivalLegend).toContain('Intent');
-    expect(rivalLegend).toContain(rival1.bannerColor.primaryHex);
+    expect(rivalLegend).toContain(hexToRgb(rival1.bannerColor.primaryHex));
     expect(rivalLegend).not.toContain('Staged');
 
-    // Unknown/stale rival lens ID falls back to Territory legend matching SVG board fallback
-    const htmlUnknown = renderToStaticMarkup(
-      <LivingPyramidView campaign={campaign} onStageTriangle={vi.fn()} initialLens="unknown-rival" />
-    );
-    expect(extractLegend(htmlUnknown)).toContain('data-legend-mode="territory"');
+    // Switching back to Territory restores Territory legend
+    fireEvent.click(getByTestId('lp-lens-territory'));
+    expect(extractLegend(container.innerHTML)).toContain('data-legend-mode="territory"');
   });
 
   it('renders Pyramid help trigger and pyramid-intro SpriteHintBanner when onOpenGuide is wired', () => {
     const campaign = createCampaign({ seed: 42 });
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <LivingPyramidView
         campaign={campaign}
         onStageTriangle={vi.fn()}
         onOpenGuide={vi.fn()}
       />
     );
+    const html = container.innerHTML;
 
     expect(html).toContain('data-testid="lp-help-btn"');
     expect(html).toContain('data-testid="sprite-hint-pyramid-intro"');

@@ -7,7 +7,7 @@ import {
   TerrainSurface
 } from '../../core/grid/terrain';
 import { TERRAIN_SURFACE_STYLES } from './terrainTextures';
-import { PixelRotation } from './tokenAssets';
+import { PixelRotation } from '../common/tokenAssets';
 
 export type AttackDeliveryStyle = 'MELEE' | 'RANGED' | 'MAGIC';
 export type ClashAttackDirection = 'FG_TO_BG' | 'BG_TO_FG';

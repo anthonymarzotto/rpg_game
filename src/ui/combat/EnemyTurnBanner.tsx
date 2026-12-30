@@ -1,5 +1,5 @@
 import { CombatUnit } from '../../core/combat/types';
-import { resolveTokenAssetPath } from './tokenAssets';
+import { resolveTokenAssetPath } from '../common/tokenAssets';
 
 export interface EnemyTurnBannerProps {
   readonly activeCu: CombatUnit | undefined;

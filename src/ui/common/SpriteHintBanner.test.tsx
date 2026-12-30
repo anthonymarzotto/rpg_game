@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SpriteHintBanner } from './SpriteHintBanner';
-import { dismissHint, resetAllHints } from '../../core/storage/onboardingHints';
+import { dismissHint, resetAllHints } from './onboardingHints';
 
 function createMemoryStorage(): Storage {
   const map = new Map<string, string>();

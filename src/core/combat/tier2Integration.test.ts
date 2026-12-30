@@ -6,7 +6,7 @@ import { buildEncounterState } from './encounter';
 import { MockDiceRoller } from './dice';
 import { resolveAIProfile } from '../ai/heuristics';
 import { decideNextAction } from '../ai/decisionEngine';
-import { resolveTokenAssetPath, resolvePixelTokenBase } from '../../ui/combat/tokenAssets';
+import { resolveTokenAssetPath, resolvePixelTokenBase } from '../../ui/common/tokenAssets';
 import { assembleEnemySquad, createEnemyUnit } from '../campaign/encounterGenerator';
 import {
   IGNITE,

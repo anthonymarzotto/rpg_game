@@ -13,10 +13,8 @@ import {
 } from '../../core/campaign/threatBudget';
 import { computeCampaignStandings } from '../../core/campaign/leagueScoring';
 import { formatConjunctionDecreeGoal } from '../../core/campaign/conjunction';
-import { isLocalhost } from '../../core/config/environment';
+import { isLocalhost } from '../common/environment';
 import { CLASSES_BY_ID } from '../../data/classes';
-import { resolveTokenAssetPath } from '../combat/tokenAssets';
-import { getClassDisplayName } from '../common/classDisplay';
 import { ActiveSquadDock } from './ActiveSquadDock';
 import { ReserveBarracksTray } from './ReserveBarracksTray';
 import { HeroProgressionDrawer } from './HeroProgressionDrawer';
@@ -26,10 +24,8 @@ import {
   getNextChallengeStarRank,
   getTriangleRivalIntentIds
 } from '../../core/campaign/pyramidBoard';
-import {
-  LivingPyramidView,
-  formatChallengeStarRankLabel
-} from './LivingPyramidView';
+import { LivingPyramidView } from './LivingPyramidView';
+import { StagedReconPanel } from './StagedReconPanel';
 import {
   LeagueStandingsPanel,
   formatMovementSymbol
@@ -46,9 +42,6 @@ export interface CampHubProps {
   readonly onUpdateCampaign: (nextState: CampaignState) => void;
   readonly onExitToTitle?: () => void;
   readonly onSaveCampaign?: () => Promise<void> | void;
-  readonly initialTab?: CampHubTab;
-  readonly initialStandingsOpen?: boolean;
-  readonly initialInspectingHeroId?: string | null;
 }
 
 export function CampHub({
@@ -56,14 +49,11 @@ export function CampHub({
   onDeploySquad,
   onUpdateCampaign,
   onExitToTitle,
-  onSaveCampaign,
-  initialTab = 'camp',
-  initialStandingsOpen = false,
-  initialInspectingHeroId = null
+  onSaveCampaign
 }: CampHubProps) {
-  const [activeTab, setActiveTab] = useState<CampHubTab>(initialTab);
+  const [activeTab, setActiveTab] = useState<CampHubTab>('camp');
   const [swappingHeroId, setSwappingHeroId] = useState<string | null>(null);
-  const [inspectingHeroId, setInspectingHeroId] = useState<string | null>(initialInspectingHeroId);
+  const [inspectingHeroId, setInspectingHeroId] = useState<string | null>(null);
   const [hoveredHeroId, setHoveredHeroId] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [codexState, setCodexState] = useState<{
@@ -71,7 +61,7 @@ export function CampHub({
     shelf: CodexShelf;
     entryId?: string;
   }>({ isOpen: false, shelf: 'guide' });
-  const [isStandingsOpen, setIsStandingsOpen] = useState(initialStandingsOpen);
+  const [isStandingsOpen, setIsStandingsOpen] = useState(false);
 
   const openGuide = useCallback((entryId?: string) => {
     setCodexState({ isOpen: true, shelf: 'guide', entryId });
@@ -411,87 +401,15 @@ export function CampHub({
                 </div>
 
                 {activeTab === 'camp' && (
-                  <div
-                    className="camp-recon-popover"
-                    role="region"
-                    aria-label={`Staged Recon for ${stagedClassName}`}
-                    data-testid="camp-recon-popover"
-                  >
-                    <div className="camp-recon-popover-header">
-                      <div className="camp-recon-popover-title-group">
-                        <span
-                          className="camp-recon-popover-badge font-mono"
-                          data-testid="camp-recon-star-rank"
-                        >
-                          Staged · {formatChallengeStarRankLabel(stagedChallengeRank)} · Round {campaign.stage}
-                        </span>
-                        <span className="camp-recon-popover-title font-display">
-                          {stagedClassName}
-                        </span>
-                      </div>
-                      <span className="camp-recon-popover-budget font-mono">
-                        Budget: {stagedEnemyThreat || 30} pts
-                      </span>
-                    </div>
-
-                    {stagedFaceOffRival && (
-                      <div
-                        className="camp-recon-faceoff-banner font-ui"
-                        style={{
-                          borderColor: `${stagedFaceOffRival.bannerColor.primaryHex}88`,
-                          backgroundColor: `${stagedFaceOffRival.bannerColor.primaryHex}22`
-                        }}
-                        data-testid="camp-recon-faceoff-banner"
-                      >
-                        <span
-                          className="ls-color-dot"
-                          style={{ backgroundColor: stagedFaceOffRival.bannerColor.primaryHex }}
-                        />
-                        <span>
-                          ⚔ Rival Face-Off vs. <strong>{stagedFaceOffRival.name}</strong>
-                        </span>
-                      </div>
-                    )}
-
-                    <div className="camp-recon-popover-sub font-ui">
-                      {stagedFaceOffRival ? 'Rival Squad' : 'Contenders'} ({stagedEnemies.length})
-                    </div>
-
-                    <div className="camp-recon-popover-list">
-                      {stagedEnemies.map(({ unit }) => {
-                        const tokenSrc = resolveTokenAssetPath(unit);
-                        return (
-                          <div
-                            key={unit.id}
-                            className="camp-recon-popover-enemy"
-                            data-testid={`header-recon-enemy-${unit.id}`}
-                          >
-                            <div className="camp-recon-popover-avatar-wrap">
-                              {tokenSrc ? (
-                                <img
-                                  src={tokenSrc}
-                                  alt={unit.name}
-                                  className="camp-recon-popover-avatar pixel-art"
-                                />
-                              ) : (
-                                <span className="camp-recon-popover-fallback">
-                                  {unit.name.charAt(0)}
-                                </span>
-                              )}
-                            </div>
-                            <div className="camp-recon-popover-enemy-info">
-                              <span className="camp-recon-popover-enemy-name font-ui">
-                                {unit.name}
-                              </span>
-                              <span className="camp-recon-popover-enemy-class font-mono">
-                                Lv {unit.progression.currentLevel} {getClassDisplayName(unit.loadout.activeClassId)}
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  <StagedReconPanel
+                    variant="popover"
+                    stagedClassName={stagedClassName}
+                    stagedChallengeRank={stagedChallengeRank}
+                    round={campaign.stage}
+                    enemyThreatBudget={stagedEnemyThreat}
+                    faceOffRival={stagedFaceOffRival}
+                    enemies={stagedEnemies}
+                  />
                 )}
               </div>
             )}

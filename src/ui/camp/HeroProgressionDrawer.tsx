@@ -7,6 +7,8 @@ import { Ability } from '../../core/types/ability';
 import { NOVICE_CLASS_ID, UnitLoadout } from '../../core/types/loadout';
 import {
   allocateCampArchetypePoint,
+  grantDevHeroXp,
+  renameCampHero,
   updateCampUnitLoadout
 } from '../../core/campaign/transitions';
 import {
@@ -19,8 +21,8 @@ import {
   getArchetypeProgress,
   getHeroDisplayTitle,
   resolveUnitEquippedPassives
-} from './heroUtils';
-import { resolveTokenAssetPath } from '../combat/tokenAssets';
+} from '../common/heroUtils';
+import { resolveTokenAssetPath } from '../common/tokenAssets';
 import { ConstellationSvg } from '../pyramid/ConstellationSvg';
 import { POINTS_BY_ID, getOffNodeWaypoint, parseCoordKey } from '../pyramid/geometry';
 import {
@@ -40,15 +42,15 @@ import { CLASS_REGISTRY } from '../../data/classes';
 import { getMortalRegionById } from '../../data/regions';
 import { getClassPackage, getAbilityById, getPassiveById, MOMENTUM } from '../../data/packages';
 import { OffNodeChoiceModal } from './OffNodeChoiceModal';
-import { formatDisciplineName, formatDisciplineBadge } from '../combat/combatXpUtils';
-import { isLocalhost } from '../../core/config/environment';
+import { formatDisciplineName, formatDisciplineBadge } from '../common/combatXpUtils';
+import { isLocalhost } from '../common/environment';
 import { getEffectiveAbility, resolvePropertyTier } from '../../core/combat/modifiers';
 import { EffectiveAbility, PropertyAttribution } from '../../core/types/modifier';
 import { AbilityHybridBody } from '../common/AbilityDescriptionBlock';
 import { SpriteHintBanner } from '../common/SpriteHintBanner';
 import { buildUnitStatEntries } from '../common/UnitCard';
-import { getUnitStatusBadges } from '../combat/conditionBadges';
-import { ConditionBadgeItem } from '../combat/UnitStatusCard';
+import { getUnitStatusBadges } from '../common/conditionBadges';
+import { ConditionBadgeItem } from '../common/ConditionBadgeItem';
 
 function getAbilityAttributions(ability: Ability | EffectiveAbility): readonly PropertyAttribution[] {
   return 'attributions' in ability && Array.isArray(ability.attributions)
@@ -66,11 +68,6 @@ export interface HeroProgressionDrawerProps {
   readonly readOnly?: boolean;
   readonly combatUnit?: CombatUnit;
   readonly allCombatUnits?: ReadonlyMap<string, CombatUnit>;
-  readonly initialHoveredClassId?: string | null;
-  readonly initialHoveredWaypointKey?: string | null;
-  readonly initialSelectedWaypointKey?: string | null;
-  readonly initialLoadoutError?: string | null;
-  readonly initialOpenShardPickerSlot?: number | null;
 }
 
 export interface SlotShardPickerOption {
@@ -178,8 +175,6 @@ interface ConstellationChartPanelProps {
   readonly constellationPathD: string;
   readonly onSelectClass: (classId: string) => void;
   readonly onSelectWaypoint: (coordKey: string) => void;
-  readonly initialHoveredClassId?: string | null;
-  readonly initialHoveredWaypointKey?: string | null;
 }
 
 function ConstellationChartPanel({
@@ -189,14 +184,10 @@ function ConstellationChartPanel({
   selectedWaypointKey,
   constellationPathD,
   onSelectClass,
-  onSelectWaypoint,
-  initialHoveredClassId,
-  initialHoveredWaypointKey
+  onSelectWaypoint
 }: ConstellationChartPanelProps) {
-  const [hoveredClassId, setHoveredClassId] = useState<string | null>(initialHoveredClassId ?? null);
-  const [hoveredWaypointKey, setHoveredWaypointKey] = useState<string | null>(
-    initialHoveredWaypointKey ?? null
-  );
+  const [hoveredClassId, setHoveredClassId] = useState<string | null>(null);
+  const [hoveredWaypointKey, setHoveredWaypointKey] = useState<string | null>(null);
 
   const hoveredClassDef = hoveredClassId ? resolveClassDef(hoveredClassId) : undefined;
   const isHoveredUnlocked = hoveredClassDef ? unlockedSet.has(hoveredClassDef.id) : false;
@@ -368,23 +359,16 @@ export function HeroProgressionDrawer({
   onOpenGuide,
   readOnly = false,
   combatUnit,
-  allCombatUnits,
-  initialHoveredClassId,
-  initialHoveredWaypointKey,
-  initialSelectedWaypointKey,
-  initialLoadoutError,
-  initialOpenShardPickerSlot
+  allCombatUnits
 }: HeroProgressionDrawerProps) {
   const isReadOnly = Boolean(readOnly || !campaign || !onUpdateCampaign);
   const resolvedFaction = combatUnit?.faction ?? hero.faction ?? 'PLAYER';
   const isEnemyUnit = resolvedFaction === 'ENEMY';
 
-  const [selectedWaypointKey, setSelectedWaypointKey] = useState<string | null>(initialSelectedWaypointKey ?? null);
-  const [selectedClassId, setSelectedClassId] = useState<string | null>(initialSelectedWaypointKey ? null : hero.loadout.activeClassId);
-  const [loadoutError, setLoadoutError] = useState<string | null>(initialLoadoutError ?? null);
-  const [openShardPickerSlot, setOpenShardPickerSlot] = useState<number | null>(
-    initialOpenShardPickerSlot ?? null
-  );
+  const [selectedWaypointKey, setSelectedWaypointKey] = useState<string | null>(null);
+  const [selectedClassId, setSelectedClassId] = useState<string | null>(hero.loadout.activeClassId);
+  const [loadoutError, setLoadoutError] = useState<string | null>(null);
+  const [openShardPickerSlot, setOpenShardPickerSlot] = useState<number | null>(null);
   const [pendingOffNode, setPendingOffNode] = useState<{
     readonly archetype: Archetype;
     readonly targetPoints: ArchetypePoints;
@@ -915,25 +899,8 @@ export function HeroProgressionDrawer({
 
   const handleDevGrantXp = useCallback(() => {
     if (!campaign || !onUpdateCampaign || isReadOnly) return;
-    const currentXp = hero.progression.accumulatedXp ?? { fighter: 0, rogue: 0, mage: 0 };
-    const updatedHero: Unit = {
-      ...hero,
-      progression: {
-        ...hero.progression,
-        accumulatedXp: {
-          fighter: currentXp.fighter + 10,
-          rogue: currentXp.rogue + 10,
-          mage: currentXp.mage + 10
-        }
-      }
-    };
-    const nextRoster = campaign.roster.map((u) => (u.id === hero.id ? updatedHero : u));
-    onUpdateCampaign({
-      ...campaign,
-      roster: nextRoster,
-      updatedAt: Date.now()
-    });
-  }, [hero, campaign, onUpdateCampaign, isReadOnly]);
+    onUpdateCampaign(grantDevHeroXp(campaign, hero.id, 10));
+  }, [hero.id, campaign, onUpdateCampaign, isReadOnly]);
 
   const handleStartRename = useCallback(() => {
     if (isReadOnly) return;
@@ -953,24 +920,15 @@ export function HeroProgressionDrawer({
     }
     const trimmed = draftName.trim();
     if (trimmed.length >= 2 && trimmed.length <= 24) {
-      if (trimmed !== hero.name) {
-        const updatedHero: Unit = {
-          ...hero,
-          name: trimmed
-        };
-        const nextRoster = campaign.roster.map((u) => (u.id === hero.id ? updatedHero : u));
-        onUpdateCampaign({
-          ...campaign,
-          roster: nextRoster,
-          updatedAt: Date.now()
-        });
+      const nextCampaign = renameCampHero(campaign, hero.id, trimmed);
+      if (nextCampaign !== campaign) {
+        onUpdateCampaign(nextCampaign);
       }
-      setIsRenaming(false);
     } else {
       setDraftName(hero.name);
-      setIsRenaming(false);
     }
-  }, [draftName, hero, campaign, onUpdateCampaign, isReadOnly]);
+    setIsRenaming(false);
+  }, [draftName, hero.id, hero.name, campaign, onUpdateCampaign, isReadOnly]);
 
   const handleRenameKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -1391,8 +1349,6 @@ export function HeroProgressionDrawer({
               constellationPathD={constellationPathD}
               onSelectClass={handleSelectClass}
               onSelectWaypoint={handleSelectWaypoint}
-              initialHoveredClassId={initialHoveredClassId}
-              initialHoveredWaypointKey={initialHoveredWaypointKey}
             />
 
             {/* Persistent Inspector Card (Waypoint or Class) */}

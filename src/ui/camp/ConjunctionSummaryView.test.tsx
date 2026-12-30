@@ -1,10 +1,15 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, fireEvent, cleanup } from '@testing-library/react';
 import { createCampaign } from '../../core/campaign/campaignFactory';
 import { recordStarClaim } from '../../core/campaign/pyramidBoard';
 import { ConjunctionSummaryView } from './ConjunctionSummaryView';
 
 describe('ConjunctionSummaryView', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
   it('crowns the player company cleanly with derived standings, highlights, and action buttons', () => {
     const base = createCampaign({
       seed: 801,
@@ -31,13 +36,14 @@ describe('ConjunctionSummaryView', () => {
       }
     };
 
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <ConjunctionSummaryView
         campaign={concluded}
         onBeginNewConjunction={vi.fn()}
         onReturnToTitle={vi.fn()}
       />
     );
+    const html = container.innerHTML;
 
     expect(html).toContain('data-testid="conjunction-summary-view"');
     expect(html).toContain('data-testid="conjunction-champion-name"');
@@ -78,13 +84,14 @@ describe('ConjunctionSummaryView', () => {
       }
     };
 
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <ConjunctionSummaryView
         campaign={concluded}
         onBeginNewConjunction={vi.fn()}
         onReturnToTitle={vi.fn()}
       />
     );
+    const html = container.innerHTML;
 
     expect(html).toContain(winningRival.name);
     expect(html).toContain('is-rival-win');
@@ -108,14 +115,15 @@ describe('ConjunctionSummaryView', () => {
       }
     };
 
-    const html = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <ConjunctionSummaryView
         campaign={concluded}
         onBeginNewConjunction={vi.fn()}
         onReturnToTitle={vi.fn()}
-        initialBoardModalOpen
       />
     );
+    fireEvent.click(getByTestId('conjunction-inspect-board-btn'));
+    const html = container.innerHTML;
 
     expect(html).toContain('data-testid="conjunction-final-board-modal"');
     expect(html).toContain('Final Living Pyramid Board');
@@ -140,15 +148,16 @@ describe('ConjunctionSummaryView', () => {
       }
     };
 
-    const html = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <ConjunctionSummaryView
         campaign={concluded}
         onGrantWish={vi.fn()}
         onBeginNewConjunction={vi.fn()}
         onReturnToTitle={vi.fn()}
-        initialSelectedUnitId={concluded.roster[1].id}
       />
     );
+    fireEvent.click(getByTestId(`wish-option-${concluded.roster[1].id}`));
+    const html = container.innerHTML;
 
     expect(html).toContain('data-testid="conjunction-wish-picker"');
     expect(html).not.toContain('data-testid="conjunction-epilogue-card"');
@@ -158,7 +167,7 @@ describe('ConjunctionSummaryView', () => {
     expect(html).toContain('data-testid="conjunction-confirm-wish-btn"');
     expect(html).toContain(concluded.roster[1].name);
     expect(html).toContain('data-testid="conjunction-wish-required-hint"');
-    expect(html).toMatch(/disabled=""[^>]*data-testid="conjunction-begin-new-btn"/);
+    expect((getByTestId('conjunction-begin-new-btn') as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('renders the Player Wayfarer Epilogue Card with a renamed hero live name and enables Begin New Conjunction', () => {
@@ -180,7 +189,7 @@ describe('ConjunctionSummaryView', () => {
       }
     };
 
-    const html = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <ConjunctionSummaryView
         campaign={concluded}
         onGrantWish={vi.fn()}
@@ -188,6 +197,7 @@ describe('ConjunctionSummaryView', () => {
         onReturnToTitle={vi.fn()}
       />
     );
+    const html = container.innerHTML;
 
     expect(html).toContain('data-testid="conjunction-epilogue-card"');
     expect(html).not.toContain('data-testid="conjunction-wish-picker"');
@@ -195,7 +205,7 @@ describe('ConjunctionSummaryView', () => {
     expect(html).toContain('Rowan Bright');
     expect(html).toContain(renamedUnit.background!.wish.title);
     expect(html).toContain('data-testid="epilogue-world-mark"');
-    expect(html).not.toMatch(/disabled=""[^>]*data-testid="conjunction-begin-new-btn"/);
+    expect((getByTestId('conjunction-begin-new-btn') as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('immediately renders the Rival Company Epilogue Card on Rival #1 win with enabled Begin New Conjunction', () => {
@@ -218,18 +228,19 @@ describe('ConjunctionSummaryView', () => {
       }
     };
 
-    const html = renderToStaticMarkup(
+    const { container, getByTestId } = render(
       <ConjunctionSummaryView
         campaign={concluded}
         onBeginNewConjunction={vi.fn()}
         onReturnToTitle={vi.fn()}
       />
     );
+    const html = container.innerHTML;
 
     expect(html).toContain('data-testid="conjunction-epilogue-card"');
     expect(html).not.toContain('data-testid="conjunction-wish-picker"');
     expect(html).toContain(winningRival.companyWish.title);
     expect(html).toContain('data-testid="epilogue-world-mark"');
-    expect(html).not.toMatch(/disabled=""[^>]*data-testid="conjunction-begin-new-btn"/);
+    expect((getByTestId('conjunction-begin-new-btn') as HTMLButtonElement).disabled).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
-import { parseCodexDocument } from './codexParser';
-import { CANONICAL_CODEX_CATEGORIES, CodexCategory, CodexEntry } from './types';
+import { parseCodexDocument } from '../../core/lore/codexParser';
+import { CANONICAL_CODEX_CATEGORIES, CodexCategory, CodexEntry } from '../../core/lore/types';
 
 const rawLoreModules = import.meta.glob('../../../docs/lore/**/*.md', {
   query: '?raw',

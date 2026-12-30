@@ -195,4 +195,47 @@ describe('stateSerializer', () => {
     expect(hydratedLegacy.arena.getBiome()).toBe('meadow');
     expect(hydratedLegacy.arena.getAllTiles()[0].terrainType).toBeUndefined();
   });
+
+  it('rejects malformed trial JSON payloads with incompatible version, bad tiles, bad unitPositions, or invalid units', () => {
+    const arena = createRadialArena(1);
+    const hero = createMockUnit('hero', 'Player Hero', 'PLAYER');
+    arena.setUnitPosition(hero.id, { q: 0, r: 0 });
+    const valid = serializeCombatState(createCombatState(arena, [hero], hero.id));
+
+    expect(() => importTrialJson('{ not valid json')).toThrow('Malformed trial JSON');
+    expect(() => importTrialJson('[]')).toThrow('Expected root object');
+    expect(() => importTrialJson(JSON.stringify({ ...valid, version: 99 }))).toThrow(
+      'Incompatible trial version'
+    );
+    expect(() => importTrialJson(JSON.stringify({ ...valid, version: undefined }))).toThrow(
+      'Incompatible trial version'
+    );
+    expect(() =>
+      importTrialJson(JSON.stringify({ ...valid, arena: { ...valid.arena, tiles: 'bad' } }))
+    ).toThrow('Malformed arena.tiles');
+    expect(() =>
+      importTrialJson(
+        JSON.stringify({
+          ...valid,
+          arena: { ...valid.arena, tiles: [{ coord: { q: 'x', r: 0 }, elevation: 0, isWalkable: true }] }
+        })
+      )
+    ).toThrow('Malformed arena.tiles');
+    expect(() =>
+      importTrialJson(
+        JSON.stringify({
+          ...valid,
+          arena: { ...valid.arena, unitPositions: [['hero', { q: 0 }]] }
+        })
+      )
+    ).toThrow('Malformed arena.unitPositions');
+    expect(() =>
+      importTrialJson(
+        JSON.stringify({
+          ...valid,
+          units: { hero: { currentHp: 10 } }
+        })
+      )
+    ).toThrow('Missing or malformed units payload');
+  });
 });

@@ -136,8 +136,7 @@ export const PIXEL_ROTATIONS = [
 
 export type PixelRotation = (typeof PIXEL_ROTATIONS)[number];
 
-const rawBase = typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL ? import.meta.env.BASE_URL : './';
-const BASE_URL = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+import { resolvePublicAssetUrl } from './assetPaths';
 
 /**
  * Checks whether an asset source URL belongs to the pixel token set.
@@ -158,7 +157,7 @@ export function resolvePixelRotationPath(
   if (!pixelBase) {
     return null;
   }
-  return `${BASE_URL}assets/tokens/pixel/${pixelBase}/rotations/${rotation}.png`;
+  return resolvePublicAssetUrl(`assets/tokens/pixel/${pixelBase}/rotations/${rotation}.png`);
 }
 
 /**
@@ -186,8 +185,8 @@ export function getUnitTokenUrls(unit: Unit): string[] {
   if (!pixelBase) {
     return [];
   }
-  return PIXEL_ROTATIONS.map(
-    (rot) => `${BASE_URL}assets/tokens/pixel/${pixelBase}/rotations/${rot}.png`
+  return PIXEL_ROTATIONS.map((rot) =>
+    resolvePublicAssetUrl(`assets/tokens/pixel/${pixelBase}/rotations/${rot}.png`)
   );
 }
 

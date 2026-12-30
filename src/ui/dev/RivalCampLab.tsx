@@ -433,10 +433,6 @@ export function stepRivalLeagueSimRounds(
   return curState;
 }
 
-export interface RivalCampLabProps {
-  readonly initialState?: RivalCampLabState;
-}
-
 const EMPTY_PYRAMID_BOARD = createInitialPyramidBoard();
 const EMPTY_SET: ReadonlySet<string> = new Set<string>();
 
@@ -445,9 +441,9 @@ function formatWinRatePct(rec: GuardianStarWinRecord): string {
   return `${Math.round((rec.wins / rec.total) * 100)}%`;
 }
 
-export function RivalCampLab({ initialState }: RivalCampLabProps) {
+export function RivalCampLab() {
   const [labState, setLabState] = useState<RivalCampLabState>(
-    () => initialState ?? createInitialRivalCampLabState(2026)
+    () => createInitialRivalCampLabState(2026)
   );
   const [seedInput, setSeedInput] = useState<string>(() => String(labState.seed));
   const [hoveredClassId, setHoveredClassId] = useState<string | null>(null);

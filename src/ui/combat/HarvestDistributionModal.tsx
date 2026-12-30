@@ -2,12 +2,15 @@ import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Unit } from '../../core/types/unit';
 import { InBattleXp } from '../../core/combat/types';
 import { calculateRetainedPartyXp } from '../../core/campaign/transitions';
+import { focusLevelUpPool } from '../../core/progression/xpAllocation';
 import { LEVEL_XP_THRESHOLDS } from '../../core/config/balance';
 import { MAX_LEVEL } from '../../core/progression/pyramid';
-import { resolveTokenAssetPath } from './tokenAssets';
+import { resolveTokenAssetPath } from '../common/tokenAssets';
 import { SpriteHintBanner } from '../common/SpriteHintBanner';
 import { getClassDisplayName } from '../common/classDisplay';
 import './HarvestDistributionModal.css';
+
+export { focusLevelUpPool };
 
 export interface HarvestDistributionModalProps {
   readonly isOpen: boolean;
@@ -29,60 +32,6 @@ const ARCHETYPES: {
   { key: 'rogue', attrKey: 'finesse', label: 'Finesse', icon: '🗡️', tag: 'FINESSE' },
   { key: 'mage', attrKey: 'focus', label: 'Focus', icon: '✨', tag: 'FOCUS' }
 ];
-
-export function focusLevelUpPool(
-  retainedPool: InBattleXp,
-  squadUnits: readonly Unit[]
-): Record<string, InBattleXp> {
-  const allocations: Record<string, InBattleXp> = {};
-  for (const unit of squadUnits) {
-    allocations[unit.id] = { fighter: 0, rogue: 0, mage: 0 };
-  }
-  if (squadUnits.length === 0) return allocations;
-
-  const archetypes: (keyof InBattleXp)[] = ['fighter', 'rogue', 'mage'];
-  for (const arch of archetypes) {
-    let remaining = retainedPool[arch] ?? 0;
-    if (remaining <= 0) continue;
-
-    const unitEntries = squadUnits.map((unit, index) => {
-      const currentLevel = unit.progression?.currentLevel ?? 0;
-      const isMaxLevel = currentLevel >= MAX_LEVEL;
-      const threshold = LEVEL_XP_THRESHOLDS[currentLevel] ?? 5;
-      const base = unit.progression?.accumulatedXp?.[arch] ?? 0;
-      const needed = Math.max(0, threshold - base);
-      return { id: unit.id, index, isMaxLevel, base, needed };
-    });
-
-    const thresholdCandidates = unitEntries
-      .filter((entry) => !entry.isMaxLevel && entry.needed > 0)
-      .sort((a, b) => {
-        if (a.needed !== b.needed) return a.needed - b.needed;
-        if (a.base !== b.base) return b.base - a.base;
-        return a.index - b.index;
-      });
-
-    for (const candidate of thresholdCandidates) {
-      if (remaining <= 0) break;
-      const grant = Math.min(remaining, candidate.needed);
-      allocations[candidate.id][arch] += grant;
-      remaining -= grant;
-    }
-
-    if (remaining > 0) {
-      const nonMaxFallback = unitEntries
-        .filter((entry) => !entry.isMaxLevel)
-        .sort((a, b) => {
-          if (a.base !== b.base) return b.base - a.base;
-          return a.index - b.index;
-        })[0];
-      const targetId = nonMaxFallback?.id ?? squadUnits[0].id;
-      allocations[targetId][arch] += remaining;
-    }
-  }
-
-  return allocations;
-}
 
 export function HarvestDistributionModal({
   isOpen,

@@ -83,10 +83,12 @@ export const BRACE: Ability = {
       }
     },
     {
-      type: 'ARMOR_BUFF',
-      magnitude: 2,
+      type: 'STAT_MODIFIER',
       durationTurns: 1,
       targetScope: 'SELF',
+      statModifiers: {
+        armor: 2
+      },
       applyOn: 'ALWAYS'
     }
   ]
@@ -231,9 +233,11 @@ export const FROSTBITE: Ability = {
       }
     },
     {
-      type: 'SLOW',
-      magnitude: 1,
-      durationTurns: 1
+      type: 'STAT_MODIFIER',
+      durationTurns: 1,
+      statModifiers: {
+        move: -1
+      }
     }
   ]
 };
@@ -250,9 +254,11 @@ export const MINOR_WARD: Ability = {
   damageType: 'NONE',
   effects: [
     {
-      type: 'WARD_BUFF',
-      magnitude: 2,
-      durationTurns: 1
+      type: 'STAT_MODIFIER',
+      durationTurns: 1,
+      statModifiers: {
+        ward: 2
+      }
     }
   ]
 };

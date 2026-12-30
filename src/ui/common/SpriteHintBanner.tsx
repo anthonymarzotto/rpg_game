@@ -4,7 +4,7 @@ import {
   OnboardingHintId,
   dismissHint,
   isHintDismissed
-} from '../../core/storage/onboardingHints';
+} from './onboardingHints';
 import { CosmicSprite } from './CosmicSprite';
 import './SpriteHintBanner.css';
 

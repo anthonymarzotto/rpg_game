@@ -12,7 +12,7 @@ import {
   HIGHWAYMAN_PACKAGE
 } from '../../data/packages/highwayman';
 import { getClassPackage, getAbilityById, getPassiveById } from '../../data/packages';
-import { resolveTokenAssetPath, resolvePixelTokenBase } from '../../ui/combat/tokenAssets';
+import { resolveTokenAssetPath, resolvePixelTokenBase } from '../../ui/common/tokenAssets';
 import { HEX_DIRECTIONS } from '../grid/hex';
 import { resolveUnitLoadout, LoadoutLookupProviders } from '../units/loadout';
 import { Unit } from '../types/unit';

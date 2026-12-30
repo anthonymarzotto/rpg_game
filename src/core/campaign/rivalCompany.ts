@@ -36,8 +36,8 @@ import {
   advanceUnitArchetypeLevel,
   AllocateCampArchetypeOptions,
   applyValidatedUnitLoadout
-} from './transitions';
-import { generateProceduralRecruit } from './campaignFactory';
+} from './unitProgression';
+import { generateProceduralRecruit } from './recruitFactory';
 import { draftRivalCompanyWish, RivalCompanyWish } from './wishes';
 import { CLASS_REGISTRY, CLASSES_BY_ID } from '../../data/classes';
 import { getAbilityById, getClassPackage } from '../../data/packages';

@@ -21,7 +21,6 @@ export const ROOFTOP_VAULT: Ability = {
     {
       type: 'STAT_MODIFIER',
       targetScope: 'SELF',
-      magnitude: 2,
       durationTurns: 1,
       statModifiers: {
         evasion: 2

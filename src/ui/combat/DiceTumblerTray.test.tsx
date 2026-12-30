@@ -1,10 +1,39 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { DiceTumblerTray, SvgD20, SvgDamageDie } from './DiceTumblerTray';
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, act, fireEvent, cleanup } from '@testing-library/react';
+import {
+  DICE_TRAY_TIMINGS,
+  DiceTumblerTray,
+  SvgD20,
+  SvgDamageDie
+} from './DiceTumblerTray';
 import { DiceRollBreakdown } from '../../core/combat/types';
 import { createRecruit } from '../../core/units/unitFactory';
 
+function advanceToStage(target: 'STAGE1_SETTLE' | 'STAGE2_TUMBLE' | 'STAGE2_SETTLE') {
+  act(() => {
+    vi.advanceTimersByTime(DICE_TRAY_TIMINGS.STAGE1_TUMBLE_MS);
+  });
+  if (target === 'STAGE1_SETTLE') return;
+  act(() => {
+    vi.advanceTimersByTime(DICE_TRAY_TIMINGS.STAGE1_SETTLE_MS);
+  });
+  if (target === 'STAGE2_TUMBLE') return;
+  act(() => {
+    vi.advanceTimersByTime(DICE_TRAY_TIMINGS.STAGE2_TUMBLE_MS);
+  });
+}
+
 describe('DiceTumblerTray Component', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
   const baseBreakdown: DiceRollBreakdown = {
     d20Rolls: [15],
     keptD20: 15,
@@ -23,17 +52,17 @@ describe('DiceTumblerTray Component', () => {
 
   it('withholds resolved attack score during STAGE1_TUMBLE and reveals it on STAGE1_SETTLE (UX.11)', () => {
     const onComplete = vi.fn();
-    const tumbleHtml = renderToStaticMarkup(
+    const { container } = render(
       <DiceTumblerTray
         attackerName="Garrick"
         targetName="Ash Infiltrator"
         abilityName="Lance Charge"
         diceBreakdown={baseBreakdown}
         onComplete={onComplete}
-        initialStage="STAGE1_TUMBLE"
       />
     );
 
+    const tumbleHtml = container.innerHTML;
     expect(tumbleHtml).toContain('Garrick');
     expect(tumbleHtml).toContain('Ash Infiltrator');
     expect(tumbleHtml).toContain('Lance Charge');
@@ -41,49 +70,34 @@ describe('DiceTumblerTray Component', () => {
     expect(tumbleHtml).toContain('Rolling vs Evasion 12...');
     expect(tumbleHtml).not.toContain('score-val');
 
-    const settleHtml = renderToStaticMarkup(
-      <DiceTumblerTray
-        attackerName="Garrick"
-        targetName="Ash Infiltrator"
-        abilityName="Lance Charge"
-        diceBreakdown={baseBreakdown}
-        onComplete={onComplete}
-        initialStage="STAGE1_SETTLE"
-      />
-    );
-
+    advanceToStage('STAGE1_SETTLE');
+    const settleHtml = container.innerHTML;
     expect(settleHtml).toContain('18');
     expect(settleHtml).toContain('vs 12');
     expect(settleHtml).toContain('SOLID HIT!');
   });
 
   it('withholds resolved damage equation during STAGE2_TUMBLE and reveals soak math on STAGE2_SETTLE (UX.11, B.14)', () => {
-    const stage2TumbleHtml = renderToStaticMarkup(
+    const { container } = render(
       <DiceTumblerTray
         attackerName="Warrior"
         targetName="Target"
         abilityName="Strike"
         diceBreakdown={baseBreakdown}
         onComplete={vi.fn()}
-        initialStage="STAGE2_TUMBLE"
       />
     );
 
+    advanceToStage('STAGE2_TUMBLE');
+    const stage2TumbleHtml = container.innerHTML;
     expect(stage2TumbleHtml).toContain('Rolling Damage Dice...');
     expect(stage2TumbleHtml).not.toContain('6 DMG');
     expect(stage2TumbleHtml).not.toContain('- 2 Armor');
 
-    const stage2SettleHtml = renderToStaticMarkup(
-      <DiceTumblerTray
-        attackerName="Warrior"
-        targetName="Target"
-        abilityName="Strike"
-        diceBreakdown={baseBreakdown}
-        onComplete={vi.fn()}
-        initialStage="STAGE2_SETTLE"
-      />
-    );
-
+    act(() => {
+      vi.advanceTimersByTime(DICE_TRAY_TIMINGS.STAGE2_TUMBLE_MS);
+    });
+    const stage2SettleHtml = container.innerHTML;
     expect(stage2SettleHtml).toContain('Damage Roll');
     expect(stage2SettleHtml).toContain('d8');
     expect(stage2SettleHtml).toContain('- 2 Armor');
@@ -100,17 +114,18 @@ describe('DiceTumblerTray Component', () => {
       totalDamage: 0
     };
 
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <DiceTumblerTray
         attackerName="Rogue"
         targetName="Target"
         abilityName="Strike"
         diceBreakdown={missBreakdown}
         onComplete={vi.fn()}
-        initialStage="STAGE1_SETTLE"
       />
     );
 
+    advanceToStage('STAGE1_SETTLE');
+    const html = container.innerHTML;
     expect(html).toContain('stamp-miss');
     expect(html).toContain('>MISS<');
     expect(html).not.toContain('EVADED / MISS');
@@ -125,7 +140,7 @@ describe('DiceTumblerTray Component', () => {
       totalScore: 19
     };
 
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <DiceTumblerTray
         attackerName="Rogue"
         targetName="Target"
@@ -135,6 +150,7 @@ describe('DiceTumblerTray Component', () => {
       />
     );
 
+    const html = container.innerHTML;
     expect(html).toContain('ADVANTAGE');
     expect(html).toContain('Quick Thrust');
     expect(html).toContain('die-d20');
@@ -151,7 +167,7 @@ describe('DiceTumblerTray Component', () => {
       totalDamage: 0
     };
 
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <DiceTumblerTray
         attackerName="Rogue"
         targetName="Target"
@@ -161,6 +177,7 @@ describe('DiceTumblerTray Component', () => {
       />
     );
 
+    const html = container.innerHTML;
     expect(html).toContain('DISADVANTAGE');
     // Spoiler-free layout preserves the two-stage layout while pending
     expect(html).toContain('stage-damage');
@@ -175,7 +192,7 @@ describe('DiceTumblerTray Component', () => {
       totalDamage: 0
     };
 
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <DiceTumblerTray
         attackerName="Cleric"
         targetName="Target"
@@ -185,7 +202,7 @@ describe('DiceTumblerTray Component', () => {
       />
     );
 
-    expect(html).not.toContain('stage-damage');
+    expect(container.innerHTML).not.toContain('stage-damage');
   });
 
   it('renders critical hit stamp and flare on CRITICAL_HIT', () => {
@@ -197,17 +214,18 @@ describe('DiceTumblerTray Component', () => {
       hitOutcome: 'CRITICAL_HIT'
     };
 
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <DiceTumblerTray
         attackerName="Warrior"
         targetName="Target"
         abilityName="Power Strike"
         diceBreakdown={critBreakdown}
         onComplete={vi.fn()}
-        initialStage="STAGE1_SETTLE"
       />
     );
 
+    advanceToStage('STAGE1_SETTLE');
+    const html = container.innerHTML;
     expect(html).toContain('Power Strike');
     expect(html).toContain('score-val crit');
     expect(html).toContain('CRITICAL HIT!');
@@ -217,7 +235,7 @@ describe('DiceTumblerTray Component', () => {
     const attacker = createRecruit('att', 'Garrick', { faction: 'PLAYER' });
     const target = createRecruit('def', 'Goblin', { faction: 'ENEMY' });
 
-    const rollingHtml = renderToStaticMarkup(
+    const { container } = render(
       <DiceTumblerTray
         attackerName="Garrick"
         targetName="Goblin"
@@ -231,10 +249,11 @@ describe('DiceTumblerTray Component', () => {
         targetHpAfter={0}
         targetMaxHp={14}
         onComplete={vi.fn()}
-        initialStage="STAGE2_TUMBLE"
       />
     );
 
+    advanceToStage('STAGE2_TUMBLE');
+    const rollingHtml = container.innerHTML;
     expect(rollingHtml).toContain('data-attack-direction="FG_TO_BG"');
     expect(rollingHtml).toContain('north-west.png');
     expect(rollingHtml).toContain('south-east.png');
@@ -243,24 +262,10 @@ describe('DiceTumblerTray Component', () => {
     expect(rollingHtml).not.toContain('clash-defeated-skull-overlay');
     expect(rollingHtml).not.toContain('diorama-callout');
 
-    const settledHtml = renderToStaticMarkup(
-      <DiceTumblerTray
-        attackerName="Garrick"
-        targetName="Goblin"
-        abilityName="Strike"
-        diceBreakdown={baseBreakdown}
-        attackerUnit={attacker}
-        targetUnit={target}
-        attackerHp={16}
-        attackerMaxHp={20}
-        targetHpBefore={6}
-        targetHpAfter={0}
-        targetMaxHp={14}
-        onComplete={vi.fn()}
-        initialStage="STAGE2_SETTLE"
-      />
-    );
-
+    act(() => {
+      vi.advanceTimersByTime(DICE_TRAY_TIMINGS.STAGE2_TUMBLE_MS);
+    });
+    const settledHtml = container.innerHTML;
     expect(settledHtml).toContain('0/14');
     expect(settledHtml).toContain('clash-defeated-skull-overlay');
     expect(settledHtml).toContain('🏳️');
@@ -271,37 +276,38 @@ describe('DiceTumblerTray Component', () => {
   });
 
   it('renders SvgD20 component correctly', () => {
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <SvgD20 value={18} displayNumber={18} isCrit={true} />
     );
+    const html = container.innerHTML;
 
     expect(html).toContain('dice-d20');
     expect(html).toContain('18');
   });
 
   it('renders SvgDamageDie component for d4, d6, d8, d10, and d12 correctly', () => {
-    const htmlD4 = renderToStaticMarkup(<SvgDamageDie die={{ sides: 4, roll: 3 }} displayNumber={3} />);
-    expect(htmlD4).toContain('sides-4');
-    expect(htmlD4).toContain('d4-outer-border');
+    const { container: c4 } = render(<SvgDamageDie die={{ sides: 4, roll: 3 }} displayNumber={3} />);
+    expect(c4.innerHTML).toContain('sides-4');
+    expect(c4.innerHTML).toContain('d4-outer-border');
 
-    const htmlD6 = renderToStaticMarkup(<SvgDamageDie die={{ sides: 6, roll: 4 }} displayNumber={4} />);
-    expect(htmlD6).toContain('sides-6');
-    expect(htmlD6).toContain('d6-outer-border');
+    const { container: c6 } = render(<SvgDamageDie die={{ sides: 6, roll: 4 }} displayNumber={4} />);
+    expect(c6.innerHTML).toContain('sides-6');
+    expect(c6.innerHTML).toContain('d6-outer-border');
 
-    const htmlD8 = renderToStaticMarkup(<SvgDamageDie die={{ sides: 8, roll: 6 }} displayNumber={6} />);
-    expect(htmlD8).toContain('sides-8');
-    expect(htmlD8).toContain('d8-outer-diamond');
+    const { container: c8 } = render(<SvgDamageDie die={{ sides: 8, roll: 6 }} displayNumber={6} />);
+    expect(c8.innerHTML).toContain('sides-8');
+    expect(c8.innerHTML).toContain('d8-outer-diamond');
 
-    const htmlD10 = renderToStaticMarkup(<SvgDamageDie die={{ sides: 10, roll: 9 }} displayNumber={9} />);
-    expect(htmlD10).toContain('sides-10');
-    expect(htmlD10).toContain('d10-outer-border');
+    const { container: c10 } = render(<SvgDamageDie die={{ sides: 10, roll: 9 }} displayNumber={9} />);
+    expect(c10.innerHTML).toContain('sides-10');
+    expect(c10.innerHTML).toContain('d10-outer-border');
 
-    const htmlD12 = renderToStaticMarkup(<SvgDamageDie die={{ sides: 12, roll: 11 }} displayNumber={11} />);
-    expect(htmlD12).toContain('sides-12');
-    expect(htmlD12).toContain('d12-center-pentagon');
+    const { container: c12 } = render(<SvgDamageDie die={{ sides: 12, roll: 11 }} displayNumber={11} />);
+    expect(c12.innerHTML).toContain('sides-12');
+    expect(c12.innerHTML).toContain('d12-center-pentagon');
   });
 
-  it('renders attack-roll-tooltip inside mod-val when modifierBreakdown is present (B.13)', () => {
+  it('renders attack-roll-tooltip on hover when modifierBreakdown is present (B.13)', () => {
     const breakdownWithMods: DiceRollBreakdown = {
       ...baseBreakdown,
       netModifier: 0,
@@ -312,27 +318,31 @@ describe('DiceTumblerTray Component', () => {
       ]
     };
 
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <DiceTumblerTray
         attackerName="Archer"
         targetName="Sentry"
         abilityName="Shoot"
         diceBreakdown={breakdownWithMods}
         onComplete={vi.fn()}
-        initialStage="STAGE1_SETTLE"
       />
     );
 
-    expect(html).toContain('has-tooltip');
-    expect(html).toContain('attack-roll-tooltip');
-    expect(html).toContain('Attack Roll Formula');
-    expect(html).toContain('Low Ground');
-    expect(html).toContain('-2');
-    expect(html).toContain('Finesse');
-    expect(html).toContain('+2');
+    advanceToStage('STAGE1_SETTLE');
+    const trigger = container.querySelector('.has-tooltip');
+    expect(trigger).not.toBeNull();
+    fireEvent.mouseEnter(trigger!);
+
+    const bodyHtml = document.body.innerHTML;
+    expect(bodyHtml).toContain('attack-roll-tooltip');
+    expect(bodyHtml).toContain('Attack Roll Formula');
+    expect(bodyHtml).toContain('Low Ground');
+    expect(bodyHtml).toContain('-2');
+    expect(bodyHtml).toContain('Finesse');
+    expect(bodyHtml).toContain('+2');
   });
 
-  it('renders damage-roll-tooltip inside Stage 2 equation when damageBreakdownComponents is present (UX.14)', () => {
+  it('renders damage-roll-tooltip on hover inside Stage 2 equation when damageBreakdownComponents is present (UX.14)', () => {
     const breakdownWithDmgComponents: DiceRollBreakdown = {
       ...baseBreakdown,
       damageBreakdownComponents: [
@@ -342,29 +352,34 @@ describe('DiceTumblerTray Component', () => {
       ]
     };
 
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <DiceTumblerTray
         attackerName="Warrior"
         targetName="Sentry"
         abilityName="Strike"
         diceBreakdown={breakdownWithDmgComponents}
         onComplete={vi.fn()}
-        initialStage="STAGE2_SETTLE"
       />
     );
 
-    expect(html).toContain('damage-roll-tooltip');
-    expect(html).toContain('Damage Breakdown');
-    expect(html).toContain('Base Dice (1d8)');
-    expect(html).toContain('Force Bonus');
-    expect(html).toContain('Target Armor');
+    advanceToStage('STAGE2_SETTLE');
+    const trigger = container.querySelector('.stage-damage .has-tooltip');
+    expect(trigger).not.toBeNull();
+    fireEvent.mouseEnter(trigger!);
+
+    const bodyHtml = document.body.innerHTML;
+    expect(bodyHtml).toContain('damage-roll-tooltip');
+    expect(bodyHtml).toContain('Damage Breakdown');
+    expect(bodyHtml).toContain('Base Dice (1d8)');
+    expect(bodyHtml).toContain('Force Bonus');
+    expect(bodyHtml).toContain('Target Armor');
   });
 
   it('keeps defending player anchored in foreground-right on hostile attacks and applies faction classes', () => {
     const enemyAttacker = { ...createRecruit('enemy-1', 'Ash Bandit'), faction: 'ENEMY' as const };
     const playerTarget = { ...createRecruit('player-1', 'Garrick'), faction: 'PLAYER' as const };
 
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <DiceTumblerTray
         attackerName="Ash Bandit"
         targetName="Garrick"
@@ -378,9 +393,11 @@ describe('DiceTumblerTray Component', () => {
         targetHpAfter={14}
         targetMaxHp={20}
         onComplete={vi.fn()}
-        initialStage="STAGE2_SETTLE"
       />
     );
+
+    advanceToStage('STAGE2_SETTLE');
+    const html = container.innerHTML;
 
     // Hostile attack keeps player in foreground-right (north-west) and enemy in background-left (south-east)
     expect(html).toContain('data-attack-direction="BG_TO_FG"');
@@ -397,7 +414,7 @@ describe('DiceTumblerTray Component', () => {
     const charmedA = createRecruit('p1', 'Aria', { faction: 'PLAYER' });
     const charmedB = createRecruit('p2', 'Bram', { faction: 'PLAYER' });
 
-    const rangedTumbleHtml = renderToStaticMarkup(
+    const { container: rangedContainer } = render(
       <DiceTumblerTray
         attackerName="Aria"
         targetName="Bram"
@@ -419,10 +436,11 @@ describe('DiceTumblerTray Component', () => {
           flipX: false
         }}
         onComplete={vi.fn()}
-        initialStage="STAGE1_SETTLE"
       />
     );
 
+    advanceToStage('STAGE1_SETTLE');
+    const rangedTumbleHtml = rangedContainer.innerHTML;
     expect(rangedTumbleHtml).toContain('data-attack-direction="FG_TO_BG"');
     expect(rangedTumbleHtml).toContain('data-attack-delivery="RANGED"');
     expect(rangedTumbleHtml).toContain('data-testid="vfx-ranged-projectile"');
@@ -434,22 +452,9 @@ describe('DiceTumblerTray Component', () => {
     expect(rangedTumbleHtml).not.toContain('HIGH GROUND');
     expect(rangedTumbleHtml).toContain('background2.webp');
 
-    const magicTumbleHtml = renderToStaticMarkup(
-      <DiceTumblerTray
-        attackerName="Aria"
-        targetName="Bram"
-        abilityName="Arcane Bolt"
-        diceBreakdown={baseBreakdown}
-        attackerUnit={charmedA}
-        targetUnit={charmedB}
-        attackDelivery="MAGIC"
-        onComplete={vi.fn()}
-        initialStage="STAGE1_TUMBLE"
-      />
-    );
-    expect(magicTumbleHtml).toContain('data-testid="diorama-magic-sigil"');
+    cleanup();
 
-    const magicImpactHtml = renderToStaticMarkup(
+    const { container: magicContainer } = render(
       <DiceTumblerTray
         attackerName="Aria"
         targetName="Bram"
@@ -459,10 +464,12 @@ describe('DiceTumblerTray Component', () => {
         targetUnit={charmedB}
         attackDelivery="MAGIC"
         onComplete={vi.fn()}
-        initialStage="STAGE2_SETTLE"
       />
     );
-    expect(magicImpactHtml).toContain('data-testid="vfx-magic-impact"');
+    expect(magicContainer.innerHTML).toContain('data-testid="diorama-magic-sigil"');
+
+    advanceToStage('STAGE2_SETTLE');
+    expect(magicContainer.innerHTML).toContain('data-testid="vfx-magic-impact"');
   });
 
   it('renders in-stage MISS callout on STAGE1_SETTLE miss', () => {
@@ -475,17 +482,18 @@ describe('DiceTumblerTray Component', () => {
       totalDamage: 0
     };
 
-    const html = renderToStaticMarkup(
+    const { container } = render(
       <DiceTumblerTray
         attackerName="Rogue"
         targetName="Target"
         abilityName="Strike"
         diceBreakdown={missBreakdown}
         onComplete={vi.fn()}
-        initialStage="STAGE1_SETTLE"
       />
     );
 
+    advanceToStage('STAGE1_SETTLE');
+    const html = container.innerHTML;
     expect(html).toContain('data-testid="diorama-callout"');
     expect(html).toContain('MISS!');
   });

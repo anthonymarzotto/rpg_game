@@ -16,8 +16,8 @@ import {
 } from '../../core/campaign/wishes';
 import { CLASSES_BY_ID } from '../../data/classes';
 import { getMortalRegionById } from '../../data/regions';
-import { resolveTokenAssetPath } from '../combat/tokenAssets';
-import { getHeroDisplayTitle } from './heroUtils';
+import { resolveTokenAssetPath } from '../common/tokenAssets';
+import { getHeroDisplayTitle } from '../common/heroUtils';
 import { LivingPyramidSvg } from '../pyramid/LivingPyramidSvg';
 import { LeagueStandingsPanel } from './LeagueStandingsPanel';
 import './ConjunctionSummaryView.css';
@@ -27,8 +27,6 @@ export interface ConjunctionSummaryViewProps {
   readonly onBeginNewConjunction: () => void;
   readonly onReturnToTitle: () => void;
   readonly onGrantWish?: (unitId: string) => void;
-  readonly initialBoardModalOpen?: boolean;
-  readonly initialSelectedUnitId?: string | null;
 }
 
 const EMPTY_SET: ReadonlySet<string> = new Set<string>();
@@ -37,15 +35,13 @@ export function ConjunctionSummaryView({
   campaign,
   onBeginNewConjunction,
   onReturnToTitle,
-  onGrantWish,
-  initialBoardModalOpen = false,
-  initialSelectedUnitId = null
+  onGrantWish
 }: ConjunctionSummaryViewProps) {
-  const [isBoardOpen, setIsBoardOpen] = useState(initialBoardModalOpen);
+  const [isBoardOpen, setIsBoardOpen] = useState(false);
   const [hoveredClassId, setHoveredClassId] = useState<string | null>(null);
   const [pinnedClassId, setPinnedClassId] = useState<string | null>(null);
   const [selectedWishUnitId, setSelectedWishUnitId] = useState<string | null>(
-    initialSelectedUnitId ?? campaign.roster[0]?.id ?? null
+    campaign.roster[0]?.id ?? null
   );
 
   const standings = useMemo(() => computeCampaignStandings(campaign), [campaign]);

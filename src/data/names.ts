@@ -130,6 +130,11 @@ export const RIVAL_BANNER_PALETTES: Readonly<Record<RivalBannerColorFamily, Riva
     })
   });
 
+export const PLAYER_BANNER_PALETTE = Object.freeze({
+  primaryHex: '#d97706',
+  lightHex: '#fbbf24'
+});
+
 export interface RivalCompanyCatalogEntry {
   readonly catalogId: string;
   readonly name: string;

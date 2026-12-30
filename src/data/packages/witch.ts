@@ -75,17 +75,11 @@ export const WITCHS_TALISMAN: Ability = {
   damageType: 'NONE',
   effects: [
     {
-      type: 'WARD_BUFF',
-      magnitude: 2,
-      durationTurns: 1,
-      targetScope: 'TARGET',
-      applyOn: 'ALWAYS'
-    },
-    {
       type: 'STAT_MODIFIER',
       targetScope: 'TARGET',
       durationTurns: 1,
       statModifiers: {
+        ward: 2,
         speed: 2
       },
       applyOn: 'ALWAYS'

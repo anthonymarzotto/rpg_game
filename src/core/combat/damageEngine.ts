@@ -22,6 +22,86 @@ export interface DamageOptions {
   readonly elevationDelta?: number;
 }
 
+export interface ConditionalDamageBonusResult {
+  readonly flatBonus: number;
+  readonly components: readonly DamageBreakdownComponent[];
+}
+
+/**
+ * Pure single-source calculator for passive conditional flat damage bonuses
+ * (healthThreshold, targetForceBonus, and lowerElevationDamageBonus) shared
+ * between live damage resolution and target previews.
+ */
+export function computeConditionalDamageBonuses(
+  ability: Ability,
+  actorCu: CombatUnit,
+  targetCu: CombatUnit,
+  elevationDelta?: number
+): ConditionalDamageBonusResult {
+  let flatBonus = 0;
+  const components: DamageBreakdownComponent[] = [];
+
+  const maxHp = actorCu.unit.effectiveVitals.maxHp;
+  if (actorCu.passives && maxHp > 0) {
+    for (const passive of actorCu.passives) {
+      if (passive.healthThreshold?.flatDamageBonus) {
+        const thresholdHp = Math.floor(maxHp * passive.healthThreshold.maxPercent);
+        if (actorCu.currentHp <= thresholdHp) {
+          if (
+            !passive.healthThreshold.damageTypeFilter ||
+            passive.healthThreshold.damageTypeFilter === ability.damageType
+          ) {
+            flatBonus += passive.healthThreshold.flatDamageBonus;
+            components.push({
+              label: passive.name,
+              value: passive.healthThreshold.flatDamageBonus,
+              source: 'PASSIVE'
+            });
+          }
+        }
+      }
+    }
+  }
+
+  if (actorCu.passives) {
+    const actorForce = actorCu.unit.baseAttributes.force;
+    const targetForce = targetCu.unit.baseAttributes.force;
+
+    for (const passive of actorCu.passives) {
+      if (passive.targetForceBonus) {
+        const meetsCondition = passive.targetForceBonus.requireTargetForceExceedsActor
+          ? targetForce > actorForce
+          : targetForce >= (passive.targetForceBonus.minForce ?? 1);
+
+        if (meetsCondition) {
+          if (
+            !passive.targetForceBonus.damageTypeFilter ||
+            passive.targetForceBonus.damageTypeFilter === ability.damageType
+          ) {
+            flatBonus += passive.targetForceBonus.flatDamageBonus;
+            components.push({
+              label: passive.name,
+              value: passive.targetForceBonus.flatDamageBonus,
+              source: 'PASSIVE'
+            });
+          }
+        }
+      }
+
+      if (passive.lowerElevationDamageBonus && elevationDelta !== undefined && elevationDelta >= 1) {
+        flatBonus += passive.lowerElevationDamageBonus;
+        components.push({
+          label: passive.name,
+          value: passive.lowerElevationDamageBonus,
+          source: 'PASSIVE'
+        });
+      }
+    }
+  }
+
+  return { flatBonus, components };
+}
+
 /**
  * Calculates raw attack damage, mitigation soak, graze scaling, minimum damage,
  * and a human-readable formula breakdown. Supports optional bonus dice profiles
@@ -48,68 +128,14 @@ export function resolveDamage(
   const eff = damageEffect ?? ability.effects?.find((e) => e.type === 'DAMAGE');
   const damageProfile = eff?.damageProfile;
   const baseFlatBonus = eff?.flatDamage ?? 0;
-  let flatBonus = baseFlatBonus;
-  const passiveComponents: DamageBreakdownComponent[] = [];
-
-  // Check health threshold passives (e.g. Deathbound Fury +2 flat physical damage when <= 50% HP)
-  const maxHp = actorCu.unit.effectiveVitals.maxHp;
-  if (actorCu.passives && maxHp > 0) {
-    for (const passive of actorCu.passives) {
-      if (passive.healthThreshold?.flatDamageBonus) {
-        const thresholdHp = Math.floor(maxHp * passive.healthThreshold.maxPercent);
-        if (actorCu.currentHp <= thresholdHp) {
-          if (
-            !passive.healthThreshold.damageTypeFilter ||
-            passive.healthThreshold.damageTypeFilter === ability.damageType
-          ) {
-            flatBonus += passive.healthThreshold.flatDamageBonus;
-            passiveComponents.push({
-              label: passive.name,
-              value: passive.healthThreshold.flatDamageBonus,
-              source: 'PASSIVE'
-            });
-          }
-        }
-      }
-    }
-  }
-
-  // Check target force threshold passives (e.g. Highway Toll)
-  if (actorCu.passives) {
-    const actorForce = actorCu.unit.baseAttributes.force;
-    const targetForce = targetCu.unit.baseAttributes.force;
-
-    for (const passive of actorCu.passives) {
-      if (passive.targetForceBonus) {
-        const meetsCondition = passive.targetForceBonus.requireTargetForceExceedsActor
-          ? targetForce > actorForce
-          : targetForce >= (passive.targetForceBonus.minForce ?? 1);
-
-        if (meetsCondition) {
-          if (
-            !passive.targetForceBonus.damageTypeFilter ||
-            passive.targetForceBonus.damageTypeFilter === ability.damageType
-          ) {
-            flatBonus += passive.targetForceBonus.flatDamageBonus;
-            passiveComponents.push({
-              label: passive.name,
-              value: passive.targetForceBonus.flatDamageBonus,
-              source: 'PASSIVE'
-            });
-          }
-        }
-      }
-
-      if (passive.lowerElevationDamageBonus && options?.elevationDelta !== undefined && options.elevationDelta >= 1) {
-        flatBonus += passive.lowerElevationDamageBonus;
-        passiveComponents.push({
-          label: passive.name,
-          value: passive.lowerElevationDamageBonus,
-          source: 'PASSIVE'
-        });
-      }
-    }
-  }
+  const conditionalBonuses = computeConditionalDamageBonuses(
+    ability,
+    actorCu,
+    targetCu,
+    options?.elevationDelta
+  );
+  const flatBonus = baseFlatBonus + conditionalBonuses.flatBonus;
+  const passiveComponents: DamageBreakdownComponent[] = [...conditionalBonuses.components];
 
   if (hitOutcome === 'MISS' || (!damageProfile && flatBonus === 0)) {
     return {
@@ -250,12 +276,13 @@ export function resolveDamage(
 
   if (options?.hasRangedCover) {
     const beforeCover = subtotal;
-    subtotal = Math.floor(subtotal * 0.5);
-    modifierSuffix += ' (x0.5 Bastion Cover)';
+    const coverMult = COMBAT_RESOLUTION_CONFIG.bastionCoverDamageMultiplier;
+    subtotal = Math.floor(subtotal * coverMult);
+    modifierSuffix += ` (x${coverMult} Bastion Cover)`;
     components.push({
       label: 'Bastion Ranged Cover',
       value: subtotal - beforeCover,
-      displayValue: 'x0.5',
+      displayValue: `x${coverMult}`,
       source: 'MULTIPLIER'
     });
   }

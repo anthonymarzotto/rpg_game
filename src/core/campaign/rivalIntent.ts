@@ -1,5 +1,5 @@
 import { CLASSES_BY_ID } from '../../data/classes';
-import { createRng, shuffle } from '../prng';
+import { createRng, hashSeed, shuffle } from '../prng';
 import {
   MAX_RIVALS_PER_TRIANGLE,
   PyramidBoardState,
@@ -44,23 +44,11 @@ const DORMANT_BONUS: Readonly<Record<RivalRosterStyle, number>> = Object.freeze(
  * Deterministically derives a positive 32-bit PRNG seed for per-round Rival Intent planning.
  */
 export function deriveRivalIntentSeed(campaignSeed: number, stage: number): number {
-  let hash = 0x811c9dc5;
-  const inputs = [
+  return hashSeed([
     0x52495641, // 'RIVA' domain separation salt
     Math.trunc(campaignSeed) >>> 0,
     Math.trunc(stage) >>> 0
-  ];
-
-  for (const val of inputs) {
-    hash ^= val;
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  hash ^= hash >>> 16;
-  hash = Math.imul(hash, 0x85ebca6b) >>> 0;
-  hash ^= hash >>> 13;
-
-  const positive = hash >>> 0;
-  return positive === 0 ? 1 : positive;
+  ]);
 }
 
 /**

@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import React from 'react';
 import { DamageBreakdownComponent } from '../../core/combat/types';
+import { PortalTooltip } from '../common/PortalTooltip';
 
 export interface DamageRollTooltipProps {
   readonly breakdown?: readonly DamageBreakdownComponent[];
@@ -26,77 +26,6 @@ export const DamageRollTooltip: React.FC<DamageRollTooltipProps> = ({
   placement = 'top',
   className = ''
 }) => {
-  const anchorRef = useRef<HTMLSpanElement>(null);
-  const [isHovered, setIsHovered] = useState(false);
-  const [pos, setPos] = useState<{
-    top?: number;
-    right?: number;
-    bottom?: number;
-    left?: number;
-    centerHorizontally?: boolean;
-  } | null>(null);
-
-  const isBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
-
-  useEffect(() => {
-    if (!isBrowser) return;
-
-    const parent = anchorRef.current?.parentElement;
-    if (!parent) return;
-
-    const updatePosition = () => {
-      const rect = parent.getBoundingClientRect();
-      if (placement === 'left') {
-        if (rect.left > 260) {
-          const right = window.innerWidth - rect.left + 12;
-          const top = Math.max(12, Math.min(window.innerHeight - 240, rect.top + rect.height / 2 - 60));
-          setPos({ top, right, centerHorizontally: false });
-        } else {
-          const left = Math.max(12, Math.min(window.innerWidth - 260, rect.left));
-          const top = Math.min(window.innerHeight - 220, rect.bottom + 8);
-          setPos({ top, left, centerHorizontally: false });
-        }
-      } else {
-        const logContainer = parent.closest('.combat-log-container');
-        const containerRect = logContainer?.getBoundingClientRect();
-        const minLeft = containerRect ? containerRect.left + 125 : 140;
-        const maxLeft = containerRect
-          ? Math.max(minLeft, containerRect.right - 125)
-          : window.innerWidth - 140;
-        const left = Math.max(minLeft, Math.min(maxLeft, rect.left + rect.width / 2));
-        if (rect.top < 160) {
-          const top = rect.bottom + 8;
-          setPos({ top, left, centerHorizontally: true });
-        } else {
-          const bottom = window.innerHeight - rect.top + 8;
-          setPos({ bottom, left, centerHorizontally: true });
-        }
-      }
-    };
-
-    const handleMouseEnter = () => {
-      updatePosition();
-      setIsHovered(true);
-    };
-
-    const handleDismiss = () => {
-      setIsHovered(false);
-      setPos(null);
-    };
-
-    parent.addEventListener('mouseenter', handleMouseEnter);
-    parent.addEventListener('mouseleave', handleDismiss);
-    window.addEventListener('scroll', handleDismiss, true);
-    window.addEventListener('resize', handleDismiss);
-
-    return () => {
-      parent.removeEventListener('mouseenter', handleMouseEnter);
-      parent.removeEventListener('mouseleave', handleDismiss);
-      window.removeEventListener('scroll', handleDismiss, true);
-      window.removeEventListener('resize', handleDismiss);
-    };
-  }, [isBrowser, placement]);
-
   const visibleBreakdown =
     breakdown?.filter((comp) => comp.value !== 0 || Boolean(comp.displayValue)) ?? [];
 
@@ -106,25 +35,15 @@ export const DamageRollTooltip: React.FC<DamageRollTooltipProps> = ({
 
   const cleanedFormula = formatDamageBreakdown(formulaSummary);
 
-  const tooltipContent = (
-    <span
-      className={`attack-roll-tooltip damage-roll-tooltip ${className} ${pos ? 'portal-floating' : ''}`}
+  return (
+    <PortalTooltip
+      placement={placement}
+      clampContainerSelector=".combat-log-container"
+      estimatedWidth={250}
+      anchorClassName="damage-roll-tooltip-anchor"
+      portalClassName={`attack-roll-tooltip damage-roll-tooltip ${className}`.trim()}
       role="tooltip"
-      data-testid="damage-roll-tooltip"
-      style={
-        pos
-          ? {
-              position: 'fixed',
-              top: pos.top !== undefined ? `${pos.top}px` : undefined,
-              right: pos.right !== undefined ? `${pos.right}px` : undefined,
-              bottom: pos.bottom !== undefined ? `${pos.bottom}px` : undefined,
-              left: pos.left !== undefined ? `${pos.left}px` : undefined,
-              transform: pos.centerHorizontally ? 'translateX(-50%)' : undefined,
-              zIndex: 'var(--z-tooltip)',
-              pointerEvents: 'none'
-            }
-          : undefined
-      }
+      testId="damage-roll-tooltip"
     >
       <span className="rich-tooltip-header">
         <span className="rich-tooltip-title">💥 Damage Breakdown</span>
@@ -172,23 +91,7 @@ export const DamageRollTooltip: React.FC<DamageRollTooltipProps> = ({
           {cleanedFormula}
         </span>
       )}
-    </span>
-  );
-
-  if (!isBrowser) {
-    return (
-      <span ref={anchorRef} className="damage-roll-tooltip-anchor">
-        {tooltipContent}
-      </span>
-    );
-  }
-
-  return (
-    <span ref={anchorRef} className="damage-roll-tooltip-anchor" style={{ display: 'contents' }}>
-      {isHovered && pos && typeof document !== 'undefined' && document.body
-        ? createPortal(tooltipContent, document.body)
-        : null}
-    </span>
+    </PortalTooltip>
   );
 };
 
