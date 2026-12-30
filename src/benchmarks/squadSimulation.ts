@@ -1,10 +1,17 @@
-import { hexDistance, HEX_DIRECTIONS, getHexesInRange } from '../core/grid/hex';
+import { hexDistance, getHexesInRange } from '../core/grid/hex';
 import { CLASS_CATALOG, CLASSES_BY_ID } from '../data/classes';
-import { CLASS_PACKAGES } from '../data/packages';
+import { CLASS_PACKAGES, NOVICE_CLASS_ID } from '../data/packages';
 import { ResonantLoadoutConfig } from '../core/types/classPackage';
+import { Unit } from '../core/types/unit';
 import { createSimulatedCombatant } from './simulation';
 import { buildEncounterState, EncounterDefinition, PlacedUnit } from '../core/combat/encounter';
-import { getDeploymentZones, generateArenaTerrain } from '../core/campaign/encounterGenerator';
+import {
+  assembleEnemySquad,
+  getDeploymentZones,
+  generateArenaTerrain,
+  placeSquadTactically
+} from '../core/campaign/encounterGenerator';
+import { getStageDeploymentBudget } from '../core/campaign/threatBudget';
 import { decideNextActionWithTrace, executeAiAction } from '../core/ai/decisionEngine';
 import { endActiveTurn } from '../core/combat/turnClock';
 import { SeededDiceRoller } from '../core/combat/dice';
@@ -225,6 +232,43 @@ export function buildStageBandDefinitions(highestTier: number): readonly StageBa
   return bands;
 }
 
+export interface CampaignThreatBudgetConfig {
+  readonly stage: number;
+  readonly budget?: number;
+}
+
+/**
+ * Splits a pre-shuffled selection of class IDs into two tier-balanced squads using
+ * descending-tier snake drafting (`A, B, B, A, A, B, ...`). Preserves shuffled random
+ * order among equal-tier classes via stable sort.
+ */
+export function snakeDraftByTier(selectedClasses: readonly string[]): {
+  readonly teamA: readonly string[];
+  readonly teamB: readonly string[];
+} {
+  const sortedByTier = [...selectedClasses].sort((a, b) => {
+    const tierA = CLASSES_BY_ID[a]?.totalPoints ?? 1;
+    const tierB = CLASSES_BY_ID[b]?.totalPoints ?? 1;
+    return tierB - tierA;
+  });
+
+  const teamA: string[] = [];
+  const teamB: string[] = [];
+
+  for (let i = 0; i < sortedByTier.length; i++) {
+    const pairIdx = Math.floor(i / 2);
+    const isFirstInPair = i % 2 === 0;
+    const goesToTeamA = pairIdx % 2 === 0 ? isFirstInPair : !isFirstInPair;
+    if (goesToTeamA) {
+      teamA.push(sortedByTier[i]);
+    } else {
+      teamB.push(sortedByTier[i]);
+    }
+  }
+
+  return { teamA, teamB };
+}
+
 export interface SquadSimulationOptions {
   readonly matches?: number;
   readonly maxTurnsPerMatch?: number;
@@ -238,6 +282,7 @@ export interface SquadSimulationOptions {
   readonly customResonantLoadouts?: Record<string, ResonantLoadoutConfig>;
   readonly normalizedLevel?: number;
   readonly tierRange?: TierRange;
+  readonly campaignThreatBudget?: CampaignThreatBudgetConfig;
 }
 
 export interface SquadSimulationResult {
@@ -251,11 +296,12 @@ export interface SquadSimulationResult {
 }
 
 function initializeTelemetry(classId: string): ClassSquadTelemetry {
-  const classDef = CLASS_CATALOG.find((c) => c.id === classId);
+  const isNovice = classId === NOVICE_CLASS_ID;
+  const classDef = isNovice ? undefined : CLASS_CATALOG.find((c) => c.id === classId);
   return {
     classId,
-    name: classDef?.name ?? classId,
-    tier: classDef?.totalPoints ?? 1,
+    name: isNovice ? 'Novice' : (classDef?.name ?? classId),
+    tier: isNovice ? 0 : (classDef?.totalPoints ?? 1),
     matchesPlayed: 0,
     matchesWon: 0,
     winRatePercent: 0,
@@ -305,8 +351,9 @@ function initializeTelemetry(classId: string): ClassSquadTelemetry {
 }
 
 /**
- * Runs a batch of automated squad combat trials with random mixed-tier/stage-band drafting
- * or fixed team compositions, collecting granular per-class telemetry.
+ * Runs a batch of automated squad combat trials with tier-balanced snake drafting,
+ * campaign threat-budget squad assembly, or fixed team compositions, deploying every
+ * squad via `placeSquadTactically` and collecting granular per-class telemetry.
  */
 export function runSquadSimulation(options?: SquadSimulationOptions): SquadSimulationResult {
   const matches = options?.matches ?? 100;
@@ -315,13 +362,15 @@ export function runSquadSimulation(options?: SquadSimulationOptions): SquadSimul
   const squadSize = options?.squadSize ?? 3;
   const baseSeed = options?.baseSeed ?? 88888;
   const enableElevation = options?.enableElevationTopography ?? true;
+  const threatBudgetCfg = options?.campaignThreatBudget;
 
   const draftPool: readonly string[] = options?.tierRange
     ? resolveTierBandClassIds(options.tierRange, squadSize * 2)
     : ALL_AUTHORED_CLASS_IDS;
 
-  const trackedClassIds: readonly string[] =
-    options?.fixedTeamA && options?.fixedTeamB
+  const trackedClassIds: readonly string[] = threatBudgetCfg
+    ? []
+    : options?.fixedTeamA && options?.fixedTeamB
       ? Array.from(new Set([...options.fixedTeamA, ...options.fixedTeamB]))
       : draftPool;
 
@@ -337,83 +386,108 @@ export function runSquadSimulation(options?: SquadSimulationOptions): SquadSimul
   let totalZocHalts = 0;
 
   const deployment = getDeploymentZones(arenaRadius);
-  const playerSpawns = deployment.playerCoords.slice(0, squadSize);
-  const enemySpawns = deployment.enemyCoords.slice(0, squadSize);
-
   const draftRng = createRng(baseSeed);
 
   for (let m = 0; m < matches; m++) {
-    // 1. Determine Team Compositions (Shuffled authored classes or Fixed)
-    let teamAClasses: readonly string[];
-    let teamBClasses: readonly string[];
-
-    if (options?.fixedTeamA && options?.fixedTeamB) {
-      teamAClasses = options.fixedTeamA;
-      teamBClasses = options.fixedTeamB;
-    } else {
-      const shuffled = shuffle(draftPool, draftRng);
-      // Alternate which half of the draft gets PLAYER (West) vs ENEMY (East)
-      if (m % 2 === 0) {
-        teamAClasses = shuffled.slice(0, squadSize);
-        teamBClasses = shuffled.slice(squadSize, squadSize * 2);
-      } else {
-        teamAClasses = shuffled.slice(squadSize, squadSize * 2);
-        teamBClasses = shuffled.slice(0, squadSize);
-      }
-    }
-
-    // 2. Generate Arena Topography & Obstacles
+    // 1. Generate Arena Topography & Obstacles across full deployment zones
     const matchRng = createRng(baseSeed + m * 37);
     const tileOverrides = enableElevation
-      ? generateArenaTerrain(arenaRadius, playerSpawns, enemySpawns, matchRng)
+      ? generateArenaTerrain(arenaRadius, deployment.playerCoords, deployment.enemyCoords, matchRng)
       : undefined;
 
-    // 3. Instantiate Units
-    const enableResonant = options?.enableResonantLoadouts ?? true;
+    // 2. Assemble Raw Squads (Campaign Threat-Budget, Fixed, or Tier-Balanced Snake Draft)
+    let rawTeamA: readonly Unit[];
+    let rawTeamB: readonly Unit[];
 
-    const teamAUnits: PlacedUnit[] = teamAClasses.map((classId, idx) => {
-      const resConfig = enableResonant
-        ? options?.customResonantLoadouts?.[classId] ?? DEFAULT_CLASS_RESONANT_LOADOUTS[classId]
-        : undefined;
-      const unit = createSimulatedCombatant(
-        {
-          classId,
-          normalizedLevel: options?.normalizedLevel,
-          rng: matchRng,
-          wildcardAbilityIds: resConfig?.wildcardAbilityIds,
-          wildcardPassiveIds: resConfig?.wildcardPassiveIds
-        },
-        'PLAYER',
-        `A${idx + 1}`
-      );
-      return {
-        unit,
-        coord: playerSpawns[idx],
-        facing: HEX_DIRECTIONS.EAST
-      };
-    });
+    if (threatBudgetCfg) {
+      const targetBudget =
+        threatBudgetCfg.budget ?? getStageDeploymentBudget(threatBudgetCfg.stage);
+      const teamARng = createRng(baseSeed + m * 1009 + 1);
+      const teamBRng = createRng(baseSeed + m * 1009 + 2);
+      rawTeamA = assembleEnemySquad(
+        targetBudget,
+        threatBudgetCfg.stage,
+        teamARng,
+        deployment.playerCoords.length
+      ).map((u) => ({ ...u, id: `A-${u.id}`, faction: 'PLAYER' as const }));
+      rawTeamB = assembleEnemySquad(
+        targetBudget,
+        threatBudgetCfg.stage,
+        teamBRng,
+        deployment.enemyCoords.length
+      ).map((u) => ({ ...u, id: `B-${u.id}`, faction: 'ENEMY' as const }));
+    } else {
+      let teamAClasses: readonly string[];
+      let teamBClasses: readonly string[];
 
-    const teamBUnits: PlacedUnit[] = teamBClasses.map((classId, idx) => {
-      const resConfig = enableResonant
-        ? options?.customResonantLoadouts?.[classId] ?? DEFAULT_CLASS_RESONANT_LOADOUTS[classId]
-        : undefined;
-      const unit = createSimulatedCombatant(
-        {
-          classId,
-          normalizedLevel: options?.normalizedLevel,
-          rng: matchRng,
-          wildcardAbilityIds: resConfig?.wildcardAbilityIds,
-          wildcardPassiveIds: resConfig?.wildcardPassiveIds
-        },
-        'ENEMY',
-        `B${idx + 1}`
-      );
-      return {
-        unit,
-        coord: enemySpawns[idx],
-        facing: HEX_DIRECTIONS.WEST
-      };
-    });
+      if (options?.fixedTeamA && options?.fixedTeamB) {
+        teamAClasses = options.fixedTeamA;
+        teamBClasses = options.fixedTeamB;
+      } else {
+        const shuffled = shuffle(draftPool, draftRng);
+        const draft = snakeDraftByTier(shuffled.slice(0, squadSize * 2));
+        // Alternate first-pick assignment between PLAYER (West) and ENEMY (East)
+        if (m % 2 === 0) {
+          teamAClasses = draft.teamA;
+          teamBClasses = draft.teamB;
+        } else {
+          teamAClasses = draft.teamB;
+          teamBClasses = draft.teamA;
+        }
+      }
+
+      const enableResonant = options?.enableResonantLoadouts ?? true;
+
+      rawTeamA = teamAClasses.map((classId, idx) => {
+        const resConfig = enableResonant
+          ? options?.customResonantLoadouts?.[classId] ?? DEFAULT_CLASS_RESONANT_LOADOUTS[classId]
+          : undefined;
+        return createSimulatedCombatant(
+          {
+            classId,
+            normalizedLevel: options?.normalizedLevel,
+            rng: matchRng,
+            wildcardAbilityIds: resConfig?.wildcardAbilityIds,
+            wildcardPassiveIds: resConfig?.wildcardPassiveIds
+          },
+          'PLAYER',
+          `A${idx + 1}`
+        );
+      });
+
+      rawTeamB = teamBClasses.map((classId, idx) => {
+        const resConfig = enableResonant
+          ? options?.customResonantLoadouts?.[classId] ?? DEFAULT_CLASS_RESONANT_LOADOUTS[classId]
+          : undefined;
+        return createSimulatedCombatant(
+          {
+            classId,
+            normalizedLevel: options?.normalizedLevel,
+            rng: matchRng,
+            wildcardAbilityIds: resConfig?.wildcardAbilityIds,
+            wildcardPassiveIds: resConfig?.wildcardPassiveIds
+          },
+          'ENEMY',
+          `B${idx + 1}`
+        );
+      });
+    }
+
+    // 3. Deploy Both Squads Tactically (frontline anchors forward, casters/snipers screened behind)
+    const teamAUnits: readonly PlacedUnit[] = placeSquadTactically(
+      rawTeamA,
+      deployment.playerCoords,
+      tileOverrides,
+      'PLAYER',
+      arenaRadius
+    );
+    const teamBUnits: readonly PlacedUnit[] = placeSquadTactically(
+      rawTeamB,
+      deployment.enemyCoords,
+      tileOverrides,
+      'ENEMY',
+      arenaRadius
+    );
 
     const encounter: EncounterDefinition = {
       id: `squad-sim-${m}`,
@@ -437,13 +511,14 @@ export function runSquadSimulation(options?: SquadSimulationOptions): SquadSimul
     const diceRoller = new SeededDiceRoller(baseSeed + m * 101);
     const state = buildEncounterState(encounter, diceRoller);
 
-    // Track unit participation
+    // Track unit participation (lazily initializing classes in threat-budget mode)
     const matchUnits = [...teamAUnits, ...teamBUnits];
     for (const p of matchUnits) {
       const cid = p.unit.loadout?.activeClassId ?? p.unit.id;
-      if (telemetry[cid]) {
-        telemetry[cid].matchesPlayed++;
+      if (!telemetry[cid]) {
+        telemetry[cid] = initializeTelemetry(cid);
       }
+      telemetry[cid].matchesPlayed++;
     }
 
     // Per-match tracking for target diversity

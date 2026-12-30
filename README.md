@@ -35,7 +35,7 @@ Astral Tactics follows a strict separation between headless simulation and prese
 * `npm run build` — Run TypeScript typechecking (`tsc`) and build the production bundle into `dist/`.
 * `npm run sim` — Run the core combat balance simulation test.
 * `npm run sim:matrix` — Regenerate the cross-class 1v1 win-rate matrix (`docs/reports/1v1_cross_class_matrix.md`).
-* `npm run sim:benchmarks` — Regenerate same-tier peer (`docs/reports/tier_peer_benchmarks.md`), stage-band & mixed 6v6 (`docs/reports/squad_stage_benchmarks.md`), and highest-tier parity (`docs/reports/squad_normalized_benchmarks.md`) balance reports.
+* `npm run sim:benchmarks` — Regenerate same-tier peer (`docs/reports/tier_peer_benchmarks.md`), stage-band & campaign threat-budget (`docs/reports/squad_stage_benchmarks.md`), and highest-tier parity (`docs/reports/squad_normalized_benchmarks.md`) balance reports.
 
 ---
 

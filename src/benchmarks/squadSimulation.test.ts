@@ -4,11 +4,14 @@ import {
   buildStageBandDefinitions,
   formatSquadSimulationMarkdown,
   resolveTierBandClassIds,
-  runSquadSimulation
+  runSquadSimulation,
+  snakeDraftByTier
 } from './squadSimulation';
 import { createSimulatedCombatant, getHighestAuthoredTier } from './simulation';
 import { computeDerivedVitals } from '../core/units/vitals';
 import { CLASSES_BY_ID } from '../data/classes';
+import { NOVICE_CLASS_ID } from '../data/packages';
+import { getDeploymentZones, placeSquadTactically } from '../core/campaign/encounterGenerator';
 
 describe('Squad Simulation Engine', () => {
   const parityLevel = getHighestAuthoredTier();
@@ -132,5 +135,79 @@ describe('Squad Simulation Engine', () => {
     expect(md1).toContain('### Attack Roll Quality & Elevation Vantage');
     expect(md1).toContain('### Resonant vs. Kit Ability Usage');
     expect(md1).toContain('### Control & Debuff Target Dispersion');
+  });
+
+  it('balances mixed-tier drafts across teams via snakeDraftByTier', () => {
+    // Mixed pool spanning Tiers 1 through 5 (6 classes -> 3v3)
+    const sample = ['warrior', 'wizard', 'knight', 'dragoon', 'cavalier', 'pugilist'];
+    const { teamA, teamB } = snakeDraftByTier(sample);
+
+    expect(teamA).toHaveLength(3);
+    expect(teamB).toHaveLength(3);
+    expect([...teamA, ...teamB].sort()).toEqual([...sample].sort());
+
+    const sumTiers = (ids: readonly string[]) =>
+      ids.reduce((acc, cid) => acc + (CLASSES_BY_ID[cid]?.totalPoints ?? 1), 0);
+
+    // Descending tiers [5, 4, 3, 2, 1, 1] -> A: [pugilist(5), knight(2), warrior(1)] = 8, B: [dragoon(4), cavalier(3), wizard(1)] = 8
+    expect(Math.abs(sumTiers(teamA) - sumTiers(teamB))).toBeLessThanOrEqual(1);
+    expect(teamA).toEqual(['pugilist', 'knight', 'warrior']);
+    expect(teamB).toEqual(['dragoon', 'cavalier', 'wizard']);
+  });
+
+  it('deploys frontline anchors ahead of casters using tactical squad placement', () => {
+    const deployment = getDeploymentZones(4);
+    const units = [
+      createSimulatedCombatant({ classId: 'wizard' }, 'PLAYER', 'A1'),
+      createSimulatedCombatant({ classId: 'shield-bearer' }, 'PLAYER', 'A2')
+    ];
+    const placed = placeSquadTactically(units, deployment.playerCoords, [], 'PLAYER', 4);
+    const wizard = placed.find((p) => p.unit.loadout?.activeClassId === 'wizard')!;
+    const shieldBearer = placed.find((p) => p.unit.loadout?.activeClassId === 'shield-bearer')!;
+
+    // Smaller |2q + r| means closer to the center frontline
+    const colWizard = Math.abs(2 * wizard.coord.q + wizard.coord.r);
+    const colShield = Math.abs(2 * shieldBearer.coord.q + shieldBearer.coord.r);
+    expect(colShield).toBeLessThan(colWizard);
+  });
+
+  it('supports campaignThreatBudget mode via assembleEnemySquad and maps Novice telemetry to Tier 0', () => {
+    // Stage 1 (40 pts) guarantees Novice recruits alongside/instead of higher tiers
+    const earlyResult = runSquadSimulation({
+      matches: 4,
+      maxTurnsPerMatch: 50,
+      arenaRadius: 4,
+      campaignThreatBudget: { stage: 1, budget: 40 },
+      baseSeed: 77001
+    });
+
+    expect(earlyResult.totalMatches).toBe(4);
+    expect(earlyResult.teamAWins + earlyResult.teamBWins + earlyResult.timeouts).toBe(4);
+    expect(earlyResult.classTelemetry[NOVICE_CLASS_ID]).toBeDefined();
+    expect(earlyResult.classTelemetry[NOVICE_CLASS_ID].tier).toBe(0);
+    expect(earlyResult.classTelemetry[NOVICE_CLASS_ID].name).toBe('Novice');
+
+    // Stage 5 (200 pts) exercises mixed-tier threat-budget drafting deterministically
+    const stage5A = runSquadSimulation({
+      matches: 4,
+      maxTurnsPerMatch: 80,
+      arenaRadius: 4,
+      campaignThreatBudget: { stage: 5 },
+      baseSeed: 77005
+    });
+    const stage5B = runSquadSimulation({
+      matches: 4,
+      maxTurnsPerMatch: 80,
+      arenaRadius: 4,
+      campaignThreatBudget: { stage: 5 },
+      baseSeed: 77005
+    });
+
+    expect(stage5A.totalMatches).toBe(4);
+    expect(Object.keys(stage5A.classTelemetry).length).toBeGreaterThan(1);
+    for (const entry of Object.values(stage5A.classTelemetry)) {
+      expect(entry.matchesPlayed).toBeGreaterThan(0);
+    }
+    expect(stage5A).toEqual(stage5B);
   });
 });

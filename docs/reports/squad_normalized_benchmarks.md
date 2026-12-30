@@ -4,198 +4,198 @@ All authored classes scaled up to **Level 5** parity with archetype-weighted att
 
 ## Normalized 3v3 Squads (Level 5 Parity | Radius-4 Arena)
 
-**Matches:** 100 | **Team A Wins:** 51 | **Team B Wins:** 49 | **Timeouts:** 0 | **Avg Turns:** 32.2 | **ZOC Halts:** 0
+**Matches:** 100 | **Team A Wins:** 44 | **Team B Wins:** 56 | **Timeouts:** 0 | **Avg Turns:** 31.5 | **ZOC Halts:** 0
 
 ### Class Leaderboard
 
 | Rank | Class | Tier | Matches | Win Rate | Net Dmg | Gross Dmg | Soaked | Dmg Taken | Kills | Survival | Moves | HighGrd% |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 1 | **Philanderer** | T4 | 30 | **76.7%** | 9.6 | 13.6 | 1.8 | 19.7 | 0.5 | 66.7% | 8.5 | 40.7% |
-| 2 | **Warrior** | T1 | 28 | **71.4%** | 37.0 | 63.4 | 18.7 | 22.3 | 0.7 | 53.6% | 11.7 | 42.9% |
-| 3 | **Pugilist** | T5 | 35 | **68.6%** | 42.5 | 68.4 | 5.7 | 17.4 | 0.9 | 60.0% | 3.9 | 50.3% |
-| 4 | **Arcanist** | T4 | 35 | **62.9%** | 45.3 | 30.0 | 5.4 | 25.0 | 0.9 | 42.9% | 3.5 | 50.0% |
-| 5 | **Warlock** | T3 | 30 | **56.7%** | 33.9 | 40.6 | 20.0 | 26.9 | 0.6 | 40.0% | 6.6 | 57.2% |
-| 6 | **Highwayman** | T3 | 39 | **53.8%** | 30.4 | 45.7 | 4.3 | 27.4 | 0.6 | 33.3% | 12.6 | 33.5% |
-| 7 | **Berserker** | T3 | 27 | **51.9%** | 36.8 | 39.8 | 12.7 | 27.1 | 0.9 | 48.1% | 9.0 | 48.0% |
-| 8 | **Ballistician** | T4 | 37 | **51.4%** | 18.6 | 33.9 | 3.5 | 27.6 | 0.5 | 32.4% | 1.1 | 39.7% |
-| 9 | **Dragoon** | T4 | 30 | **50.0%** | 44.9 | 51.8 | 14.4 | 25.2 | 1.0 | 46.7% | 5.9 | 58.8% |
-| 10 | **Shieldbearer** | T4 | 22 | **50.0%** | 17.3 | 28.5 | 31.6 | 28.0 | 0.5 | 31.8% | 9.3 | 51.2% |
-| 11 | **Theurge** | T4 | 24 | **45.8%** | 13.0 | 21.7 | 11.6 | 28.9 | 0.5 | 25.0% | 4.8 | 58.8% |
-| 12 | **Thief** | T1 | 36 | **44.4%** | 22.9 | 23.7 | 0.1 | 32.7 | 0.4 | 11.1% | 18.1 | 27.3% |
-| 13 | **Witch** | T3 | 33 | **42.4%** | 20.1 | 30.0 | 4.3 | 29.5 | 0.4 | 24.2% | 6.4 | 48.3% |
-| 14 | **Cat Burglar** | T3 | 32 | **40.6%** | 24.9 | 39.2 | 5.9 | 28.9 | 0.7 | 37.5% | 9.3 | 58.0% |
-| 15 | **Sorcerer** | T2 | 32 | **40.6%** | 28.8 | 34.6 | 4.5 | 32.8 | 0.6 | 12.5% | 5.1 | 60.0% |
-| 16 | **Wizard** | T1 | 35 | **40.0%** | 33.7 | 43.6 | 3.5 | 30.3 | 0.8 | 22.9% | 5.8 | 53.2% |
-| 17 | **Cavalier** | T3 | 28 | **39.3%** | 15.1 | 18.2 | 6.3 | 28.5 | 0.4 | 17.9% | 9.7 | 38.8% |
-| 18 | **Infiltrator** | T2 | 35 | **37.1%** | 25.5 | 34.8 | 0.2 | 32.3 | 0.4 | 14.3% | 19.6 | 20.2% |
-| 19 | **Knight** | T2 | 32 | **28.1%** | 14.8 | 20.2 | 38.9 | 30.8 | 0.3 | 18.8% | 11.0 | 32.8% |
+| 1 | **Philanderer** | T4 | 30 | **70.0%** | 9.3 | 13.4 | 2.4 | 23.6 | 0.5 | 53.3% | 10.3 | 49.0% |
+| 2 | **Wizard** | T1 | 35 | **65.7%** | 38.6 | 51.4 | 5.6 | 27.7 | 1.0 | 40.0% | 5.2 | 56.3% |
+| 3 | **Berserker** | T3 | 27 | **63.0%** | 39.0 | 42.1 | 10.1 | 25.1 | 0.8 | 51.9% | 7.4 | 51.6% |
+| 4 | **Arcanist** | T4 | 35 | **62.9%** | 47.3 | 31.0 | 2.9 | 22.4 | 0.8 | 48.6% | 3.9 | 57.4% |
+| 5 | **Sorcerer** | T2 | 32 | **59.4%** | 34.8 | 41.8 | 4.5 | 29.6 | 0.8 | 34.4% | 6.3 | 59.7% |
+| 6 | **Witch** | T3 | 33 | **57.6%** | 21.3 | 31.4 | 5.0 | 26.0 | 0.5 | 30.3% | 8.5 | 62.8% |
+| 7 | **Pugilist** | T5 | 35 | **57.1%** | 36.9 | 56.3 | 5.8 | 24.2 | 1.0 | 48.6% | 4.9 | 44.0% |
+| 8 | **Highwayman** | T3 | 39 | **53.8%** | 24.7 | 40.4 | 4.6 | 25.0 | 0.6 | 41.0% | 11.3 | 30.4% |
+| 9 | **Warrior** | T1 | 28 | **53.6%** | 33.6 | 51.7 | 25.2 | 24.8 | 0.7 | 46.4% | 9.6 | 47.1% |
+| 10 | **Dragoon** | T4 | 30 | **53.3%** | 43.8 | 48.3 | 12.3 | 19.6 | 1.1 | 50.0% | 6.9 | 59.4% |
+| 11 | **Infiltrator** | T2 | 35 | **51.4%** | 23.8 | 32.7 | 0.1 | 30.4 | 0.5 | 31.4% | 18.6 | 25.8% |
+| 12 | **Knight** | T2 | 32 | **46.9%** | 14.6 | 22.0 | 22.8 | 30.7 | 0.2 | 25.0% | 8.6 | 33.6% |
+| 13 | **Warlock** | T3 | 30 | **43.3%** | 29.6 | 37.4 | 23.4 | 24.2 | 0.5 | 40.0% | 6.5 | 65.3% |
+| 14 | **Cavalier** | T3 | 28 | **39.3%** | 14.3 | 20.5 | 5.8 | 30.6 | 0.4 | 25.0% | 9.9 | 39.1% |
+| 15 | **Ballistician** | T4 | 37 | **37.8%** | 20.3 | 31.8 | 3.6 | 30.8 | 0.4 | 24.3% | 2.2 | 57.0% |
+| 16 | **Theurge** | T4 | 24 | **37.5%** | 13.5 | 23.4 | 13.8 | 27.7 | 0.4 | 33.3% | 6.3 | 56.6% |
+| 17 | **Shieldbearer** | T4 | 22 | **36.4%** | 14.0 | 20.6 | 27.0 | 25.8 | 0.3 | 31.8% | 7.5 | 32.1% |
+| 18 | **Thief** | T1 | 36 | **33.3%** | 23.9 | 24.9 | 0.2 | 28.4 | 0.4 | 22.2% | 17.9 | 25.2% |
+| 19 | **Cat Burglar** | T3 | 32 | **21.9%** | 17.5 | 28.8 | 5.2 | 30.8 | 0.3 | 21.9% | 7.6 | 58.4% |
 
 ### Attack Roll Quality & Elevation Vantage
 
 | Class | Total Atks | Crit % | Hit % | Graze % | Miss % | Vantage Atk % | AoE Hits / Cast |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Philanderer** | 311 | 3.9% | 57.9% | 21.5% | 16.7% | 18.3% | N/A |
-| **Warrior** | 221 | 8.1% | 43.9% | 29.0% | 19.0% | 26.7% | N/A |
-| **Pugilist** | 252 | 12.3% | 60.7% | 16.3% | 10.7% | 26.6% | N/A |
-| **Arcanist** | 252 | 4.8% | 78.6% | 8.7% | 7.9% | 27.8% | 2.4 (111 casts) |
-| **Warlock** | 190 | 5.8% | 66.3% | 17.9% | 10.0% | 54.2% | N/A |
-| **Highwayman** | 426 | 5.6% | 54.5% | 20.9% | 19.0% | 17.1% | N/A |
-| **Berserker** | 152 | 7.2% | 63.8% | 23.0% | 5.9% | 31.6% | N/A |
-| **Ballistician** | 209 | 8.1% | 68.4% | 15.3% | 8.1% | 24.4% | 1.7 (284 casts) |
-| **Dragoon** | 258 | 6.2% | 62.0% | 19.8% | 12.0% | 53.1% | 1.6 (71 casts) |
-| **Shieldbearer** | 118 | 10.2% | 53.4% | 21.2% | 15.3% | 35.6% | N/A |
-| **Theurge** | 94 | 5.3% | 57.4% | 26.6% | 10.6% | 53.2% | N/A |
-| **Thief** | 325 | 6.5% | 72.0% | 14.5% | 7.1% | 13.5% | N/A |
-| **Witch** | 195 | 5.6% | 51.3% | 27.2% | 15.9% | 33.8% | N/A |
-| **Cat Burglar** | 243 | 8.2% | 58.8% | 21.0% | 11.9% | 29.2% | 1.9 (239 casts) |
-| **Sorcerer** | 143 | 2.1% | 79.7% | 13.3% | 4.9% | 49.0% | N/A |
-| **Wizard** | 221 | 4.1% | 79.6% | 8.6% | 7.7% | 40.7% | 2.0 (40 casts) |
-| **Cavalier** | 91 | 8.8% | 54.9% | 18.7% | 17.6% | 12.1% | N/A |
-| **Infiltrator** | 299 | 5.7% | 67.2% | 20.1% | 7.0% | 11.0% | N/A |
-| **Knight** | 82 | 7.3% | 45.1% | 22.0% | 25.6% | 17.1% | 3.6 (11 casts) |
+| **Philanderer** | 322 | 6.2% | 55.9% | 23.9% | 14.0% | 29.2% | N/A |
+| **Wizard** | 254 | 8.3% | 74.0% | 11.0% | 6.7% | 32.3% | 2.2 (37 casts) |
+| **Berserker** | 161 | 9.9% | 64.6% | 15.5% | 9.9% | 24.8% | N/A |
+| **Arcanist** | 257 | 3.5% | 71.2% | 19.1% | 6.2% | 35.4% | 2.4 (104 casts) |
+| **Sorcerer** | 172 | 7.6% | 69.2% | 17.4% | 5.8% | 52.9% | N/A |
+| **Witch** | 182 | 5.5% | 61.5% | 21.4% | 11.5% | 46.2% | N/A |
+| **Pugilist** | 228 | 9.6% | 63.2% | 16.7% | 10.5% | 24.1% | N/A |
+| **Highwayman** | 384 | 7.0% | 49.0% | 21.6% | 22.4% | 16.9% | N/A |
+| **Warrior** | 188 | 5.9% | 45.2% | 27.7% | 21.3% | 32.4% | N/A |
+| **Dragoon** | 230 | 8.7% | 66.5% | 16.5% | 8.3% | 59.1% | 1.6 (66 casts) |
+| **Infiltrator** | 278 | 9.4% | 62.6% | 17.3% | 10.8% | 6.5% | N/A |
+| **Knight** | 94 | 6.4% | 43.6% | 24.5% | 25.5% | 10.6% | 3.1 (18 casts) |
+| **Warlock** | 194 | 3.6% | 59.3% | 25.3% | 11.9% | 47.9% | N/A |
+| **Cavalier** | 102 | 9.8% | 57.8% | 21.6% | 10.8% | 14.7% | N/A |
+| **Ballistician** | 222 | 7.2% | 59.5% | 15.3% | 18.0% | 29.3% | 1.6 (294 casts) |
+| **Theurge** | 101 | 7.9% | 51.5% | 26.7% | 13.9% | 39.6% | N/A |
+| **Shieldbearer** | 93 | 8.6% | 49.5% | 19.4% | 22.6% | 20.4% | N/A |
+| **Thief** | 335 | 7.2% | 68.4% | 17.0% | 7.5% | 12.5% | N/A |
+| **Cat Burglar** | 199 | 4.5% | 50.3% | 27.1% | 18.1% | 32.2% | 1.9 (199 casts) |
 
 ### Resonant vs. Kit Ability Usage
 
 | Class | Total Casts | Kit Casts (%) | Resonant Casts (%) | Resonant Abilities Used |
 | :--- | :---: | :---: | :---: | :--- |
-| **Philanderer** | 333 | 274 (82.3%) | 59 (17.7%) | `pilfer` (37), `smoke_veil` (22) |
-| **Warrior** | 221 | 144 (65.2%) | 77 (34.8%) | `shield_bash` (58), `throw_dart` (19) |
-| **Pugilist** | 373 | 344 (92.2%) | 29 (7.8%) | `shield_bash` (28), `skirmish` (1) |
-| **Arcanist** | 256 | 252 (98.4%) | 4 (1.6%) | `gust` (4) |
-| **Warlock** | 190 | 162 (85.3%) | 28 (14.7%) | `brace` (24), `spark` (4) |
-| **Highwayman** | 506 | 424 (83.8%) | 82 (16.2%) | `smoke_veil` (80), `shield_bash` (2) |
-| **Berserker** | 198 | 145 (73.2%) | 53 (26.8%) | `spark` (30), `shield_bash` (23) |
-| **Ballistician** | 493 | 439 (89.0%) | 54 (11.0%) | `gallant_flourish` (52), `shield_bash` (2) |
-| **Dragoon** | 258 | 139 (53.9%) | 119 (46.1%) | `spark` (116), `cleave` (3) |
-| **Shieldbearer** | 252 | 231 (91.7%) | 21 (8.3%) | `shield_bash` (13), `brace` (8) |
-| **Theurge** | 174 | 174 (100.0%) | 0 (0.0%) | None |
-| **Thief** | 346 | 163 (47.1%) | 183 (52.9%) | `shield_bash` (148), `throw_dart` (35) |
-| **Witch** | 307 | 303 (98.7%) | 4 (1.3%) | `minor_ward` (3), `skirmish` (1) |
-| **Cat Burglar** | 724 | 695 (96.0%) | 29 (4.0%) | `skirmish` (15), `smoke_veil` (14) |
-| **Sorcerer** | 171 | 95 (55.6%) | 76 (44.4%) | `spark` (68), `minor_ward` (8) |
-| **Wizard** | 222 | 221 (99.5%) | 1 (0.5%) | `minor_ward` (1) |
-| **Cavalier** | 196 | 127 (64.8%) | 69 (35.2%) | `shield_bash` (61), `skirmish` (8) |
-| **Infiltrator** | 438 | 209 (47.7%) | 229 (52.3%) | `skirmish` (196), `shadow_step` (33) |
-| **Knight** | 209 | 207 (99.0%) | 2 (1.0%) | `brace` (2) |
+| **Philanderer** | 344 | 295 (85.8%) | 49 (14.2%) | `pilfer` (27), `smoke_veil` (22) |
+| **Wizard** | 254 | 250 (98.4%) | 4 (1.6%) | `skirmish` (4) |
+| **Berserker** | 211 | 157 (74.4%) | 54 (25.6%) | `spark` (36), `shield_bash` (18) |
+| **Arcanist** | 265 | 257 (97.0%) | 8 (3.0%) | `gust` (6), `minor_ward` (2) |
+| **Sorcerer** | 243 | 153 (63.0%) | 90 (37.0%) | `spark` (74), `minor_ward` (16) |
+| **Witch** | 286 | 286 (100.0%) | 0 (0.0%) | None |
+| **Pugilist** | 352 | 328 (93.2%) | 24 (6.8%) | `shield_bash` (24) |
+| **Highwayman** | 442 | 382 (86.4%) | 60 (13.6%) | `smoke_veil` (58), `shield_bash` (2) |
+| **Warrior** | 188 | 131 (69.7%) | 57 (30.3%) | `shield_bash` (31), `throw_dart` (26) |
+| **Dragoon** | 230 | 117 (50.9%) | 113 (49.1%) | `spark` (112), `cleave` (1) |
+| **Infiltrator** | 397 | 192 (48.4%) | 205 (51.6%) | `skirmish` (186), `shadow_step` (19) |
+| **Knight** | 197 | 181 (91.9%) | 16 (8.1%) | `shield_bash` (16) |
+| **Warlock** | 194 | 160 (82.5%) | 34 (17.5%) | `brace` (29), `spark` (5) |
+| **Cavalier** | 226 | 167 (73.9%) | 59 (26.1%) | `shield_bash` (55), `skirmish` (4) |
+| **Ballistician** | 516 | 428 (82.9%) | 88 (17.1%) | `gallant_flourish` (81), `shield_bash` (7) |
+| **Theurge** | 196 | 190 (96.9%) | 6 (3.1%) | `minor_ward` (4), `spark` (2) |
+| **Shieldbearer** | 208 | 198 (95.2%) | 10 (4.8%) | `brace` (5), `shield_bash` (5) |
+| **Thief** | 366 | 160 (43.7%) | 206 (56.3%) | `shield_bash` (171), `throw_dart` (35) |
+| **Cat Burglar** | 600 | 574 (95.7%) | 26 (4.3%) | `smoke_veil` (14), `skirmish` (12) |
 
 ### Control & Debuff Target Dispersion
 
-- **Philanderer:** `billet_doux` (59), `beckoning_glance` (42), `looking_glass_glare` (34), `pilfer` (18), `smoke_veil` (13)
-- **Warrior:** `power_strike` (47), `brace` (40), `shield_bash` (21), `throw_dart` (12), `cleave` (2)
-- **Pugilist:** `flurry_of_blows` (74), `body_blow` (52), `shield_bash` (19), `bob_and_weave` (1), `skirmish` (1)
-- **Arcanist:** `distributive_proof` (61), `refractive_array` (42), `adaptive_formula` (23), `gust` (3)
-- **Warlock:** `eldritch_blast` (57), `hellfire_brand` (33), `brace` (10), `pact_blade` (7), `spark` (4)
-- **Highwayman:** `gallant_flourish` (92), `stand_and_deliver` (65), `smoke_veil` (26), `point_blank_buckshot` (22), `shield_bash` (2)
-- **Berserker:** `ignite_rage` (36), `reckless_cleave` (29), `blood_frenzy` (21), `spark` (20), `shield_bash` (15)
-- **Ballistician:** `sighting_bolt` (52), `gallant_flourish` (31), `siege_barrage` (30), `shrapnel_canister` (23), `shield_bash` (1)
-- **Dragoon:** `dragon_dive` (37), `spark` (36), `piercing_thrust` (16), `wyrmflame_breath` (11), `cleave` (3)
-- **Shieldbearer:** `concussive_slam` (40), `bastion_plant` (22), `brace` (8), `shield_bash` (4), `intercept_step` (2)
-- **Theurge:** `henosis` (47), `empyrean_pillar` (39), `absolution` (19)
-- **Thief:** `shield_bash` (61), `skirmish` (57), `throw_dart` (23), `sneak_attack` (6)
-- **Witch:** `poppet_needle` (73), `witchs_talisman` (58), `baleful_hex` (37), `minor_ward` (2), `skirmish` (1)
-- **Cat Burglar:** `pilfer` (86), `flash_powder` (65), `skirmish` (9), `smoke_veil` (8)
-- **Sorcerer:** `ignite` (54), `spark` (38), `spell_sculpt` (12), `minor_ward` (7), `gust` (3)
-- **Wizard:** `frostbite` (68), `spark` (50), `arcane_blast` (12), `minor_ward` (1)
-- **Cavalier:** `flamboyant_flourish` (73), `shield_bash` (39), `lance_charge` (14), `skirmish` (7), `ride_through` (4)
-- **Infiltrator:** `skirmish` (69), `toxic_shiv` (60), `expose_weakness` (32), `smoke_veil` (25)
-- **Knight:** `challenging_shout` (72), `pommel_strike` (40), `lead_the_charge` (8), `brace` (2)
+- **Philanderer:** `billet_doux` (57), `beckoning_glance` (42), `looking_glass_glare` (41), `smoke_veil` (14), `pilfer` (13)
+- **Wizard:** `frostbite` (68), `spark` (53), `arcane_blast` (12), `skirmish` (3)
+- **Berserker:** `reckless_cleave` (31), `ignite_rage` (27), `blood_frenzy` (24), `spark` (17), `shield_bash` (14)
+- **Arcanist:** `distributive_proof` (63), `refractive_array` (39), `adaptive_formula` (24), `gust` (5), `minor_ward` (2)
+- **Sorcerer:** `ignite` (64), `spark` (44), `spell_sculpt` (22), `minor_ward` (14), `gust` (4)
+- **Witch:** `poppet_needle` (80), `witchs_talisman` (54), `baleful_hex` (35)
+- **Pugilist:** `flurry_of_blows` (69), `body_blow` (50), `shield_bash` (23)
+- **Highwayman:** `gallant_flourish` (85), `stand_and_deliver` (63), `smoke_veil` (25), `point_blank_buckshot` (19), `shield_bash` (1)
+- **Warrior:** `power_strike` (40), `brace` (35), `shield_bash` (17), `throw_dart` (12)
+- **Dragoon:** `spark` (40), `dragon_dive` (37), `piercing_thrust` (16), `wyrmflame_breath` (11), `cleave` (1)
+- **Infiltrator:** `skirmish` (63), `toxic_shiv` (52), `expose_weakness` (28), `smoke_veil` (22)
+- **Knight:** `challenging_shout` (63), `pommel_strike` (39), `lead_the_charge` (15), `shield_bash` (2)
+- **Warlock:** `eldritch_blast` (65), `hellfire_brand` (30), `pact_blade` (12), `brace` (9), `spark` (5)
+- **Cavalier:** `flamboyant_flourish` (70), `shield_bash` (34), `lance_charge` (19), `ride_through` (15), `skirmish` (4)
+- **Ballistician:** `sighting_bolt` (54), `gallant_flourish` (38), `siege_barrage` (29), `shrapnel_canister` (22), `shield_bash` (4)
+- **Theurge:** `henosis` (45), `empyrean_pillar` (33), `absolution` (21), `minor_ward` (4), `spark` (2)
+- **Shieldbearer:** `concussive_slam` (37), `bastion_plant` (21), `brace` (5), `shield_bash` (5), `intercept_step` (1)
+- **Thief:** `shield_bash` (63), `skirmish` (48), `throw_dart` (25), `sneak_attack` (5)
+- **Cat Burglar:** `pilfer` (80), `flash_powder` (67), `smoke_veil` (10), `skirmish` (9)
 
 ---
 
 ## Normalized 6v6 Squads (Level 5 Parity | Radius-5 Arena)
 
-**Matches:** 60 | **Team A Wins:** 30 | **Team B Wins:** 30 | **Timeouts:** 0 | **Avg Turns:** 65.3 | **ZOC Halts:** 0
+**Matches:** 60 | **Team A Wins:** 33 | **Team B Wins:** 27 | **Timeouts:** 0 | **Avg Turns:** 62.9 | **ZOC Halts:** 0
 
 ### Class Leaderboard
 
 | Rank | Class | Tier | Matches | Win Rate | Net Dmg | Gross Dmg | Soaked | Dmg Taken | Kills | Survival | Moves | HighGrd% |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 1 | **Philanderer** | T4 | 44 | **77.3%** | 5.5 | 8.9 | 1.8 | 22.2 | 0.5 | 56.8% | 13.1 | 21.8% |
-| 2 | **Pugilist** | T5 | 36 | **63.9%** | 49.6 | 83.3 | 6.0 | 19.3 | 1.3 | 55.6% | 6.6 | 26.9% |
-| 3 | **Cavalier** | T3 | 33 | **57.6%** | 14.8 | 19.1 | 5.8 | 28.2 | 0.5 | 27.3% | 13.5 | 15.5% |
-| 4 | **Sorcerer** | T2 | 44 | **56.8%** | 33.3 | 41.4 | 3.2 | 31.3 | 0.8 | 20.5% | 7.0 | 25.9% |
-| 5 | **Knight** | T2 | 43 | **55.8%** | 10.7 | 15.5 | 13.2 | 30.8 | 0.1 | 20.9% | 11.9 | 24.3% |
-| 6 | **Infiltrator** | T2 | 34 | **52.9%** | 25.7 | 36.0 | 0.1 | 27.1 | 0.6 | 23.5% | 20.1 | 15.1% |
-| 7 | **Berserker** | T3 | 37 | **51.4%** | 36.5 | 38.1 | 12.6 | 25.2 | 0.5 | 40.5% | 12.5 | 21.4% |
-| 8 | **Dragoon** | T4 | 37 | **51.4%** | 58.2 | 60.7 | 11.3 | 21.0 | 1.4 | 45.9% | 8.9 | 44.3% |
-| 9 | **Highwayman** | T3 | 35 | **51.4%** | 30.6 | 47.0 | 2.9 | 28.3 | 0.7 | 31.4% | 16.2 | 17.7% |
-| 10 | **Warrior** | T1 | 39 | **48.7%** | 33.9 | 51.6 | 15.8 | 24.3 | 0.7 | 38.5% | 12.1 | 24.2% |
-| 11 | **Arcanist** | T4 | 40 | **47.5%** | 46.5 | 24.3 | 2.6 | 27.1 | 0.8 | 30.0% | 4.0 | 28.5% |
-| 12 | **Witch** | T3 | 36 | **47.2%** | 22.1 | 34.8 | 2.6 | 27.9 | 0.7 | 33.3% | 10.3 | 34.8% |
-| 13 | **Wizard** | T1 | 32 | **46.9%** | 37.0 | 40.9 | 1.5 | 32.0 | 0.7 | 15.6% | 7.3 | 30.4% |
-| 14 | **Theurge** | T4 | 39 | **46.2%** | 13.7 | 18.6 | 10.7 | 29.1 | 0.5 | 23.1% | 7.2 | 27.2% |
-| 15 | **Shieldbearer** | T4 | 38 | **44.7%** | 16.5 | 25.3 | 15.2 | 25.2 | 0.3 | 34.2% | 10.8 | 23.3% |
-| 16 | **Thief** | T1 | 36 | **41.7%** | 24.6 | 19.7 | 0.2 | 31.6 | 0.4 | 13.9% | 17.5 | 18.8% |
-| 17 | **Warlock** | T3 | 36 | **41.7%** | 40.0 | 46.8 | 21.4 | 26.8 | 0.9 | 38.9% | 8.1 | 40.6% |
-| 18 | **Ballistician** | T4 | 38 | **36.8%** | 10.8 | 17.0 | 3.7 | 29.1 | 0.3 | 23.7% | 1.3 | 15.0% |
-| 19 | **Cat Burglar** | T3 | 43 | **27.9%** | 12.3 | 20.3 | 3.2 | 28.0 | 0.3 | 25.6% | 12.5 | 43.8% |
+| 1 | **Philanderer** | T4 | 44 | **75.0%** | 4.9 | 8.3 | 1.5 | 24.3 | 0.5 | 45.5% | 13.8 | 22.7% |
+| 2 | **Warrior** | T1 | 39 | **69.2%** | 33.4 | 48.9 | 11.1 | 21.8 | 0.8 | 48.7% | 12.1 | 35.9% |
+| 3 | **Arcanist** | T4 | 40 | **65.0%** | 61.8 | 26.4 | 4.1 | 24.4 | 1.2 | 40.0% | 5.6 | 37.8% |
+| 4 | **Warlock** | T3 | 36 | **63.9%** | 35.0 | 42.6 | 15.5 | 18.5 | 0.8 | 61.1% | 10.7 | 49.2% |
+| 5 | **Sorcerer** | T2 | 44 | **63.6%** | 33.7 | 42.5 | 4.2 | 28.0 | 0.7 | 31.8% | 7.6 | 33.8% |
+| 6 | **Witch** | T3 | 36 | **58.3%** | 25.8 | 36.6 | 2.1 | 22.8 | 0.6 | 50.0% | 11.4 | 39.5% |
+| 7 | **Dragoon** | T4 | 37 | **54.1%** | 49.6 | 51.3 | 8.8 | 19.0 | 1.2 | 45.9% | 8.4 | 50.0% |
+| 8 | **Pugilist** | T5 | 36 | **50.0%** | 38.1 | 62.9 | 4.5 | 27.1 | 1.0 | 27.8% | 6.1 | 27.1% |
+| 9 | **Wizard** | T1 | 32 | **50.0%** | 45.0 | 49.3 | 3.9 | 28.0 | 1.1 | 34.4% | 8.7 | 35.8% |
+| 10 | **Theurge** | T4 | 39 | **46.2%** | 12.7 | 17.3 | 10.9 | 26.4 | 0.5 | 25.6% | 7.1 | 24.7% |
+| 11 | **Cat Burglar** | T3 | 43 | **44.2%** | 15.7 | 26.3 | 4.7 | 28.8 | 0.4 | 32.6% | 13.2 | 40.9% |
+| 12 | **Knight** | T2 | 43 | **44.2%** | 11.3 | 15.8 | 16.0 | 30.2 | 0.4 | 23.3% | 10.7 | 24.0% |
+| 13 | **Ballistician** | T4 | 38 | **42.1%** | 9.5 | 16.2 | 2.9 | 28.5 | 0.4 | 23.7% | 3.3 | 42.7% |
+| 14 | **Infiltrator** | T2 | 34 | **41.2%** | 22.3 | 32.1 | 0.4 | 30.9 | 0.6 | 20.6% | 17.6 | 16.2% |
+| 15 | **Berserker** | T3 | 37 | **40.5%** | 42.9 | 45.0 | 12.3 | 27.2 | 0.8 | 32.4% | 12.5 | 30.7% |
+| 16 | **Highwayman** | T3 | 35 | **37.1%** | 19.6 | 31.8 | 3.0 | 30.3 | 0.1 | 14.3% | 11.9 | 16.3% |
+| 17 | **Cavalier** | T3 | 33 | **36.4%** | 11.5 | 15.7 | 4.1 | 28.8 | 0.3 | 18.2% | 10.3 | 23.2% |
+| 18 | **Thief** | T1 | 36 | **36.1%** | 22.3 | 17.5 | 0.1 | 31.9 | 0.4 | 5.6% | 16.1 | 16.6% |
+| 19 | **Shieldbearer** | T4 | 38 | **23.7%** | 14.4 | 22.2 | 14.1 | 27.4 | 0.3 | 18.4% | 10.1 | 31.2% |
 
 ### Attack Roll Quality & Elevation Vantage
 
 | Class | Total Atks | Crit % | Hit % | Graze % | Miss % | Vantage Atk % | AoE Hits / Cast |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Philanderer** | 475 | 6.1% | 60.0% | 18.9% | 14.9% | 12.4% | N/A |
-| **Pugilist** | 311 | 12.2% | 61.4% | 16.1% | 10.3% | 17.4% | N/A |
-| **Cavalier** | 115 | 6.1% | 54.8% | 25.2% | 13.9% | 14.8% | N/A |
-| **Sorcerer** | 236 | 6.8% | 70.3% | 16.1% | 6.8% | 31.4% | N/A |
-| **Knight** | 80 | 5.0% | 53.8% | 25.0% | 16.3% | 18.8% | 5.4 (41 casts) |
-| **Infiltrator** | 269 | 8.2% | 67.7% | 17.8% | 6.3% | 3.7% | N/A |
-| **Berserker** | 219 | 5.9% | 68.5% | 13.2% | 12.3% | 14.6% | N/A |
-| **Dragoon** | 339 | 8.6% | 66.7% | 14.7% | 10.0% | 51.6% | 1.8 (91 casts) |
-| **Highwayman** | 401 | 4.0% | 51.9% | 25.2% | 19.0% | 7.7% | N/A |
-| **Warrior** | 244 | 10.2% | 46.7% | 22.5% | 20.5% | 17.6% | N/A |
-| **Arcanist** | 258 | 3.5% | 76.4% | 13.6% | 6.6% | 23.3% | 2.7 (137 casts) |
-| **Witch** | 195 | 4.6% | 60.5% | 23.6% | 11.3% | 31.8% | N/A |
-| **Wizard** | 194 | 6.2% | 78.4% | 12.4% | 3.1% | 30.9% | 2.5 (47 casts) |
-| **Theurge** | 125 | 4.8% | 71.2% | 16.8% | 7.2% | 28.0% | N/A |
-| **Shieldbearer** | 182 | 6.0% | 60.4% | 20.9% | 12.6% | 11.0% | N/A |
-| **Thief** | 270 | 5.2% | 74.8% | 14.4% | 5.6% | 9.3% | N/A |
-| **Warlock** | 234 | 6.0% | 65.4% | 20.1% | 8.5% | 41.5% | N/A |
-| **Ballistician** | 118 | 3.4% | 71.2% | 17.8% | 7.6% | 5.9% | 2.0 (311 casts) |
-| **Cat Burglar** | 195 | 6.2% | 58.5% | 19.5% | 15.9% | 18.5% | 2.3 (387 casts) |
+| **Philanderer** | 411 | 7.3% | 61.8% | 20.2% | 10.7% | 19.2% | N/A |
+| **Warrior** | 255 | 7.1% | 47.5% | 22.0% | 23.5% | 23.5% | N/A |
+| **Arcanist** | 285 | 3.5% | 77.2% | 11.2% | 8.1% | 31.6% | 3.0 (155 casts) |
+| **Warlock** | 245 | 3.7% | 67.8% | 16.3% | 12.2% | 49.0% | N/A |
+| **Sorcerer** | 236 | 5.9% | 73.7% | 14.8% | 5.5% | 34.3% | N/A |
+| **Witch** | 214 | 7.0% | 61.2% | 20.6% | 11.2% | 28.0% | N/A |
+| **Dragoon** | 306 | 7.5% | 68.3% | 14.7% | 9.5% | 52.9% | 2.0 (94 casts) |
+| **Pugilist** | 239 | 11.7% | 62.8% | 16.7% | 8.8% | 14.2% | N/A |
+| **Wizard** | 239 | 6.3% | 80.8% | 8.4% | 4.6% | 27.2% | 2.7 (75 casts) |
+| **Theurge** | 123 | 3.3% | 68.3% | 14.6% | 13.8% | 22.8% | N/A |
+| **Cat Burglar** | 233 | 6.4% | 56.2% | 22.7% | 14.6% | 21.9% | 2.4 (401 casts) |
+| **Knight** | 82 | 2.4% | 57.3% | 24.4% | 15.9% | 13.4% | 5.9 (62 casts) |
+| **Ballistician** | 116 | 6.0% | 64.7% | 18.1% | 11.2% | 19.8% | 2.2 (293 casts) |
+| **Infiltrator** | 220 | 8.6% | 69.1% | 15.9% | 6.4% | 6.4% | N/A |
+| **Berserker** | 253 | 7.9% | 64.4% | 17.0% | 10.7% | 20.9% | N/A |
+| **Highwayman** | 303 | 4.6% | 52.5% | 22.1% | 20.8% | 10.6% | N/A |
+| **Cavalier** | 86 | 8.1% | 53.5% | 30.2% | 8.1% | 8.1% | N/A |
+| **Thief** | 219 | 8.2% | 72.6% | 13.2% | 5.9% | 5.0% | N/A |
+| **Shieldbearer** | 157 | 6.4% | 55.4% | 24.2% | 14.0% | 12.7% | N/A |
 
 ### Resonant vs. Kit Ability Usage
 
 | Class | Total Casts | Kit Casts (%) | Resonant Casts (%) | Resonant Abilities Used |
 | :--- | :---: | :---: | :---: | :--- |
-| **Philanderer** | 494 | 444 (89.9%) | 50 (10.1%) | `pilfer` (31), `smoke_veil` (19) |
-| **Pugilist** | 464 | 443 (95.5%) | 21 (4.5%) | `shield_bash` (17), `skirmish` (4) |
-| **Cavalier** | 267 | 184 (68.9%) | 83 (31.1%) | `shield_bash` (71), `skirmish` (12) |
-| **Sorcerer** | 294 | 187 (63.6%) | 107 (36.4%) | `spark` (93), `minor_ward` (14) |
-| **Knight** | 251 | 242 (96.4%) | 9 (3.6%) | `shield_bash` (8), `brace` (1) |
-| **Infiltrator** | 388 | 201 (51.8%) | 187 (48.2%) | `skirmish` (167), `shadow_step` (20) |
-| **Berserker** | 275 | 210 (76.4%) | 65 (23.6%) | `spark` (41), `shield_bash` (24) |
-| **Dragoon** | 339 | 243 (71.7%) | 96 (28.3%) | `spark` (92), `cleave` (4) |
-| **Highwayman** | 437 | 401 (91.8%) | 36 (8.2%) | `smoke_veil` (36) |
-| **Warrior** | 244 | 184 (75.4%) | 60 (24.6%) | `shield_bash` (35), `throw_dart` (25) |
-| **Arcanist** | 265 | 258 (97.4%) | 7 (2.6%) | `minor_ward` (5), `gust` (2) |
-| **Witch** | 343 | 342 (99.7%) | 1 (0.3%) | `minor_ward` (1) |
-| **Wizard** | 194 | 191 (98.5%) | 3 (1.5%) | `skirmish` (3) |
-| **Theurge** | 291 | 281 (96.6%) | 10 (3.4%) | `minor_ward` (8), `spark` (2) |
-| **Shieldbearer** | 378 | 351 (92.9%) | 27 (7.1%) | `brace` (14), `shield_bash` (13) |
-| **Thief** | 292 | 122 (41.8%) | 170 (58.2%) | `shield_bash` (144), `throw_dart` (26) |
-| **Warlock** | 234 | 210 (89.7%) | 24 (10.3%) | `brace` (14), `spark` (10) |
-| **Ballistician** | 429 | 391 (91.1%) | 38 (8.9%) | `gallant_flourish` (36), `shield_bash` (2) |
-| **Cat Burglar** | 841 | 784 (93.2%) | 57 (6.8%) | `smoke_veil` (35), `skirmish` (22) |
+| **Philanderer** | 424 | 391 (92.2%) | 33 (7.8%) | `pilfer` (20), `smoke_veil` (13) |
+| **Warrior** | 255 | 175 (68.6%) | 80 (31.4%) | `throw_dart` (44), `shield_bash` (36) |
+| **Arcanist** | 294 | 285 (96.9%) | 9 (3.1%) | `minor_ward` (6), `gust` (3) |
+| **Warlock** | 245 | 219 (89.4%) | 26 (10.6%) | `brace` (13), `spark` (13) |
+| **Sorcerer** | 302 | 171 (56.6%) | 131 (43.4%) | `spark` (111), `minor_ward` (20) |
+| **Witch** | 343 | 343 (100.0%) | 0 (0.0%) | None |
+| **Dragoon** | 306 | 186 (60.8%) | 120 (39.2%) | `spark` (107), `cleave` (13) |
+| **Pugilist** | 358 | 332 (92.7%) | 26 (7.3%) | `shield_bash` (21), `skirmish` (5) |
+| **Wizard** | 240 | 238 (99.2%) | 2 (0.8%) | `minor_ward` (1), `skirmish` (1) |
+| **Theurge** | 301 | 291 (96.7%) | 10 (3.3%) | `minor_ward` (9), `spark` (1) |
+| **Cat Burglar** | 901 | 857 (95.1%) | 44 (4.9%) | `skirmish` (25), `smoke_veil` (19) |
+| **Knight** | 280 | 276 (98.6%) | 4 (1.4%) | `brace` (2), `shield_bash` (2) |
+| **Ballistician** | 409 | 383 (93.6%) | 26 (6.4%) | `gallant_flourish` (24), `shield_bash` (2) |
+| **Infiltrator** | 355 | 207 (58.3%) | 148 (41.7%) | `skirmish` (119), `shadow_step` (29) |
+| **Berserker** | 319 | 219 (68.7%) | 100 (31.3%) | `spark` (62), `shield_bash` (38) |
+| **Highwayman** | 350 | 303 (86.6%) | 47 (13.4%) | `smoke_veil` (47) |
+| **Cavalier** | 235 | 174 (74.0%) | 61 (26.0%) | `shield_bash` (49), `skirmish` (12) |
+| **Thief** | 239 | 98 (41.0%) | 141 (59.0%) | `shield_bash` (119), `throw_dart` (22) |
+| **Shieldbearer** | 327 | 301 (92.0%) | 26 (8.0%) | `brace` (16), `shield_bash` (10) |
 
 ### Control & Debuff Target Dispersion
 
-- **Philanderer:** `billet_doux` (124), `beckoning_glance` (81), `looking_glass_glare` (39), `pilfer` (23), `smoke_veil` (12)
-- **Pugilist:** `flurry_of_blows` (116), `body_blow` (79), `shield_bash` (14), `skirmish` (4)
-- **Cavalier:** `flamboyant_flourish` (113), `shield_bash` (54), `lance_charge` (19), `skirmish` (11), `ride_through` (10)
-- **Sorcerer:** `ignite` (112), `spark` (68), `spell_sculpt` (21), `minor_ward` (14), `gust` (7)
-- **Knight:** `challenging_shout` (104), `pommel_strike` (39), `lead_the_charge` (28), `shield_bash` (3), `brace` (1)
-- **Infiltrator:** `skirmish` (78), `toxic_shiv` (70), `expose_weakness` (38), `smoke_veil` (21)
-- **Berserker:** `reckless_cleave` (58), `ignite_rage` (50), `spark` (30), `blood_frenzy` (25), `shield_bash` (23)
-- **Dragoon:** `dragon_dive` (68), `spark` (49), `piercing_thrust` (42), `wyrmflame_breath` (32), `cleave` (4)
-- **Highwayman:** `gallant_flourish` (113), `stand_and_deliver` (79), `point_blank_buckshot` (22), `smoke_veil` (19)
-- **Warrior:** `power_strike` (74), `brace` (60), `shield_bash` (19), `throw_dart` (15), `cleave` (1)
-- **Arcanist:** `distributive_proof` (84), `refractive_array` (70), `adaptive_formula` (11), `minor_ward` (4), `gust` (2)
-- **Witch:** `poppet_needle` (113), `witchs_talisman` (93), `baleful_hex` (26), `minor_ward` (1)
-- **Wizard:** `frostbite` (62), `spark` (43), `arcane_blast` (11), `skirmish` (3)
-- **Theurge:** `henosis` (89), `empyrean_pillar` (67), `absolution` (45), `minor_ward` (7), `spark` (1)
-- **Shieldbearer:** `concussive_slam` (87), `bastion_plant` (35), `brace` (13), `shield_bash` (9), `intercept_step` (3)
-- **Thief:** `shield_bash` (71), `skirmish` (59), `throw_dart` (22), `sneak_attack` (6)
-- **Warlock:** `eldritch_blast` (101), `hellfire_brand` (42), `pact_blade` (11), `spark` (10), `brace` (8)
-- **Ballistician:** `sighting_bolt` (44), `siege_barrage` (32), `shrapnel_canister` (31), `gallant_flourish` (19), `shield_bash` (1)
-- **Cat Burglar:** `flash_powder` (122), `pilfer` (104), `smoke_veil` (23), `skirmish` (19)
+- **Philanderer:** `billet_doux` (135), `beckoning_glance` (73), `looking_glass_glare` (48), `pilfer` (15), `smoke_veil` (10)
+- **Warrior:** `power_strike` (69), `brace` (59), `shield_bash` (27), `throw_dart` (27), `cleave` (3)
+- **Arcanist:** `distributive_proof` (91), `refractive_array` (77), `adaptive_formula` (16), `minor_ward` (6), `gust` (3)
+- **Warlock:** `eldritch_blast` (106), `hellfire_brand` (57), `spark` (13), `brace` (8), `pact_blade` (3)
+- **Sorcerer:** `ignite` (97), `spark` (75), `spell_sculpt` (22), `minor_ward` (18), `gust` (3)
+- **Witch:** `poppet_needle` (122), `witchs_talisman` (83), `baleful_hex` (38)
+- **Dragoon:** `dragon_dive` (66), `spark` (56), `piercing_thrust` (29), `wyrmflame_breath` (26), `cleave` (9)
+- **Pugilist:** `flurry_of_blows` (91), `body_blow` (64), `shield_bash` (20), `skirmish` (5)
+- **Wizard:** `frostbite` (73), `spark` (48), `arcane_blast` (22), `minor_ward` (1), `skirmish` (1)
+- **Theurge:** `henosis` (88), `empyrean_pillar` (71), `absolution` (49), `minor_ward` (9), `spark` (1)
+- **Cat Burglar:** `flash_powder` (127), `pilfer` (119), `skirmish` (21), `smoke_veil` (13)
+- **Knight:** `challenging_shout` (116), `pommel_strike` (46), `lead_the_charge` (36), `brace` (2), `shield_bash` (2)
+- **Ballistician:** `sighting_bolt` (47), `siege_barrage` (42), `shrapnel_canister` (39), `gallant_flourish` (21), `shield_bash` (1)
+- **Infiltrator:** `toxic_shiv` (75), `skirmish` (73), `expose_weakness` (46), `smoke_veil` (28)
+- **Berserker:** `ignite_rage` (60), `reckless_cleave` (52), `spark` (40), `blood_frenzy` (31), `shield_bash` (31)
+- **Highwayman:** `gallant_flourish` (108), `stand_and_deliver` (60), `smoke_veil` (24), `point_blank_buckshot` (10)
+- **Cavalier:** `flamboyant_flourish` (111), `shield_bash` (38), `lance_charge` (18), `skirmish` (12), `ride_through` (6)
+- **Thief:** `shield_bash` (69), `skirmish` (49), `throw_dart` (20), `sneak_attack` (8)
+- **Shieldbearer:** `concussive_slam` (86), `bastion_plant` (35), `brace` (15), `intercept_step` (11), `shield_bash` (4)
