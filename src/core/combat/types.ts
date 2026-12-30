@@ -172,6 +172,7 @@ export interface DiceRollBreakdown {
  * Per-strike resolution breakdown for multi-strike abilities (e.g. Flurry of Blows).
  */
 export interface StrikeBreakdownEntry {
+  /** 1-based strike index (1..strikeCount). */
   readonly strikeIndex: number;
   readonly diceBreakdown: DiceRollBreakdown;
   readonly targetHpBefore: number;

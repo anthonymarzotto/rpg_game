@@ -4,7 +4,7 @@
 
 See `proposal.md` for motivation, class kit details, and SemVer rationale (`0.44.0` -> `0.45.0`). This change builds directly on the Phase 4 combat architecture (`v0.44.0`), which decomposed `executeAbility` into typed phase hooks, unified `STAT_MODIFIER`, centralized `computeEffectiveRange` and `classifyHitOutcome`, and moved `DiceTumblerTray` onto immutable `AbilityPresentationSnapshot` payloads.
 
-**Persistence & Storage Note:** This change does **not** modify `CampaignState` or persisted storage structures, so **`SAVE_VERSION` does NOT bump** and no `importCampaignJson` migration changes are required. `'pugilist'` already exists in `CLASS_CATALOG`, `'knockout_shard'` is a standard string `AstralShardId`, and per-turn combat hit tracking (`meleeHitsByTargetThisTurn`) is ephemeral combat state serialized optionally by `stateSerializer.ts` just like `hexesMovedThisTurn` and `abilitiesUsedThisTurn`.
+**Persistence & Storage Note:** This change does **not** modify `CampaignState` or persisted storage structures, so **`SAVE_VERSION` does NOT bump** and no `importCampaignJson` migration changes are required. `'pugilist'` already exists in `CLASS_CATALOG`, `'knockout_shard'` is a standard string `AstralShardId`, and per-turn combat hit tracking (`consecutiveHitsByTargetThisTurn`) is ephemeral combat state serialized optionally by `stateSerializer.ts` just like `hexesMovedThisTurn` and `abilitiesUsedThisTurn`.
 
 ## Goals / Non-Goals
 

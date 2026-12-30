@@ -88,6 +88,7 @@ describe('Pugilist Kit & Multi-Strike Integration', () => {
     if (res.type === 'ATTACK') {
       const strikes = res.details.strikeBreakdowns ?? [];
       expect(strikes).toHaveLength(3);
+      expect(strikes.map((s) => s.strikeIndex)).toEqual([1, 2, 3]);
       expect(strikes.map((s) => s.diceBreakdown.netModifier)).toEqual([2, 4, 6]);
       expect(strikes.map((s) => s.diceBreakdown.hitOutcome)).toEqual([
         'SOLID_HIT',
@@ -335,5 +336,67 @@ describe('Pugilist Kit & Multi-Strike Integration', () => {
 
     executeAbility(state, 'pug', STRIKE, { targetUnitId: 'foe' }, createScriptedDice([20], [2]));
     expect(foeCu.activeConditions.some((c) => c.type === 'STAGGERED')).toBe(true);
+
+    // 5. Fury Shard (+1 die count) applies ONCE on first connecting strike, and -2 Evasion self debuff applies once post-flurry
+    foeCu.currentHp = 50;
+    foeCu.activeConditions = [];
+    pugCu.activeModifiers = [];
+    pugCu.currentAp = 3;
+    pugCu.abilityModifiers = [{ ...ASTRAL_AUGMENT_SHARDS.fury_shard.modifier, targetAbilityIds: [FLURRY_OF_BLOWS.id] }];
+    const furyRes = executeAbility(
+      state,
+      'pug',
+      FLURRY_OF_BLOWS,
+      { targetUnitId: 'foe' },
+      createScriptedDice([2, 15, 15], [3, 3, 2])
+    );
+    expect(furyRes.type).toBe('ATTACK');
+    if (furyRes.type === 'ATTACK') {
+      const strikes = furyRes.details.strikeBreakdowns ?? [];
+      expect(strikes).toHaveLength(3);
+      expect(strikes[0].diceBreakdown.totalDamage).toBe(0); // Miss
+      expect(strikes[1].diceBreakdown.totalDamage).toBe(9); // 2d4(3+3) + Force(3) once!
+      expect(strikes[2].diceBreakdown.totalDamage).toBe(5); // 1d4(2) + Force(3) base dice only
+    }
+    const evasionDebuffs = pugCu.activeModifiers.filter((m) => m.stat === 'evasion' && m.value < 0);
+    expect(evasionDebuffs).toHaveLength(1);
+    expect(evasionDebuffs[0].value).toBe(-2);
+
+    // 6. Knockout Shard on Flurry of Blows resolves once post-flurry if any strike was a Critical Hit
+    foeCu.currentHp = 50;
+    foeCu.activeConditions = [];
+    pugCu.currentAp = 3;
+    pugCu.abilityModifiers = [{ ...ASTRAL_AUGMENT_SHARDS.knockout_shard.modifier, targetAbilityIds: [FLURRY_OF_BLOWS.id] }];
+    // No crits -> no STAGGERED (Pugilist has no Infighter's Cadence equipped in this test)
+    executeAbility(state, 'pug', FLURRY_OF_BLOWS, { targetUnitId: 'foe' }, createScriptedDice([15, 15, 2], [2, 2]));
+    expect(foeCu.activeConditions.some((c) => c.type === 'STAGGERED')).toBe(false);
+
+    // Strike 2 crits while Strike 3 misses -> post-flurry Knockout triggers STAGGERED once
+    pugCu.currentAp = 3;
+    executeAbility(state, 'pug', FLURRY_OF_BLOWS, { targetUnitId: 'foe' }, createScriptedDice([15, 20, 2], [2, 2]));
+    expect(foeCu.activeConditions.filter((c) => c.type === 'STAGGERED')).toHaveLength(1);
+  });
+
+  it('negates Body Blow -2 Armor shred and Infighter\'s Cadence stacks on GRAZE or MISS', () => {
+    const arena = createRadialArena(3);
+    const pug = makeFighter('pug', 'PLAYER');
+    const foe = makeFighter('foe', 'ENEMY', { hp: 40, armor: 3, evasion: 12 });
+    arena.setUnitPosition('pug', { q: 0, r: 0 });
+    arena.setUnitPosition('foe', { q: 1, r: 0 });
+
+    const state = createCombatState(arena, [pug, foe], 'pug');
+    const pugCu = state.units.get('pug')!;
+    const foeCu = state.units.get('foe')!;
+    setLoadout(pugCu, [BODY_BLOW], [INFIGHTERS_CADENCE]);
+
+    // GRAZE: d20 = 9 + FIN 2 = 11 vs Evasion 12
+    executeAbility(state, 'pug', BODY_BLOW, { targetUnitId: 'foe' }, createScriptedDice([9], [3]));
+    expect(getEffectiveArmor(foeCu)).toBe(3);
+    expect(pugCu.consecutiveHitsByTargetThisTurn?.['foe'] ?? 0).toBe(0);
+
+    // MISS: d20 = 3 + FIN 2 = 5 vs Evasion 12
+    executeAbility(state, 'pug', BODY_BLOW, { targetUnitId: 'foe' }, createScriptedDice([3], [3]));
+    expect(getEffectiveArmor(foeCu)).toBe(3);
+    expect(pugCu.consecutiveHitsByTargetThisTurn?.['foe'] ?? 0).toBe(0);
   });
 });

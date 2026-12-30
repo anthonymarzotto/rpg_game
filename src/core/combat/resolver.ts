@@ -1602,7 +1602,7 @@ function resolvePrimaryAttackPhase(
       };
 
       strikeBreakdowns.push({
-        strikeIndex,
+        strikeIndex: strikeIndex + 1,
         diceBreakdown: strikeDiceBreakdown,
         targetHpBefore,
         targetHpAfter,

@@ -647,4 +647,99 @@ describe('DiceTumblerTray Component', () => {
     fireEvent.click(getSkip('dice-tumbler-tray'));
     expect(onSkipComplete).toHaveBeenCalledTimes(1);
   });
+
+  it('terminates early-KO multi-strike diorama on beat 2 with defeated badge and without a third beat', () => {
+    const koStrikes: StrikeBreakdownEntry[] = [
+      {
+        strikeIndex: 1,
+        targetHpBefore: 10,
+        targetHpAfter: 5,
+        cadenceStacksAfter: 1,
+        diceBreakdown: {
+          ...baseBreakdown,
+          d20Rolls: [12],
+          keptD20: 12,
+          netModifier: 2,
+          totalScore: 14,
+          hitOutcome: 'SOLID_HIT',
+          damageDice: [{ sides: 4, roll: 4 }],
+          damageModifier: 3,
+          totalDamage: 5
+        }
+      },
+      {
+        strikeIndex: 2,
+        targetHpBefore: 5,
+        targetHpAfter: 0,
+        cadenceStacksAfter: 2,
+        diceBreakdown: {
+          ...baseBreakdown,
+          d20Rolls: [14],
+          keptD20: 14,
+          netModifier: 4,
+          totalScore: 18,
+          hitOutcome: 'SOLID_HIT',
+          damageDice: [{ sides: 4, roll: 4 }],
+          damageModifier: 3,
+          totalDamage: 5
+        }
+      }
+    ];
+
+    const onComplete = vi.fn();
+    const { getByTestId, queryByTestId } = render(
+      <DiceTumblerTray
+        attackerName="Pugilist"
+        targetName="Raider"
+        abilityName="Flurry of Blows"
+        diceBreakdown={koStrikes[0].diceBreakdown}
+        strikeBreakdowns={koStrikes}
+        targetHpBefore={10}
+        targetHpAfter={0}
+        targetMaxHp={10}
+        onComplete={onComplete}
+      />
+    );
+
+    // Only 2 strike pills are rendered (no 3rd beat)
+    expect(getByTestId('combo-strike-pill-0')).toBeDefined();
+    expect(getByTestId('combo-strike-pill-1')).toBeDefined();
+    expect(queryByTestId('combo-strike-pill-2')).toBeNull();
+
+    // Advance beat 1 completely -> beat 2
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE1_TUMBLE_MS);
+    });
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE1_SETTLE_MS);
+    });
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE2_TUMBLE_MS);
+    });
+    expect(getByTestId('clash-target-hp').textContent).toBe('5/10');
+    expect(queryByTestId('clash-defeated-badge')).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE2_SETTLE_MS);
+    });
+
+    // Advance beat 2 to damage settle -> target hits 0/10 and shows defeated badge
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE1_TUMBLE_MS);
+    });
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE1_SETTLE_MS);
+    });
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE2_TUMBLE_MS);
+    });
+    expect(getByTestId('clash-target-hp').textContent).toBe('0/10');
+    expect(getByTestId('clash-defeated-badge')).toBeDefined();
+
+    // Completes immediately after beat 2 settle
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE2_SETTLE_MS);
+    });
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
 });
