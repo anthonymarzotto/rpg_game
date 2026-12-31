@@ -1893,6 +1893,43 @@ describe('parseCombatLogMessage', () => {
       expect(html).not.toContain('SOLID_HIT');
       expect(html).not.toContain('CRITICAL_HIT');
     });
+
+    it('renders STAGGERED condition pill and tooltip metadata derived from CONDITION_REGISTRY', () => {
+      const staggeredAttack: CombatLogEntry = {
+        turnNumber: 4,
+        actorUnitId: 'pugilist-1',
+        faction: 'PLAYER',
+        actionId: 'flurry_of_blows',
+        message: 'Pugilist staggered Bruiser!',
+        metadata: {
+          type: 'ATTACK',
+          actor: 'Pugilist',
+          ability: 'Flurry of Blows',
+          target: 'Bruiser',
+          hitOutcome: 'SOLID_HIT',
+          damageTotal: '8',
+          effects: [
+            {
+              kind: 'CONDITION',
+              condition: 'STAGGERED',
+              durationTurns: 1,
+              sourceName: 'Pugilist',
+              targetName: 'Bruiser'
+            }
+          ]
+        }
+      };
+
+      const html = renderToStaticMarkup(
+        React.createElement(CombatLogPanel, {
+          logEntries: [staggeredAttack],
+          turnNumber: 4
+        })
+      );
+
+      expect(html).toContain('Staggered 1t');
+      expect(html).toContain('-1 AP');
+    });
   });
 });
 

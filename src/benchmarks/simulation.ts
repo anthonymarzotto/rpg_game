@@ -3,7 +3,8 @@ import { TriadAttributes } from '../core/types/stats';
 import { HexCoord } from '../core/grid/hex';
 import { createRecruit } from '../core/units/unitFactory';
 import { computeDerivedVitals } from '../core/units/vitals';
-import { CLASS_CATALOG } from '../data/classes';
+import { CLASS_CATALOG, CLASSES_BY_ID } from '../data/classes';
+import { CLASS_PACKAGES } from '../data/packages';
 import { buildEncounterState, EncounterDefinition } from '../core/combat/encounter';
 import { executeAiTurn } from '../core/ai/decisionEngine';
 import { SeededDiceRoller } from '../core/combat/dice';
@@ -67,13 +68,29 @@ export interface SimulationResult {
 }
 
 /**
+ * Returns the highest tier (totalPoints) among all authored classes in CLASS_PACKAGES.
+ * Normalized parity benchmarks scale lower-tier classes up to this ceiling automatically
+ * so higher-tier classes are never dropped below their natural tier as new tiers are authored.
+ */
+export function getHighestAuthoredTier(): number {
+  let maxTier = 1;
+  for (const classId of Object.keys(CLASS_PACKAGES)) {
+    const tier = CLASSES_BY_ID[classId]?.totalPoints ?? 1;
+    if (tier > maxTier) {
+      maxTier = tier;
+    }
+  }
+  return maxTier;
+}
+
+/**
  * Computes archetype-weighted attribute distribution for a normalized combatant at a target level.
  * Guarantees minimum class requirements are met, then distributes remaining points randomly
  * among the class's non-zero requirement archetypes.
  */
 export function computeNormalizedAttributes(
   classId: string,
-  targetLevel = 4,
+  targetLevel = getHighestAuthoredTier(),
   rng?: () => number
 ): TriadAttributes {
   const classDef = CLASS_CATALOG.find((c) => c.id === classId);
@@ -111,7 +128,8 @@ export function computeNormalizedAttributes(
 /**
  * Creates a fully initialized combatant Unit configured for automated simulations.
  * Automatically derives standard base attributes from class requirements if not explicitly specified,
- * or scales attributes and vitals to a normalized level when normalizedLevel is set.
+ * or scales lower-tier attributes and vitals up to a normalized level when normalizedLevel is set
+ * (never dropping a higher-tier class below its natural tier).
  */
 export function createSimulatedCombatant(
   config: SimulationCombatantConfig,
@@ -121,10 +139,14 @@ export function createSimulatedCombatant(
   const classDef = CLASS_CATALOG.find((c) => c.id === config.classId);
   const id = config.id ?? `${config.classId}-${suffix}`;
   const name = config.name ?? classDef?.name ?? config.classId;
-  const level = config.normalizedLevel ?? config.level ?? (classDef?.totalPoints ?? 3);
+  const naturalTier = classDef?.totalPoints ?? 3;
+  const level =
+    config.normalizedLevel !== undefined
+      ? Math.max(config.normalizedLevel, naturalTier)
+      : (config.level ?? naturalTier);
 
   const normalizedAttrs = config.normalizedLevel !== undefined
-    ? computeNormalizedAttributes(config.classId, config.normalizedLevel, config.rng)
+    ? computeNormalizedAttributes(config.classId, level, config.rng)
     : undefined;
 
   const defaultForce = normalizedAttrs?.force ?? classDef?.requirements.fighter ?? 1;

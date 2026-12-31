@@ -114,4 +114,105 @@ describe('CombatLogPanel Interactive Unit Filter', () => {
     expect(container.textContent).toContain('Bastion');
     expect(container.textContent).toContain('Phalanx Front');
   });
+
+  it('renders unified multi-strike ATTACK card with nested per-strike rows, tooltips, and Cadence/Stagger tags', () => {
+    const flurryEntry: CombatLogEntry = {
+      turnNumber: 3,
+      actorUnitId: 'pug-1',
+      faction: 'PLAYER',
+      affectedUnitIds: ['pug-1', 'foe-1'],
+      actionId: 'flurry_of_blows',
+      message: 'Pugilist used Flurry of Blows on Raider for 12 total damage.',
+      metadata: {
+        type: 'ATTACK',
+        actor: 'Pugilist',
+        ability: 'Flurry of Blows',
+        target: 'Raider',
+        hitOutcome: 'SOLID_HIT',
+        damageTotal: '12',
+        targetHp: 25,
+        targetMaxHp: 37,
+        strikeBreakdowns: [
+          {
+            strikeIndex: 1,
+            targetHpBefore: 37,
+            targetHpAfter: 33,
+            cadenceStacksAfter: 1,
+            diceBreakdown: {
+              d20Rolls: [12],
+              keptD20: 12,
+              advantage: 'NORMAL',
+              netModifier: 2,
+              totalScore: 14,
+              targetDefense: 12,
+              defenseType: 'Evasion',
+              hitOutcome: 'SOLID_HIT',
+              damageDice: [{ sides: 4, roll: 3 }],
+              damageModifier: 3,
+              totalDamage: 4,
+              modifierBreakdown: [{ label: 'Finesse', value: 2, source: 'ATTRIBUTE' }],
+              damageBreakdownComponents: [{ label: '1d4', value: 3, source: 'DICE' }]
+            }
+          },
+          {
+            strikeIndex: 2,
+            targetHpBefore: 33,
+            targetHpAfter: 29,
+            cadenceStacksAfter: 2,
+            triggeredStagger: true,
+            diceBreakdown: {
+              d20Rolls: [10],
+              keptD20: 10,
+              advantage: 'NORMAL',
+              netModifier: 4,
+              totalScore: 14,
+              targetDefense: 12,
+              defenseType: 'Evasion',
+              hitOutcome: 'SOLID_HIT',
+              damageDice: [{ sides: 4, roll: 3 }],
+              damageModifier: 3,
+              totalDamage: 4,
+              modifierBreakdown: [
+                { label: 'Finesse', value: 2, source: 'ATTRIBUTE' },
+                { label: "Infighter's Cadence (1x)", value: 2, source: 'MODIFIER' }
+              ],
+              damageBreakdownComponents: [{ label: '1d4', value: 3, source: 'DICE' }]
+            }
+          },
+          {
+            strikeIndex: 3,
+            targetHpBefore: 29,
+            targetHpAfter: 25,
+            cadenceStacksAfter: 2,
+            diceBreakdown: {
+              d20Rolls: [4],
+              keptD20: 4,
+              advantage: 'NORMAL',
+              netModifier: 6,
+              totalScore: 10,
+              targetDefense: 12,
+              defenseType: 'Evasion',
+              hitOutcome: 'MISS',
+              damageDice: [],
+              damageModifier: 3,
+              totalDamage: 0,
+              modifierBreakdown: [{ label: 'Finesse', value: 2, source: 'ATTRIBUTE' }]
+            }
+          }
+        ]
+      }
+    };
+
+    const { container, getByTestId } = render(
+      <CombatLogPanel logEntries={[flurryEntry]} turnNumber={3} />
+    );
+
+    expect(getByTestId('log-multi-strike-badge').textContent).toContain('3 Strikes');
+    expect(getByTestId('log-strike-list')).toBeDefined();
+    expect(getByTestId('log-strike-row-1').textContent).toContain('14 vs DC 12');
+    expect(getByTestId('log-strike-row-1').textContent).toContain('Cadence ×1');
+    expect(getByTestId('log-strike-row-2').textContent).toContain('⚡ Staggered');
+    expect(getByTestId('log-strike-row-3').textContent).toContain('Missed');
+    expect(container.textContent).toContain('12 dmg (Total)');
+  });
 });

@@ -35,7 +35,7 @@ Every Novice starts at `0` in **Force**, **Finesse**, and **Focus**. Each time a
 On **The Staging Dais** and the **Combat HUD**, every Wayfarer card shows the same derived combat stats (including equipped passive bonuses) so you can read a fighter at a glance—while **Force**, **Finesse**, **Focus**, and XP progress live in the **Constellation Drawer** and **Share Trail Experience** screen:
 
 * **HP (Health):** Stamina remaining before a Wayfarer **Yields** (`0 HP`). Starts at `12` and grows by `+5` every Level.
-* **AP (Action Points):** Always `3 AP` per turn, spent on **Move** (`1 AP`) and abilities (`1–3 AP`). See [Combat & AP](04_combat_and_ap.md).
+* **AP (Action Points):** Normally `3 AP` per turn, spent on **Move** (`1 AP`) and abilities (`1–3 AP`). See [Combat & AP](04_combat_and_ap.md).
 * **EVA (Evasion):** Target number (`10 + Finesse`) that incoming **physical** `d20` attack rolls must meet or beat for a full hit.
 * **RES (Resolve):** Target number (`10 + Focus`) that incoming **magical** `d20` spell and curse rolls must meet or beat.
 * **ARM (Armor):** Flat reduction subtracted from every incoming **Physical** hit (minimum `1` damage if the attack connects; does not reduce fall or Poison/Burn damage).

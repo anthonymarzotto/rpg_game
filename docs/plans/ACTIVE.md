@@ -5,13 +5,12 @@
 ---
 
 ## 🔨 In Progress
-Nothing in progress.
+*(None currently)*
 
 ---
 
 ## 🎯 Next Up/Chores
 - [ ] Tier 5 Classes
-   - [ ] **C5.1**: Pugilist
    - [ ] **C5.2**: Weapon Master
    - [ ] **C5.3**: Sentinel
    - [ ] **C5.4**: Cutpurse

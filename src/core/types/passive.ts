@@ -75,6 +75,27 @@ export interface PassiveConduitPulseEffect {
   readonly label: string;
 }
 
+export interface ConsecutiveHitComboEffect {
+  /** If true, only range-1 melee attacks increment and benefit from combo stacks */
+  readonly meleeOnly?: boolean;
+  /** Optional damage type filter (e.g. 'PHYSICAL') */
+  readonly damageTypeFilter?: DamageType;
+  /** If true, only SOLID_HIT and CRITICAL_HIT increment stacks (excluding GRAZE and MISS) */
+  readonly requireSolidHitOrCrit?: boolean;
+  /** Maximum combo stacks accumulated against a single target within a turn */
+  readonly maxStacks: number;
+  /** Flat attack roll bonus granted per accumulated stack against that target */
+  readonly attackRollPerStack: number;
+  /** Optional flat damage bonus granted per accumulated stack against that target */
+  readonly flatDamagePerStack?: number;
+  /** Optional status condition inflicted when landed hits on the same target reach `atHits` */
+  readonly thresholdCondition?: {
+    readonly atHits: number;
+    readonly conditionType: ConditionType;
+    readonly durationTurns: number;
+  };
+}
+
 export interface PassiveTrait {
   readonly id: string;
   readonly name: string;
@@ -113,6 +134,8 @@ export interface PassiveTrait {
   };
   /** Optional conduit-projected AoE damage pulse emitted when the passive hook triggers (e.g. Theurgic Synergy) */
   readonly conduitPulse?: PassiveConduitPulseEffect;
+  /** Optional consecutive-hit combo escalation against the same target within a turn (e.g. Infighter's Cadence) */
+  readonly consecutiveHitCombo?: ConsecutiveHitComboEffect;
   /** If true, grants +1 Virtual Height when ending turn with unspent AP (max +1) */
   readonly unspentApVirtualHeight?: boolean;
   /** Flat bonus damage when attacking a target at lower elevation (dh >= 1 or Virtual Height) */

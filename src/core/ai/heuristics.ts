@@ -10,6 +10,7 @@ import { getEffectiveAbility } from '../combat/modifiers';
 import { isBastionStanceActive } from '../combat/bastionStance';
 import { getRoughTerrainHexKeys, getPendingBombardmentHexKeys } from '../combat/battlefieldZones';
 import { computePullDestination } from '../combat/effects/pullHandler';
+import { doesAbilityMatchConsecutiveHitCombo } from '../combat/passives';
 
 export const DEFAULT_ARCHETYPE_WEIGHTS: Record<AIProfile, AIArchetypeWeights> = {
   BRAWLER: {
@@ -348,7 +349,8 @@ export function scorePrimerAbility(
           const diceSides = dmgEffect.damageProfile?.sides ?? 6;
           const attr = atk.attackModifierAttribute ?? dmgEffect.damageProfile?.modifierAttribute;
           const attrVal = attr ? actorCu.unit.baseAttributes[attr] : 0;
-          const expDmg = diceCount * ((diceSides + 1) / 2) + attrVal;
+          const strikeCount = Math.max(1, atk.strikeCount ?? 1);
+          const expDmg = (diceCount * ((diceSides + 1) / 2) + attrVal) * strikeCount;
           if (expDmg > maxFollowUpDamage) {
             maxFollowUpDamage = expDmg;
           }
@@ -874,6 +876,9 @@ export function scoreDebuffAndUtility(
             } else if (statKey === 'attackRoll') {
               score += 10.0;
               reasons.push(`Debuff target Attack Roll (-${mag})`);
+            } else if (statKey === 'move') {
+              // Movement denial is scored exclusively in Section 2b (with targetMove >= 2 gating,
+              // kiting, Brawler pinning, and Bastion ZOC bonuses) to avoid double-counting.
             } else {
               score += 6.0;
               reasons.push(`Debuff target ${statKey} (-${mag})`);
@@ -1256,6 +1261,37 @@ export function scoreDebuffAndUtility(
     if (!alreadyExposed && teamCanFollowUp) {
       score += 8.0;
       reasons.push(`Expose ${targetCu.unit.name} for Advantage follow-up`);
+    }
+  }
+
+  // 15. STAGGERED AP-reduction disruption (e.g. Knockout Shard)
+  const staggeredEffect = ability.effects?.find(
+    (e) => e.type === 'CONDITION' && e.conditionType === 'STAGGERED'
+  );
+  if (staggeredEffect && !targetCu.activeConditions.some((c) => c.type === 'STAGGERED')) {
+    score += staggeredEffect.applyOn === 'CRIT_ONLY' ? 2.5 : 10.0;
+    reasons.push(`Inflict Staggered on ${targetCu.unit.name} (-1 AP)`);
+  }
+
+  // 16. Consecutive-hit combo threshold synergy (e.g. Infighter's Cadence -> Staggered)
+  if (actorCu.passives?.length) {
+    const existingHits = actorCu.consecutiveHitsByTargetThisTurn?.[targetCu.unit.id] ?? 0;
+    const strikes = Math.max(1, ability.strikeCount ?? 1);
+    for (const passive of actorCu.passives) {
+      const combo = passive.consecutiveHitCombo;
+      if (!combo?.thresholdCondition || !doesAbilityMatchConsecutiveHitCombo(ability, combo)) {
+        continue;
+      }
+      const condType = combo.thresholdCondition.conditionType;
+      const alreadyHasCond = targetCu.activeConditions.some((c) => c.type === condType);
+      if (
+        !alreadyHasCond &&
+        existingHits < combo.thresholdCondition.atHits &&
+        existingHits + strikes >= combo.thresholdCondition.atHits
+      ) {
+        score += 8.0;
+        reasons.push(`Trigger ${passive.name} (${condType})`);
+      }
     }
   }
 

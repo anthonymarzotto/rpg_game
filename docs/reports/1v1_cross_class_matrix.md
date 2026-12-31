@@ -1,125 +1,131 @@
 # 1v1 Cross-Class Balance Simulation Matrix
 
-**Trials per Pair:** 10 | **Total Matchup Pairs:** 153 | **Total Duels:** 1530
+**Trials per Pair:** 10 | **Total Matchup Pairs:** 171 | **Total Duels:** 1710
 
 ## Overall Leaderboard
 
 | Rank | Class | Tier | Overall Win % | Duel Record (W-L-T) | Matchup Record (W-L-T) | Avg Dmg | Top Abilities |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| 1 | **Arcanist** | T4 | **89.4%** | 152-18-0 | 15-2-0 | 24.7 | `distributive_proof` (717), `adaptive_formula` (415) |
-| 2 | **Ballistician** | T4 | **79.4%** | 135-28-7 | 12-3-2 | 23.7 | `sighting_bolt` (936), `siege_barrage` (557), `shrapnel_canister` (402) |
-| 3 | **Theurge** | T4 | **76.5%** | 130-40-0 | 14-2-1 | 22.6 | `henosis` (1357), `empyrean_pillar` (1112), `absolution` (245) |
-| 4 | **Dragoon** | T4 | **72.9%** | 124-46-0 | 12-2-3 | 23.7 | `dragon_dive` (582), `piercing_thrust` (275), `wyrmflame_breath` (133) |
-| 5 | **Warlock** | T3 | **66.5%** | 113-55-2 | 12-5-0 | 22.5 | `eldritch_blast` (472), `hellfire_brand` (397), `pact_blade` (62) |
-| 6 | **Infiltrator** | T2 | **64.1%** | 109-59-2 | 11-4-2 | 21.7 | `toxic_shiv` (765), `smoke_veil` (402), `expose_weakness` (111) |
-| 7 | **Cat-Burglar** | T3 | **60.6%** | 103-66-1 | 9-5-3 | 21.6 | `pilfer` (1724), `rooftop_vault` (1104), `flash_powder` (865) |
-| 8 | **Witch** | T3 | **60.0%** | 102-68-0 | 10-6-1 | 21.2 | `poppet_needle` (711), `baleful_hex` (256) |
-| 9 | **Berserker** | T3 | **58.2%** | 99-70-1 | 9-7-1 | 21.1 | `reckless_cleave` (392), `ignite_rage` (303), `blood_frenzy` (221) |
-| 10 | **Highwayman** | T3 | **55.9%** | 95-75-0 | 9-7-1 | 19.9 | `gallant_flourish` (807), `stand_and_deliver` (441), `point_blank_buckshot` (227) |
-| 11 | **Philanderer** | T4 | **45.9%** | 78-92-0 | 7-8-2 | 17.7 | `beckoning_glance` (1371), `looking_glass_glare` (1325), `billet_doux` (46) |
-| 12 | **Sorcerer** | T2 | **40.6%** | 69-99-2 | 7-10-0 | 17.9 | `ignite` (674), `spell_sculpt` (525), `gust` (31) |
-| 13 | **Shield-bearer** | T4 | **32.4%** | 55-109-6 | 6-11-0 | 10.8 | `bastion_plant` (1361), `concussive_slam` (663) |
-| 14 | **Knight** | T2 | **29.4%** | 50-120-0 | 3-12-2 | 15.5 | `pommel_strike` (747), `challenging_shout` (426), `lead_the_charge` (106) |
-| 15 | **Cavalier** | T3 | **22.4%** | 38-131-1 | 3-13-1 | 12.6 | `flamboyant_flourish` (690), `ride_through` (437), `lance_charge` (305) |
-| 16 | **Warrior** | T1 | **18.8%** | 32-138-0 | 2-14-1 | 12.3 | `power_strike` (471), `cleave` (22), `brace` (17) |
-| 17 | **Wizard** | T1 | **18.8%** | 32-138-0 | 2-15-0 | 12.1 | `frostbite` (642), `spark` (378) |
-| 18 | **Thief** | T1 | **1.8%** | 3-167-0 | 0-17-0 | 6.4 | `skirmish` (771), `shadow_step` (64), `sneak_attack` (1) |
+| 1 | **Pugilist** | T5 | **98.9%** | 178-2-0 | 18-0-0 | 26.1 | `flurry_of_blows` (528), `bob_and_weave` (407), `body_blow` (242) |
+| 2 | **Arcanist** | T4 | **84.4%** | 152-27-1 | 15-2-1 | 24.6 | `distributive_proof` (786), `adaptive_formula` (398) |
+| 3 | **Ballistician** | T4 | **73.3%** | 132-46-2 | 14-4-0 | 22.9 | `sighting_bolt` (933), `siege_barrage` (552), `shrapnel_canister` (388) |
+| 4 | **Theurge** | T4 | **70.6%** | 127-53-0 | 14-4-0 | 22.1 | `henosis` (1305), `empyrean_pillar` (1188), `absolution` (246) |
+| 5 | **Dragoon** | T4 | **67.8%** | 122-57-1 | 12-5-1 | 22.9 | `dragon_dive` (556), `piercing_thrust` (312), `wyrmflame_breath` (225) |
+| 6 | **Cat Burglar** | T3 | **63.3%** | 114-66-0 | 11-6-1 | 21.6 | `pilfer` (1873), `rooftop_vault` (1141), `flash_powder` (945) |
+| 7 | **Warlock** | T3 | **62.2%** | 112-68-0 | 12-5-1 | 20.9 | `eldritch_blast` (480), `hellfire_brand` (413), `pact_blade` (83) |
+| 8 | **Infiltrator** | T2 | **57.8%** | 104-71-5 | 11-7-0 | 20.6 | `toxic_shiv` (759), `smoke_veil` (448), `expose_weakness` (130) |
+| 9 | **Highwayman** | T3 | **56.1%** | 101-79-0 | 10-8-0 | 19.0 | `gallant_flourish` (852), `stand_and_deliver` (452), `point_blank_buckshot` (252) |
+| 10 | **Berserker** | T3 | **54.4%** | 98-80-2 | 9-8-1 | 20.9 | `reckless_cleave` (433), `ignite_rage` (278), `blood_frenzy` (227) |
+| 11 | **Witch** | T3 | **52.2%** | 94-85-1 | 9-8-1 | 20.2 | `poppet_needle` (686), `baleful_hex` (257) |
+| 12 | **Philanderer** | T4 | **45.6%** | 82-98-0 | 7-9-2 | 17.7 | `beckoning_glance` (1441), `looking_glass_glare` (1406), `billet_doux` (32) |
+| 13 | **Sorcerer** | T2 | **42.8%** | 77-102-1 | 7-11-0 | 17.3 | `ignite` (672), `spell_sculpt` (532), `gust` (40) |
+| 14 | **Shieldbearer** | T4 | **29.4%** | 53-124-3 | 6-12-0 | 11.1 | `bastion_plant` (1433), `concussive_slam` (788) |
+| 15 | **Knight** | T2 | **28.3%** | 51-129-0 | 4-14-0 | 14.8 | `pommel_strike` (774), `challenging_shout` (441), `lead_the_charge` (210) |
+| 16 | **Cavalier** | T3 | **20.6%** | 37-142-1 | 3-15-0 | 12.5 | `flamboyant_flourish` (719), `ride_through` (459), `lance_charge` (321) |
+| 17 | **Warrior** | T1 | **19.4%** | 35-145-0 | 3-15-0 | 11.6 | `brace` (517), `power_strike` (318), `cleave` (75) |
+| 18 | **Wizard** | T1 | **16.7%** | 30-150-0 | 2-16-0 | 12.7 | `frostbite` (678), `spark` (397) |
+| 19 | **Thief** | T1 | **1.1%** | 2-177-1 | 0-18-0 | 5.3 | `skirmish` (750), `shadow_step` (54) |
 
-## 18x18 Head-to-Head Win Rate Matrix
+## 19x19 Head-to-Head Win Rate Matrix
 
 > *Values represent the Win % of the **Row Class** against the **Column Class** across all trials.*
 
-| Class | Tier | WAR | THF | WIZ | KNT | INF | SOR | CAV | BRS | HWM | CTB | WLK | WTC | SBR | DRG | BAL | PHL | THG | ARC | Overall Win % |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Warrior** | T1 | — | 100% | 70% | 50% | 10% | 40% | 30% | 0% | 0% | 0% | 0% | 10% | 0% | 0% | 0% | 0% | 10% | 0% | **18.8%** |
-| **Thief** | T1 | 0% | — | 20% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 10% | 0% | 0% | 0% | **1.8%** |
-| **Wizard** | T1 | 30% | 80% | — | 20% | 0% | 0% | 30% | 10% | 20% | 10% | 0% | 0% | 90% | 0% | 0% | 30% | 0% | 0% | **18.8%** |
-| **Knight** | T2 | 50% | 100% | 80% | — | 0% | 70% | 50% | 20% | 0% | 0% | 10% | 30% | 10% | 30% | 10% | 20% | 20% | 0% | **29.4%** |
-| **Infiltrator** | T2 | 90% | 100% | 100% | 100% | — | 100% | 70% | 60% | 20% | 80% | 30% | 60% | 80% | 50% | 50% | 80% | 20% | 0% | **64.1%** |
-| **Sorcerer** | T2 | 60% | 100% | 100% | 30% | 0% | — | 60% | 30% | 60% | 0% | 10% | 40% | 100% | 0% | 0% | 100% | 0% | 0% | **40.6%** |
-| **Cavalier** | T3 | 70% | 100% | 70% | 50% | 20% | 40% | — | 0% | 0% | 0% | 10% | 10% | 0% | 0% | 10% | 0% | 0% | 0% | **22.4%** |
-| **Berserker** | T3 | 100% | 100% | 90% | 80% | 30% | 70% | 100% | — | 30% | 20% | 40% | 80% | 100% | 30% | 60% | 50% | 10% | 0% | **58.2%** |
-| **Highwayman** | T3 | 100% | 100% | 80% | 100% | 80% | 40% | 100% | 70% | — | 50% | 10% | 30% | 90% | 90% | 0% | 10% | 0% | 0% | **55.9%** |
-| **Cat-Burglar** | T3 | 100% | 100% | 90% | 100% | 20% | 100% | 100% | 80% | 50% | — | 40% | 50% | 10% | 60% | 50% | 50% | 20% | 10% | **60.6%** |
-| **Warlock** | T3 | 100% | 100% | 100% | 90% | 70% | 70% | 90% | 60% | 90% | 60% | — | 40% | 100% | 30% | 0% | 90% | 40% | 0% | **66.5%** |
-| **Witch** | T3 | 90% | 100% | 100% | 70% | 40% | 60% | 90% | 20% | 70% | 50% | 60% | — | 100% | 30% | 0% | 90% | 40% | 10% | **60.0%** |
-| **Shield-bearer** | T4 | 100% | 100% | 10% | 90% | 20% | 0% | 100% | 0% | 10% | 90% | 0% | 0% | — | 0% | 30% | 0% | 0% | 0% | **32.4%** |
-| **Dragoon** | T4 | 100% | 100% | 100% | 70% | 50% | 100% | 100% | 70% | 10% | 40% | 70% | 70% | 100% | — | 50% | 100% | 50% | 60% | **72.9%** |
-| **Ballistician** | T4 | 100% | 90% | 100% | 90% | 50% | 100% | 90% | 40% | 100% | 40% | 100% | 100% | 10% | 50% | — | 100% | 90% | 100% | **79.4%** |
-| **Philanderer** | T4 | 100% | 100% | 70% | 80% | 20% | 0% | 100% | 50% | 90% | 50% | 10% | 10% | 100% | 0% | 0% | — | 0% | 0% | **45.9%** |
-| **Theurge** | T4 | 90% | 100% | 100% | 80% | 80% | 100% | 100% | 90% | 100% | 80% | 60% | 60% | 100% | 50% | 10% | 100% | — | 0% | **76.5%** |
-| **Arcanist** | T4 | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 90% | 100% | 90% | 100% | 40% | 0% | 100% | 100% | — | **89.4%** |
+| Class | Tier | WAR | THF | WIZ | KNT | INF | SOR | CAV | BRS | HWM | WLK | CTB | WTC | SBR | DRG | BAL | THG | PHL | ARC | PUG | Overall Win % |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Warrior** | T1 | — | 100% | 70% | 40% | 10% | 40% | 60% | 0% | 0% | 0% | 0% | 10% | 20% | 0% | 0% | 0% | 0% | 0% | 0% | **19.4%** |
+| **Thief** | T1 | 0% | — | 20% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | **1.1%** |
+| **Wizard** | T1 | 30% | 80% | — | 20% | 0% | 0% | 40% | 0% | 10% | 0% | 0% | 10% | 90% | 0% | 0% | 0% | 20% | 0% | 0% | **16.7%** |
+| **Knight** | T2 | 60% | 100% | 80% | — | 10% | 60% | 30% | 20% | 10% | 10% | 0% | 40% | 20% | 20% | 10% | 10% | 30% | 0% | 0% | **28.3%** |
+| **Infiltrator** | T2 | 90% | 100% | 100% | 90% | — | 90% | 80% | 60% | 0% | 40% | 60% | 80% | 70% | 40% | 40% | 40% | 60% | 0% | 0% | **57.8%** |
+| **Sorcerer** | T2 | 60% | 100% | 100% | 40% | 10% | — | 70% | 20% | 90% | 20% | 10% | 40% | 100% | 0% | 0% | 0% | 100% | 10% | 0% | **42.8%** |
+| **Cavalier** | T3 | 40% | 100% | 60% | 70% | 10% | 30% | — | 0% | 0% | 20% | 10% | 0% | 0% | 0% | 30% | 0% | 0% | 0% | 0% | **20.6%** |
+| **Berserker** | T3 | 100% | 100% | 100% | 80% | 30% | 70% | 100% | — | 20% | 40% | 0% | 70% | 100% | 20% | 60% | 40% | 50% | 0% | 0% | **54.4%** |
+| **Highwayman** | T3 | 100% | 100% | 90% | 90% | 100% | 10% | 100% | 80% | — | 20% | 90% | 20% | 100% | 90% | 0% | 10% | 10% | 0% | 0% | **56.1%** |
+| **Warlock** | T3 | 100% | 100% | 100% | 90% | 60% | 80% | 80% | 60% | 80% | — | 20% | 50% | 100% | 60% | 10% | 30% | 100% | 0% | 0% | **62.2%** |
+| **Cat Burglar** | T3 | 100% | 100% | 100% | 100% | 40% | 90% | 90% | 100% | 10% | 80% | — | 70% | 10% | 80% | 80% | 10% | 50% | 30% | 0% | **63.3%** |
+| **Witch** | T3 | 90% | 100% | 90% | 60% | 10% | 60% | 100% | 30% | 80% | 50% | 30% | — | 100% | 0% | 0% | 40% | 100% | 0% | 0% | **52.2%** |
+| **Shieldbearer** | T4 | 80% | 90% | 10% | 80% | 30% | 0% | 100% | 0% | 0% | 0% | 90% | 0% | — | 0% | 50% | 0% | 0% | 0% | 0% | **29.4%** |
+| **Dragoon** | T4 | 100% | 100% | 100% | 80% | 50% | 100% | 100% | 80% | 10% | 40% | 20% | 100% | 100% | — | 40% | 70% | 60% | 50% | 20% | **67.8%** |
+| **Ballistician** | T4 | 100% | 100% | 100% | 90% | 60% | 100% | 70% | 40% | 100% | 90% | 20% | 100% | 30% | 60% | — | 90% | 100% | 70% | 0% | **73.3%** |
+| **Theurge** | T4 | 100% | 100% | 100% | 90% | 60% | 100% | 100% | 60% | 90% | 70% | 90% | 60% | 100% | 30% | 10% | — | 100% | 10% | 0% | **70.6%** |
+| **Philanderer** | T4 | 100% | 100% | 80% | 70% | 40% | 0% | 100% | 50% | 90% | 0% | 50% | 0% | 100% | 40% | 0% | 0% | — | 0% | 0% | **45.6%** |
+| **Arcanist** | T4 | 100% | 100% | 100% | 100% | 90% | 90% | 100% | 100% | 100% | 100% | 70% | 100% | 100% | 50% | 30% | 90% | 100% | — | 0% | **84.4%** |
+| **Pugilist** | T5 | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 80% | 100% | 100% | 100% | 100% | — | **98.9%** |
 
 ## Matchup Profiles
 
-### Arcanist (Tier 4) — Win Rate: 89.4%
-- **Strong Against (>=60%):** **Warrior** (10-0), **Thief** (10-0), **Wizard** (10-0), **Knight** (10-0), **Infiltrator** (10-0), **Sorcerer** (10-0), **Cavalier** (10-0), **Berserker** (10-0), **Highwayman** (10-0), **Cat-Burglar** (9-1), **Warlock** (10-0), **Witch** (9-1), **Shield-bearer** (10-0), **Philanderer** (10-0), **Theurge** (10-0)
-- **Vulnerable Against (<=40%):** **Dragoon** (4-6), **Ballistician** (0-10)
+### Pugilist (Tier 5) — Win Rate: 98.9%
+- **Strong Against (>=60%):** **Warrior** (10-0), **Thief** (10-0), **Wizard** (10-0), **Knight** (10-0), **Infiltrator** (10-0), **Sorcerer** (10-0), **Cavalier** (10-0), **Berserker** (10-0), **Highwayman** (10-0), **Warlock** (10-0), **Cat Burglar** (10-0), **Witch** (10-0), **Shieldbearer** (10-0), **Dragoon** (8-2), **Ballistician** (10-0), **Theurge** (10-0), **Philanderer** (10-0), **Arcanist** (10-0)
+- **Vulnerable Against (<=40%):** None
 
-### Ballistician (Tier 4) — Win Rate: 79.4%
-- **Strong Against (>=60%):** **Warrior** (10-0), **Thief** (9-1), **Wizard** (10-0), **Knight** (9-1), **Sorcerer** (10-0), **Cavalier** (9-1), **Highwayman** (10-0), **Warlock** (10-0), **Witch** (10-0), **Philanderer** (10-0), **Theurge** (9-1), **Arcanist** (10-0)
-- **Vulnerable Against (<=40%):** **Berserker** (4-6), **Cat-Burglar** (4-5), **Shield-bearer** (1-3)
+### Arcanist (Tier 4) — Win Rate: 84.4%
+- **Strong Against (>=60%):** **Warrior** (10-0), **Thief** (10-0), **Wizard** (10-0), **Knight** (10-0), **Infiltrator** (9-0), **Sorcerer** (9-1), **Cavalier** (10-0), **Berserker** (10-0), **Highwayman** (10-0), **Warlock** (10-0), **Cat Burglar** (7-3), **Witch** (10-0), **Shieldbearer** (10-0), **Theurge** (9-1), **Philanderer** (10-0)
+- **Vulnerable Against (<=40%):** **Ballistician** (3-7), **Pugilist** (0-10)
 
-### Theurge (Tier 4) — Win Rate: 76.5%
-- **Strong Against (>=60%):** **Warrior** (9-1), **Thief** (10-0), **Wizard** (10-0), **Knight** (8-2), **Infiltrator** (8-2), **Sorcerer** (10-0), **Cavalier** (10-0), **Berserker** (9-1), **Highwayman** (10-0), **Cat-Burglar** (8-2), **Warlock** (6-4), **Witch** (6-4), **Shield-bearer** (10-0), **Philanderer** (10-0)
-- **Vulnerable Against (<=40%):** **Ballistician** (1-9), **Arcanist** (0-10)
+### Ballistician (Tier 4) — Win Rate: 73.3%
+- **Strong Against (>=60%):** **Warrior** (10-0), **Thief** (10-0), **Wizard** (10-0), **Knight** (9-1), **Infiltrator** (6-4), **Sorcerer** (10-0), **Cavalier** (7-3), **Highwayman** (10-0), **Warlock** (9-1), **Witch** (10-0), **Dragoon** (6-4), **Theurge** (9-1), **Philanderer** (10-0), **Arcanist** (7-3)
+- **Vulnerable Against (<=40%):** **Berserker** (4-6), **Cat Burglar** (2-8), **Shieldbearer** (3-5), **Pugilist** (0-10)
 
-### Dragoon (Tier 4) — Win Rate: 72.9%
-- **Strong Against (>=60%):** **Warrior** (10-0), **Thief** (10-0), **Wizard** (10-0), **Knight** (7-3), **Sorcerer** (10-0), **Cavalier** (10-0), **Berserker** (7-3), **Warlock** (7-3), **Witch** (7-3), **Shield-bearer** (10-0), **Philanderer** (10-0), **Arcanist** (6-4)
-- **Vulnerable Against (<=40%):** **Highwayman** (1-9), **Cat-Burglar** (4-6)
+### Theurge (Tier 4) — Win Rate: 70.6%
+- **Strong Against (>=60%):** **Warrior** (10-0), **Thief** (10-0), **Wizard** (10-0), **Knight** (9-1), **Infiltrator** (6-4), **Sorcerer** (10-0), **Cavalier** (10-0), **Berserker** (6-4), **Highwayman** (9-1), **Warlock** (7-3), **Cat Burglar** (9-1), **Witch** (6-4), **Shieldbearer** (10-0), **Philanderer** (10-0)
+- **Vulnerable Against (<=40%):** **Dragoon** (3-7), **Ballistician** (1-9), **Arcanist** (1-9), **Pugilist** (0-10)
 
-### Warlock (Tier 3) — Win Rate: 66.5%
-- **Strong Against (>=60%):** **Warrior** (10-0), **Thief** (10-0), **Wizard** (10-0), **Knight** (9-1), **Infiltrator** (7-3), **Sorcerer** (7-1), **Cavalier** (9-1), **Berserker** (6-4), **Highwayman** (9-1), **Cat-Burglar** (6-4), **Shield-bearer** (10-0), **Philanderer** (9-1)
-- **Vulnerable Against (<=40%):** **Witch** (4-6), **Dragoon** (3-7), **Ballistician** (0-10), **Theurge** (4-6), **Arcanist** (0-10)
+### Dragoon (Tier 4) — Win Rate: 67.8%
+- **Strong Against (>=60%):** **Warrior** (10-0), **Thief** (10-0), **Wizard** (10-0), **Knight** (8-2), **Sorcerer** (10-0), **Cavalier** (10-0), **Berserker** (8-2), **Witch** (10-0), **Shieldbearer** (10-0), **Theurge** (7-3), **Philanderer** (6-4)
+- **Vulnerable Against (<=40%):** **Highwayman** (1-9), **Warlock** (4-6), **Cat Burglar** (2-8), **Ballistician** (4-6), **Pugilist** (2-8)
 
-### Infiltrator (Tier 2) — Win Rate: 64.1%
-- **Strong Against (>=60%):** **Warrior** (9-1), **Thief** (10-0), **Wizard** (10-0), **Knight** (10-0), **Sorcerer** (10-0), **Cavalier** (7-2), **Berserker** (6-3), **Cat-Burglar** (8-2), **Witch** (6-4), **Shield-bearer** (8-2), **Philanderer** (8-2)
-- **Vulnerable Against (<=40%):** **Highwayman** (2-8), **Warlock** (3-7), **Theurge** (2-8), **Arcanist** (0-10)
+### Cat Burglar (Tier 3) — Win Rate: 63.3%
+- **Strong Against (>=60%):** **Warrior** (10-0), **Thief** (10-0), **Wizard** (10-0), **Knight** (10-0), **Sorcerer** (9-1), **Cavalier** (9-1), **Berserker** (10-0), **Warlock** (8-2), **Witch** (7-3), **Dragoon** (8-2), **Ballistician** (8-2)
+- **Vulnerable Against (<=40%):** **Infiltrator** (4-6), **Highwayman** (1-9), **Shieldbearer** (1-9), **Theurge** (1-9), **Arcanist** (3-7), **Pugilist** (0-10)
 
-### Cat-Burglar (Tier 3) — Win Rate: 60.6%
-- **Strong Against (>=60%):** **Warrior** (10-0), **Thief** (10-0), **Wizard** (9-1), **Knight** (10-0), **Sorcerer** (10-0), **Cavalier** (10-0), **Berserker** (8-2), **Dragoon** (6-4)
-- **Vulnerable Against (<=40%):** **Infiltrator** (2-8), **Warlock** (4-6), **Shield-bearer** (1-9), **Theurge** (2-8), **Arcanist** (1-9)
+### Warlock (Tier 3) — Win Rate: 62.2%
+- **Strong Against (>=60%):** **Warrior** (10-0), **Thief** (10-0), **Wizard** (10-0), **Knight** (9-1), **Infiltrator** (6-4), **Sorcerer** (8-2), **Cavalier** (8-2), **Berserker** (6-4), **Highwayman** (8-2), **Shieldbearer** (10-0), **Dragoon** (6-4), **Philanderer** (10-0)
+- **Vulnerable Against (<=40%):** **Cat Burglar** (2-8), **Ballistician** (1-9), **Theurge** (3-7), **Arcanist** (0-10), **Pugilist** (0-10)
 
-### Witch (Tier 3) — Win Rate: 60.0%
-- **Strong Against (>=60%):** **Warrior** (9-1), **Thief** (10-0), **Wizard** (10-0), **Knight** (7-3), **Sorcerer** (6-4), **Cavalier** (9-1), **Highwayman** (7-3), **Warlock** (6-4), **Shield-bearer** (10-0), **Philanderer** (9-1)
-- **Vulnerable Against (<=40%):** **Infiltrator** (4-6), **Berserker** (2-8), **Dragoon** (3-7), **Ballistician** (0-10), **Theurge** (4-6), **Arcanist** (1-9)
+### Infiltrator (Tier 2) — Win Rate: 57.8%
+- **Strong Against (>=60%):** **Warrior** (9-1), **Thief** (10-0), **Wizard** (10-0), **Knight** (9-1), **Sorcerer** (9-1), **Cavalier** (8-1), **Berserker** (6-3), **Cat Burglar** (6-4), **Witch** (8-1), **Shieldbearer** (7-3), **Philanderer** (6-4)
+- **Vulnerable Against (<=40%):** **Highwayman** (0-10), **Warlock** (4-6), **Dragoon** (4-5), **Ballistician** (4-6), **Theurge** (4-6), **Arcanist** (0-9), **Pugilist** (0-10)
 
-### Berserker (Tier 3) — Win Rate: 58.2%
-- **Strong Against (>=60%):** **Warrior** (10-0), **Thief** (10-0), **Wizard** (9-1), **Knight** (8-2), **Sorcerer** (7-3), **Cavalier** (10-0), **Witch** (8-2), **Shield-bearer** (10-0), **Ballistician** (6-4)
-- **Vulnerable Against (<=40%):** **Infiltrator** (3-6), **Highwayman** (3-7), **Cat-Burglar** (2-8), **Warlock** (4-6), **Dragoon** (3-7), **Theurge** (1-9), **Arcanist** (0-10)
+### Highwayman (Tier 3) — Win Rate: 56.1%
+- **Strong Against (>=60%):** **Warrior** (10-0), **Thief** (10-0), **Wizard** (9-1), **Knight** (9-1), **Infiltrator** (10-0), **Cavalier** (10-0), **Berserker** (8-2), **Cat Burglar** (9-1), **Shieldbearer** (10-0), **Dragoon** (9-1)
+- **Vulnerable Against (<=40%):** **Sorcerer** (1-9), **Warlock** (2-8), **Witch** (2-8), **Ballistician** (0-10), **Theurge** (1-9), **Philanderer** (1-9), **Arcanist** (0-10), **Pugilist** (0-10)
 
-### Highwayman (Tier 3) — Win Rate: 55.9%
-- **Strong Against (>=60%):** **Warrior** (10-0), **Thief** (10-0), **Wizard** (8-2), **Knight** (10-0), **Infiltrator** (8-2), **Cavalier** (10-0), **Berserker** (7-3), **Shield-bearer** (9-1), **Dragoon** (9-1)
-- **Vulnerable Against (<=40%):** **Sorcerer** (4-6), **Warlock** (1-9), **Witch** (3-7), **Ballistician** (0-10), **Philanderer** (1-9), **Theurge** (0-10), **Arcanist** (0-10)
+### Berserker (Tier 3) — Win Rate: 54.4%
+- **Strong Against (>=60%):** **Warrior** (10-0), **Thief** (10-0), **Wizard** (10-0), **Knight** (8-2), **Sorcerer** (7-2), **Cavalier** (10-0), **Witch** (7-3), **Shieldbearer** (10-0), **Ballistician** (6-4)
+- **Vulnerable Against (<=40%):** **Infiltrator** (3-6), **Highwayman** (2-8), **Warlock** (4-6), **Cat Burglar** (0-10), **Dragoon** (2-8), **Theurge** (4-6), **Arcanist** (0-10), **Pugilist** (0-10)
 
-### Philanderer (Tier 4) — Win Rate: 45.9%
-- **Strong Against (>=60%):** **Warrior** (10-0), **Thief** (10-0), **Wizard** (7-3), **Knight** (8-2), **Cavalier** (10-0), **Highwayman** (9-1), **Shield-bearer** (10-0)
-- **Vulnerable Against (<=40%):** **Infiltrator** (2-8), **Sorcerer** (0-10), **Warlock** (1-9), **Witch** (1-9), **Dragoon** (0-10), **Ballistician** (0-10), **Theurge** (0-10), **Arcanist** (0-10)
+### Witch (Tier 3) — Win Rate: 52.2%
+- **Strong Against (>=60%):** **Warrior** (9-1), **Thief** (10-0), **Wizard** (9-1), **Knight** (6-4), **Sorcerer** (6-4), **Cavalier** (10-0), **Highwayman** (8-2), **Shieldbearer** (10-0), **Philanderer** (10-0)
+- **Vulnerable Against (<=40%):** **Infiltrator** (1-8), **Berserker** (3-7), **Cat Burglar** (3-7), **Dragoon** (0-10), **Ballistician** (0-10), **Theurge** (4-6), **Arcanist** (0-10), **Pugilist** (0-10)
 
-### Sorcerer (Tier 2) — Win Rate: 40.6%
-- **Strong Against (>=60%):** **Warrior** (6-4), **Thief** (10-0), **Wizard** (10-0), **Cavalier** (6-4), **Highwayman** (6-4), **Shield-bearer** (10-0), **Philanderer** (10-0)
-- **Vulnerable Against (<=40%):** **Knight** (3-7), **Infiltrator** (0-10), **Berserker** (3-7), **Cat-Burglar** (0-10), **Warlock** (1-7), **Witch** (4-6), **Dragoon** (0-10), **Ballistician** (0-10), **Theurge** (0-10), **Arcanist** (0-10)
+### Philanderer (Tier 4) — Win Rate: 45.6%
+- **Strong Against (>=60%):** **Warrior** (10-0), **Thief** (10-0), **Wizard** (8-2), **Knight** (7-3), **Cavalier** (10-0), **Highwayman** (9-1), **Shieldbearer** (10-0)
+- **Vulnerable Against (<=40%):** **Infiltrator** (4-6), **Sorcerer** (0-10), **Warlock** (0-10), **Witch** (0-10), **Dragoon** (4-6), **Ballistician** (0-10), **Theurge** (0-10), **Arcanist** (0-10), **Pugilist** (0-10)
 
-### Shield-bearer (Tier 4) — Win Rate: 32.4%
-- **Strong Against (>=60%):** **Warrior** (10-0), **Thief** (10-0), **Knight** (9-1), **Cavalier** (10-0), **Cat-Burglar** (9-1)
-- **Vulnerable Against (<=40%):** **Wizard** (1-9), **Infiltrator** (2-8), **Sorcerer** (0-10), **Berserker** (0-10), **Highwayman** (1-9), **Warlock** (0-10), **Witch** (0-10), **Dragoon** (0-10), **Ballistician** (3-1), **Philanderer** (0-10), **Theurge** (0-10), **Arcanist** (0-10)
+### Sorcerer (Tier 2) — Win Rate: 42.8%
+- **Strong Against (>=60%):** **Warrior** (6-4), **Thief** (10-0), **Wizard** (10-0), **Cavalier** (7-3), **Highwayman** (9-1), **Shieldbearer** (10-0), **Philanderer** (10-0)
+- **Vulnerable Against (<=40%):** **Knight** (4-6), **Infiltrator** (1-9), **Berserker** (2-7), **Warlock** (2-8), **Cat Burglar** (1-9), **Witch** (4-6), **Dragoon** (0-10), **Ballistician** (0-10), **Theurge** (0-10), **Arcanist** (1-9), **Pugilist** (0-10)
 
-### Knight (Tier 2) — Win Rate: 29.4%
-- **Strong Against (>=60%):** **Thief** (10-0), **Wizard** (8-2), **Sorcerer** (7-3)
-- **Vulnerable Against (<=40%):** **Infiltrator** (0-10), **Berserker** (2-8), **Highwayman** (0-10), **Cat-Burglar** (0-10), **Warlock** (1-9), **Witch** (3-7), **Shield-bearer** (1-9), **Dragoon** (3-7), **Ballistician** (1-9), **Philanderer** (2-8), **Theurge** (2-8), **Arcanist** (0-10)
+### Shieldbearer (Tier 4) — Win Rate: 29.4%
+- **Strong Against (>=60%):** **Warrior** (8-2), **Thief** (9-0), **Knight** (8-2), **Cavalier** (10-0), **Cat Burglar** (9-1)
+- **Vulnerable Against (<=40%):** **Wizard** (1-9), **Infiltrator** (3-7), **Sorcerer** (0-10), **Berserker** (0-10), **Highwayman** (0-10), **Warlock** (0-10), **Witch** (0-10), **Dragoon** (0-10), **Theurge** (0-10), **Philanderer** (0-10), **Arcanist** (0-10), **Pugilist** (0-10)
 
-### Cavalier (Tier 3) — Win Rate: 22.4%
-- **Strong Against (>=60%):** **Warrior** (7-3), **Thief** (10-0), **Wizard** (7-3)
-- **Vulnerable Against (<=40%):** **Infiltrator** (2-7), **Sorcerer** (4-6), **Berserker** (0-10), **Highwayman** (0-10), **Cat-Burglar** (0-10), **Warlock** (1-9), **Witch** (1-9), **Shield-bearer** (0-10), **Dragoon** (0-10), **Ballistician** (1-9), **Philanderer** (0-10), **Theurge** (0-10), **Arcanist** (0-10)
+### Knight (Tier 2) — Win Rate: 28.3%
+- **Strong Against (>=60%):** **Warrior** (6-4), **Thief** (10-0), **Wizard** (8-2), **Sorcerer** (6-4)
+- **Vulnerable Against (<=40%):** **Infiltrator** (1-9), **Cavalier** (3-7), **Berserker** (2-8), **Highwayman** (1-9), **Warlock** (1-9), **Cat Burglar** (0-10), **Witch** (4-6), **Shieldbearer** (2-8), **Dragoon** (2-8), **Ballistician** (1-9), **Theurge** (1-9), **Philanderer** (3-7), **Arcanist** (0-10), **Pugilist** (0-10)
 
-### Warrior (Tier 1) — Win Rate: 18.8%
-- **Strong Against (>=60%):** **Thief** (10-0), **Wizard** (7-3)
-- **Vulnerable Against (<=40%):** **Infiltrator** (1-9), **Sorcerer** (4-6), **Cavalier** (3-7), **Berserker** (0-10), **Highwayman** (0-10), **Cat-Burglar** (0-10), **Warlock** (0-10), **Witch** (1-9), **Shield-bearer** (0-10), **Dragoon** (0-10), **Ballistician** (0-10), **Philanderer** (0-10), **Theurge** (1-9), **Arcanist** (0-10)
+### Cavalier (Tier 3) — Win Rate: 20.6%
+- **Strong Against (>=60%):** **Thief** (10-0), **Wizard** (6-4), **Knight** (7-3)
+- **Vulnerable Against (<=40%):** **Warrior** (4-6), **Infiltrator** (1-8), **Sorcerer** (3-7), **Berserker** (0-10), **Highwayman** (0-10), **Warlock** (2-8), **Cat Burglar** (1-9), **Witch** (0-10), **Shieldbearer** (0-10), **Dragoon** (0-10), **Ballistician** (3-7), **Theurge** (0-10), **Philanderer** (0-10), **Arcanist** (0-10), **Pugilist** (0-10)
 
-### Wizard (Tier 1) — Win Rate: 18.8%
-- **Strong Against (>=60%):** **Thief** (8-2), **Shield-bearer** (9-1)
-- **Vulnerable Against (<=40%):** **Warrior** (3-7), **Knight** (2-8), **Infiltrator** (0-10), **Sorcerer** (0-10), **Cavalier** (3-7), **Berserker** (1-9), **Highwayman** (2-8), **Cat-Burglar** (1-9), **Warlock** (0-10), **Witch** (0-10), **Dragoon** (0-10), **Ballistician** (0-10), **Philanderer** (3-7), **Theurge** (0-10), **Arcanist** (0-10)
+### Warrior (Tier 1) — Win Rate: 19.4%
+- **Strong Against (>=60%):** **Thief** (10-0), **Wizard** (7-3), **Cavalier** (6-4)
+- **Vulnerable Against (<=40%):** **Knight** (4-6), **Infiltrator** (1-9), **Sorcerer** (4-6), **Berserker** (0-10), **Highwayman** (0-10), **Warlock** (0-10), **Cat Burglar** (0-10), **Witch** (1-9), **Shieldbearer** (2-8), **Dragoon** (0-10), **Ballistician** (0-10), **Theurge** (0-10), **Philanderer** (0-10), **Arcanist** (0-10), **Pugilist** (0-10)
 
-### Thief (Tier 1) — Win Rate: 1.8%
+### Wizard (Tier 1) — Win Rate: 16.7%
+- **Strong Against (>=60%):** **Thief** (8-2), **Shieldbearer** (9-1)
+- **Vulnerable Against (<=40%):** **Warrior** (3-7), **Knight** (2-8), **Infiltrator** (0-10), **Sorcerer** (0-10), **Cavalier** (4-6), **Berserker** (0-10), **Highwayman** (1-9), **Warlock** (0-10), **Cat Burglar** (0-10), **Witch** (1-9), **Dragoon** (0-10), **Ballistician** (0-10), **Theurge** (0-10), **Philanderer** (2-8), **Arcanist** (0-10), **Pugilist** (0-10)
+
+### Thief (Tier 1) — Win Rate: 1.1%
 - **Strong Against (>=60%):** None
-- **Vulnerable Against (<=40%):** **Warrior** (0-10), **Wizard** (2-8), **Knight** (0-10), **Infiltrator** (0-10), **Sorcerer** (0-10), **Cavalier** (0-10), **Berserker** (0-10), **Highwayman** (0-10), **Cat-Burglar** (0-10), **Warlock** (0-10), **Witch** (0-10), **Shield-bearer** (0-10), **Dragoon** (0-10), **Ballistician** (1-9), **Philanderer** (0-10), **Theurge** (0-10), **Arcanist** (0-10)
+- **Vulnerable Against (<=40%):** **Warrior** (0-10), **Wizard** (2-8), **Knight** (0-10), **Infiltrator** (0-10), **Sorcerer** (0-10), **Cavalier** (0-10), **Berserker** (0-10), **Highwayman** (0-10), **Warlock** (0-10), **Cat Burglar** (0-10), **Witch** (0-10), **Shieldbearer** (0-9), **Dragoon** (0-10), **Ballistician** (0-10), **Theurge** (0-10), **Philanderer** (0-10), **Arcanist** (0-10), **Pugilist** (0-10)

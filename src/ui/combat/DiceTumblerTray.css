@@ -1469,3 +1469,140 @@
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Multi-Strike Combo Strip & Cadence / Stagger Badges                        */
+/* -------------------------------------------------------------------------- */
+
+.diorama-combo-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.combo-strike-pill {
+  display: inline-flex;
+  align-items: stretch;
+  padding: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.86);
+  color: #94a3b8;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.combo-strike-pill-idx {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px 2px 7px;
+  background: rgba(2, 6, 23, 0.5);
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(226, 232, 240, 0.72);
+  font-weight: 700;
+}
+
+.combo-strike-pill-val {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px 2px 6px;
+  font-weight: 800;
+}
+
+.combo-strike-pill.is-active {
+  border-color: #fb923c;
+  color: #ffedd5;
+  background: rgba(154, 52, 18, 0.82);
+  transform: scale(1.05);
+  box-shadow: 0 0 8px rgba(251, 146, 60, 0.45);
+}
+
+.combo-strike-pill.pill-hit {
+  border-color: var(--outcome-hit-border);
+  background: linear-gradient(var(--outcome-hit-bg), var(--outcome-hit-bg)), rgba(6, 24, 20, 0.9);
+  color: var(--outcome-hit-text);
+}
+
+.combo-strike-pill.pill-hit.is-active {
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+}
+
+.combo-strike-pill.pill-crit {
+  border-color: var(--outcome-crit-border);
+  background: linear-gradient(var(--outcome-crit-bg), var(--outcome-crit-bg)), rgba(32, 20, 6, 0.92);
+  color: var(--outcome-crit-text);
+  box-shadow: 0 0 8px var(--outcome-crit-glow);
+}
+
+.combo-strike-pill.pill-graze {
+  border-color: var(--outcome-graze-border);
+  background: linear-gradient(var(--outcome-graze-bg), var(--outcome-graze-bg)), rgba(20, 27, 38, 0.92);
+  color: var(--outcome-graze-text);
+}
+
+.combo-strike-pill.pill-graze.is-active {
+  box-shadow: 0 0 8px rgba(148, 163, 184, 0.45);
+}
+
+.combo-strike-pill.pill-miss {
+  border-color: var(--outcome-miss-border);
+  background: linear-gradient(var(--outcome-miss-bg), var(--outcome-miss-bg)), rgba(32, 12, 16, 0.9);
+  color: var(--outcome-miss-text);
+}
+
+.combo-strike-pill.pill-miss.is-active {
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.45);
+}
+
+.combo-total-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fef3c7;
+  background: rgba(180, 83, 9, 0.85);
+  border: 1px solid rgba(251, 191, 36, 0.65);
+}
+
+.diorama-combo-badges {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.diorama-cadence-badge {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: rgba(234, 88, 12, 0.25);
+  color: #fdba74;
+  border: 1px solid rgba(251, 146, 60, 0.6);
+}
+
+.diorama-stagger-badge {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: rgba(245, 158, 11, 0.3);
+  color: #fde047;
+  border: 1px solid rgba(250, 204, 21, 0.8);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
+}

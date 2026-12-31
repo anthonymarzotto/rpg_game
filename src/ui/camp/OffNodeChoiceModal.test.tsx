@@ -118,10 +118,10 @@ describe('OffNodeChoiceModal', () => {
     advanceToShardTab(getByTestId);
     const html = container.innerHTML;
 
-    expect(html).toContain('All (37)');
+    expect(html).toContain('All (38)');
     expect(html).toContain('Power (9)');
     expect(html).toContain('Geometry (10)');
-    expect(html).toContain('Affliction (12)');
+    expect(html).toContain('Affliction (13)');
     expect(html).toContain('Support (6)');
     expect(html).not.toContain('<input');
 
@@ -172,6 +172,17 @@ describe('OffNodeChoiceModal', () => {
     }
     expect(html).not.toContain('btn-astral-shard-starlight_lens');
     expect(html).not.toContain('btn-astral-shard-venom_shard');
+
+    // Affliction tab renders all 13 affliction shards including Knockout Shard in strict A-Z order
+    fireEvent.click(getByTestId('shard-category-tab-affliction'));
+    const afflictionHtml = container.innerHTML;
+    const idxHex = afflictionHtml.indexOf('btn-astral-shard-hex_shard');
+    const idxKnockout = afflictionHtml.indexOf('btn-astral-shard-knockout_shard');
+    const idxMarking = afflictionHtml.indexOf('btn-astral-shard-marking_shard');
+    expect(idxHex).toBeGreaterThan(-1);
+    expect(idxHex).toBeLessThan(idxKnockout);
+    expect(idxKnockout).toBeLessThan(idxMarking);
+    expect(afflictionHtml).toContain('Knockout Shard');
   });
 
   it('disables already-owned shards in their alphabetical position with an OWNED badge', () => {

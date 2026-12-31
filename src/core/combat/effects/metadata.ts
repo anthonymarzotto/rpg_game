@@ -62,7 +62,8 @@ export const EFFECT_METADATA: Record<AbilityEffectType, EffectTypeMetadata> = {
   DELAYED_BOMBARDMENT: { defaultTiming: 'ON_RESOLVE', role: 'ZONE_DEPLOY' },
   SHRAPNEL_RUBBLE: { defaultTiming: 'ON_RESOLVE', role: 'ZONE_DEPLOY', deliversTargetEffects: false },
   ALLY_REFRACTION: { defaultTiming: 'ON_RESOLVE', role: 'GEOMETRIC_SPECIAL' },
-  DISTRIBUTIVE_PROOF: { defaultTiming: 'ON_RESOLVE', role: 'GEOMETRIC_SPECIAL' }
+  DISTRIBUTIVE_PROOF: { defaultTiming: 'ON_RESOLVE', role: 'GEOMETRIC_SPECIAL' },
+  WALKABLE_STEP: { defaultTiming: 'ON_RESOLVE', role: 'RESOLUTION', deliversTargetEffects: false }
 };
 
 const DEFAULT_EFFECT_METADATA: EffectTypeMetadata = {

@@ -1307,8 +1307,8 @@ describe('Headless AI Decision Engine', () => {
         const targetCu = state.units.get(target.id)!;
 
         const utility = scoreDebuffAndUtility(mageCu, targetCu, FROSTBITE, { q: 0, r: 0 }, { q: 1, r: 0 }, state, 'SNIPER');
-        expect(utility.score).toBeGreaterThanOrEqual(6.0);
-        expect(utility.reason).toContain('Impair target Move (-1 Move)');
+        expect(utility.score).toBe(6.0);
+        expect(utility.reason).toBe('Impair target Move (-1 Move)');
       });
 
       it('awards kiting utility bonus when applying SLOW to advancing melee BRAWLER at distance >= 2', () => {
@@ -1330,8 +1330,39 @@ describe('Headless AI Decision Engine', () => {
         const brawlerCu = state.units.get(brawler.id)!;
 
         const utility = scoreDebuffAndUtility(mageCu, brawlerCu, FROSTBITE, { q: 0, r: 0 }, { q: 2, r: 0 }, state, 'SNIPER');
-        expect(utility.score).toBeGreaterThanOrEqual(10.0);
+        expect(utility.score).toBe(10.0);
         expect(utility.reason).toContain('Kite advancing melee threat');
+        expect(utility.reason).not.toContain('Debuff target move');
+      });
+
+      it('does not double-score negative Move STAT_MODIFIER on Concussive Slam and yields zero utility when target effective Move < 2', () => {
+        const arena = createRadialArena(3);
+        const sb = createMockUnit('sb', 'Shieldbearer', 'ENEMY', {
+          activeClassId: 'shield-bearer',
+          baseAttributes: { force: 3, finesse: 1, focus: 0 }
+        });
+        const mobileTarget = createMockUnit('hero', 'Mobile Hero', 'PLAYER', { move: 3 });
+        const slowTarget = createMockUnit('snail', 'Immobile Hero', 'PLAYER', { move: 1 });
+
+        arena.setUnitPosition(sb.id, { q: 0, r: 0 });
+        arena.setUnitPosition(mobileTarget.id, { q: 1, r: 0 });
+        arena.setUnitPosition(slowTarget.id, { q: 0, r: 1 });
+
+        const state = createCombatState(arena, [sb, mobileTarget, slowTarget], sb.id);
+        const sbCu = state.units.get(sb.id)!;
+        const mobileCu = state.units.get(mobileTarget.id)!;
+        const slowCu = state.units.get(slowTarget.id)!;
+
+        // Single-pass BRAWLER scoring: 6.0 base + 4.0 Brawler pinning = 10.0 (not 16.0)
+        const mobileUtility = scoreDebuffAndUtility(sbCu, mobileCu, CONCUSSIVE_SLAM, { q: 0, r: 0 }, { q: 1, r: 0 }, state, 'BRAWLER');
+        expect(mobileUtility.score).toBe(10.0);
+        expect(mobileUtility.reason).toContain('Impair target Move (-2 Move)');
+        expect(mobileUtility.reason).not.toContain('Debuff target move');
+
+        // Effective Move < 2 receives zero movement-denial utility
+        const slowUtility = scoreDebuffAndUtility(sbCu, slowCu, CONCUSSIVE_SLAM, { q: 0, r: 0 }, { q: 0, r: 1 }, state, 'BRAWLER');
+        expect(slowUtility.score).toBe(0);
+        expect(slowUtility.reason).toBeUndefined();
       });
 
       it('suppresses SLOW utility when target already has an active negative Move modifier', () => {
@@ -2162,6 +2193,84 @@ describe('Headless AI Decision Engine', () => {
           expect(decision.ability.id).toBe('siege_barrage');
           // Must target former ENEMY ally at (3,0), never the PLAYER hero at (-3,0)
           expect(decision.target.coord!.q).toBeGreaterThan(0);
+        }
+      });
+
+      it('sequences Pugilist Body Blow primer before Flurry of Blows at 3 AP, then follows with Flurry at 2 AP', async () => {
+        const { FLURRY_OF_BLOWS, BODY_BLOW, BOB_AND_WEAVE, INFIGHTERS_CADENCE } = await import('../../data/packages/pugilist');
+        const arena = createRadialArena(3);
+        const pug = createMockUnit('pug', 'Pugilist', 'ENEMY', {
+          activeClassId: 'pugilist',
+          maxHp: 37,
+          baseAttributes: { force: 3, finesse: 2, focus: 0 }
+        });
+        const foe = createMockUnit('foe', 'Armored Hero', 'PLAYER', {
+          maxHp: 40,
+          armor: 3,
+          evasion: 12
+        });
+
+        arena.setUnitPosition('pug', { q: 0, r: 0 });
+        arena.setUnitPosition('foe', { q: 1, r: 0 });
+
+        const state = createCombatState(arena, [pug, foe], 'pug');
+        const pugCu = state.units.get('pug')!;
+        (pugCu as { abilities: readonly any[]; passives: readonly any[] }).abilities = [FLURRY_OF_BLOWS, BODY_BLOW, BOB_AND_WEAVE];
+        (pugCu as { abilities: readonly any[]; passives: readonly any[] }).passives = [INFIGHTERS_CADENCE];
+        pugCu.currentAp = 3;
+
+        // At 3 AP against a healthy armored foe, Body Blow primes -2 Armor + Cadence before Flurry
+        const firstAction = decideNextAction(state, 'pug');
+        expect(firstAction.type).toBe('ABILITY');
+        if (firstAction.type === 'ABILITY') {
+          expect(firstAction.ability.id).toBe('body_blow');
+        }
+
+        // After priming (2 AP remaining, target has armor shred & 1 Cadence hit), Flurry of Blows is chosen
+        pugCu.currentAp = 2;
+        pugCu.consecutiveHitsByTargetThisTurn = { foe: 1 };
+        state.units.get('foe')!.activeModifiers.push({
+          stat: 'armor',
+          value: -2,
+          durationTurns: 2
+        });
+
+        const secondAction = decideNextAction(state, 'pug');
+        expect(secondAction.type).toBe('ABILITY');
+        if (secondAction.type === 'ABILITY') {
+          expect(secondAction.ability.id).toBe('flurry_of_blows');
+        }
+      });
+
+      it('uses Bob & Weave WALKABLE_STEP to close into melee with guard and follow up with Flurry of Blows', async () => {
+        const { FLURRY_OF_BLOWS, BODY_BLOW, BOB_AND_WEAVE, INFIGHTERS_CADENCE } = await import('../../data/packages/pugilist');
+        const arena = createRadialArena(4);
+        const pug = createMockUnit('pug', 'Pugilist', 'ENEMY', {
+          activeClassId: 'pugilist',
+          maxHp: 37,
+          baseAttributes: { force: 3, finesse: 2, focus: 0 }
+        });
+        const foe = createMockUnit('foe', 'Hero', 'PLAYER', {
+          maxHp: 35,
+          armor: 2,
+          evasion: 12
+        });
+
+        // Distance 3: Bob & Weave (range 2) closes to distance 1 (enabling 2 AP Flurry of Blows + defensive guard!)
+        arena.setUnitPosition('pug', { q: 0, r: 0 });
+        arena.setUnitPosition('foe', { q: 3, r: 0 });
+
+        const state = createCombatState(arena, [pug, foe], 'pug');
+        const pugCu = state.units.get('pug')!;
+        (pugCu as { abilities: readonly any[]; passives: readonly any[] }).abilities = [FLURRY_OF_BLOWS, BODY_BLOW, BOB_AND_WEAVE];
+        (pugCu as { abilities: readonly any[]; passives: readonly any[] }).passives = [INFIGHTERS_CADENCE];
+        pugCu.currentAp = 3;
+
+        const action = decideNextAction(state, 'pug');
+        expect(action.type).toBe('ABILITY');
+        if (action.type === 'ABILITY') {
+          expect(action.ability.id).toBe('bob_and_weave');
+          expect(action.target.coord).toEqual({ q: 2, r: 0 });
         }
       });
     });

@@ -1,43 +1,24 @@
-import { describe, it } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { runCombatSimulation, SimulationResult } from './simulation';
+import { MATCHUP_CLASSES, ClassMatchupProfile } from './crossClassMatchups';
 
-interface TierClassInfo {
-  classId: string;
-  name: string;
-  tier: number;
+type TierClassInfo = Pick<ClassMatchupProfile, 'classId' | 'name' | 'tier'>;
+
+function groupClassesByTier(classes: readonly TierClassInfo[]): readonly { tier: number; classes: readonly TierClassInfo[] }[] {
+  const byTier = new Map<number, TierClassInfo[]>();
+  for (const cls of classes) {
+    const list = byTier.get(cls.tier) ?? [];
+    list.push(cls);
+    byTier.set(cls.tier, list);
+  }
+  return Array.from(byTier.entries())
+    .sort(([a], [b]) => a - b)
+    .map(([tier, tierClasses]) => ({ tier, classes: tierClasses }));
 }
 
-const TIER_1_CLASSES: TierClassInfo[] = [
-  { classId: 'warrior', name: 'Warrior', tier: 1 },
-  { classId: 'thief', name: 'Thief', tier: 1 },
-  { classId: 'wizard', name: 'Wizard', tier: 1 }
-];
+const AUTHORED_TIER_GROUPS = groupClassesByTier(MATCHUP_CLASSES);
 
-const TIER_2_CLASSES: TierClassInfo[] = [
-  { classId: 'knight', name: 'Knight', tier: 2 },
-  { classId: 'infiltrator', name: 'Infiltrator', tier: 2 },
-  { classId: 'sorcerer', name: 'Sorcerer', tier: 2 }
-];
-
-const TIER_3_CLASSES: TierClassInfo[] = [
-  { classId: 'cavalier', name: 'Cavalier', tier: 3 },
-  { classId: 'berserker', name: 'Berserker', tier: 3 },
-  { classId: 'highwayman', name: 'Highwayman', tier: 3 },
-  { classId: 'cat-burglar', name: 'Cat Burglar', tier: 3 },
-  { classId: 'warlock', name: 'Warlock', tier: 3 },
-  { classId: 'witch', name: 'Witch', tier: 3 }
-];
-
-const TIER_4_CLASSES: TierClassInfo[] = [
-  { classId: 'shield-bearer', name: 'Shieldbearer', tier: 4 },
-  { classId: 'dragoon', name: 'Dragoon', tier: 4 },
-  { classId: 'ballistician', name: 'Ballistician', tier: 4 },
-  { classId: 'philanderer', name: 'Philanderer', tier: 4 },
-  { classId: 'theurge', name: 'Theurge', tier: 4 },
-  { classId: 'arcanist', name: 'Arcanist', tier: 4 }
-];
-
-function runTierBenchmarks(tierName: string, classes: TierClassInfo[], trials = 25) {
+function runTierBenchmarks(tierName: string, classes: readonly TierClassInfo[], trials = 25) {
   console.log(`\n================================================================================`);
   console.log(`BENCHMARK SUITE: ${tierName.toUpperCase()} (Trials per matchup: ${trials})`);
   console.log(`================================================================================\n`);
@@ -135,19 +116,20 @@ function runTierBenchmarks(tierName: string, classes: TierClassInfo[], trials = 
 }
 
 describe('Tier Peer Benchmarks', () => {
-  it('runs 25 trials for Tier 1 peers', () => {
-    runTierBenchmarks('Tier 1', TIER_1_CLASSES, 25);
-  });
+  for (const { tier, classes } of AUTHORED_TIER_GROUPS) {
+    if (classes.length < 2) {
+      it(`awaits a second Tier ${tier} peer before running peer duels (authored: ${classes.map((c) => c.name).join(', ')})`, () => {
+        console.log(
+          `\n[Tier ${tier} Peer Benchmark] Skipping 1v1 peer duels — only 1 authored class so far (${classes.map((c) => c.name).join(', ')}).\n`
+        );
+        expect(classes.length).toBe(1);
+      });
+      continue;
+    }
 
-  it('runs 25 trials for Tier 2 peers', () => {
-    runTierBenchmarks('Tier 2', TIER_2_CLASSES, 25);
-  });
-
-  it('runs 25 trials for Tier 3 peers', () => {
-    runTierBenchmarks('Tier 3', TIER_3_CLASSES, 25);
-  }, 30000);
-
-  it('runs 25 trials for Tier 4 peers', () => {
-    runTierBenchmarks('Tier 4', TIER_4_CLASSES, 25);
-  }, 30000);
+    it(`runs 25 trials for Tier ${tier} peers (${classes.length} classes)`, () => {
+      const { results } = runTierBenchmarks(`Tier ${tier}`, classes, 25);
+      expect(results.length).toBe((classes.length * (classes.length - 1)) / 2);
+    }, 60000);
+  }
 });

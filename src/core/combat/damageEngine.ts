@@ -3,6 +3,7 @@ import { CombatUnit, HitOutcome, DamageDieRoll, DamageBreakdownComponent } from 
 import { getEffectiveArmor, getEffectiveWard } from './effectiveVitals';
 import { DiceRoller } from './dice';
 import { getAbilityModifier } from './attackRoll';
+import { evaluateConsecutiveHitComboBonus } from './passives';
 import { COMBAT_RESOLUTION_CONFIG, DISPLACEMENT_CONFIG } from '../config/balance';
 
 export interface DamageResult {
@@ -93,6 +94,20 @@ export function computeConditionalDamageBonuses(
         components.push({
           label: passive.name,
           value: passive.lowerElevationDamageBonus,
+          source: 'PASSIVE'
+        });
+      }
+    }
+  }
+
+  const comboBonus = evaluateConsecutiveHitComboBonus(actorCu, targetCu, ability);
+  if (comboBonus.flatDamageBonus > 0) {
+    flatBonus += comboBonus.flatDamageBonus;
+    for (const src of comboBonus.sources) {
+      if (src.flatDamageBonus > 0) {
+        components.push({
+          label: `${src.passiveName} (${src.stacks}x)`,
+          value: src.flatDamageBonus,
           source: 'PASSIVE'
         });
       }

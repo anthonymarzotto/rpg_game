@@ -18,13 +18,6 @@ A chibi [class/archetype] in [distinctive stance], wearing [thematic clothing/ar
 
 ## Prompts for Missing Classes
 
-#### #04 - Pugilist (`pugilist`)
-* **Requirements**: Fighter: 3, Rogue: 2, Mage: 0 (Total: 5)
-* **Palette**: Major Crimson, Minor Emerald
-```text
-A chibi pugilist in an aggressive, low bobbing-and-weaving boxing stance, wearing a rugged leather vest and fitted sparring shorts. Featuring large, expressive anime eyes. The outfit is accented with bold crimson on heavy fist wraps and torso laces, with subtle emerald details on the waist sash and ankle bindings. Holding clenched leather-wrapped knuckles forward, selective outline.
-```
-
 #### #06 - Weapon Master (`weapon-master`)
 * **Requirements**: Fighter: 3, Rogue: 1, Mage: 1 (Total: 5)
 * **Palette**: Dominant Crimson, Minor Emerald, Minor Violet

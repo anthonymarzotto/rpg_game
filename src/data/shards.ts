@@ -21,6 +21,7 @@ export type AstralShardId =
   | 'impact_shard'
   | 'interchange_shard'
   | 'keen_shard'
+  | 'knockout_shard'
   | 'marking_shard'
   | 'mire_shard'
   | 'momentum_shard'
@@ -410,7 +411,7 @@ export const ASTRAL_AUGMENT_SHARDS: Record<AstralShardId, AstralAugmentShard<Ast
     }
   },
 
-  // === AFFLICTION (12) ===
+  // === AFFLICTION (13) ===
   concussion_shard: {
     id: 'concussion_shard',
     name: 'Concussion Shard',
@@ -515,6 +516,27 @@ export const ASTRAL_AUGMENT_SHARDS: Record<AstralShardId, AstralAugmentShard<Ast
             resolve: -1
           },
           applyOn: 'HIT_OR_CRIT'
+        }
+      ]
+    }
+  },
+  knockout_shard: {
+    id: 'knockout_shard',
+    name: 'Knockout Shard',
+    category: 'AFFLICTION',
+    compatibility: 'MELEE_SINGLE_TARGET',
+    description: 'Delivers a jaw-rattling haymaker (inflicts Staggered for 1 turn on Critical Hit, -1 AP on target\'s next turn)',
+    icon: '🥊',
+    modifier: {
+      id: 'shard_knockout_shard',
+      name: 'Knockout Shard',
+      isPermanent: true,
+      appendEffects: [
+        {
+          type: 'CONDITION',
+          conditionType: 'STAGGERED',
+          durationTurns: 1,
+          applyOn: 'CRIT_ONLY'
         }
       ]
     }

@@ -1386,6 +1386,7 @@
   color: #cbd5e1;
   font-weight: 600;
   margin-right: auto;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3356,4 +3357,63 @@
 
 .combat-sprite-hint-dock .sprite-hint-banner {
   pointer-events: auto;
+}
+
+/* Multi-Strike Unified Combat Log Card */
+.log-multi-strike-badge {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: rgba(154, 52, 18, 0.35);
+  color: #fdba74;
+  border: 1px solid rgba(251, 146, 60, 0.5);
+}
+
+.log-strike-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.22);
+}
+
+.log-strike-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.log-strike-index {
+  font-weight: 700;
+  color: #94a3b8;
+  min-width: 20px;
+}
+
+.log-strike-tag {
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.log-strike-tag-cadence {
+  background: rgba(234, 88, 12, 0.22);
+  color: #fdba74;
+  border: 1px solid rgba(251, 146, 60, 0.45);
+}
+
+.log-strike-tag-stagger {
+  background: rgba(245, 158, 11, 0.26);
+  color: #fde047;
+  border: 1px solid rgba(250, 204, 21, 0.6);
 }

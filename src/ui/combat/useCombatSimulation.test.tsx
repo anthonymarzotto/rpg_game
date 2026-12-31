@@ -780,4 +780,49 @@ describe('useCombatSimulation movePreview & fall hazard detection', () => {
       expect(secondResult.current.state.arena.getUnitPosition('p1')).toEqual(customCoord);
     });
   });
+
+  it('forwards 1-based strikeBreakdowns into activeDiceRoll when executing Flurry of Blows', async () => {
+    const { FLURRY_OF_BLOWS } = await import('../../data/packages/pugilist');
+    const pug = createRecruit('pug', 'Pugilist', { faction: 'PLAYER' });
+    const enemy = {
+      ...createRecruit('foe', 'Target', { faction: 'ENEMY' }),
+      effectiveVitals: {
+        ...createRecruit('foe', 'Target', { faction: 'ENEMY' }).effectiveVitals,
+        maxHp: 60
+      }
+    };
+    const encounter: EncounterDefinition = {
+      id: 'flurry-tray-test',
+      name: 'Flurry Tray Test',
+      biome: 'meadow',
+      arenaRadius: 3,
+      initialActiveUnitId: 'pug',
+      units: [
+        { unit: pug, coord: { q: 0, r: 0 } },
+        { unit: enemy, coord: { q: 1, r: 0 } }
+      ]
+    };
+
+    const { result } = renderHook(() => useCombatSimulation({ encounter }));
+    result.current.state.units.get('pug')!.currentAp = 3;
+
+    act(() => {
+      result.current.setIsDiceTrayEnabled(true);
+      result.current.selectAction(FLURRY_OF_BLOWS);
+    });
+    act(() => {
+      result.current.handleTileClick({ q: 1, r: 0 });
+    });
+
+    expect(result.current.activeDiceRoll).not.toBeNull();
+    expect(result.current.activeDiceRoll!.abilityName).toBe('Flurry of Blows');
+    const breakdowns = result.current.activeDiceRoll!.strikeBreakdowns ?? [];
+    expect(breakdowns.length).toBeGreaterThanOrEqual(2);
+    expect(breakdowns.map((s) => s.strikeIndex)).toEqual(breakdowns.map((_, idx) => idx + 1));
+
+    act(() => {
+      result.current.activeDiceRoll!.onComplete();
+    });
+    expect(result.current.activeDiceRoll).toBeNull();
+  });
 });

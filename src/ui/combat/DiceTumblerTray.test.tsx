@@ -3,11 +3,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, act, fireEvent, cleanup } from '@testing-library/react';
 import {
   DICE_TRAY_TIMINGS,
+  MULTI_STRIKE_TRAY_TIMINGS,
   DiceTumblerTray,
   SvgD20,
   SvgDamageDie
 } from './DiceTumblerTray';
-import { DiceRollBreakdown } from '../../core/combat/types';
+import { DiceRollBreakdown, StrikeBreakdownEntry } from '../../core/combat/types';
 import { createRecruit } from '../../core/units/unitFactory';
 
 function advanceToStage(target: 'STAGE1_SETTLE' | 'STAGE2_TUMBLE' | 'STAGE2_SETTLE') {
@@ -496,5 +497,251 @@ describe('DiceTumblerTray Component', () => {
     const html = container.innerHTML;
     expect(html).toContain('data-testid="diorama-callout"');
     expect(html).toContain('MISS!');
+  });
+
+  it('plays rapid multi-beat combo strikes inside a single diorama with live pills, HP steps, Cadence/Stagger badges, and click skip', () => {
+    const strikes: StrikeBreakdownEntry[] = [
+      {
+        strikeIndex: 1,
+        targetHpBefore: 30,
+        targetHpAfter: 26,
+        cadenceStacksAfter: 1,
+        diceBreakdown: {
+          ...baseBreakdown,
+          d20Rolls: [12],
+          keptD20: 12,
+          netModifier: 2,
+          totalScore: 14,
+          hitOutcome: 'SOLID_HIT',
+          damageDice: [{ sides: 4, roll: 3 }],
+          damageModifier: 3,
+          totalDamage: 4
+        }
+      },
+      {
+        strikeIndex: 2,
+        targetHpBefore: 26,
+        targetHpAfter: 22,
+        cadenceStacksAfter: 2,
+        triggeredStagger: true,
+        diceBreakdown: {
+          ...baseBreakdown,
+          d20Rolls: [10],
+          keptD20: 10,
+          netModifier: 4,
+          totalScore: 14,
+          hitOutcome: 'SOLID_HIT',
+          damageDice: [{ sides: 4, roll: 3 }],
+          damageModifier: 3,
+          totalDamage: 4
+        }
+      },
+      {
+        strikeIndex: 3,
+        targetHpBefore: 22,
+        targetHpAfter: 22,
+        cadenceStacksAfter: 2,
+        diceBreakdown: {
+          ...baseBreakdown,
+          d20Rolls: [3],
+          keptD20: 3,
+          netModifier: 6,
+          totalScore: 9,
+          hitOutcome: 'MISS',
+          damageDice: [],
+          damageModifier: 3,
+          totalDamage: 0
+        }
+      }
+    ];
+
+    const onComplete = vi.fn();
+    const { getByTestId, queryByTestId } = render(
+      <DiceTumblerTray
+        attackerName="Pugilist"
+        targetName="Raider"
+        abilityName="Flurry of Blows"
+        diceBreakdown={strikes[0].diceBreakdown}
+        strikeBreakdowns={strikes}
+        targetHpBefore={30}
+        targetHpAfter={22}
+        targetMaxHp={30}
+        onComplete={onComplete}
+      />
+    );
+
+    // Strike 1 starts with combo strip visible and target HP at 30/30
+    expect(getByTestId('diorama-combo-strip')).toBeDefined();
+    expect(getByTestId('clash-target-hp').textContent).toBe('30/30');
+    expect(getByTestId('clash-diorama-stage').getAttribute('data-strike-index')).toBe('0');
+
+    // Advance Strike 1 through STAGE1_TUMBLE -> STAGE1_SETTLE -> STAGE2_TUMBLE -> STAGE2_SETTLE
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE1_TUMBLE_MS);
+    });
+    expect(getByTestId('diorama-cadence-badge').textContent).toContain('Cadence ×1');
+    expect(queryByTestId('diorama-stagger-badge')).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE1_SETTLE_MS);
+    });
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE2_TUMBLE_MS);
+    });
+    expect(getByTestId('clash-target-hp').textContent).toBe('26/30');
+    expect(getByTestId('combo-strike-pill-0').textContent).toBe('#1HIT 4');
+    expect(getByTestId('combo-strike-pill-0').className).toContain('pill-hit');
+    expect(getByTestId('combo-total-pill').textContent).toContain('Total 4 dmg');
+    expect(onComplete).not.toHaveBeenCalled();
+
+    // Advance into Strike 2
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE2_SETTLE_MS);
+    });
+    expect(getByTestId('clash-diorama-stage').getAttribute('data-strike-index')).toBe('1');
+    expect(getByTestId('clash-target-hp').textContent).toBe('26/30');
+
+    // Strike 2 settles -> Cadence ×2 + STAGGERED badge visible!
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE1_TUMBLE_MS);
+    });
+    expect(getByTestId('diorama-cadence-badge').textContent).toContain('Cadence ×2');
+    expect(getByTestId('diorama-stagger-badge').textContent).toContain('STAGGERED');
+
+    // Advance Strike 2 damage + transition to Strike 3 (MISS)
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE1_SETTLE_MS);
+    });
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE2_TUMBLE_MS);
+    });
+    expect(getByTestId('clash-target-hp').textContent).toBe('22/30');
+    expect(getByTestId('combo-total-pill').textContent).toContain('Total 8 dmg');
+
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE2_SETTLE_MS);
+    });
+    expect(getByTestId('clash-diorama-stage').getAttribute('data-strike-index')).toBe('2');
+
+    // Strike 3 misses and completes tray
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE1_TUMBLE_MS);
+    });
+    expect(getByTestId('combo-strike-pill-2').textContent).toContain('MISS');
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE1_MISS_MS);
+    });
+    expect(onComplete).toHaveBeenCalledTimes(1);
+
+    // Clicking or pressing Space skips all remaining beats immediately
+    cleanup();
+    const onSkipComplete = vi.fn();
+    const { getByTestId: getSkip } = render(
+      <DiceTumblerTray
+        attackerName="Pugilist"
+        targetName="Raider"
+        abilityName="Flurry of Blows"
+        diceBreakdown={strikes[0].diceBreakdown}
+        strikeBreakdowns={strikes}
+        onComplete={onSkipComplete}
+      />
+    );
+    fireEvent.click(getSkip('dice-tumbler-tray'));
+    expect(onSkipComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it('terminates early-KO multi-strike diorama on beat 2 with defeated badge and without a third beat', () => {
+    const koStrikes: StrikeBreakdownEntry[] = [
+      {
+        strikeIndex: 1,
+        targetHpBefore: 10,
+        targetHpAfter: 5,
+        cadenceStacksAfter: 1,
+        diceBreakdown: {
+          ...baseBreakdown,
+          d20Rolls: [12],
+          keptD20: 12,
+          netModifier: 2,
+          totalScore: 14,
+          hitOutcome: 'SOLID_HIT',
+          damageDice: [{ sides: 4, roll: 4 }],
+          damageModifier: 3,
+          totalDamage: 5
+        }
+      },
+      {
+        strikeIndex: 2,
+        targetHpBefore: 5,
+        targetHpAfter: 0,
+        cadenceStacksAfter: 2,
+        diceBreakdown: {
+          ...baseBreakdown,
+          d20Rolls: [14],
+          keptD20: 14,
+          netModifier: 4,
+          totalScore: 18,
+          hitOutcome: 'SOLID_HIT',
+          damageDice: [{ sides: 4, roll: 4 }],
+          damageModifier: 3,
+          totalDamage: 5
+        }
+      }
+    ];
+
+    const onComplete = vi.fn();
+    const { getByTestId, queryByTestId } = render(
+      <DiceTumblerTray
+        attackerName="Pugilist"
+        targetName="Raider"
+        abilityName="Flurry of Blows"
+        diceBreakdown={koStrikes[0].diceBreakdown}
+        strikeBreakdowns={koStrikes}
+        targetHpBefore={10}
+        targetHpAfter={0}
+        targetMaxHp={10}
+        onComplete={onComplete}
+      />
+    );
+
+    // Only 2 strike pills are rendered (no 3rd beat)
+    expect(getByTestId('combo-strike-pill-0')).toBeDefined();
+    expect(getByTestId('combo-strike-pill-1')).toBeDefined();
+    expect(queryByTestId('combo-strike-pill-2')).toBeNull();
+
+    // Advance beat 1 completely -> beat 2
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE1_TUMBLE_MS);
+    });
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE1_SETTLE_MS);
+    });
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE2_TUMBLE_MS);
+    });
+    expect(getByTestId('clash-target-hp').textContent).toBe('5/10');
+    expect(queryByTestId('clash-defeated-badge')).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE2_SETTLE_MS);
+    });
+
+    // Advance beat 2 to damage settle -> target hits 0/10 and shows defeated badge
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE1_TUMBLE_MS);
+    });
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE1_SETTLE_MS);
+    });
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE2_TUMBLE_MS);
+    });
+    expect(getByTestId('clash-target-hp').textContent).toBe('0/10');
+    expect(getByTestId('clash-defeated-badge')).toBeDefined();
+
+    // Completes immediately after beat 2 settle
+    act(() => {
+      vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE2_SETTLE_MS);
+    });
+    expect(onComplete).toHaveBeenCalledTimes(1);
   });
 });

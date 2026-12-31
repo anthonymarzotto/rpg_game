@@ -174,5 +174,15 @@ export const CONDITION_PRESENTATION_METADATA: Readonly<
     ruleSummary:
       'Vessel Fatigue: Inflicts {statModifiers}, and blocks receiving Henosis until recovered. Cannot be cleansed.',
     abilityClause: 'Inflicts Mortal Ebb ({statModifiers}, {dur})'
+  },
+  STAGGERED: {
+    displayName: 'Staggered',
+    icon: '💫',
+    polarity: 'DEBUFF',
+    badgeClass: 'condition-exposed',
+    shortMnemonic: ': -1 AP',
+    ruleSummary: 'Reeling from consecutive blows: starts their next turn with -1 AP.',
+    abilityClause: 'Inflicts Staggered (-1 AP next turn, {dur})',
+    logAppliedLabel: 'Staggered'
   }
 };

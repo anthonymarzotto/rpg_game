@@ -26,7 +26,8 @@ export interface EffectiveRangeResult {
 export function computeEffectiveRange(input: EffectiveRangeInput): EffectiveRangeResult {
   const { ability, actorCu, actorElevation, targetElevation, targetCu } = input;
   const elevationDelta = actorElevation - targetElevation;
-  const isRanged = ability.range >= 2;
+  const isWalkableStep = Boolean(ability.effects?.some((e) => e.type === 'WALKABLE_STEP'));
+  const isRanged = ability.range >= 2 && !isWalkableStep;
   const isBlinded = Boolean(actorCu?.activeConditions?.some((c) => c.type === 'BLINDED'));
   const elevationVantageRange = isRanged && elevationDelta > 0 ? elevationDelta : undefined;
   const telemetryRangeBonus = isRanged && hasTelemetryMark(targetCu, actorCu) ? 2 : 0;

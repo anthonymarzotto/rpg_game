@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useRef, useState, Fragment } from 'react';
-import { CombatLogEntry, AttackModifierComponent, DamageBreakdownComponent, EffectOutcome } from '../../core/combat/types';
+import {
+  CombatLogEntry,
+  AttackModifierComponent,
+  DamageBreakdownComponent,
+  EffectOutcome,
+  StrikeBreakdownEntry
+} from '../../core/combat/types';
 import { CONDITION_REGISTRY, formatConditionStatModifiers } from '../../core/combat/conditions';
 import { ConditionType } from '../../core/types/ability';
 import { Faction } from '../../core/types/unit';
@@ -39,6 +45,7 @@ export type ParsedLogEntry =
     totalScore?: number;
     attackRollBreakdown?: readonly AttackModifierComponent[];
     damageBreakdownComponents?: readonly DamageBreakdownComponent[];
+    strikeBreakdowns?: readonly StrikeBreakdownEntry[];
     rawMessage: string;
   }
   | {
@@ -251,13 +258,14 @@ function getConditionPresentation(condition: ConditionType): {
   };
 }
 
-const DISPLACEMENT_LABELS: Readonly<Record<'KNOCKBACK' | 'PULL' | 'RETREAT' | 'CHARGE' | 'SWAP' | 'TELEPORT', string>> = {
+const DISPLACEMENT_LABELS: Readonly<Record<'KNOCKBACK' | 'PULL' | 'RETREAT' | 'CHARGE' | 'SWAP' | 'TELEPORT' | 'STEP', string>> = {
   KNOCKBACK: 'Knockback',
   PULL: 'Pull',
   RETREAT: 'Retreat',
   CHARGE: 'Charge',
   SWAP: 'Swap',
-  TELEPORT: 'Teleport'
+  TELEPORT: 'Teleport',
+  STEP: 'Step'
 };
 
 const COLLISION_LABELS: Readonly<Record<'WALL' | 'CLIFF' | 'BOUNDARY' | 'UNIT', string>> = {
@@ -724,6 +732,7 @@ export function parseCombatLogMessage(entry: CombatLogEntry): ParsedLogEntry {
       totalScore: meta.totalScore,
       attackRollBreakdown: meta.attackRollBreakdown,
       damageBreakdownComponents: meta.damageBreakdownComponents,
+      strikeBreakdowns: meta.strikeBreakdowns,
       rawMessage: msg
     };
   }
@@ -1252,6 +1261,10 @@ export function CombatLogPanel({ logEntries, turnNumber, combatants }: CombatLog
                   entry.attackRollBreakdown && entry.attackRollBreakdown.length > 0
                 );
 
+                const hasMultiStrikes = Boolean(
+                  entry.strikeBreakdowns && entry.strikeBreakdowns.length > 1
+                );
+
                 return (
                   <div
                     key={idx}
@@ -1265,6 +1278,11 @@ export function CombatLogPanel({ logEntries, turnNumber, combatants }: CombatLog
                         {entry.actor}
                       </span>
                       <span className="log-ability-name">⚔️ {entry.ability}</span>
+                      {hasMultiStrikes && (
+                        <span className="log-multi-strike-badge" data-testid="log-multi-strike-badge">
+                          {entry.strikeBreakdowns!.length} Strikes
+                        </span>
+                      )}
                     </div>
 
                     {/* Target & Damage Row */}
@@ -1279,76 +1297,168 @@ export function CombatLogPanel({ logEntries, turnNumber, combatants }: CombatLog
                         )}
                       </div>
 
-                      <div className="log-impact-line">
-                        {entry.d20 ? (
-                          <span
-                            className={`log-roll-chip ${formattedOutcome.chipClass}`}
-                            title={
-                              hasAttackTooltip
-                                ? undefined
-                                : `${formattedOutcome.label} — ${entry.isAreaTarget ? 'Area Attack Roll' : 'Attack Roll vs Defense DC'}`
-                            }
-                          >
-                            <span className="roll-outcome-icon" aria-hidden="true">
-                              {formattedOutcome.icon}
-                            </span>{' '}
-                            {entry.totalScore !== undefined
-                              ? entry.totalScore
-                              : formatD20Roll(entry.d20)}
-                            {entry.defenseTarget !== undefined
-                              ? ` vs DC ${entry.defenseTarget}`
-                              : ''}
-                            {hasAttackTooltip && (
-                              <AttackRollTooltip
-                                breakdown={entry.attackRollBreakdown}
-                                d20={entry.d20.split(' ')[0]}
-                                totalScore={entry.totalScore}
-                                targetDefense={entry.defenseTarget}
-                                hitOutcome={hitOutcome}
-                                placement="left"
-                              />
+                      {hasMultiStrikes ? (
+                        <>
+                          <div className="log-impact-line">
+                            {Number(entry.damageTotal || '0') <= 0 && isMiss ? (
+                              <span className="impact-miss">All Strikes Missed</span>
+                            ) : (
+                              <span className={`impact-damage ${isCrit ? 'damage-crit' : ''}`}>
+                                💥 <strong>{entry.damageTotal}</strong> dmg
+                                <span className="area-total-tag"> (Total)</span>
+                              </span>
                             )}
-                          </span>
-                        ) : (
-                          <span
-                            className={`log-roll-chip ${formattedOutcome.chipClass}`}
-                            title={formattedOutcome.label}
-                          >
-                            <span className="roll-outcome-icon" aria-hidden="true">
-                              {formattedOutcome.icon}
-                            </span>{' '}
-                            {formattedOutcome.label}
-                          </span>
-                        )}
+                          </div>
+                          <div className="log-strike-list" data-testid="log-strike-list">
+                            {entry.strikeBreakdowns!.map((strike) => {
+                              const bd = strike.diceBreakdown;
+                              const sOut = formatHitOutcome(bd.hitOutcome);
+                              const sIsMiss = sOut.badgeClass === 'outcome-miss';
+                              const sIsCrit = sOut.badgeClass === 'outcome-crit';
+                              const sHasAtkTip = Boolean(
+                                bd.modifierBreakdown && bd.modifierBreakdown.length > 0
+                              );
+                              const sHasDmgTip = Boolean(
+                                bd.damageBreakdownComponents &&
+                                  bd.damageBreakdownComponents.length > 0
+                              );
 
-                        {isMiss ? (
-                          <span className="impact-miss">Missed</span>
-                        ) : (
-                          <span
-                            className={`impact-damage ${isCrit ? 'damage-crit' : ''} ${entry.damageBreakdownComponents && entry.damageBreakdownComponents.length > 0
-                              ? 'has-tooltip'
-                              : ''
-                              }`}
-                          >
-                            💥 <strong>{entry.damageTotal}</strong> dmg
-                            {entry.isAreaTarget && <span className="area-total-tag"> (Total)</span>}
-                            {entry.damageBreakdown &&
-                              !(entry.damageBreakdownComponents && entry.damageBreakdownComponents.length > 0) && (
-                                <span className="damage-formula" title="Damage Breakdown">
-                                  ({formatDamageBreakdown(entry.damageBreakdown)})
-                                </span>
+                              return (
+                                <div
+                                  key={strike.strikeIndex}
+                                  className="log-strike-row"
+                                  data-testid={`log-strike-row-${strike.strikeIndex}`}
+                                >
+                                  <span className="log-strike-index">#{strike.strikeIndex}</span>
+                                  <span
+                                    className={`log-roll-chip ${sOut.chipClass}`}
+                                    title={sHasAtkTip ? undefined : `${sOut.label} — Strike #${strike.strikeIndex}`}
+                                  >
+                                    <span className="roll-outcome-icon" aria-hidden="true">
+                                      {sOut.icon}
+                                    </span>{' '}
+                                    {bd.totalScore} vs DC {bd.targetDefense}
+                                    {sHasAtkTip && (
+                                      <AttackRollTooltip
+                                        breakdown={bd.modifierBreakdown}
+                                        d20={bd.keptD20}
+                                        netModifier={bd.netModifier}
+                                        totalScore={bd.totalScore}
+                                        targetDefense={bd.targetDefense}
+                                        defenseType={bd.defenseType}
+                                        hitOutcome={bd.hitOutcome}
+                                        placement="left"
+                                      />
+                                    )}
+                                  </span>
+
+                                  {sIsMiss ? (
+                                    <span className="impact-miss">Missed</span>
+                                  ) : (
+                                    <span
+                                      className={`impact-damage ${sIsCrit ? 'damage-crit' : ''} ${
+                                        sHasDmgTip ? 'has-tooltip' : ''
+                                      }`}
+                                    >
+                                      💥 <strong>{bd.totalDamage}</strong> dmg
+                                      {sHasDmgTip && (
+                                        <DamageRollTooltip
+                                          breakdown={bd.damageBreakdownComponents}
+                                          totalDamage={bd.totalDamage}
+                                          placement="top"
+                                        />
+                                      )}
+                                    </span>
+                                  )}
+
+                                  {strike.cadenceStacksAfter !== undefined &&
+                                    strike.cadenceStacksAfter > 0 && (
+                                      <span className="log-strike-tag log-strike-tag-cadence">
+                                        Cadence ×{strike.cadenceStacksAfter}
+                                      </span>
+                                    )}
+                                  {strike.triggeredStagger && (
+                                    <span className="log-strike-tag log-strike-tag-stagger">
+                                      ⚡ Staggered
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </>
+                      ) : (
+                        <div className="log-impact-line">
+                          {entry.d20 ? (
+                            <span
+                              className={`log-roll-chip ${formattedOutcome.chipClass}`}
+                              title={
+                                hasAttackTooltip
+                                  ? undefined
+                                  : `${formattedOutcome.label} — ${entry.isAreaTarget ? 'Area Attack Roll' : 'Attack Roll vs Defense DC'}`
+                              }
+                            >
+                              <span className="roll-outcome-icon" aria-hidden="true">
+                                {formattedOutcome.icon}
+                              </span>{' '}
+                              {entry.totalScore !== undefined
+                                ? entry.totalScore
+                                : formatD20Roll(entry.d20)}
+                              {entry.defenseTarget !== undefined
+                                ? ` vs DC ${entry.defenseTarget}`
+                                : ''}
+                              {hasAttackTooltip && (
+                                <AttackRollTooltip
+                                  breakdown={entry.attackRollBreakdown}
+                                  d20={entry.d20.split(' ')[0]}
+                                  totalScore={entry.totalScore}
+                                  targetDefense={entry.defenseTarget}
+                                  hitOutcome={hitOutcome}
+                                  placement="left"
+                                />
                               )}
-                            {entry.damageBreakdownComponents && entry.damageBreakdownComponents.length > 0 && (
-                              <DamageRollTooltip
-                                breakdown={entry.damageBreakdownComponents}
-                                totalDamage={entry.damageTotal}
-                                formulaSummary={entry.damageBreakdown}
-                                placement="top"
-                              />
-                            )}
-                          </span>
-                        )}
-                      </div>
+                            </span>
+                          ) : (
+                            <span
+                              className={`log-roll-chip ${formattedOutcome.chipClass}`}
+                              title={formattedOutcome.label}
+                            >
+                              <span className="roll-outcome-icon" aria-hidden="true">
+                                {formattedOutcome.icon}
+                              </span>{' '}
+                              {formattedOutcome.label}
+                            </span>
+                          )}
+
+                          {isMiss ? (
+                            <span className="impact-miss">Missed</span>
+                          ) : (
+                            <span
+                              className={`impact-damage ${isCrit ? 'damage-crit' : ''} ${entry.damageBreakdownComponents && entry.damageBreakdownComponents.length > 0
+                                ? 'has-tooltip'
+                                : ''
+                                }`}
+                            >
+                              💥 <strong>{entry.damageTotal}</strong> dmg
+                              {entry.isAreaTarget && <span className="area-total-tag"> (Total)</span>}
+                              {entry.damageBreakdown &&
+                                !(entry.damageBreakdownComponents && entry.damageBreakdownComponents.length > 0) && (
+                                  <span className="damage-formula" title="Damage Breakdown">
+                                    ({formatDamageBreakdown(entry.damageBreakdown)})
+                                  </span>
+                                )}
+                              {entry.damageBreakdownComponents && entry.damageBreakdownComponents.length > 0 && (
+                                <DamageRollTooltip
+                                  breakdown={entry.damageBreakdownComponents}
+                                  totalDamage={entry.damageTotal}
+                                  formulaSummary={entry.damageBreakdown}
+                                  placement="top"
+                                />
+                              )}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {/* Secondary Effects (Conditions, Knockback, Collisions, Splash, Context) */}
