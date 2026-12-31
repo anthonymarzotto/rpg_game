@@ -27,8 +27,6 @@ Every Wayfarer receives **3 Action Points (AP)** at the start of their turn. You
 
 * **Move is a 1 AP action:** Click **Move** in the Action Bar to highlight reachable hexes in blue, then click a destination hex. You can move before attacking, after attacking, or even move twice in one turn!
 * **Abilities cost 1 to 3 AP:** Hover any ability button to inspect its AP cost, range, damage type, and effects. Click an ability to see valid targets, then click a target hex (right-click or press `Esc` to cancel).
-* **Multi-Strike Combinations:** Rapid combo abilities such as **Flurry of Blows** roll each strike independently in sequence—stopping immediately if the target **Yields**—and build momentum on every clean hit.
-* **Staggered & AP Disruption:** A contender afflicted with **Staggered** begins their next turn with **-1 AP** (`2 AP` instead of `3 AP`) before recovering. Cleansing abilities such as **Absolution** can clear **Staggered** before their turn arrives to preserve full AP.
 * **Resonant Abilities:** Abilities with a **Resonant** ribbon are bonus starter or inherited skills carried alongside a hero's core class kit.
 
 ## Initiative & Saving AP
