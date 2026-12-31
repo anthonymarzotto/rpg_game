@@ -1,0 +1,65 @@
+{
+  "group_id": "2bbc8cbd-95be-4b07-9ba8-a63f675582ee",
+  "states": [
+    {
+      "character": {
+        "id": "fb08e4ad-e3ae-45fd-8260-68c6ad45c4c5",
+        "name": "male",
+        "prompt": "A chibi male boxer in an aggressive, low bobbing-and-weaving boxing stance, wearing a rugged leather vest and fitted sparring shorts. Featuring large, expressive anime eyes. The outfit is accented with bold crimson on heavy fist wraps and torso laces, with subtle emerald details on the waist sash and ankle bindings. Holding clenched leather-wrapped knuckles forward, selective outline.",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-12-18T19:44:12.803574+00:00"
+      },
+      "folder": "male",
+      "frames": {
+        "rotations": {
+          "south": "male/rotations/south.png",
+          "south-east": "male/rotations/south-east.png",
+          "east": "male/rotations/east.png",
+          "north-east": "male/rotations/north-east.png",
+          "north": "male/rotations/north.png",
+          "north-west": "male/rotations/north-west.png",
+          "west": "male/rotations/west.png",
+          "south-west": "male/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    },
+    {
+      "character": {
+        "id": "148a04da-cc8f-4a57-9c0b-23b45201cdc8",
+        "name": "female",
+        "prompt": "A chibi female boxer in an aggressive, low bobbing-and-weaving boxing stance, wearing a rugged leather vest and fitted sparring shorts. Featuring large, expressive anime eyes. The outfit is accented with bold crimson on heavy fist wraps and torso laces, with subtle emerald details on the waist sash and ankle bindings. Holding clenched leather-wrapped knuckles forward, selective outline.",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-12-18T19:47:20.610880+00:00"
+      },
+      "folder": "female",
+      "frames": {
+        "rotations": {
+          "south": "female/rotations/south.png",
+          "south-east": "female/rotations/south-east.png",
+          "east": "female/rotations/east.png",
+          "north-east": "female/rotations/north-east.png",
+          "north": "female/rotations/north.png",
+          "north-west": "female/rotations/north-west.png",
+          "west": "female/rotations/west.png",
+          "south-west": "female/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-30T05:03:37.064612"
+}

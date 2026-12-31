@@ -138,5 +138,5 @@ export const PUGILIST_PACKAGE: ClassPackage = {
     wildcardAbilityIds: ['shield_bash', 'skirmish'],
     wildcardPassiveIds: ['momentum']
   },
-  hasPixelTokens: false
+  hasPixelTokens: true
 };

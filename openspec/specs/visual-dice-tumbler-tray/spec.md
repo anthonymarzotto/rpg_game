@@ -115,13 +115,13 @@ The visual dice tumbler tray SHALL respect the active dice tray mode during host
 - **WHEN** an enemy unit takes their turn and executes an attack ability while the dice tray mode is `PLAYER_ONLY` or `OFF`
 - **THEN** the action resolves through the hostile turn sequencer without rendering or waiting for the visual dice tumbler tray.
 
-### Requirement: Rapid Multi-Strike Combo Sequence in Clash Diorama
-When an attack ability produces multiple per-strike breakdowns (`AttackResolution.strikeBreakdowns.length > 1`), `DiceTumblerTray` SHALL keep a single clash diorama open and animate each strike in rapid sequential beats (~`5s` total across 3 strikes) with a live per-strike pill header strip, step-by-step target HP transitions, early-KO termination when the target reaches `0 HP`, and immediate skip-to-final support.
+### Requirement: Sequential Multi-Strike Combo Sequence in Clash Diorama
+When an attack ability produces multiple per-strike breakdowns (`AttackResolution.strikeBreakdowns.length > 1`), `DiceTumblerTray` SHALL keep a single clash diorama open and animate each strike sequentially at the standard dice-tray cadence with a live outcome-colored two-tone strike pill strip (`#1` index cap + outcome/damage value such as `HIT 2`, `GRAZE 1`, `CRIT 6!`, `MISS`, plus `TOTAL X DMG`), step-by-step target HP transitions, early-KO termination when the target reaches `0 HP`, and immediate skip-to-final support.
 
-#### Scenario: Rapid 3-beat combo ticks HP down per strike inside one diorama
+#### Scenario: 3-beat combo ticks HP down per strike inside one diorama
 - **WHEN** `Flurry of Blows` executes with 3 strikes while the visual dice tumbler tray is active
-- **THEN** a single clash diorama opens displaying a 3-strike header strip (`Strike 1`, `Strike 2`, `Strike 3`)
-- **THEN** each beat animates its d20 check and damage roll in accelerated combo pacing, updating the strike pill and stepping the target's HP bar downward after each connecting strike
+- **THEN** a single clash diorama opens displaying a 3-strike header strip (`#1`, `#2`, `#3`)
+- **THEN** each beat animates its d20 check and damage roll at standard dice-tray pacing, coloring each strike pill by outcome (`pill-hit`, `pill-graze`, `pill-crit`, `pill-miss`) and stepping the target's HP bar downward after each connecting strike
 - **THEN** upon completion or skip, battlefield floating damage numbers cascade cleanly in staggered succession without overlapping
 
 #### Scenario: Early target defeat terminates remaining combo beats

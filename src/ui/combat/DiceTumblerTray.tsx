@@ -229,14 +229,7 @@ export const DICE_TRAY_TIMINGS = {
   NUMBER_CYCLE_MS: 55      // Dice face number cycling speed during tumble
 } as const;
 
-export const MULTI_STRIKE_TRAY_TIMINGS = {
-  STAGE1_TUMBLE_MS: 400,   // Accelerated d20 tumble per combo strike
-  STAGE1_SETTLE_MS: 450,   // Brief hit confirmation before damage roll
-  STAGE1_MISS_MS: 550,     // Brief miss flash before advancing to next strike
-  STAGE2_TUMBLE_MS: 350,   // Accelerated damage die tumble
-  STAGE2_SETTLE_MS: 450,   // Impact & HP step before advancing to next strike (~1.65s/beat)
-  NUMBER_CYCLE_MS: 45
-} as const;
+export const MULTI_STRIKE_TRAY_TIMINGS = DICE_TRAY_TIMINGS;
 
 /**
  * Foreshortened 2.5D extruded pixel-art hex platform matching the battlefield's
@@ -930,28 +923,31 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
             {isMultiStrike && strikeBreakdowns && (
               <div className="diorama-combo-strip" data-testid="diorama-combo-strip">
                 {strikeBreakdowns.map((entry, i) => {
-                  const isDone =
-                    i < strikeIndex ||
-                    (i === strikeIndex &&
+                  const isCurrent = i === strikeIndex;
+                  const isPast = i < strikeIndex;
+                  const isAttackRevealed = isPast || (isCurrent && stage !== 'STAGE1_TUMBLE');
+                  const isDamageRevealed =
+                    isPast ||
+                    (isCurrent &&
                       (stage === 'STAGE2_SETTLE' ||
                         (stage === 'STAGE1_SETTLE' && entry.diceBreakdown.hitOutcome === 'MISS')));
-                  const isCurrent = i === strikeIndex;
                   let pillTone = '';
-                  let pillText = `Strike ${entry.strikeIndex}`;
-                  if (isDone) {
+                  let resultLabel = isCurrent ? '···' : '—';
+                  if (isAttackRevealed) {
                     const out = entry.diceBreakdown.hitOutcome;
+                    const dmg = entry.diceBreakdown.totalDamage;
                     if (out === 'MISS') {
                       pillTone = 'pill-miss';
-                      pillText = `#${entry.strikeIndex} MISS`;
+                      resultLabel = 'MISS';
                     } else if (out === 'CRITICAL_HIT') {
                       pillTone = 'pill-crit';
-                      pillText = `#${entry.strikeIndex} CRIT -${entry.diceBreakdown.totalDamage}`;
+                      resultLabel = isDamageRevealed ? `CRIT ${dmg}!` : 'CRIT …';
                     } else if (out === 'GRAZE') {
                       pillTone = 'pill-graze';
-                      pillText = `#${entry.strikeIndex} GRZ -${entry.diceBreakdown.totalDamage}`;
+                      resultLabel = isDamageRevealed ? `GRAZE ${dmg}` : 'GRAZE …';
                     } else {
                       pillTone = 'pill-hit';
-                      pillText = `#${entry.strikeIndex} -${entry.diceBreakdown.totalDamage}`;
+                      resultLabel = isDamageRevealed ? `HIT ${dmg}` : 'HIT …';
                     }
                   }
                   return (
@@ -960,13 +956,14 @@ export const DiceTumblerTray: React.FC<DiceTumblerTrayProps> = ({
                       className={`combo-strike-pill ${isCurrent ? 'is-active' : ''} ${pillTone}`.trim()}
                       data-testid={`combo-strike-pill-${i}`}
                     >
-                      {pillText}
+                      <span className="combo-strike-pill-idx">#{entry.strikeIndex}</span>
+                      <span className="combo-strike-pill-val">{resultLabel}</span>
                     </span>
                   );
                 })}
                 {runningComboDamage > 0 && (
                   <span className="combo-total-pill" data-testid="combo-total-pill">
-                    Total -{runningComboDamage}
+                    Total {runningComboDamage} dmg
                   </span>
                 )}
               </div>

@@ -7,13 +7,13 @@ Defines the Tier 5 Pugilist (`#04`, `3 Fighter, 2 Rogue, 0 Mage`) class package,
 ## Requirements
 
 ### Requirement: Tier 5 Pugilist Class Package Registration
-The package registry SHALL expose `PUGILIST_PACKAGE` under canonical class ID `'pugilist'` (`shortCode: 'PUG'`, `aiProfile: 'BRAWLER'`) with `Flurry of Blows` as Signature, `Body Blow` and `Bob & Weave` as Domain abilities, `Infighter's Cadence` as innate Passive, a valid `defaultResonantLoadout`, distinct `badgePalette`, and `hasPixelTokens: false` until Pugilist sprites exist on disk.
+The package registry SHALL expose `PUGILIST_PACKAGE` under canonical class ID `'pugilist'` (`shortCode: 'PUG'`, `aiProfile: 'BRAWLER'`) with `Flurry of Blows` as Signature, `Body Blow` and `Bob & Weave` as Domain abilities, `Infighter's Cadence` as innate Passive, a valid `defaultResonantLoadout`, distinct `badgePalette`, and `hasPixelTokens: true` backed by exact-case male and female `04_human` rotation sprites on disk.
 
 #### Scenario: Resolving Pugilist package and derived Level 5 vitals
 - **WHEN** a Level 5 unit unlocks `'pugilist'` (`fighter: 3, rogue: 2, mage: 0`) and equips it as active class
 - **THEN** derived base vitals evaluate to `37 HP`, `3 AP`, `Speed 12`, `Move 3`, `Evasion 12`, `Resolve 10`, `Armor 3`, and `Ward 0`
 - **THEN** its core loadout resolves `[Flurry of Blows, Body Blow, Bob & Weave]` and innate passive `Infighter's Cadence`
-- **THEN** `validateUnitLoadout` passes for its `defaultResonantLoadout` and token rendering falls back cleanly to the procedural vector token
+- **THEN** `validateUnitLoadout` passes for its `defaultResonantLoadout` and token rendering resolves the gendered `04_human/<gender>/rotations/*.png` pixel sprites
 
 ### Requirement: Flurry of Blows Signature Ability
 The `Flurry of Blows` signature ability (`2 AP`, `FIGHTER`, Range `1`, `SINGLE_TARGET`, `+Finesse vs Evasion`, `PHYSICAL`) SHALL unleash `3` consecutive independent physical strikes (`strikeCount: 3`), each dealing `1d4 + Force` damage, stopping early if the target is defeated before all strikes resolve.

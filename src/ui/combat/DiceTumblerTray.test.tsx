@@ -589,7 +589,9 @@ describe('DiceTumblerTray Component', () => {
       vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE2_TUMBLE_MS);
     });
     expect(getByTestId('clash-target-hp').textContent).toBe('26/30');
-    expect(getByTestId('combo-total-pill').textContent).toContain('Total -4');
+    expect(getByTestId('combo-strike-pill-0').textContent).toBe('#1HIT 4');
+    expect(getByTestId('combo-strike-pill-0').className).toContain('pill-hit');
+    expect(getByTestId('combo-total-pill').textContent).toContain('Total 4 dmg');
     expect(onComplete).not.toHaveBeenCalled();
 
     // Advance into Strike 2
@@ -614,7 +616,7 @@ describe('DiceTumblerTray Component', () => {
       vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE2_TUMBLE_MS);
     });
     expect(getByTestId('clash-target-hp').textContent).toBe('22/30');
-    expect(getByTestId('combo-total-pill').textContent).toContain('Total -8');
+    expect(getByTestId('combo-total-pill').textContent).toContain('Total 8 dmg');
 
     act(() => {
       vi.advanceTimersByTime(MULTI_STRIKE_TRAY_TIMINGS.STAGE2_SETTLE_MS);
