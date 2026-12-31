@@ -126,20 +126,5 @@ describe('Combat Simulation Framework', () => {
       const report = formatSimulationReport(result);
       expect(report).toContain('Timeouts: 2 (100%)');
     });
-
-    it('runs benchmark duel between Cavalier and Highwayman and logs report', () => {
-      const result = runCombatSimulation({
-        combatantA: { classId: 'cavalier', name: 'Cavalier' },
-        combatantB: { classId: 'highwayman', name: 'Highwayman' },
-        trials: 20,
-        maxTurnsPerTrial: 60,
-        alternateFactions: true,
-        baseSeed: 42000
-      });
-
-      const report = formatSimulationReport(result);
-      console.log('\n' + report + '\n');
-      expect(result.trials).toBe(20);
-    });
   });
 });

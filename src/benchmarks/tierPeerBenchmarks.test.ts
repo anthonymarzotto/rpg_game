@@ -1,10 +1,30 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterAll } from 'vitest';
+import * as fs from 'fs';
+import * as path from 'path';
 import { runCombatSimulation, SimulationResult } from './simulation';
 import { MATCHUP_CLASSES, ClassMatchupProfile } from './crossClassMatchups';
 
 type TierClassInfo = Pick<ClassMatchupProfile, 'classId' | 'name' | 'tier'>;
 
-function groupClassesByTier(classes: readonly TierClassInfo[]): readonly { tier: number; classes: readonly TierClassInfo[] }[] {
+interface TierPeerMatchup {
+  readonly a: TierClassInfo;
+  readonly b: TierClassInfo;
+  readonly res: SimulationResult;
+}
+
+interface TierPeerRankedRow {
+  readonly id: string;
+  readonly name: string;
+  readonly winRate: number;
+  readonly wins: number;
+  readonly trials: number;
+  readonly avgDmg: number;
+  readonly avgTurns: number;
+}
+
+function groupClassesByTier(
+  classes: readonly TierClassInfo[]
+): readonly { tier: number; classes: readonly TierClassInfo[] }[] {
   const byTier = new Map<number, TierClassInfo[]>();
   for (const cls of classes) {
     const list = byTier.get(cls.tier) ?? [];
@@ -18,12 +38,58 @@ function groupClassesByTier(classes: readonly TierClassInfo[]): readonly { tier:
 
 const AUTHORED_TIER_GROUPS = groupClassesByTier(MATCHUP_CLASSES);
 
+function formatTopAbilitiesInline(usages: Readonly<Record<string, number>>): string {
+  const entries = Object.entries(usages).sort(([aId, aCount], [bId, bCount]) => bCount - aCount || aId.localeCompare(bId));
+  if (entries.length === 0) return 'None';
+  return entries.map(([id, n]) => `\`${id}\` (${n})`).join(', ');
+}
+
+function formatTierPeerMarkdownSection(
+  tier: number,
+  trials: number,
+  results: readonly TierPeerMatchup[],
+  ranked: readonly TierPeerRankedRow[]
+): string {
+  const lines: string[] = [
+    `## Tier ${tier} Peers (${ranked.length} Classes | ${trials} Trials / Pair)`,
+    '',
+    '### Overall Leaderboard',
+    '',
+    '| Rank | Class | Win Rate | Wins / Trials | Avg Dmg | Avg Turns / Trial |',
+    '| :---: | :--- | :---: | :---: | :---: | :---: |'
+  ];
+
+  ranked.forEach((r, idx) => {
+    lines.push(
+      `| ${idx + 1} | **${r.name}** | **${r.winRate.toFixed(1)}%** | ${r.wins}/${r.trials} | ${r.avgDmg.toFixed(1)} | ${r.avgTurns.toFixed(1)} |`
+    );
+  });
+
+  lines.push(
+    '',
+    '### Head-to-Head Matchups',
+    '',
+    '| Matchup | Record (A-B) | Timeouts | Avg Turns | Win Split | Top Abilities |',
+    '| :--- | :---: | :---: | :---: | :---: | :--- |'
+  );
+
+  for (const { a, b, res } of results) {
+    const cA = res.combatantA;
+    const cB = res.combatantB;
+    lines.push(
+      `| **${a.name}** vs **${b.name}** | ${cA.wins}-${cB.wins} | ${res.timeouts} | ${res.avgTurnsPerTrial.toFixed(1)} | ${cA.winRatePercent.toFixed(1)}% / ${cB.winRatePercent.toFixed(1)}% | ${a.name}: ${formatTopAbilitiesInline(cA.abilityUsages)}; ${b.name}: ${formatTopAbilitiesInline(cB.abilityUsages)} |`
+    );
+  }
+
+  return lines.join('\n');
+}
+
 function runTierBenchmarks(tierName: string, classes: readonly TierClassInfo[], trials = 25) {
   console.log(`\n================================================================================`);
   console.log(`BENCHMARK SUITE: ${tierName.toUpperCase()} (Trials per matchup: ${trials})`);
   console.log(`================================================================================\n`);
 
-  const results: { a: TierClassInfo; b: TierClassInfo; res: SimulationResult }[] = [];
+  const results: TierPeerMatchup[] = [];
   const classStats: Record<
     string,
     { name: string; wins: number; matches: number; totalTrials: number; totalDmg: number; totalTurns: number }
@@ -91,7 +157,7 @@ function runTierBenchmarks(tierName: string, classes: readonly TierClassInfo[], 
   }
 
   console.log(`\n--- ${tierName.toUpperCase()} OVERALL LEADERBOARD ---`);
-  const ranked = Object.entries(classStats)
+  const ranked: TierPeerRankedRow[] = Object.entries(classStats)
     .map(([id, s]) => ({
       id,
       name: s.name,
@@ -101,7 +167,7 @@ function runTierBenchmarks(tierName: string, classes: readonly TierClassInfo[], 
       avgDmg: s.totalTrials > 0 ? s.totalDmg / s.totalTrials : 0,
       avgTurns: s.totalTrials > 0 ? s.totalTurns / s.totalTrials : 0
     }))
-    .sort((x, y) => y.winRate - x.winRate);
+    .sort((x, y) => y.winRate - x.winRate || x.name.localeCompare(y.name));
 
   for (const r of ranked) {
     console.log(
@@ -116,11 +182,21 @@ function runTierBenchmarks(tierName: string, classes: readonly TierClassInfo[], 
 }
 
 describe('Tier Peer Benchmarks', () => {
+  const markdownSections = new Map<number, string>();
+
   for (const { tier, classes } of AUTHORED_TIER_GROUPS) {
     if (classes.length < 2) {
       it(`awaits a second Tier ${tier} peer before running peer duels (authored: ${classes.map((c) => c.name).join(', ')})`, () => {
         console.log(
           `\n[Tier ${tier} Peer Benchmark] Skipping 1v1 peer duels — only 1 authored class so far (${classes.map((c) => c.name).join(', ')}).\n`
+        );
+        markdownSections.set(
+          tier,
+          [
+            `## Tier ${tier} Peers (${classes.length} Class)`,
+            '',
+            `_Awaiting a second authored Tier ${tier} class before running peer duels (currently authored: **${classes.map((c) => c.name).join(', ')}**)._`
+          ].join('\n')
         );
         expect(classes.length).toBe(1);
       });
@@ -128,8 +204,34 @@ describe('Tier Peer Benchmarks', () => {
     }
 
     it(`runs 25 trials for Tier ${tier} peers (${classes.length} classes)`, () => {
-      const { results } = runTierBenchmarks(`Tier ${tier}`, classes, 25);
+      const { results, ranked } = runTierBenchmarks(`Tier ${tier}`, classes, 25);
+      markdownSections.set(tier, formatTierPeerMarkdownSection(tier, 25, results, ranked));
       expect(results.length).toBe((classes.length * (classes.length - 1)) / 2);
     }, 60000);
   }
+
+  afterAll(() => {
+    const sections = AUTHORED_TIER_GROUPS.map(({ tier }) => markdownSections.get(tier)).filter(
+      (section): section is string => Boolean(section)
+    );
+    if (sections.length === 0) return;
+
+    const doc = [
+      '# Same-Tier 1v1 Peer Balance Benchmarks',
+      '',
+      'Intra-tier 1v1 round-robin benchmarks at each class\'s natural tier attributes and vitals (derived dynamically from `CLASS_PACKAGES`).',
+      '',
+      sections.join('\n\n---\n\n'),
+      ''
+    ].join('\n');
+
+    const reportsDir = path.resolve(process.cwd(), 'docs', 'reports');
+    if (!fs.existsSync(reportsDir)) {
+      fs.mkdirSync(reportsDir, { recursive: true });
+    }
+    const reportPath = path.join(reportsDir, 'tier_peer_benchmarks.md');
+    fs.writeFileSync(reportPath, doc, 'utf-8');
+    expect(fs.existsSync(reportPath)).toBe(true);
+    expect(doc.length).toBeGreaterThan(200);
+  });
 });
