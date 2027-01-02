@@ -28,6 +28,7 @@ Every Wayfarer receives **3 Action Points (AP)** at the start of their turn. You
 * **Move is a 1 AP action:** Click **Move** in the Action Bar to highlight reachable hexes in blue, then click a destination hex. You can move before attacking, after attacking, or even move twice in one turn!
 * **Abilities cost 1 to 3 AP:** Hover any ability button to inspect its AP cost, range, damage type, and effects. Click an ability to see valid targets, then click a target hex (right-click or press `Esc` to cancel).
 * **Resonant Abilities:** Abilities with a **Resonant** ribbon are bonus starter or inherited skills carried alongside a hero's core class kit.
+* **Weapon & Ability Cycles:** Some classes build cross-turn rhythm by weaving distinct attacks—such as the **Weapon Master's Fluid Arsenal**, which escalates accuracy and damage across 3 distinct attacks before triggering **Tempo Surge**. Check your passive chip or hover a target to preview cycle steps and avoid accidental repeats.
 
 ## Initiative & Saving AP
 

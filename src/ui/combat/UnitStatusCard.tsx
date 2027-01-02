@@ -191,6 +191,31 @@ export function UnitStatusCard({
                     🔭 Zeroed In (+{activeCu.zeroedInStacks} Hit, +{activeCu.zeroedInStacks} Rng{(activeCu.zeroedInStacks ?? 0) >= 3 ? ', +1 AoE' : ''})
                   </span>
                 )}
+                {targetPreview.abilityCyclePreview?.isRepeatBreak && (
+                  <span
+                    className="advantage-indicator-badge warning"
+                    title={targetPreview.abilityCyclePreview.breakWarning ?? `${targetPreview.abilityCyclePreview.passiveName}: Repeating this ability breaks your cycle`}
+                    data-testid="target-preview-ability-cycle-warning"
+                  >
+                    ⚠️ {targetPreview.abilityCyclePreview.breakWarning ?? `Breaks ${targetPreview.abilityCyclePreview.passiveName}`}
+                  </span>
+                )}
+                {targetPreview.abilityCyclePreview &&
+                  !targetPreview.abilityCyclePreview.isRepeatBreak &&
+                  targetPreview.abilityCyclePreview.nextStep >= 2 && (
+                    <span
+                      className="advantage-indicator-badge"
+                      title={
+                        targetPreview.abilityCyclePreview.willTriggerClimax
+                          ? `${targetPreview.abilityCyclePreview.passiveName} (${targetPreview.abilityCyclePreview.nextStep}/${targetPreview.abilityCyclePreview.cycleLength}): Completes cycle and triggers climax bonus on connect`
+                          : `${targetPreview.abilityCyclePreview.passiveName} (${targetPreview.abilityCyclePreview.nextStep}/${targetPreview.abilityCyclePreview.cycleLength}): Distinct attack advances cycle`
+                      }
+                      data-testid="target-preview-ability-cycle"
+                    >
+                      ⚔️ {targetPreview.abilityCyclePreview.passiveName} {targetPreview.abilityCyclePreview.nextStep}/{targetPreview.abilityCyclePreview.cycleLength}
+                      {targetPreview.abilityCyclePreview.willTriggerClimax ? ' (Climax!)' : ''}
+                    </span>
+                  )}
                 {targetPreview.elevationVantageRange !== undefined && targetPreview.elevationVantageRange > 0 && (
                   <span className="advantage-indicator-badge vantage" title={`High Ground Vantage extends ability reach by +${targetPreview.elevationVantageRange} hexes`}>
                     ✦ Vantage (+{targetPreview.elevationVantageRange} Range)

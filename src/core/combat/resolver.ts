@@ -26,7 +26,8 @@ import {
   InBattleXp,
   AbilityPresentationSnapshot,
   CombatUnitVisualSnapshot,
-  StrikeBreakdownEntry
+  StrikeBreakdownEntry,
+  ModifiableCombatStat
 } from './types';
 import { canMove, canExecuteAbility } from './validator';
 import {
@@ -68,7 +69,8 @@ import { applyCombatEvents, ApplyCombatEventsOptions, pickBestHitOutcome } from 
 import {
   evaluateRollPassives,
   onTurnStartPassives,
-  recordConsecutiveHitAndEvaluateThreshold
+  recordConsecutiveHitAndEvaluateThreshold,
+  applyAbilityCyclePostAction
 } from './passives';
 import { evaluateEncounterOutcome } from './objectives';
 import { resolveUnitLoadout, LoadoutLookupProviders } from '../units/loadout';
@@ -1367,6 +1369,80 @@ function applyComboHitRecording(
 }
 
 /**
+ * Updates declarative `abilityCycle` passive state once per resolved action and applies
+ * any triggered climax reward (Initiative boost, temporary stat modifiers, and structured log outcomes).
+ */
+function applyAbilityCycleRecording(
+  state: CombatState,
+  actorCu: CombatUnit,
+  effectiveAbility: EffectiveAbility,
+  hitOutcome: HitOutcome,
+  anyTargetConnected: boolean,
+  events: CombatEvent[],
+  outcomes: EffectOutcome[]
+): void {
+  const result = applyAbilityCyclePostAction(
+    actorCu,
+    effectiveAbility,
+    hitOutcome,
+    anyTargetConnected
+  );
+  if (!result.triggeredClimax || !result.climax || actorCu.isDefeated || actorCu.currentHp <= 0) {
+    return;
+  }
+
+  const climax = result.climax;
+  const climaxEvents: CombatEvent[] = [];
+  const label = climax.name ?? result.passive?.name ?? 'Cycle Climax';
+
+  if (climax.initiativeBoost && climax.initiativeBoost !== 0) {
+    climaxEvents.push({
+      type: 'INITIATIVE_DELTA',
+      targetUnitId: actorCu.unit.id,
+      delta: climax.initiativeBoost,
+      label: climax.shout ?? `${label.toUpperCase()}!`
+    });
+    outcomes.push({
+      kind: 'INITIATIVE',
+      direction: climax.initiativeBoost > 0 ? 'BOOST' : 'DELAY',
+      amount: Math.abs(climax.initiativeBoost)
+    });
+  }
+
+  if (climax.statModifiers) {
+    const durationTurns = climax.durationTurns ?? 1;
+    const entries: { stat: string; value: number }[] = [];
+    for (const [statKey, value] of Object.entries(climax.statModifiers)) {
+      if (typeof value !== 'number' || value === 0) continue;
+      climaxEvents.push({
+        type: 'STATUS_APPLIED',
+        targetUnitId: actorCu.unit.id,
+        modifier: {
+          stat: statKey as ModifiableCombatStat,
+          value,
+          durationTurns
+        }
+      });
+      const statLabel = statKey.charAt(0).toUpperCase() + statKey.slice(1);
+      entries.push({ stat: statLabel, value });
+    }
+    if (entries.length > 0) {
+      outcomes.push({
+        kind: 'MODIFIER',
+        label,
+        entries,
+        durationTurns
+      });
+    }
+  }
+
+  if (climaxEvents.length > 0) {
+    applyCombatEvents(state, climaxEvents, { claimed: true });
+    events.push(...climaxEvents);
+  }
+}
+
+/**
  * PRIMARY_ATTACK phase: evaluates conditional/passive/aura/elevation modifiers,
  * resolves the primary or ground attack roll (supporting multi-strike `strikeCount > 1`),
  * consumes EXPOSED, and rolls primary damage.
@@ -2145,7 +2221,8 @@ function resolveOnResolvePhase(
   events: CombatEvent[],
   initialAppliedCursor: number,
   primaryComboOutcomes?: readonly EffectOutcome[],
-  isMultiStrike = false
+  isMultiStrike = false,
+  originCoord?: HexCoord
 ): OnResolvePhaseResult {
   let appliedEventsCursor = initialAppliedCursor;
 
@@ -2192,6 +2269,7 @@ function resolveOnResolvePhase(
         state,
         actorCu,
         targetCu,
+        originCoord,
         targetCoord,
         ability: effectiveAbility,
         hitOutcome: rollResult.hitOutcome,
@@ -2221,6 +2299,7 @@ function resolveOnResolvePhase(
         state,
         actorCu,
         targetCu: entry.cu,
+        originCoord,
         targetCoord: entry.coord,
         ability: effectiveAbility,
         hitOutcome: entry.outcome,
@@ -2435,6 +2514,7 @@ function resolvePostActionPhase(
     state,
     actorCu,
     targetCu,
+    originCoord: attackOriginCoord,
     targetCoord,
     ability: effectiveAbility,
     hitOutcome: onResolve.bestHitOutcome,
@@ -2442,6 +2522,22 @@ function resolvePostActionPhase(
   });
   events.push(...postActionRes.events);
   onResolve.primaryEffectOutcomes.push(...postActionRes.effects);
+
+  // Update declarative cross-turn abilityCycle passives (e.g. Fluid Arsenal) once per resolved attack
+  const anyEnemySplashConnected = secondary.splashHitEntries.some(
+    (entry) =>
+      entry.outcome !== 'MISS' &&
+      (!actorCu.faction || !entry.cu.faction || actorCu.faction !== entry.cu.faction)
+  );
+  applyAbilityCycleRecording(
+    state,
+    actorCu,
+    effectiveAbility,
+    onResolve.bestHitOutcome,
+    anyEnemySplashConnected,
+    events,
+    onResolve.primaryEffectOutcomes
+  );
 
   // Evaluate encounter outcome
   state.outcome = evaluateEncounterOutcome(state.objectives, state);
@@ -2756,7 +2852,8 @@ export function executeAbility(
     events,
     primary.appliedEventsCursor ?? initialAppliedCursor,
     primary.comboOutcomes,
-    Boolean(primary.strikeBreakdowns && primary.strikeBreakdowns.length > 0)
+    Boolean(primary.strikeBreakdowns && primary.strikeBreakdowns.length > 0),
+    preAction.attackOriginCoord
   );
 
   const attackResolution = resolvePostActionPhase(

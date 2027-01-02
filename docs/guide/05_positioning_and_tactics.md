@@ -34,6 +34,7 @@ Defenses split cleanly between physical and arcane pressure:
 
 * **Armor** reduces incoming **Physical** damage (typically **Force** and **Finesse** attacks).
 * **Ward** reduces incoming **Arcane** damage (typically **Focus** spells and curses).
+* **Weapon Tempering:** Tactical primers such as **Aether Temper** let you or a nearby ally convert the next Physical attack into **Magical** damage targeting **Resolve** (with a boosted damage die), letting martial contenders punch through heavy Armor.
 * Attacks roll `d20` against **Evasion** or **Resolve** depending on the ability—hover any target while aiming to preview exact hit odds, Advantage/Disadvantage, and expected damage after Armor or Ward. See [Attributes & Combat Stats](07_attributes_and_stats.md) for full stat scaling and Graze/Crit rules.
 
 ## Advantage, Disadvantage & Statuses

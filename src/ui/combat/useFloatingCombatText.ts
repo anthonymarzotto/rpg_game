@@ -231,6 +231,15 @@ export function collectResolutionFloatingTexts(
         coord: unitPos,
         delay: 200
       });
+    } else if (event.type === 'INITIATIVE_DELTA' && typeof event.label === 'string' && event.label.length > 0) {
+      const unitPos = state.arena.getUnitPosition(event.targetUnitId) ?? playerCoord ?? clickedCoord;
+      result.push({
+        text: event.label,
+        type: 'initiative',
+        tier: 'impact',
+        coord: unitPos,
+        delay: 250
+      });
     } else if (event.type === 'STATUS_APPLIED') {
       const unitPos = state.arena.getUnitPosition(event.targetUnitId) ?? clickedCoord;
       if (event.modifier) {

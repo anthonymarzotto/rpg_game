@@ -298,4 +298,27 @@ describe('ActionBar Augment Indicators & Attributions', () => {
     expect(html).toContain('+1 Hgt');
     expect(html).toContain('COILED (+1 HEIGHT)');
   });
+
+  it('displays Fluid Arsenal live cycle counter and Tempo Surge ready tag in ActionBar passives tray', async () => {
+    const { FLUID_ARSENAL } = await import('../../data/packages/weaponMaster');
+    const activeCu = createMockCombatUnit({
+      abilityCycleIds: ['bill_hook_and_cleave', 'feinting_dirk'],
+      passives: [FLUID_ARSENAL]
+    });
+
+    const html = renderToStaticMarkup(
+      <ActionBar
+        activeCu={activeCu}
+        actionMode="IDLE"
+        selectedAbility={null}
+        onSelectAction={() => {}}
+        onEndTurn={() => {}}
+      />
+    );
+
+    expect(html).toContain('data-testid="action-bar-passive-fluid_arsenal"');
+    expect(html).toContain('⚔️');
+    expect(html).toContain('2/3');
+    expect(html).toContain('TEMPO SURGE READY');
+  });
 });

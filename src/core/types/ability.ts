@@ -117,6 +117,10 @@ export interface AbilityEffect {
   readonly flatDamage?: number;
   /** When true on collateral/sweep effects (e.g. CLEAVE, LINE_PIERCE), omits actor attribute scaling from collateral dice */
   readonly unscaled?: boolean;
+  /** Optional minimum hex distance from actor to target required for this effect to resolve */
+  readonly minDistance?: number;
+  /** Optional maximum hex distance from actor to target required for this effect to resolve */
+  readonly maxDistance?: number;
   /** Optional flat bonus damage applied when a DISTRIBUTIVE_PROOF target is isolated (0 adjacent allies) */
   readonly isolatedFlatDamage?: number;
   /** Optional flat splash damage applied to adjacent foes when a DISTRIBUTIVE_PROOF target is clustered (1+ adjacent allies) */

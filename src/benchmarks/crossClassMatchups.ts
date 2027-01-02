@@ -7,7 +7,13 @@ export interface ClassMatchupProfile {
   readonly name: string;
   readonly shortCode: string;
   readonly tier: number;
+  /** Optional 1v1 benchmark wildcard attack IDs for resonant-reliant classes (e.g. Weapon Master) */
+  readonly benchmarkWildcardAbilityIds?: readonly string[];
 }
+
+const BENCHMARK_1V1_WILDCARDS: Readonly<Record<string, readonly string[]>> = {
+  'weapon-master': ['strike']
+};
 
 /**
  * Authored class matchup profiles derived dynamically from CLASS_PACKAGES and CLASS_CATALOG,
@@ -16,16 +22,18 @@ export interface ClassMatchupProfile {
 export const MATCHUP_CLASSES: readonly ClassMatchupProfile[] = Object.values(CLASS_PACKAGES)
   .map((pkg) => {
     const cls = CLASSES_BY_ID[pkg.classId];
+    const benchmarkWildcardAbilityIds = BENCHMARK_1V1_WILDCARDS[pkg.classId];
     return {
       classId: pkg.classId,
       name: cls?.name ?? pkg.className,
       shortCode: pkg.shortCode,
       tier: cls?.totalPoints ?? 1,
+      ...(benchmarkWildcardAbilityIds ? { benchmarkWildcardAbilityIds } : {}),
       catalogIdx: CLASS_CATALOG.findIndex((c) => c.id === pkg.classId)
     };
   })
   .sort((a, b) => a.tier - b.tier || a.catalogIdx - b.catalogIdx)
-  .map(({ classId, name, shortCode, tier }) => ({ classId, name, shortCode, tier }));
+  .map(({ catalogIdx: _idx, ...profile }) => profile);
 
 export interface MatchupRecord {
   readonly classA: ClassMatchupProfile;
@@ -136,8 +144,16 @@ export function runCrossClassMatchups(
       pairIndex++;
 
       const res: SimulationResult = runCombatSimulation({
-        combatantA: { classId: clsA.classId, name: clsA.name },
-        combatantB: { classId: clsB.classId, name: clsB.name },
+        combatantA: {
+          classId: clsA.classId,
+          name: clsA.name,
+          ...(clsA.benchmarkWildcardAbilityIds ? { wildcardAbilityIds: clsA.benchmarkWildcardAbilityIds } : {})
+        },
+        combatantB: {
+          classId: clsB.classId,
+          name: clsB.name,
+          ...(clsB.benchmarkWildcardAbilityIds ? { wildcardAbilityIds: clsB.benchmarkWildcardAbilityIds } : {})
+        },
         trials,
         maxTurnsPerTrial,
         arenaRadius,

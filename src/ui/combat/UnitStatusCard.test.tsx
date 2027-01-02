@@ -413,5 +413,64 @@ describe('UnitStatusCard Component', () => {
       expect(hoveredHtml).toContain('insp-zeroed-in');
       expect(hoveredHtml).toContain('🔭 ZEROED IN (2/3)');
     });
+
+    it('surfaces Fluid Arsenal cycle progress, tracked ability tooltip, climax badge, and repeat-break warning', async () => {
+      const { FLUID_ARSENAL } = await import('../../data/packages/weaponMaster');
+      const activeCu = createMockCombatUnit({
+        abilityCycleIds: ['bill_hook_and_cleave', 'feinting_dirk'],
+        passives: [FLUID_ARSENAL]
+      });
+      const hoveredCu = createMockCombatUnit({
+        unit: createRecruit('p2', 'Hovered Weapon Master'),
+        abilityCycleIds: ['bill_hook_and_cleave'],
+        passives: [FLUID_ARSENAL]
+      });
+
+      const climaxPreview = {
+        ...createMockTargetPreview('NORMAL'),
+        abilityCyclePreview: {
+          passiveName: 'Fluid Arsenal',
+          nextStep: 3,
+          cycleLength: 3,
+          willTriggerClimax: true,
+          isRepeatBreak: false
+        }
+      };
+      const climaxHtml = renderToStaticMarkup(
+        <UnitStatusCard activeCu={activeCu} targetPreview={climaxPreview} />
+      );
+      expect(climaxHtml).toContain('passive-chip-fluid_arsenal');
+      expect(climaxHtml).toContain('(2/3)');
+      expect(climaxHtml).toContain('TEMPO SURGE READY');
+      expect(climaxHtml).toContain('active-ability-cycle');
+      expect(climaxHtml).toContain('⚔️ Arsenal 2/3');
+      expect(climaxHtml).toContain('Bill-Hook &amp; Cleave, Feinting Dirk');
+      expect(climaxHtml).toContain('target-preview-ability-cycle');
+      expect(climaxHtml).toContain('Fluid Arsenal 3/3 (Climax!)');
+
+      const breakPreview = {
+        ...createMockTargetPreview('NORMAL'),
+        abilityCyclePreview: {
+          passiveName: 'Fluid Arsenal',
+          nextStep: 1,
+          cycleLength: 3,
+          willTriggerClimax: false,
+          isRepeatBreak: true,
+          breakWarning: 'Breaks Fluid Arsenal cycle (2/3)'
+        }
+      };
+      const breakHtml = renderToStaticMarkup(
+        <UnitStatusCard activeCu={activeCu} targetPreview={breakPreview} />
+      );
+      expect(breakHtml).toContain('target-preview-ability-cycle-warning');
+      expect(breakHtml).toContain('Breaks Fluid Arsenal cycle (2/3)');
+
+      const hoveredHtml = renderToStaticMarkup(
+        <UnitStatusCard activeCu={activeCu} targetPreview={null} hoveredUnitCu={hoveredCu} />
+      );
+      expect(hoveredHtml).toContain('inspected-passive-chip-fluid_arsenal');
+      expect(hoveredHtml).toContain('insp-ability-cycle');
+      expect(hoveredHtml).toContain('⚔️ Arsenal 1/3');
+    });
   });
 });

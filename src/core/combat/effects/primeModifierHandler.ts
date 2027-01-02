@@ -8,13 +8,31 @@ import { CombatEvent } from '../types';
  */
 export const primeModifierHandler: EffectHandler = {
   apply(effect: AbilityEffect, ctx: EffectContext): EffectExecutionResult {
-    const { actorCu, ability } = ctx;
+    const { actorCu, targetCu, ability } = ctx;
     const mod = effect.primeModifier;
     if (!mod) {
       return { events: [] };
     }
 
-    const entries: { stat: string; value: number }[] = [];
+    const recipientCu =
+      effect.targetScope === 'TARGET' && targetCu ? targetCu : actorCu;
+
+    const entries: { stat: string; value: number | string }[] = [];
+    if (mod.overrides?.damageType) {
+      entries.push({
+        stat: 'Damage Type',
+        value: mod.overrides.damageType === 'MAGICAL' ? 'Magical' : 'Physical'
+      });
+    }
+    if (mod.overrides?.defenseTarget && mod.overrides.defenseTarget !== 'NONE') {
+      const defLabel =
+        mod.overrides.defenseTarget === 'RESOLVE'
+          ? 'Resolve'
+          : mod.overrides.defenseTarget === 'EVASION'
+            ? 'Evasion'
+            : 'Lower Defense';
+      entries.push({ stat: 'Target Defense', value: defLabel });
+    }
     if (mod.effectPatches?.diceStep) {
       entries.push({ stat: 'Die Step', value: mod.effectPatches.diceStep });
     }
@@ -39,17 +57,21 @@ export const primeModifierHandler: EffectHandler = {
 
     const event: CombatEvent = {
       type: 'ABILITY_MODIFIER_APPLIED',
-      targetUnitId: actorCu.unit.id,
+      targetUnitId: recipientCu.unit.id,
       modifier: { ...mod }
     };
 
-    const note =
+    const baseNote =
       effect.primeNote ??
       (mod.targetArchetypes?.includes('MAGE')
         ? 'Next Focus spell'
         : mod.targetDamageTypes?.includes('PHYSICAL')
           ? 'Next physical attack'
           : 'Next matching ability');
+    const note =
+      recipientCu.unit.id !== actorCu.unit.id
+        ? `${recipientCu.unit.name}: ${baseNote}`
+        : baseNote;
 
     return {
       events: [event],

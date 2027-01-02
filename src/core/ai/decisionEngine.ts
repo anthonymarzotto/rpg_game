@@ -30,7 +30,8 @@ import {
   scoreBuffAbility,
   scoreDebuffAndUtility,
   scoreTargetThreat,
-  scoreChallengeDefiancePenalty
+  scoreChallengeDefiancePenalty,
+  scoreAbilityCycleAdjustment
 } from './heuristics';
 
 const defaultDiceRoller = new SeededDiceRoller();
@@ -185,6 +186,7 @@ export function decideNextActionWithTrace(
         );
         const threat = scoreTargetThreat(targetCu, weights.threatWeight ?? 1.0);
         const defiance = scoreChallengeDefiancePenalty(cu, targetCu, kill.score > 0);
+        const cycleAdj = scoreAbilityCycleAdjustment(cu, effectiveAbility, kill.score > 0);
 
         // Collateral / splash tactical value & friendly fire penalty (Distributive Proof, Dragon Dive, Piercing Thrust)
         let distributiveBonus = 0;
@@ -227,7 +229,7 @@ export function decideNextActionWithTrace(
         const hasPrimaryValue = effectiveDamage > 0 || utility.score > 0;
         const effectiveFlank = effectiveDamage > 0 ? flank.score : 0;
         const effectiveThreat = hasPrimaryValue ? threat.score : 0;
-        const rawScore = effectiveDamage + effectiveFlank + focusScore + standoff + utility.score + effectiveThreat + distributiveBonus - defiance.penalty;
+        const rawScore = effectiveDamage + effectiveFlank + focusScore + standoff + utility.score + effectiveThreat + distributiveBonus - defiance.penalty + cycleAdj.delta;
         const totalScore = hasPrimaryValue ? Math.max(0, rawScore) : 0;
 
         if (totalScore <= 0) continue;
@@ -239,6 +241,7 @@ export function decideNextActionWithTrace(
         if (kill.reason) reasons.push(kill.reason);
         if (effectiveFlank > 0 && flank.reason) reasons.push(flank.reason);
         if (defiance.penalty > 0 && defiance.reason) reasons.push(defiance.reason);
+        if (cycleAdj.delta !== 0 && cycleAdj.reason) reasons.push(cycleAdj.reason);
         if (reasons.length === 0) {
           reasons.push(`Strike ${targetCu.unit.name} (Exp Dmg: ${metrics.expectedDamage})`);
         }
@@ -574,6 +577,7 @@ export function decideNextActionWithTrace(
                 );
                 const threat = scoreTargetThreat(targetCu, weights.threatWeight ?? 1.0);
                 const defiance = scoreChallengeDefiancePenalty(cu, targetCu, kill.score > 0);
+                const cycleAdj = scoreAbilityCycleAdjustment(cu, atk, kill.score > 0);
                 const isolationPenalty = computeIsolationPenalty(state, cu, candHex, kill.score > 0);
 
                 let leapTacticalBonus = 0;
@@ -605,6 +609,7 @@ export function decideNextActionWithTrace(
                 if (utility.reason) reasons.push(utility.reason);
                 if (flank.reason) reasons.push(flank.reason);
                 if (defiance.penalty > 0 && defiance.reason) reasons.push(defiance.reason);
+                if (cycleAdj.delta !== 0 && cycleAdj.reason) reasons.push(cycleAdj.reason);
                 if (isolationPenalty > 0) reasons.push(`Isolation risk (-${isolationPenalty})`);
                 reasons.push(`Enables ${atk.name} on ${targetCu.unit.name}`);
 
@@ -617,7 +622,8 @@ export function decideNextActionWithTrace(
                   utility.score +
                   threat.score +
                   leapTacticalBonus +
-                  selfBuffScore -
+                  selfBuffScore +
+                  cycleAdj.delta -
                   defiance.penalty -
                   isolationPenalty;
 
@@ -719,7 +725,7 @@ export function decideNextActionWithTrace(
           effectiveAbility.targetType === 'ALLY' &&
           isSelf &&
           !effectiveAbility.effects?.some(
-            (e) => e.type === 'CLEANSE' || (e.type === 'CONDITION' && e.conditionType === 'HENOSIS')
+            (e) => e.type === 'PRIME_MODIFIER' || e.type === 'CLEANSE' || (e.type === 'CONDITION' && e.conditionType === 'HENOSIS')
           )
         ) {
           continue;
@@ -836,6 +842,7 @@ export function decideNextActionWithTrace(
             );
             const threat = scoreTargetThreat(targetCu, weights.threatWeight ?? 1.0);
             const defiance = scoreChallengeDefiancePenalty(cu, targetCu, kill.score > 0);
+            const cycleAdj = scoreAbilityCycleAdjustment(cu, effectiveAbility, kill.score > 0);
 
             // Deduct 1 AP movement cost from utility
             const effectiveDamage = kill.score + damageScore + vulnScore;
@@ -849,7 +856,7 @@ export function decideNextActionWithTrace(
             const singleTargetFriendlyPenalty = hasFriendlyAoEExclusion(cu) ? 0 : alliedSplashCount * 25.0;
 
             const moveNetScore = hasPrimaryValue
-              ? Math.max(0, effectiveDamage + effectiveFlank + effectiveFocus + effectiveStandoff + utility.score + effectiveThreat - defiance.penalty - singleTargetFriendlyPenalty - 2) - isolationPenalty
+              ? Math.max(0, effectiveDamage + effectiveFlank + effectiveFocus + effectiveStandoff + utility.score + effectiveThreat + cycleAdj.delta - defiance.penalty - singleTargetFriendlyPenalty - 2) - isolationPenalty
               : 0;
 
             if (moveNetScore > 0 && (!bestAttackFromCand || moveNetScore > bestAttackFromCand.score)) {
@@ -859,6 +866,7 @@ export function decideNextActionWithTrace(
               if (flank.reason) reasons.push(flank.reason);
               if (kill.reason) reasons.push(kill.reason);
               if (defiance.penalty > 0 && defiance.reason) reasons.push(defiance.reason);
+              if (cycleAdj.delta !== 0 && cycleAdj.reason) reasons.push(cycleAdj.reason);
               if (weights.standoffWeight > 0) {
                 reasons.push(
                   hexDistance(candCoord, targetCoord) === weights.preferredStandoffRange
@@ -979,7 +987,7 @@ export function decideNextActionWithTrace(
             effectiveAbility.targetType === 'ALLY' &&
             isSelf &&
             !effectiveAbility.effects?.some(
-              (e) => e.type === 'CLEANSE' || (e.type === 'CONDITION' && e.conditionType === 'HENOSIS')
+              (e) => e.type === 'PRIME_MODIFIER' || e.type === 'CLEANSE' || (e.type === 'CONDITION' && e.conditionType === 'HENOSIS')
             )
           ) {
             continue;

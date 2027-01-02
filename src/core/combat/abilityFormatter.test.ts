@@ -297,4 +297,72 @@ describe('abilityFormatter', () => {
     expect(critClauses[0].tier).toBe('SHARD');
     expect(keenFmt.compactSummary).toContain('Crit 18–20');
   });
+
+  it('formats distance-gated effects (At Range 1 / At Range 2+) and explicit CLEAVE damageProfile', () => {
+    const halberd: Ability = {
+      id: 'test_halberd',
+      name: 'Test Halberd',
+      description: 'Versatile polearm form.',
+      archetypeTag: 'FIGHTER',
+      apCost: 1,
+      range: 2,
+      targetType: 'SINGLE_TARGET',
+      defenseTarget: 'EVASION',
+      attackModifierAttribute: 'force',
+      damageType: 'PHYSICAL',
+      effects: [
+        { type: 'DAMAGE', damageProfile: { count: 1, sides: 6, modifierAttribute: 'force' } },
+        { type: 'CLEAVE', magnitude: 1, damageProfile: { count: 1, sides: 4 }, unscaled: true, maxDistance: 1 },
+        { type: 'PULL', magnitude: 1, applyOn: 'HIT_OR_CRIT', minDistance: 2 }
+      ]
+    };
+
+    const fmt = formatAbilityDescription(halberd);
+    const cleaveClause = fmt.effectClauses.find((c) => c.text.includes('1d4 unscaled collateral damage'));
+    const pullClause = fmt.effectClauses.find((c) => c.text.includes('Pulls target 1 hex'));
+    expect(cleaveClause?.triggerLabel).toBe('At Range 1 • On Hit');
+    expect(pullClause?.triggerLabel).toBe('At Range 2+ • On Hit');
+    expect(fmt.compactSummary).toContain('Cleave 1d4 (R1)');
+    expect(fmt.compactSummary).toContain('Pull 1 (R2+)');
+  });
+
+  it('formats ally-targeted PRIME_MODIFIER overrides (Magical vs Resolve + Die Step)', () => {
+    const temper: Ability = {
+      id: 'test_temper',
+      name: 'Aether Temper',
+      description: 'Channels astral force along a blade.',
+      archetypeTag: 'MAGE',
+      apCost: 1,
+      range: 2,
+      oncePerTurn: true,
+      targetType: 'ALLY',
+      defenseTarget: 'NONE',
+      damageType: 'NONE',
+      effects: [
+        {
+          type: 'PRIME_MODIFIER',
+          targetScope: 'TARGET',
+          applyOn: 'ALWAYS',
+          primeNote: 'Next physical attack',
+          primeModifier: {
+            id: 'aether_temper',
+            name: 'Aether Temper',
+            targetDamageTypes: ['PHYSICAL'],
+            overrides: { damageType: 'MAGICAL', defenseTarget: 'RESOLVE' },
+            effectPatches: { diceStep: 1 },
+            consumesOnUse: true,
+            expiresAtTurnEnd: true
+          }
+        }
+      ]
+    };
+
+    const fmt = formatAbilityDescription(temper);
+    expect(fmt.effectClauses).toHaveLength(1);
+    expect(fmt.effectClauses[0].text).toContain("Primes target ally's next physical attack (or self)");
+    expect(fmt.effectClauses[0].text).toContain('Magical vs Resolve');
+    expect(fmt.effectClauses[0].text).toContain('+1 Die Step');
+    expect(fmt.compactSummary).toContain('Magical/RES');
+    expect(fmt.compactSummary).toContain('+1 Step');
+  });
 });

@@ -106,6 +106,9 @@ The world of Astral Tactics centers on hopeful celestial tournaments, everyday m
 | **Status Condition** | Debuff, Status effect, Buff | An attributed persistent state on a contender (`POISON`, `BURN`, `CHALLENGED`, `STEALTH`, `STAGGERED`, etc.). |
 | **Staggered (`⚡`)** | Stunned, AP-drained | A purgeable turn-start condition that reduces a contender's starting Action Points by `-1 AP` on their next turn before expiring. |
 | **Infighter's Cadence** | Combo meter, Hit streak | The Pugilist's innate bare-knuckle rhythm: consecutive melee physical Solid or Critical hits against the same contender this turn stack `+2` Attack Roll (up to 2 stacks) and inflict **Staggered** on the 2nd qualifying hit. |
+| **Fluid Arsenal** | Weapon rotation, Stance stack | The **Weapon Master**'s cross-turn 3-attack cycle: landing distinct attacks (Graze or better) escalates Attack Roll and damage (`+1/+1` on step 2, `+2/+2` on step 3) before popping **Tempo Surge** and resetting; repeating a tracked attack breaks the cycle. |
+| **Tempo Surge** | Climax proc, Speed burst | The **Weapon Master**'s 3-weapon **Fluid Arsenal** climax reward granting `+25` Initiative plus `+1 Armor` and `+1 Ward` for `1` turn (`TEMPO SURGE!`). |
+| **Aether Temper** | Magic enchant, Armor-pierce buff | The **Weapon Master**'s self-or-ally weapon primer converting the recipient's next Physical attack to **Magical** damage vs. **Resolve** with `+1` damage die step while preserving martial attribute scaling. |
 | **Metamagic Primer** | Buff, Spell charge | An in-bout modifier that enhances and is consumed by the next cast spell (e.g. *Spell Sculpt*). |
 | **Wild Surge** | Magic miscast, Wild magic | Spontaneous celestial surges triggered by spell critical hits from the Sorcerer's *Wild Surge*. |
 | **Wall-Slam Impact** | Knockback damage, Collision | Bonus physical damage suffered when forced displacement collides with walls or colonnades. |

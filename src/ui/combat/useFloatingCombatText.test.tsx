@@ -817,5 +817,66 @@ describe('useFloatingCombatText: getDefaultFloaterTier & tiers', () => {
     expect(dmgItems.map((i) => i.delay)).toEqual([0, 200, 400]);
     expect(dmgItems.map((i) => i.text)).toEqual(['GRAZE -2', '-4', 'CRITICAL! -8']);
   });
+
+  it('collects TEMPO SURGE! impact floater on labeled INITIATIVE_DELTA event', async () => {
+    const { collectResolutionFloatingTexts } = await import('./useFloatingCombatText');
+    const { createRadialArena } = await import('../../core/grid/templates');
+    const { createRecruit } = await import('../../core/units/unitFactory');
+    const { createCombatState } = await import('../../core/combat/resolver');
+    const { STRIKE } = await import('../../data/packages/novice');
+
+    const arena = createRadialArena(3);
+    const wm = createRecruit('wm', 'Weapon Master');
+    const dummy = createRecruit('dummy', 'Dummy', { faction: 'ENEMY' });
+    arena.setUnitPosition('wm', { q: 0, r: 0 });
+    arena.setUnitPosition('dummy', { q: 1, r: 0 });
+    const state = createCombatState(arena, [wm, dummy], 'wm');
+
+    const resolution = {
+      type: 'ATTACK' as const,
+      details: {
+        hitOutcome: 'SOLID_HIT' as const,
+        d20Roll: 15,
+        modifier: 4,
+        totalAttackScore: 19,
+        defenseTargetScore: 11,
+        rawDamage: 8,
+        mitigation: 0,
+        damageDealt: 8,
+        effectsApplied: [],
+        events: [
+          {
+            type: 'DAMAGE' as const,
+            targetUnitId: 'dummy',
+            amount: 8,
+            damageType: 'PHYSICAL' as const,
+            reason: 'ATTACK' as const
+          },
+          {
+            type: 'INITIATIVE_DELTA' as const,
+            targetUnitId: 'wm',
+            delta: 25,
+            label: 'TEMPO SURGE!'
+          }
+        ]
+      }
+    };
+
+    const items = collectResolutionFloatingTexts(
+      state,
+      resolution,
+      STRIKE,
+      { q: 1, r: 0 },
+      { q: 0, r: 0 },
+      { q: 1, r: 0 },
+      'dummy'
+    );
+
+    const surgeItem = items.find((i) => i.text === 'TEMPO SURGE!');
+    expect(surgeItem).toBeDefined();
+    expect(surgeItem?.type).toBe('initiative');
+    expect(surgeItem?.tier).toBe('impact');
+    expect(surgeItem?.coord).toEqual({ q: 0, r: 0 });
+  });
 });
 

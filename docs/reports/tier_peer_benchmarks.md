@@ -112,6 +112,17 @@ Intra-tier 1v1 round-robin benchmarks at each class's natural tier attributes an
 
 ---
 
-## Tier 5 Peers (1 Class)
+## Tier 5 Peers (2 Classes | 25 Trials / Pair)
 
-_Awaiting a second authored Tier 5 class before running peer duels (currently authored: **Pugilist**)._
+### Overall Leaderboard
+
+| Rank | Class | Win Rate | Wins / Trials | Avg Dmg | Avg Turns / Trial |
+| :---: | :--- | :---: | :---: | :---: | :---: |
+| 1 | **Pugilist** | **84.0%** | 21/25 | 36.0 | 4.4 |
+| 2 | **Weapon Master** | **16.0%** | 4/25 | 22.8 | 9.4 |
+
+### Head-to-Head Matchups
+
+| Matchup | Record (A-B) | Timeouts | Avg Turns | Win Split | Top Abilities |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **Pugilist** vs **Weapon Master** | 21-4 | 0 | 13.8 | 84.0% / 16.0% | Pugilist: `flurry_of_blows` (103), `bob_and_weave` (63), `body_blow` (57); Weapon Master: `feinting_dirk` (59), `bill_hook_and_cleave` (55), `aether_temper` (36), `strike` (36) |

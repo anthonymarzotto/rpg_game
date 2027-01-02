@@ -29,6 +29,7 @@ The user interface uses a cohesive celestial tournament vocabulary to frame core
 | **Vital Surge Selection** | **Wayfarer Attunement** | Two-step modal choices conferring permanent poise and vital enhancements (*Bastion*, *Stride*, *Ward*, *Zenith*) |
 | **Ability Augmentation** | **Astral Augment Shard** | Socketable celestial shards bound to ability slots (0..4) enhancing active skills |
 | **Milestone Distinction** | **Wayfarer Rank** | Dynamic wayfarer title suffix reflecting completed off-node milestones (e.g. `Warrior • Wayfarer I`) |
+| **Weapon Cycle Indicator** | **Fluid Arsenal / Tempo Surge** | Cross-turn cycle badge (`Arsenal 1/3`, `Arsenal 2/3`), passive chip counter, and target-preview climax/repeat-break callouts for **Weapon Master** and cycle classes |
 
 ---
 

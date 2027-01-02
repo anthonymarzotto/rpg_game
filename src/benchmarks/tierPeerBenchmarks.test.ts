@@ -4,7 +4,7 @@ import * as path from 'path';
 import { runCombatSimulation, SimulationResult } from './simulation';
 import { MATCHUP_CLASSES, ClassMatchupProfile } from './crossClassMatchups';
 
-type TierClassInfo = Pick<ClassMatchupProfile, 'classId' | 'name' | 'tier'>;
+type TierClassInfo = Pick<ClassMatchupProfile, 'classId' | 'name' | 'tier' | 'benchmarkWildcardAbilityIds'>;
 
 interface TierPeerMatchup {
   readonly a: TierClassInfo;
@@ -113,8 +113,16 @@ function runTierBenchmarks(tierName: string, classes: readonly TierClassInfo[], 
       const clsB = classes[j];
 
       const res = runCombatSimulation({
-        combatantA: { classId: clsA.classId, name: clsA.name },
-        combatantB: { classId: clsB.classId, name: clsB.name },
+        combatantA: {
+          classId: clsA.classId,
+          name: clsA.name,
+          ...(clsA.benchmarkWildcardAbilityIds ? { wildcardAbilityIds: clsA.benchmarkWildcardAbilityIds } : {})
+        },
+        combatantB: {
+          classId: clsB.classId,
+          name: clsB.name,
+          ...(clsB.benchmarkWildcardAbilityIds ? { wildcardAbilityIds: clsB.benchmarkWildcardAbilityIds } : {})
+        },
         trials,
         maxTurnsPerTrial: 80,
         alternateFactions: true,

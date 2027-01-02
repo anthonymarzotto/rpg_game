@@ -47,6 +47,8 @@ export function getPassiveIcon(passiveId: string): string {
       return '🐉';
     case 'zeroed_in':
       return '🔭';
+    case 'fluid_arsenal':
+      return '⚔️';
     default:
       return '✦';
   }
@@ -86,6 +88,24 @@ export function getPassiveChipState(
           ? 'MAX CALIBRATION (3/3)'
           : stacks > 0
             ? `CALIBRATED (${stacks}/3)`
+            : undefined
+    };
+  }
+  if (passive.abilityCycle) {
+    const cycle = passive.abilityCycle;
+    const count = cu.abilityCycleIds?.length ?? 0;
+    const len = cycle.cycleLength;
+    const label = (cycle.badgeLabel ?? passive.name).toUpperCase();
+    const climaxName = (cycle.climax.name ?? 'Climax').toUpperCase();
+    return {
+      isReady: count > 0,
+      counterText: `(${count}/${len})`,
+      compactCounter: `${count}/${len}`,
+      readyTag:
+        count >= len - 1
+          ? `${climaxName} READY`
+          : count > 0
+            ? `${label} (${count}/${len})`
             : undefined
     };
   }

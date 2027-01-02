@@ -50,5 +50,5 @@ describe('Cross-Class Matchup Matrix Simulation', () => {
       expect(stats!.totalTrials).toBe(expectedTrialsPerClass);
       expect(stats!.totalWins + stats!.totalLosses + stats!.totalTimeouts).toBe(expectedTrialsPerClass);
     }
-  }, 120000); // 120s timeout allowance
+  }, 300000); // 300s timeout allowance for 20+ class round-robin matrix
 });

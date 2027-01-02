@@ -4,6 +4,9 @@ import {
   getConditionDefinition
 } from '../../core/combat/conditions';
 import { MAX_ZEROED_IN_STACKS } from '../../core/combat/zeroedIn';
+import { getAbilityCyclePassive } from '../../core/combat/passives';
+import { PassiveTrait } from '../../core/types/passive';
+import { getAbilityById } from '../../data/packages';
 
 export interface ConditionTooltipInfo {
   readonly icon: string;
@@ -175,6 +178,67 @@ export function formatZeroedInBadge(stacks: number): FormattedModifierBadge {
   return { text, isDebuff: false, title, tooltip };
 }
 
+/**
+ * Produces structured data and formatting for an active declarative `abilityCycle` passive
+ * (e.g. Fluid Arsenal: `Arsenal 1/3`, `Arsenal 2/3`), naming tracked abilities and next-step payoffs.
+ */
+export function formatAbilityCycleBadge(
+  abilityIds: readonly string[],
+  passive: PassiveTrait
+): FormattedModifierBadge {
+  const cycle = passive.abilityCycle;
+  const cycleLength = cycle?.cycleLength ?? 3;
+  const count = Math.max(1, Math.min(cycleLength - 1, abilityIds.length));
+  const label = cycle?.badgeLabel ?? passive.name;
+  const icon = '⚔️ ';
+
+  const trackedNames = abilityIds.map((id) => getAbilityById(id)?.name ?? id);
+  const nextStepIdx = Math.min(count, cycleLength - 1);
+  const nextAtk = cycle?.attackRollByStep?.[nextStepIdx] ?? 0;
+  const nextDmg = cycle?.flatDamageByStep?.[nextStepIdx] ?? 0;
+  const willPop = count + 1 >= cycleLength;
+  const climax = cycle?.climax;
+
+  const bonusParts: string[] = [];
+  if (nextAtk > 0) bonusParts.push(`+${nextAtk} Attack Roll`);
+  if (nextDmg > 0) bonusParts.push(`+${nextDmg} damage`);
+  const bonusClause = bonusParts.length > 0 ? bonusParts.join(' & ') : 'cycle bonus';
+
+  let climaxClause = '';
+  if (willPop && climax) {
+    const rewardParts: string[] = [];
+    if (climax.initiativeBoost) rewardParts.push(`+${climax.initiativeBoost} Initiative`);
+    if (climax.statModifiers) {
+      for (const [stat, val] of Object.entries(climax.statModifiers)) {
+        if (typeof val === 'number' && val !== 0) {
+          const statName = stat.charAt(0).toUpperCase() + stat.slice(1);
+          rewardParts.push(`${val > 0 ? '+' : ''}${val} ${statName}`);
+        }
+      }
+    }
+    const rewardText = rewardParts.length > 0 ? ` (${rewardParts.join(', ')})` : '';
+    climaxClause = ` and triggers ${climax.name}${rewardText}`;
+  }
+
+  const text = `${icon}${label} ${count}/${cycleLength}`;
+  const durationText =
+    willPop && climax
+      ? `Next distinct attack triggers ${climax.name}`
+      : `${count}/${cycleLength} distinct attacks (persists across turns)`;
+  const ruleText = `Used: ${trackedNames.join(', ')}. Next distinct attack gains ${bonusClause}${climaxClause}. Repeating a used attack breaks the cycle.`;
+
+  const tooltip: ConditionTooltipInfo = {
+    icon: icon.trim(),
+    name: `${passive.name} (${count}/${cycleLength})`,
+    durationText,
+    ruleText
+  };
+
+  const title = `${tooltip.name} (${tooltip.durationText}): ${ruleText}`;
+
+  return { text, isDebuff: false, title, tooltip };
+}
+
 export interface UnitStatusBadgeEntry {
   readonly key: string;
   readonly icon: string;
@@ -183,7 +247,7 @@ export interface UnitStatusBadgeEntry {
 
 /**
  * Single UI aggregator collecting all visible combat status entries for a unit
- * (passive states like Coiled Apex / Zeroed In, active conditions, and stat modifiers)
+ * (passive states like Coiled Apex / Zeroed In / Fluid Arsenal, active conditions, and stat modifiers)
  * so Character Cards and battlefield standee bubbles/tooltips stay synchronized.
  */
 export function getUnitStatusBadges(
@@ -200,6 +264,12 @@ export function getUnitStatusBadges(
   if ((cu.zeroedInStacks ?? 0) > 0) {
     const badge = formatZeroedInBadge(cu.zeroedInStacks!);
     entries.push({ key: 'zeroed-in', icon: badge.tooltip.icon || '🔭', badge });
+  }
+
+  const cyclePassive = getAbilityCyclePassive(cu);
+  if (cyclePassive && (cu.abilityCycleIds?.length ?? 0) > 0) {
+    const badge = formatAbilityCycleBadge(cu.abilityCycleIds!, cyclePassive);
+    entries.push({ key: 'ability-cycle', icon: badge.tooltip.icon || '⚔️', badge });
   }
 
   (cu.activeConditions ?? []).forEach((cond, idx) => {

@@ -1,16 +1,23 @@
 import { CombatUnit, CombatState } from '../combat/types';
-import { CombatArc, HexCoord, hexDistance, toHexKey } from '../grid/hex';
+import { CombatArc, HexCoord, hexDistance, toHexKey, getHexNeighbors, hexEquals } from '../grid/hex';
 import { AbilityMetrics } from '../combat/targetPreview';
 import { Ability } from '../types/ability';
 import { AIProfile, AIArchetypeWeights } from './types';
 import { getClassPackage } from '../../data/packages';
-import { getEffectiveArmor, getEffectiveMove } from '../combat/effectiveVitals';
+import {
+  getEffectiveArmor,
+  getEffectiveWard,
+  getEffectiveEvasion,
+  getEffectiveResolve,
+  getEffectiveMove
+} from '../combat/effectiveVitals';
 import { getConditionDefinition } from '../combat/conditions';
 import { getEffectiveAbility } from '../combat/modifiers';
 import { isBastionStanceActive } from '../combat/bastionStance';
 import { getRoughTerrainHexKeys, getPendingBombardmentHexKeys } from '../combat/battlefieldZones';
 import { computePullDestination } from '../combat/effects/pullHandler';
-import { doesAbilityMatchConsecutiveHitCombo } from '../combat/passives';
+import { isEffectInDistanceBand } from '../combat/effects/registry';
+import { doesAbilityMatchConsecutiveHitCombo, evaluateAbilityCycleBonus } from '../combat/passives';
 
 export const DEFAULT_ARCHETYPE_WEIGHTS: Record<AIProfile, AIArchetypeWeights> = {
   BRAWLER: {
@@ -594,6 +601,74 @@ export function scoreBuffAbility(
       score: Math.round(fillerScore * 10) / 10,
       reason: reasons.join('; ')
     };
+  }
+
+  // 1b. Target-scoped PRIME_MODIFIER weapon tempering (e.g. Aether Temper: PHYSICAL -> MAGICAL vs RESOLVE +1 die step)
+  const primeEffect = ability.effects?.find((e) => e.type === 'PRIME_MODIFIER' && e.primeModifier);
+  if (primeEffect?.primeModifier) {
+    const mod = primeEffect.primeModifier;
+    const isWeaponTemper =
+      Boolean(mod.targetDamageTypes?.includes('PHYSICAL')) &&
+      mod.overrides?.damageType === 'MAGICAL';
+    if (isWeaponTemper) {
+      // Do not stack duplicate temper on a unit that already has it
+      if (targetCu.abilityModifiers?.some((m) => m.id === mod.id)) {
+        return { score: 0 };
+      }
+      // Self-casting requires at least 1 AP left to actually swing this turn
+      if (isSelf && actorCu.currentAp - ability.apCost < 1) {
+        return { score: 0 };
+      }
+
+      const recipientApBudget = isSelf
+        ? actorCu.currentAp - ability.apCost
+        : targetCu.unit.effectiveVitals.maxAp;
+      const physAttacks = (targetCu.abilities ?? []).filter(
+        (a) => a.damageType === 'PHYSICAL' && a.apCost <= recipientApBudget
+      );
+      if (physAttacks.length === 0) {
+        return { score: 0 };
+      }
+
+      const maxPhysRange = Math.max(...physAttacks.map((a) => a.range));
+      const recipientReach = maxPhysRange + (isSelf ? 0 : getEffectiveMove(targetCu));
+      let bestGain = -Infinity;
+      let bestFoeName = '';
+
+      for (const foe of hostileUnits) {
+        const foePos = state.arena.getUnitPosition(foe.unit.id);
+        if (!foePos) continue;
+        const distToFoe = hexDistance(targetCoord, foePos);
+        if (distToFoe > recipientReach) continue;
+
+        const armorMinusWard = getEffectiveArmor(foe) - getEffectiveWard(foe);
+        const evaMinusRes = getEffectiveEvasion(foe) - getEffectiveResolve(foe);
+        const gain = armorMinusWard * 2.5 + evaMinusRes * 0.75;
+        if (gain > bestGain) {
+          bestGain = gain;
+          bestFoeName = foe.unit.name;
+        }
+      }
+
+      // Skip if no hostile is reachable or target has strongly superior Ward vs Armor
+      if (!bestFoeName || bestGain <= -2.0) {
+        return { score: 0 };
+      }
+
+      const hasMultiStrike = physAttacks.some((a) => (a.strikeCount ?? 1) > 1);
+      const hasHeavyPhys = physAttacks.some((a) => a.apCost >= 2);
+      let temperScore = 11.0 + Math.max(0, bestGain) * 2.5;
+      if (hasMultiStrike) temperScore += 6.0;
+      else if (hasHeavyPhys) temperScore += 3.0;
+      if (!isSelf) temperScore += 2.0;
+
+      return {
+        score: Math.round(Math.min(34.0, temperScore) * 10) / 10,
+        reason: isSelf
+          ? `Temper own weapon to bypass ${bestFoeName}'s armor`
+          : `Temper ${targetCu.unit.name}'s weapon against ${bestFoeName}`
+      };
+    }
   }
 
   // 2. INITIATIVE_BOOST or single-ally positive Speed buff (e.g. Witch's Talisman) evaluation
@@ -1232,11 +1307,16 @@ export function scoreDebuffAndUtility(
     }
   }
 
-  // 14. PULL displacement and EXPOSED lure (e.g. Beckoning Glance)
-  const pullEffect = ability.effects?.find((e) => e.type === 'PULL');
+  // 14. PULL displacement and EXPOSED lure (e.g. Beckoning Glance, Bill-Hook & Cleave)
+  const pullEffect = ability.effects?.find(
+    (e) => e.type === 'PULL' && isEffectInDistanceBand(e, dist)
+  );
   if (pullEffect) {
+    const hasExposedEffect = Boolean(
+      ability.effects?.some((e) => e.type === 'CONDITION' && e.conditionType === 'EXPOSED')
+    );
     const alreadyExposed = targetCu.activeConditions.some((c) => c.type === 'EXPOSED');
-    if (dist <= 1 && alreadyExposed) {
+    if (ability.damageType === 'NONE' && dist <= 1 && alreadyExposed) {
       return { score: 0 };
     }
     if (dist >= 2) {
@@ -1248,19 +1328,56 @@ export function scoreDebuffAndUtility(
         targetCoord
       );
       if (pullResult && pullResult.stepsMoved > 0) {
-        score += 12.0;
-        reasons.push(
-          `Pull ${targetCu.unit.name} ${pullResult.stepsMoved} hex${pullResult.stepsMoved === 1 ? '' : 'es'} out of position`
-        );
-        if (pullResult.totalFallDamage > 0) {
-          score += Math.min(16.0, 8.0 + pullResult.totalFallDamage * 2.0);
-          reasons.push(`Pull target off ledge (+${pullResult.totalFallDamage} fall dmg)`);
+        const currentActorPos = state.arena.getUnitPosition(actorCu.unit.id);
+        const alreadyAdjacentToTarget =
+          currentActorPos !== undefined && hexDistance(currentActorPos, targetCoord) <= 1;
+        const isPureUtilityPull = ability.damageType === 'NONE';
+        if (isPureUtilityPull || !alreadyAdjacentToTarget || pullResult.totalFallDamage > 0) {
+          if (isPureUtilityPull || !alreadyAdjacentToTarget) {
+            score += isPureUtilityPull ? 12.0 : 5.0;
+            reasons.push(
+              `Pull ${targetCu.unit.name} ${pullResult.stepsMoved} hex${pullResult.stepsMoved === 1 ? '' : 'es'} out of position`
+            );
+          }
+          if (pullResult.totalFallDamage > 0) {
+            score += Math.min(16.0, 8.0 + pullResult.totalFallDamage * 2.0);
+            reasons.push(`Pull target off ledge (+${pullResult.totalFallDamage} fall dmg)`);
+          }
         }
       }
     }
-    if (!alreadyExposed && teamCanFollowUp) {
+    if (hasExposedEffect && !alreadyExposed && teamCanFollowUp) {
       score += 8.0;
       reasons.push(`Expose ${targetCu.unit.name} for Advantage follow-up`);
+    }
+  }
+
+  // 14b. Distance-gated CLEAVE frontal sweep bonus (e.g. Bill-Hook & Cleave at Range 1)
+  const cleaveEffect = ability.effects?.find(
+    (e) =>
+      e.type === 'CLEAVE' &&
+      (e.minDistance !== undefined || e.maxDistance !== undefined) &&
+      isEffectInDistanceBand(e, dist)
+  );
+  if (cleaveEffect) {
+    const actorNeighbors = getHexNeighbors(actorCoord);
+    const targetNeighbors = getHexNeighbors(targetCoord);
+    const sharedHexes = actorNeighbors.filter((a) =>
+      targetNeighbors.some((t) => hexEquals(a, t))
+    );
+    let frontalFoes = 0;
+    for (const hex of sharedHexes) {
+      const occId = state.arena.getUnitAt(hex);
+      if (!occId || occId === actorCu.unit.id || occId === targetCu.unit.id) continue;
+      const occCu = state.units.get(occId);
+      if (occCu && !occCu.isDefeated && occCu.currentHp > 0 && (!actorCu.faction || !occCu.faction || actorCu.faction !== occCu.faction)) {
+        frontalFoes++;
+      }
+    }
+    const maxHits = Math.min(frontalFoes, cleaveEffect.magnitude ?? 1);
+    if (maxHits > 0) {
+      score += maxHits * 6.0;
+      reasons.push(`Cleave ${maxHits} adjacent frontal foe${maxHits === 1 ? '' : 's'}`);
     }
   }
 
@@ -1298,6 +1415,54 @@ export function scoreDebuffAndUtility(
   return {
     score: Math.round(score * 10) / 10,
     reason: reasons.length > 0 ? reasons.join('; ') : undefined
+  };
+}
+
+/**
+ * Evaluates AI sequencing bonus/penalty for declarative `abilityCycle` passives (e.g. Fluid Arsenal).
+ * Rewards progressing through distinct abilities and popping the climax reward, while penalizing
+ * cycle-breaking repeats unless the strike secures a lethal finishing blow.
+ */
+export function scoreAbilityCycleAdjustment(
+  actorCu: CombatUnit,
+  ability: Ability,
+  isFinishingBlow = false
+): { delta: number; reason?: string } {
+  const evalRes = evaluateAbilityCycleBonus(actorCu, ability);
+  if (!evalRes.isEligible || !evalRes.passive) {
+    return { delta: 0 };
+  }
+
+  if (evalRes.isRepeatBreak) {
+    if (isFinishingBlow) {
+      return { delta: 0 };
+    }
+    const existingCount = actorCu.abilityCycleIds?.length ?? 0;
+    const penalty = existingCount >= 2 ? -24.0 : -14.0;
+    return {
+      delta: penalty,
+      reason: `Repeating ${ability.name} breaks ${evalRes.passive.name} (${existingCount}/${evalRes.cycleLength})`
+    };
+  }
+
+  if (evalRes.willTriggerClimax) {
+    const climaxName = evalRes.passive.abilityCycle?.climax.name ?? 'Cycle Climax';
+    return {
+      delta: 16.0,
+      reason: `Complete ${evalRes.passive.name} (${evalRes.stepNumber}/${evalRes.cycleLength}) -> ${climaxName}`
+    };
+  }
+
+  if (evalRes.stepNumber >= 2) {
+    return {
+      delta: 8.0,
+      reason: `Advance ${evalRes.passive.name} (${evalRes.stepNumber}/${evalRes.cycleLength})`
+    };
+  }
+
+  return {
+    delta: 4.0,
+    reason: `Open ${evalRes.passive.name} (1/${evalRes.cycleLength})`
   };
 }
 

@@ -5,13 +5,12 @@
 ---
 
 ## 🔨 In Progress
-*(None currently)*
+- [ ] **C5.2**: Weapon Master (OpenSpec proposal `tier-5-weapon-master`)
 
 ---
 
 ## 🎯 Next Up/Chores
 - [ ] Tier 5 Classes
-   - [ ] **C5.2**: Weapon Master
    - [ ] **C5.3**: Sentinel
    - [ ] **C5.4**: Cutpurse
    - [ ] **C5.5**: Acolyte

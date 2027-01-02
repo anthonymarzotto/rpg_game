@@ -52,15 +52,19 @@ function makeStarterSquad(count = 4) {
 
 describe('Living Pyramid Class-Themed Encounters (2A.3)', () => {
   describe('Normalized Tier 5–9 Ancestor Resolution & Scaled Unit Creation', () => {
-    it('discovers all 19 currently authored Tier 1–5 class packages dynamically', () => {
+    it('discovers all 20 currently authored Tier 1–5 class packages dynamically', () => {
       const authored = getAuthoredClasses();
-      expect(authored).toHaveLength(19);
+      expect(authored).toHaveLength(20);
       expect(authored.some((c) => c.id === 'pugilist' && c.totalPoints === 5)).toBe(true);
+      expect(authored.some((c) => c.id === 'weapon-master' && c.totalPoints === 5)).toBe(true);
     });
 
-    it('resolves authored Tier 5 Pugilist directly and closest authored ancestor for unauthored T5–9 triangles', () => {
+    it('resolves authored Tier 5 classes directly and closest authored ancestor for unauthored T5–9 triangles', () => {
       const pugilist = CLASSES_BY_ID['pugilist']; // (3, 2, 0) — authored Tier 5
       expect(resolveClosestAuthoredAncestor(pugilist.requirements).id).toBe('pugilist');
+
+      const weaponMaster = CLASSES_BY_ID['weapon-master']; // (3, 1, 1) — authored Tier 5
+      expect(resolveClosestAuthoredAncestor(weaponMaster.requirements).id).toBe('weapon-master');
 
       const sentinel = CLASSES_BY_ID['sentinel']; // (3, 0, 2) — unauthored Tier 5
       expect(resolveClosestAuthoredAncestor(sentinel.requirements).id).toBe('dragoon');
@@ -69,13 +73,10 @@ describe('Living Pyramid Class-Themed Encounters (2A.3)', () => {
       const paladinAncestor = resolveClosestAuthoredAncestor(paladin.requirements, createRng(7));
       expect(['dragoon', 'theurge']).toContain(paladinAncestor.id);
 
-      const weaponMaster = CLASSES_BY_ID['weapon-master']; // (3, 1, 1)
-      const wmAncestor = resolveClosestAuthoredAncestor(weaponMaster.requirements, createRng(13));
-      expect(['shield-bearer', 'dragoon']).toContain(wmAncestor.id);
-
-      const bard = CLASSES_BY_ID['bard']; // (3, 3, 3)
+      const bard = CLASSES_BY_ID['bard']; // (3, 3, 3) — unauthored tri-hybrid
       const bardAncestor = resolveClosestAuthoredAncestor(bard.requirements, createRng(19));
-      expect(bardAncestor.totalPoints).toBe(5); // Pugilist (3,2,0) is closest authored ancestor at T5
+      expect(bardAncestor.totalPoints).toBe(5);
+      expect(['pugilist', 'weapon-master']).toContain(bardAncestor.id);
     });
 
     it('creates an authored Level 5 Pugilist directly with real Pugilist package and zero shards', () => {
@@ -95,6 +96,25 @@ describe('Living Pyramid Class-Themed Encounters (2A.3)', () => {
       expect(validation.valid).toBe(true);
       const resolved = resolveUnitLoadout(unit, LOADOUT_PROVIDERS);
       expect(resolved.combatAbilities.map((a) => a.id)).toContain('flurry_of_blows');
+    });
+
+    it('creates an authored Level 5 Weapon Master directly with real Weapon Master package and zero shards', () => {
+      const wm = CLASSES_BY_ID['weapon-master'];
+      const unit = createScaledEnemyUnit('enemy-wm-1', wm.requirements, createRng(101));
+
+      expect(unit.progression.currentLevel).toBe(5);
+      expect(unit.baseAttributes).toEqual({ force: 3, finesse: 1, focus: 1 });
+      expect(computeUnitThreat(unit)).toBe(85);
+      expect(unit.loadout.activeClassId).toBe('weapon-master');
+      expect(unit.name).toBe('Weapon Master');
+      expect(unit.loadout.earnedShards ?? []).toHaveLength(0);
+      expect(Object.keys(unit.loadout.slotAugments ?? {})).toHaveLength(0);
+      expect(unit.progression.constellation).toContain('weapon-master');
+
+      const validation = validateUnitLoadout(unit, unit.loadout, LOADOUT_PROVIDERS);
+      expect(validation.valid).toBe(true);
+      const resolved = resolveUnitLoadout(unit, LOADOUT_PROVIDERS);
+      expect(resolved.combatAbilities.map((a) => a.id)).toContain('bill_hook_and_cleave');
     });
 
     it('creates a normalized Tier-5 Sentinel backed by Dragoon with +1 Focus, real name, and zero shards', () => {

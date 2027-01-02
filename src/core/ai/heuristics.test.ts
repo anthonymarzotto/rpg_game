@@ -5,12 +5,19 @@ import { createCombatState } from '../combat/resolver';
 import {
   scoreBuffAbility,
   scoreDebuffAndUtility,
-  canTeamCapitalizeOnSetup
+  canTeamCapitalizeOnSetup,
+  scoreAbilityCycleAdjustment
 } from './heuristics';
 import { LEAD_THE_CHARGE, CHALLENGING_SHOUT, POMMEL_STRIKE } from '../../data/packages/knight';
 import { INTERCEPT_STEP } from '../../data/packages/shieldBearer';
 import { FLASH_POWDER } from '../../data/packages/catBurglar';
 import { STRIKE } from '../../data/packages/novice';
+import {
+  BILL_HOOK_AND_CLEAVE,
+  FEINTING_DIRK,
+  AETHER_TEMPER,
+  FLUID_ARSENAL
+} from '../../data/packages/weaponMaster';
 
 function createMockUnit(
   id: string,
@@ -275,6 +282,154 @@ describe('AI Heuristics', () => {
         'SKIRMISHER'
       );
       expect(rescueUtility.score).toBeGreaterThan(0);
+    });
+  });
+
+  describe('Weapon Master heuristics (Fluid Arsenal, distance-gated Bill-Hook, Aether Temper)', () => {
+    it('scoreAbilityCycleAdjustment rewards distinct progression/climax and penalizes non-lethal repeats only', () => {
+      const arena = createRadialArena(3);
+      const wm = createMockUnit('wm-1', 'Weapon Master', 'ENEMY', {
+        activeClassId: 'weapon-master'
+      });
+      const hero = createMockUnit('hero-1', 'Hero', 'PLAYER');
+      arena.setUnitPosition(wm.id, { q: 0, r: 0 });
+      arena.setUnitPosition(hero.id, { q: 1, r: 0 });
+
+      const state = createCombatState(arena, [wm, hero], wm.id);
+      const wmCu = state.units.get(wm.id)!;
+      (wmCu as { passives: typeof wmCu.passives }).passives = [FLUID_ARSENAL];
+
+      wmCu.abilityCycleIds = ['bill_hook_and_cleave'];
+      expect(scoreAbilityCycleAdjustment(wmCu, FEINTING_DIRK, false).delta).toBe(8.0);
+      expect(scoreAbilityCycleAdjustment(wmCu, BILL_HOOK_AND_CLEAVE, false).delta).toBe(-14.0);
+
+      wmCu.abilityCycleIds = ['bill_hook_and_cleave', 'feinting_dirk'];
+      const climax = scoreAbilityCycleAdjustment(wmCu, STRIKE, false);
+      expect(climax.delta).toBe(16.0);
+      expect(climax.reason).toContain('Tempo Surge');
+
+      // Repeating at 2/3 incurs heavier penalty unless it secures a lethal finishing blow
+      expect(scoreAbilityCycleAdjustment(wmCu, BILL_HOOK_AND_CLEAVE, false).delta).toBe(-24.0);
+      expect(scoreAbilityCycleAdjustment(wmCu, BILL_HOOK_AND_CLEAVE, true).delta).toBe(0);
+    });
+
+    it('scores distance-gated CLEAVE at Range 1 and PULL at Range 2 on Bill-Hook & Cleave', () => {
+      const arena = createRadialArena(4);
+      const wm = createMockUnit('wm-1', 'Weapon Master', 'ENEMY', { activeClassId: 'weapon-master' });
+      const foe1 = createMockUnit('foe-1', 'Hero A', 'PLAYER');
+      const foe2 = createMockUnit('foe-2', 'Hero B', 'PLAYER');
+
+      // Range 1 with adjacent frontal foe2 at (0, 1) -> CLEAVE scores, PULL does not
+      arena.setUnitPosition(wm.id, { q: 0, r: 0 });
+      arena.setUnitPosition(foe1.id, { q: 1, r: 0 });
+      arena.setUnitPosition(foe2.id, { q: 0, r: 1 });
+
+      const state = createCombatState(arena, [wm, foe1, foe2], wm.id);
+      const wmCu = state.units.get(wm.id)!;
+      const foe1Cu = state.units.get(foe1.id)!;
+
+      const r1Util = scoreDebuffAndUtility(
+        wmCu,
+        foe1Cu,
+        BILL_HOOK_AND_CLEAVE,
+        { q: 0, r: 0 },
+        { q: 1, r: 0 },
+        state,
+        'BRAWLER'
+      );
+      expect(r1Util.score).toBeGreaterThan(0);
+      expect(r1Util.reason).toContain('Cleave');
+      expect(r1Util.reason).not.toContain('Pull');
+
+      // Range 2 -> PULL scores, CLEAVE does not
+      arena.setUnitPosition(foe2.id, { q: -3, r: 0 });
+      arena.setUnitPosition(foe1.id, { q: 2, r: 0 });
+      const r2Util = scoreDebuffAndUtility(
+        wmCu,
+        foe1Cu,
+        BILL_HOOK_AND_CLEAVE,
+        { q: 0, r: 0 },
+        { q: 2, r: 0 },
+        state,
+        'BRAWLER'
+      );
+      expect(r2Util.score).toBeGreaterThan(0);
+      expect(r2Util.reason).toContain('Pull');
+      expect(r2Util.reason).not.toContain('Cleave');
+    });
+
+    it('scores Aether Temper positively against armored low-Ward foes and returns 0 against high-Ward low-Armor foes', () => {
+      const arena = createRadialArena(4);
+      const wm = createMockUnit('wm-1', 'Weapon Master', 'ENEMY', {
+        activeClassId: 'weapon-master',
+        abilities: ['bill_hook_and_cleave', 'feinting_dirk', 'aether_temper']
+      });
+      const ally = createMockUnit('ally-1', 'Warrior Ally', 'ENEMY', {
+        activeClassId: 'warrior',
+        abilities: ['strike']
+      });
+      const armoredFoe = createMockUnit('tank-1', 'Armored Knight', 'PLAYER', {
+        armor: 4,
+        ward: 0,
+        evasion: 13,
+        resolve: 10
+      });
+      const wardedFoe = createMockUnit('mage-1', 'Warded Mage', 'PLAYER', {
+        armor: 0,
+        ward: 4,
+        evasion: 10,
+        resolve: 14
+      });
+
+      arena.setUnitPosition(wm.id, { q: 0, r: 0 });
+      arena.setUnitPosition(ally.id, { q: 0, r: 1 });
+      arena.setUnitPosition(armoredFoe.id, { q: 1, r: 0 });
+      arena.setUnitPosition(wardedFoe.id, { q: -2, r: 0 });
+
+      const state = createCombatState(arena, [wm, ally, armoredFoe, wardedFoe], wm.id);
+      const wmCu = state.units.get(wm.id)!;
+      const allyCu = state.units.get(ally.id)!;
+      const armoredCu = state.units.get(armoredFoe.id)!;
+      const wardedCu = state.units.get(wardedFoe.id)!;
+      (wmCu as { abilities: typeof wmCu.abilities }).abilities = [BILL_HOOK_AND_CLEAVE, FEINTING_DIRK, AETHER_TEMPER];
+      (allyCu as { abilities: typeof allyCu.abilities }).abilities = [STRIKE];
+      wmCu.currentAp = 2;
+
+      const selfVsArmored = scoreBuffAbility(
+        wmCu,
+        wmCu,
+        AETHER_TEMPER,
+        { q: 0, r: 0 },
+        { q: 0, r: 0 },
+        [armoredCu],
+        state,
+        'BRAWLER'
+      );
+      expect(selfVsArmored.score).toBeGreaterThan(0);
+
+      const allyVsArmored = scoreBuffAbility(
+        wmCu,
+        allyCu,
+        AETHER_TEMPER,
+        { q: 0, r: 0 },
+        { q: 0, r: 1 },
+        [armoredCu],
+        state,
+        'BRAWLER'
+      );
+      expect(allyVsArmored.score).toBeGreaterThan(0);
+
+      const selfVsWarded = scoreBuffAbility(
+        wmCu,
+        wmCu,
+        AETHER_TEMPER,
+        { q: 0, r: 0 },
+        { q: 0, r: 0 },
+        [wardedCu],
+        state,
+        'BRAWLER'
+      );
+      expect(selfVsWarded.score).toBe(0);
     });
   });
 });

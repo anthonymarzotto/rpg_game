@@ -311,5 +311,132 @@ describe('Phase 1.3: Passive Trait Evaluation Pipeline', () => {
       expect(result.rawDamage).toBe(6);
     });
   });
+
+  describe('Distinct-Ability Cycle Passive Evaluation (abilityCycle)', () => {
+    const CYCLE_PASSIVE = {
+      id: 'fluid_arsenal_mock',
+      name: 'Fluid Arsenal',
+      description: 'Mock 3-attack cycle passive.',
+      hook: 'ALWAYS' as const,
+      abilityCycle: {
+        cycleLength: 3,
+        eligibleFilter: 'ATTACK' as const,
+        advanceOn: 'GRAZE_OR_BETTER' as const,
+        breakOnRepeat: true,
+        attackRollByStep: [0, 1, 2],
+        flatDamageByStep: [0, 1, 2],
+        badgeLabel: 'Arsenal',
+        climax: {
+          name: 'Tempo Surge',
+          initiativeBoost: 25,
+          statModifiers: { armor: 1, ward: 1 },
+          durationTurns: 1,
+          shout: 'TEMPO SURGE!'
+        }
+      }
+    };
+
+    const makeAttack = (id: string) => ({ ...STRIKE, id, name: id });
+
+    it('escalates bonuses on steps 2 and 3, pops climax on connect, and resets to 0/3', async () => {
+      const { evaluateAbilityCycleBonus, applyAbilityCyclePostAction } = await import('./passives');
+      const actor = createTestCombatUnit([CYCLE_PASSIVE]);
+      const atkA = makeAttack('atk_a');
+      const atkB = makeAttack('atk_b');
+      const atkC = makeAttack('atk_c');
+
+      expect(evaluateAbilityCycleBonus(actor, atkA)).toMatchObject({
+        stepNumber: 1,
+        attackRollBonus: 0,
+        flatDamageBonus: 0,
+        willTriggerClimax: false,
+        isRepeatBreak: false
+      });
+      const r1 = applyAbilityCyclePostAction(actor, atkA, 'GRAZE');
+      expect(r1.triggeredClimax).toBe(false);
+      expect(actor.abilityCycleIds).toEqual(['atk_a']);
+
+      expect(evaluateAbilityCycleBonus(actor, atkB)).toMatchObject({
+        stepNumber: 2,
+        attackRollBonus: 1,
+        flatDamageBonus: 1,
+        willTriggerClimax: false,
+        isRepeatBreak: false
+      });
+      const r2 = applyAbilityCyclePostAction(actor, atkB, 'SOLID_HIT');
+      expect(r2.triggeredClimax).toBe(false);
+      expect(actor.abilityCycleIds).toEqual(['atk_a', 'atk_b']);
+
+      expect(evaluateAbilityCycleBonus(actor, atkC)).toMatchObject({
+        stepNumber: 3,
+        attackRollBonus: 2,
+        flatDamageBonus: 2,
+        willTriggerClimax: true,
+        isRepeatBreak: false
+      });
+      const r3 = applyAbilityCyclePostAction(actor, atkC, 'GRAZE');
+      expect(r3.triggeredClimax).toBe(true);
+      expect(r3.climax?.initiativeBoost).toBe(25);
+      expect(actor.abilityCycleIds).toEqual([]);
+    });
+
+    it('hard-breaks on repeat (1/3 on connect, 0/3 on miss) and preserves progress on distinct miss or utility', async () => {
+      const { evaluateAbilityCycleBonus, applyAbilityCyclePostAction } = await import('./passives');
+      const actor = createTestCombatUnit([CYCLE_PASSIVE]);
+      const atkA = makeAttack('atk_a');
+      const atkB = makeAttack('atk_b');
+      const atkC = makeAttack('atk_c');
+      const utility = { ...STRIKE, id: 'temper_mock', damageType: 'NONE' as const, defenseTarget: 'NONE' as const };
+
+      applyAbilityCyclePostAction(actor, atkA, 'SOLID_HIT');
+      applyAbilityCyclePostAction(actor, atkB, 'SOLID_HIT');
+      expect(actor.abilityCycleIds).toEqual(['atk_a', 'atk_b']);
+
+      // Non-attack utility preserves state
+      expect(evaluateAbilityCycleBonus(actor, utility).isEligible).toBe(false);
+      applyAbilityCyclePostAction(actor, utility, 'SOLID_HIT');
+      expect(actor.abilityCycleIds).toEqual(['atk_a', 'atk_b']);
+
+      // Distinct miss preserves state (while still qualifying for step-3 roll bonus prior to roll)
+      expect(evaluateAbilityCycleBonus(actor, atkC).attackRollBonus).toBe(2);
+      const missRes = applyAbilityCyclePostAction(actor, atkC, 'MISS');
+      expect(missRes.updated).toBe(false);
+      expect(actor.abilityCycleIds).toEqual(['atk_a', 'atk_b']);
+
+      // Repeat connect breaks cycle -> resets to [atk_a]
+      expect(evaluateAbilityCycleBonus(actor, atkA)).toMatchObject({
+        isRepeatBreak: true,
+        attackRollBonus: 0,
+        flatDamageBonus: 0
+      });
+      const repeatHit = applyAbilityCyclePostAction(actor, atkA, 'SOLID_HIT');
+      expect(repeatHit.brokeCycle).toBe(true);
+      expect(actor.abilityCycleIds).toEqual(['atk_a']);
+
+      // Repeat miss breaks cycle -> resets to []
+      const repeatMiss = applyAbilityCyclePostAction(actor, atkA, 'MISS');
+      expect(repeatMiss.brokeCycle).toBe(true);
+      expect(actor.abilityCycleIds).toEqual([]);
+    });
+
+    it('persists abilityCycleIds across turn end and next turn start', () => {
+      const arena = createRadialArena(3);
+      const hero = createRecruit('hero', 'Alden');
+      const enemy = createRecruit('enemy', 'Goblin');
+      arena.setUnitPosition('hero', { q: 0, r: 0 });
+      arena.setUnitPosition('enemy', { q: 1, r: 0 });
+
+      const state = createCombatState(arena, [hero, enemy], 'hero');
+      const heroCu = state.units.get('hero')!;
+      (heroCu as { passives: typeof heroCu.passives }).passives = [CYCLE_PASSIVE];
+      heroCu.abilityCycleIds = ['atk_a'];
+
+      endActiveTurn(state);
+      expect(heroCu.abilityCycleIds).toEqual(['atk_a']);
+      heroCu.initiativeGauge = 100;
+      advanceTurnClock(state);
+      expect(heroCu.abilityCycleIds).toEqual(['atk_a']);
+    });
+  });
 });
 
