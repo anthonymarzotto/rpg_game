@@ -5,7 +5,7 @@
 ---
 
 ## 🔨 In Progress
-- [ ] **C5.2**: Weapon Master (OpenSpec proposal `tier-5-weapon-master`)
+*(None currently)*
 
 ---
 
