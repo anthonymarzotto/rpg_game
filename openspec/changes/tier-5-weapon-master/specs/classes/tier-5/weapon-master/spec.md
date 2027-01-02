@@ -7,13 +7,13 @@ Defines the Tier 5 Weapon Master (`#06`, `3 Fighter, 1 Rogue, 1 Mage`) class pac
 ## ADDED Requirements
 
 ### Requirement: Tier 5 Weapon Master Class Package Registration
-The package registry SHALL expose `WEAPON_MASTER_PACKAGE` under canonical class ID `'weapon-master'` (`shortCode: 'WPM'`, `aiProfile: 'BRAWLER'`) with `Bill-Hook & Cleave` as Signature, `Feinting Dirk` and `Aether Temper` as Domain abilities, `Fluid Arsenal` as innate Passive, a valid `defaultResonantLoadout`, distinct `badgePalette`, and `hasPixelTokens: false` (procedural vector fallback until pixel sprites exist).
+The package registry SHALL expose `WEAPON_MASTER_PACKAGE` under canonical class ID `'weapon-master'` (`shortCode: 'WPM'`, `aiProfile: 'BRAWLER'`) with `Bill-Hook & Cleave` as Signature, `Feinting Dirk` and `Aether Temper` as Domain abilities, `Fluid Arsenal` as innate Passive, a valid `defaultResonantLoadout`, distinct `badgePalette`, and `hasPixelTokens: true` backed by exact-case male and female `06_human` rotation sprites on disk.
 
 #### Scenario: Resolving Weapon Master package and derived Level 5 vitals
 - **WHEN** a Level 5 unit unlocks `'weapon-master'` (`fighter: 3, rogue: 1, mage: 1`) and equips it as active class
 - **THEN** derived base vitals evaluate to `37 HP`, `3 AP`, `Speed 11`, `Move 3`, `Evasion 11`, `Resolve 11`, `Armor 3`, and `Ward 1`
 - **THEN** its core loadout resolves `[Bill-Hook & Cleave, Feinting Dirk, Aether Temper]` and innate passive `Fluid Arsenal`
-- **THEN** `validateUnitLoadout` passes for its `defaultResonantLoadout` (`shield_bash`, `throw_dart`, `momentum`) and token rendering uses the procedural vector fallback cleanly
+- **THEN** `validateUnitLoadout` passes for its `defaultResonantLoadout` (`shield_bash`, `throw_dart`, `momentum`) and token rendering resolves the gendered `06_human/<gender>/rotations/*.png` pixel sprites
 
 ### Requirement: Bill-Hook & Cleave Signature Ability
 The `Bill-Hook & Cleave` signature ability (`1 AP`, `FIGHTER`, Range `2`, `SINGLE_TARGET`, `+Force vs Evasion`, `PHYSICAL`) SHALL deal `1d6 + Force` physical damage, trigger an unscaled `1d4` `CLEAVE` against an adjacent frontal enemy when executed at distance `1`, and trigger `PULL 1` on `HIT_OR_CRIT` when executed at distance `2` or greater.

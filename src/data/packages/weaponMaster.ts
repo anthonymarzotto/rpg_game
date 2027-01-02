@@ -165,5 +165,5 @@ export const WEAPON_MASTER_PACKAGE: ClassPackage = {
     wildcardAbilityIds: ['shield_bash', 'throw_dart'],
     wildcardPassiveIds: ['momentum']
   },
-  hasPixelTokens: false
+  hasPixelTokens: true
 };

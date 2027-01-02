@@ -18,13 +18,6 @@ A chibi [class/archetype] in [distinctive stance], wearing [thematic clothing/ar
 
 ## Prompts for Missing Classes
 
-#### #06 - Weapon Master (`weapon-master`)
-* **Requirements**: Fighter: 3, Rogue: 1, Mage: 1 (Total: 5)
-* **Palette**: Dominant Crimson, Minor Emerald, Minor Violet
-```text
-A chibi weapon master in a grounded, balanced ready stance, wearing a dark studded leather cuirass with steel shoulder pauldrons over a long-sleeved tunic. Featuring large, expressive anime eyes. The outfit is accented with dominant crimson on the combat tunic and waist sash, minor vibrant emerald on a leather belt sheath and wrist cuffs, and minor vibrant violet on a braided cord tassel tied below the polearm head. Holding a single tall steel bill-hook halberd diagonally across the front of the body with both hands (right hand gripping high, left hand gripping low), featuring an axe blade on the front edge, a curved hook on the back edge, and a faint glowing violet rune etched into the blade. A single compact dirk dagger sits sheathed horizontally at the left hip on the emerald belt with only its hilt visible, selective outline.
-```
-
 #### #08 - Sentinel (`sentinel`)
 * **Requirements**: Fighter: 3, Rogue: 0, Mage: 2 (Total: 5)
 * **Palette**: Major Crimson, Secondary Violet

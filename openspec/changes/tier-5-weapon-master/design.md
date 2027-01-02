@@ -15,7 +15,6 @@ See `proposal.md` for motivation, class kit overview, and SemVer rationale (`0.4
 - Provide unmistakable HUD visibility (`Arsenal 1/3` / `Arsenal 2/3` badges, hover ability list, Attack Roll breakdown chips, repeat-break target preview note, and `TEMPO SURGE!` floater).
 
 **Non-Goals:**
-- Generating gendered 8-directional pixel sprite PNGs for Weapon Master (`06_human` is deferred to the dedicated class-asset pass; `hasPixelTokens: false` uses the procedural vector fallback cleanly).
 - Adding a new Astral Augment Shard (38 shards remain unchanged; every Weapon Master mechanic already has a counterpart in `src/data/shards.ts`—`Aether Shard`, `Starlight Lens`, `Beckoning Shard`, `Cleave Shard`, `Tempo Shard`, `Aegis Shard`, and `Warding Shard`—and no new status condition is introduced).
 - Changing `Fluid Arsenal` to count non-attack utilities purely for unequipped 1v1 simulations; instead, 1v1 benchmark coverage equips a baseline Novice attack (`strike`) via `simulation.ts`'s existing `wildcardAbilityIds` support while squad benchmarks automatically use `defaultResonantLoadout`.
 
@@ -96,7 +95,7 @@ See `proposal.md` for motivation, class kit overview, and SemVer rationale (`0.4
   - `classId: 'weapon-master'`, `className: 'Weapon Master'`, `shortCode: 'WPM'`, `aiProfile: 'BRAWLER'`.
   - `badgePalette: { primary: '#7f1d1d', border: '#34d399' }` (Deep Arsenal Crimson / Emerald Harness Trim — distinct from Berserker, Dragoon, Pugilist, Shieldbearer, and Philanderer).
   - `defaultResonantLoadout: { wildcardAbilityIds: ['shield_bash', 'throw_dart'], wildcardPassiveIds: ['momentum'] }` (all Novice starter pool, 100% legal, giving Weapon Master 4 distinct physical attacks across Ranges `1–3` plus Momentum gap-closing Advantage).
-  - `hasPixelTokens: false` (procedural vector fallback until `06_human` pixel sprites are authored).
+  - `hasPixelTokens: true` (backed by exact-case male and female `06_human` 8-directional pixel sprites on disk).
   - Authored `Ability.description` strings remain pure number-free thematic flavor prose per `composable-abilities` spec.
 - **AI Heuristics (`src/core/ai/decisionEngine.ts`, `src/core/ai/heuristics.ts`)**:
   - Add `abilityCycle` evaluation to attack scoring: include live `attackRollBonus` / `flatDamageBonus` in expected damage, add progression bonus (`+4` for opening `0->1`, `+8` for `1->2`, `+16` for popping the climax at `2->3`), and apply a repeat-break penalty (`-14` when at `1/3`, `-24` when at `2/3`) unless the attack is a lethal KO.
@@ -110,5 +109,5 @@ See `proposal.md` for motivation, class kit overview, and SemVer rationale (`0.4
 
 - **[Risk] Two-unit squad synergy (`Aether Temper` cast on a teammate Pugilist)** -> In 3v3/6v6 squad play, a Weapon Master can cast `Aether Temper` (`ALLY`, Range `2`) onto a separate teammate Pugilist, upgrading that teammate's `Flurry of Blows` from `3x 1d4 + Force` Physical to `3x 1d6 + Force` Magical vs Resolve (`+3` avg raw damage + Armor bypass) at the cost of the Weapon Master's `1 AP` + `oncePerTurn: true` and Range `2` positioning. Confirm in `sim:benchmarks` squad results that this team synergy stays fun and balanced.
 - **[Risk] `pyramidEncounter.test.ts` assumes `weapon-master` is unauthored** -> Inspect and update `pyramidEncounter.test.ts` so tri-hybrid unauthored-fallback tests still cover an unauthored tri-hybrid (`bard`) while asserting that `weapon-master` now resolves its real authored Level 5 `ClassPackage`.
-- **[Risk] `packages.test.ts` / `tokenAssets.test.ts` pixel token assertions** -> Follow the exact `C5.1` pattern (`hasPixelTokens: false` allowed for newly authored classes using procedural vector fallback cleanly).
+- **[Risk] `packages.test.ts` / `tokenAssets.test.ts` pixel token assertions** -> Verify exact-case `06_human/{male,female}/rotations/*.png` disk parity and `AVAILABLE_PIXEL_TOKENS.size === 42` in both `packages.test.ts` and `tokenAssets.test.ts`.
 - **[Risk] `Fluid Arsenal` repeat-break AI loops** -> With `defaultResonantLoadout: ['shield_bash', 'throw_dart']`, the AI has 4 distinct attacks across Ranges 1–3; combined with the repeat-break penalty, Weapon Master AI naturally cycles `Throw Dart / Feinting Dirk -> Bill-Hook -> Shield Bash` without getting trapped repeating a single attack.

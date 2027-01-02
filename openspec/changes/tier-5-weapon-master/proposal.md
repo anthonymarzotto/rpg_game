@@ -25,7 +25,7 @@ Per Semantic Versioning, this change introduces a new playable and procedurally 
       - **Hard Break on Repeat**: executing an attack ability already recorded in the current cycle grants no bonus and breaks the cycle (resetting to `1/3` with that repeated attack if it connects, or `0/3` if it misses).
       - **Preserved Progress**: `MISS` outcomes on a new attack and non-attack actions (`Move`, `Aether Temper`, buffs) leave the current cycle intact.
       - Because the base kit contains 2 attack abilities and 1 utility (`Aether Temper`), completing the 3-weapon cycle naturally rewards equipping at least one Resonant attack ability (and Weapon Master's `defaultResonantLoadout` equips `shield_bash` and `throw_dart` alongside `momentum`).
-  - **Badge Palette & Token Fallback**: Registers `WEAPON_MASTER_PACKAGE` (`shortCode: 'WPM'`, `aiProfile: 'BRAWLER'`, distinct tri-hybrid crimson/emerald badge palette, `defaultResonantLoadout: { wildcardAbilityIds: ['shield_bash', 'throw_dart'], wildcardPassiveIds: ['momentum'] }`, and `hasPixelTokens: false` until gendered `06_human` pixel sprites are added).
+  - **Badge Palette & Gendered Pixel Tokens**: Registers `WEAPON_MASTER_PACKAGE` (`shortCode: 'WPM'`, `aiProfile: 'BRAWLER'`, distinct tri-hybrid crimson/emerald badge palette, `defaultResonantLoadout: { wildcardAbilityIds: ['shield_bash', 'throw_dart'], wildcardPassiveIds: ['momentum'] }`, and `hasPixelTokens: true` backed by exact-case male and female `06_human` 8-directional rotation sprites).
 - **Generic Combat Engine Extensions**:
   - **Distance-Gated `AbilityEffect` Bounds (`minDistance` / `maxDistance`)**: Adds optional `minDistance?: number` and `maxDistance?: number` on `AbilityEffect` evaluated during effect dispatch, target preview, deterministic ability formatting, and AI scoring (complementing ability-level `Ability.minRange` deadzones), and updates `cleaveHandler.ts` to honor an explicit `effect.damageProfile` when provided.
   - **Target-Scoped `PRIME_MODIFIER`**: Extends `primeModifierHandler.ts` so `PRIME_MODIFIER` effects declaring `targetScope: 'TARGET'` apply the primed `AbilityModifier` to `targetCu` (allowing ally or self weapon tempering, with turn-end expiration already governed by the recipient's own turn in `turnClock.ts`).
@@ -37,7 +37,7 @@ Per Semantic Versioning, this change introduces a new playable and procedurally 
 ## Capabilities
 
 ### New Capabilities
-- `classes/tier-5/weapon-master`: Defines the Tier 5 Weapon Master (`#06`, `3 Fighter, 1 Rogue, 1 Mage`) class package (`Bill-Hook & Cleave`, `Feinting Dirk`, `Aether Temper`, `Fluid Arsenal`), HUD cycle feedback, campaign encounter integration, and vector-fallback token configuration.
+- `classes/tier-5/weapon-master`: Defines the Tier 5 Weapon Master (`#06`, `3 Fighter, 1 Rogue, 1 Mage`) class package (`Bill-Hook & Cleave`, `Feinting Dirk`, `Aether Temper`, `Fluid Arsenal`), HUD cycle feedback, campaign encounter integration, and gendered `06_human` pixel token registration.
 
 ### Modified Capabilities
 - `composable-abilities`: Add target-scoped `PRIME_MODIFIER` (`targetScope: 'TARGET'`), distance-gated `AbilityEffect` bounds (`minDistance` / `maxDistance`) with explicit `CLEAVE` `damageProfile` support and formatter clauses, and declarative cross-turn distinct-ability cycle passives (`abilityCycle`).

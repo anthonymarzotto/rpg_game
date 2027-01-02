@@ -508,6 +508,40 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
       });
     });
 
+    it('resolves weapon-master (06_human/male & female) to pixel rotation paths and badge palette', () => {
+      const maleWeaponMaster = createMockUnit({
+        gender: 'male',
+        race: 'human',
+        loadout: {
+          activeClassId: 'weapon-master',
+          wildcardAbilityIds: [],
+          wildcardPassiveIds: []
+        }
+      });
+      const femaleWeaponMaster = createMockUnit({
+        gender: 'female',
+        race: 'human',
+        loadout: {
+          activeClassId: 'weapon-master',
+          wildcardAbilityIds: [],
+          wildcardPassiveIds: []
+        }
+      });
+
+      expect(resolvePixelTokenBase(maleWeaponMaster)).toBe('06_human/male');
+      expect(resolveTokenAssetPath(maleWeaponMaster, HEX_DIRECTIONS.EAST)).toBe(
+        '/assets/tokens/pixel/06_human/male/rotations/east.png'
+      );
+      expect(resolvePixelTokenBase(femaleWeaponMaster)).toBe('06_human/female');
+      expect(resolveTokenAssetPath(femaleWeaponMaster, HEX_DIRECTIONS.EAST)).toBe(
+        '/assets/tokens/pixel/06_human/female/rotations/east.png'
+      );
+      expect(getClassBadgePalette('weapon-master')).toEqual({
+        primary: '#7f1d1d',
+        border: '#34d399'
+      });
+    });
+
     it('returns null for ungenerated pixel classes to trigger the default vector fallback', () => {
       // Elementalist (class 60) does not exist in pixel assets yet
       const elementalist = createMockUnit({
@@ -670,7 +704,7 @@ describe('Token Asset Resolution & Pixel Multi-Directional Support', () => {
       const pixelRoot = path.resolve(process.cwd(), 'public', 'assets', 'tokens', 'pixel');
       const rootEntries = new Set(fs.readdirSync(pixelRoot));
 
-      expect(AVAILABLE_PIXEL_TOKENS.size).toBe(40);
+      expect(AVAILABLE_PIXEL_TOKENS.size).toBe(42);
 
       for (const tokenId of AVAILABLE_PIXEL_TOKENS) {
         const [classFolder, genderFolder] = tokenId.split('/');

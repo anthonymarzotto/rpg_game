@@ -1,0 +1,65 @@
+{
+  "group_id": "d50e6a12-50b1-41e0-86f9-246349a9ceb4",
+  "states": [
+    {
+      "character": {
+        "id": "67f7caa8-ac43-4fbc-b784-d9eb5bca2639",
+        "name": "male",
+        "prompt": "A chibi weapon master in a grounded, balanced ready stance, wearing a dark studded leather cuirass with steel shoulder pauldrons over a long-sleeved tunic. Featuring large, expressive anime eyes. The outfit is accented with dominant crimson on the combat tunic and waist sash, minor vibrant emerald on a leather belt sheath and wrist cuffs, and minor vibrant violet on a braided cord tassel tied below the polearm head. Holding a single tall steel bill-hook halberd diagonally across the front of the body with both hands (right hand gripping high, left hand gripping low), featuring an axe blade on the front edge, a curved hook on the back edge, and a faint glowing violet rune etched into the blade. A single compact dirk dagger sits sheathed horizontally at the left hip on the emerald belt with only its hilt visible, selective outline.",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2027-01-02T02:40:17.464064+00:00"
+      },
+      "folder": "male",
+      "frames": {
+        "rotations": {
+          "south": "male/rotations/south.png",
+          "south-east": "male/rotations/south-east.png",
+          "east": "male/rotations/east.png",
+          "north-east": "male/rotations/north-east.png",
+          "north": "male/rotations/north.png",
+          "north-west": "male/rotations/north-west.png",
+          "west": "male/rotations/west.png",
+          "south-west": "male/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    },
+    {
+      "character": {
+        "id": "de9e16c0-418e-4a6c-91ab-922157d873a5",
+        "name": "female",
+        "prompt": "A chibi female weapon master in a grounded, balanced ready stance, wearing a dark studded leather cuirass with steel shoulder pauldrons over a long-sleeved tunic. Featuring large, expressive anime eyes. The outfit is accented with dominant crimson on the combat tunic and waist sash, minor vibrant emerald on a leather belt sheath and wrist cuffs, and minor vibrant violet on a braided cord tassel tied below the polearm head. Holding a single tall steel bill-hook halberd diagonally across the front of the body with both hands (right hand gripping high, left hand gripping low), featuring an axe blade on the front edge, a curved hook on the back edge, and a faint glowing violet rune etched into the blade. A single compact dirk dagger sits sheathed horizontally at the left hip on the emerald belt with only its hilt visible, selective outline.",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2027-01-02T02:46:58.395041+00:00"
+      },
+      "folder": "female",
+      "frames": {
+        "rotations": {
+          "south": "female/rotations/south.png",
+          "south-east": "female/rotations/south-east.png",
+          "east": "female/rotations/east.png",
+          "north-east": "female/rotations/north-east.png",
+          "north": "female/rotations/north.png",
+          "north-west": "female/rotations/north-west.png",
+          "west": "female/rotations/west.png",
+          "south-west": "female/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2027-01-02T04:10:49.149925"
+}
