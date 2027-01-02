@@ -3,7 +3,7 @@ import { CombatUnit, HitOutcome, DamageDieRoll, DamageBreakdownComponent } from 
 import { getEffectiveArmor, getEffectiveWard } from './effectiveVitals';
 import { DiceRoller } from './dice';
 import { getAbilityModifier } from './attackRoll';
-import { evaluateConsecutiveHitComboBonus } from './passives';
+import { evaluateConsecutiveHitComboBonus, evaluateAbilityCycleBonus } from './passives';
 import { COMBAT_RESOLUTION_CONFIG, DISPLACEMENT_CONFIG } from '../config/balance';
 
 export interface DamageResult {
@@ -30,8 +30,8 @@ export interface ConditionalDamageBonusResult {
 
 /**
  * Pure single-source calculator for passive conditional flat damage bonuses
- * (healthThreshold, targetForceBonus, and lowerElevationDamageBonus) shared
- * between live damage resolution and target previews.
+ * (healthThreshold, targetForceBonus, lowerElevationDamageBonus, consecutiveHitCombo,
+ * and abilityCycle) shared between live damage resolution and target previews.
  */
 export function computeConditionalDamageBonuses(
   ability: Ability,
@@ -112,6 +112,16 @@ export function computeConditionalDamageBonuses(
         });
       }
     }
+  }
+
+  const cycleBonus = evaluateAbilityCycleBonus(actorCu, ability);
+  if (cycleBonus.flatDamageBonus > 0 && cycleBonus.passive) {
+    flatBonus += cycleBonus.flatDamageBonus;
+    components.push({
+      label: `${cycleBonus.passive.name} (${cycleBonus.stepNumber}/${cycleBonus.cycleLength})`,
+      value: cycleBonus.flatDamageBonus,
+      source: 'PASSIVE'
+    });
   }
 
   return { flatBonus, components };

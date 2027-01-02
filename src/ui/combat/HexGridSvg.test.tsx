@@ -1135,6 +1135,33 @@ describe('HexGridSvg 2.5D Elevation & Tactical Rendering', () => {
     expect(extractProps(htmlDeploy).length).toBeGreaterThan(0);
     expect(extractProps(htmlBout)).toEqual(extractProps(htmlDeploy));
   });
+
+  it('renders Fluid Arsenal icon and cycle tooltip inside standee status bubble when abilityCycleIds is non-empty', async () => {
+    const { FLUID_ARSENAL } = await import('../../data/packages/weaponMaster');
+    const { state } = setupTestState();
+    const p1Cu = state.units.get('p1')!;
+    (p1Cu as { passives: typeof p1Cu.passives }).passives = [FLUID_ARSENAL];
+    p1Cu.abilityCycleIds = ['bill_hook_and_cleave', 'feinting_dirk'];
+
+    const html = renderToStaticMarkup(
+      <HexGridSvg
+        state={state}
+        reachableCoords={[]}
+        abilityRangeCoords={[]}
+        candidateTargetCoords={[]}
+        hoveredCoord={null}
+        floatingTexts={[]}
+        targetPreview={null}
+        onTileClick={vi.fn()}
+        onTileHover={vi.fn()}
+      />
+    );
+
+    expect(html).toContain('data-testid="standee-status-bubble-p1"');
+    expect(html).toContain('⚔️');
+    expect(html).toContain('Fluid Arsenal (2/3)');
+    expect(html).toContain('Next distinct attack triggers Tempo Surge');
+  });
 });
 
 

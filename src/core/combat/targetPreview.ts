@@ -15,8 +15,10 @@ import { computeConditionalDamageBonuses } from './damageEngine';
 import {
   evaluateRollPassives,
   doesAbilityMatchConsecutiveHitCombo,
-  evaluateConsecutiveHitComboBonus
+  evaluateConsecutiveHitComboBonus,
+  evaluateAbilityCycleBonus
 } from './passives';
+import { isEffectInDistanceBand } from './effects/registry';
 import { isFlankOrRear } from './flanking';
 import { getEffectiveAbility } from './modifiers';
 import { evaluateAttackRollContext } from './attackRoll';
@@ -25,6 +27,15 @@ import { resolveAerialVaultLandingHex } from './aerialVault';
 import { isUnitConcealedFromPlayer } from './conditions';
 import { RollAdvantage } from './dice';
 import { COMBAT_RESOLUTION_CONFIG } from '../config/balance';
+
+export interface AbilityCyclePreviewInfo {
+  readonly passiveName: string;
+  readonly nextStep: number;
+  readonly cycleLength: number;
+  readonly willTriggerClimax: boolean;
+  readonly isRepeatBreak: boolean;
+  readonly breakWarning?: string;
+}
 
 /**
  * Tactical metrics for secondary targets within an AoE blast zone.
@@ -69,6 +80,7 @@ export interface AbilityMetrics {
   readonly elevationVantageRange?: number;
   readonly strikeCount?: number;
   readonly splashUnits?: readonly SplashTargetMetrics[];
+  readonly abilityCyclePreview?: AbilityCyclePreviewInfo;
 }
 
 /**
@@ -96,6 +108,7 @@ export interface TargetPreview {
   readonly elevationVantageRange?: number;
   readonly strikeCount?: number;
   readonly splashUnits?: readonly SplashTargetMetrics[];
+  readonly abilityCyclePreview?: AbilityCyclePreviewInfo;
 }
 
 function getMitigationForDamageType(
@@ -277,7 +290,9 @@ export function computeAbilityMetrics(
   }
 
   // Evaluate LINE_PIERCE secondary rear-hex target (e.g. Piercing Thrust or Skewer Shard)
-  const linePierceEffect = effectiveAbility.effects?.find((e) => e.type === 'LINE_PIERCE');
+  const linePierceEffect = effectiveAbility.effects?.find(
+    (e) => e.type === 'LINE_PIERCE' && isEffectInDistanceBand(e, dist)
+  );
   if (linePierceEffect && targetCu) {
     const dir = getDirectionBetween(effectiveOrigin, targetCoord);
     const rearHex = getHexNeighbor(targetCoord, dir);
@@ -708,6 +723,21 @@ export function computeAbilityMetrics(
     .reduce((acc, s) => acc + s.expectedDamage, 0);
   const totalExpectedDamage = Math.round((centerExpectedDamage + enemySplashExpDmg) * 10) / 10;
 
+  const cycleEval = evaluateAbilityCycleBonus(actorCu, effectiveAbility);
+  const abilityCyclePreview: AbilityCyclePreviewInfo | undefined =
+    cycleEval.isEligible && cycleEval.passive
+      ? {
+          passiveName: cycleEval.passive.name,
+          nextStep: cycleEval.stepNumber,
+          cycleLength: cycleEval.cycleLength,
+          willTriggerClimax: cycleEval.willTriggerClimax,
+          isRepeatBreak: cycleEval.isRepeatBreak,
+          ...(cycleEval.isRepeatBreak
+            ? { breakWarning: `Repeats used ability — breaks ${cycleEval.passive.name} cycle` }
+            : {})
+        }
+      : undefined;
+
   return {
     targetUnitId: targetCu.unit.id,
     targetName: targetCu.unit.name,
@@ -730,7 +760,8 @@ export function computeAbilityMetrics(
     rollAdvantage: rollContext.finalAdvantage,
     elevationVantageRange,
     strikeCount: strikeCount > 1 ? strikeCount : undefined,
-    splashUnits: splashUnits.length > 0 ? splashUnits : undefined
+    splashUnits: splashUnits.length > 0 ? splashUnits : undefined,
+    ...(abilityCyclePreview ? { abilityCyclePreview } : {})
   };
 }
 
@@ -778,6 +809,7 @@ export function computeTargetPreview(
     rollAdvantage: metrics.rollAdvantage,
     elevationVantageRange: metrics.elevationVantageRange,
     strikeCount: metrics.strikeCount,
-    splashUnits: metrics.splashUnits
+    splashUnits: metrics.splashUnits,
+    ...(metrics.abilityCyclePreview ? { abilityCyclePreview: metrics.abilityCyclePreview } : {})
   };
 }

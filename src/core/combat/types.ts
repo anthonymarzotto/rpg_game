@@ -87,6 +87,7 @@ export type CombatEvent =
       readonly type: 'INITIATIVE_DELTA';
       readonly targetUnitId: string;
       readonly delta: number;
+      readonly label?: string | null;
     }
   | {
       readonly type: 'ABILITY_MODIFIER_APPLIED';
@@ -349,6 +350,8 @@ export interface CombatUnit {
   movedThisTurn?: boolean;
   /** Per-turn landed qualifying hits keyed by target unit ID (used by consecutiveHitCombo passives) */
   consecutiveHitsByTargetThisTurn?: Record<string, number>;
+  /** Cross-turn distinct ability IDs recorded in the current abilityCycle passive rotation */
+  abilityCycleIds?: string[];
 }
 
 

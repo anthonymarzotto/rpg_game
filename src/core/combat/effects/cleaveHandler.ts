@@ -52,11 +52,18 @@ export const cleaveHandler: EffectHandler = {
 
     const primaryDamageEff = ability.effects?.find((e) => e.type === 'DAMAGE');
     let cleaveDamageOverride: AbilityEffect | undefined;
-    if (effect.unscaled && primaryDamageEff?.damageProfile) {
-      const { modifierAttribute: _stripped, ...unscaledProfile } = primaryDamageEff.damageProfile;
+    const baseProfile = effect.damageProfile ?? primaryDamageEff?.damageProfile;
+    if (baseProfile && (effect.damageProfile || effect.unscaled)) {
+      const profile = effect.unscaled
+        ? (() => {
+            const { modifierAttribute: _stripped, ...unscaledProfile } = baseProfile;
+            return unscaledProfile;
+          })()
+        : baseProfile;
       cleaveDamageOverride = {
-        ...primaryDamageEff,
-        damageProfile: unscaledProfile
+        ...(primaryDamageEff ?? { type: 'DAMAGE' }),
+        damageProfile: profile,
+        ...(effect.damageProfile ? { flatDamage: effect.flatDamage ?? 0 } : {})
       };
     }
 

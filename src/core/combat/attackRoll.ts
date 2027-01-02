@@ -9,7 +9,7 @@ import { classifyHitOutcome } from './hitOutcome';
 import { HexCoord } from '../grid/hex';
 import { evaluateTargetAuras } from './auras';
 import { getConditionDefinition, hasTelemetryMark } from './conditions';
-import { evaluateConsecutiveHitComboBonus } from './passives';
+import { evaluateConsecutiveHitComboBonus, evaluateAbilityCycleBonus } from './passives';
 
 export interface AttackRollEvaluationOptions {
   readonly state?: CombatState;
@@ -459,6 +459,17 @@ export function evaluateAttackRollContext(
         });
       }
     }
+  }
+
+  // 6c. Distinct-ability cycle passives (e.g. Fluid Arsenal)
+  const cycleEval = evaluateAbilityCycleBonus(actorCu, ability);
+  if (cycleEval.attackRollBonus > 0 && cycleEval.passive) {
+    totalBonus += cycleEval.attackRollBonus;
+    modifierBreakdown.push({
+      label: `${cycleEval.passive.name} (${cycleEval.stepNumber}/${cycleEval.cycleLength})`,
+      value: cycleEval.attackRollBonus,
+      source: 'MODIFIER'
+    });
   }
 
   // 7. Advantage / Disadvantage cancellation

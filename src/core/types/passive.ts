@@ -96,6 +96,41 @@ export interface ConsecutiveHitComboEffect {
   };
 }
 
+export type AbilityCycleEligibleFilter = 'ATTACK' | 'SPELL' | 'ANY_ABILITY';
+export type AbilityCycleAdvancePolicy = 'GRAZE_OR_BETTER' | 'SOLID_OR_CRIT' | 'ANY';
+
+export interface CycleClimaxReward {
+  /** Human-readable climax name (e.g. 'Tempo Surge') */
+  readonly name?: string;
+  /** Immediate Initiative gauge boost granted on cycle completion */
+  readonly initiativeBoost?: number;
+  /** Temporary self stat modifiers granted on cycle completion */
+  readonly statModifiers?: Partial<Record<'armor' | 'ward' | 'speed' | 'move' | 'evasion' | 'resolve' | 'attackRoll', number>>;
+  /** Duration in turns for climax stat modifiers (defaults to 1) */
+  readonly durationTurns?: number;
+  /** Floating combat text shout emitted when climax triggers (e.g. 'TEMPO SURGE!') */
+  readonly shout?: string;
+}
+
+export interface DistinctAbilityCycleEffect {
+  /** Number of distinct eligible abilities required to complete a cycle (e.g. 3) */
+  readonly cycleLength: number;
+  /** Which abilities participate in the cycle ('ATTACK' | 'SPELL' | 'ANY_ABILITY') */
+  readonly eligibleFilter: AbilityCycleEligibleFilter;
+  /** Minimum hit outcome required to record/advance the cycle */
+  readonly advanceOn: AbilityCycleAdvancePolicy;
+  /** If true, repeating an ability ID already recorded in the active cycle breaks and resets it */
+  readonly breakOnRepeat: boolean;
+  /** Per-step attack roll bonuses indexed by 0-based cycle step (e.g. [0, 1, 2]) */
+  readonly attackRollByStep: readonly number[];
+  /** Per-step flat damage bonuses indexed by 0-based cycle step (e.g. [0, 1, 2]) */
+  readonly flatDamageByStep: readonly number[];
+  /** Short HUD badge prefix (e.g. 'Arsenal' -> 'Arsenal 2/3') */
+  readonly badgeLabel?: string;
+  /** Climax reward triggered when the final distinct step connects before resetting to 0 */
+  readonly climax: CycleClimaxReward;
+}
+
 export interface PassiveTrait {
   readonly id: string;
   readonly name: string;
@@ -136,6 +171,8 @@ export interface PassiveTrait {
   readonly conduitPulse?: PassiveConduitPulseEffect;
   /** Optional consecutive-hit combo escalation against the same target within a turn (e.g. Infighter's Cadence) */
   readonly consecutiveHitCombo?: ConsecutiveHitComboEffect;
+  /** Optional cross-turn distinct-ability cycle escalation and climax reward (e.g. Fluid Arsenal) */
+  readonly abilityCycle?: DistinctAbilityCycleEffect;
   /** If true, grants +1 Virtual Height when ending turn with unspent AP (max +1) */
   readonly unspentApVirtualHeight?: boolean;
   /** Flat bonus damage when attacking a target at lower elevation (dh >= 1 or Virtual Height) */

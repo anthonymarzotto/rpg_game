@@ -89,7 +89,7 @@ function StandeeStatusBubble({
     return getUnitStatusBadges(cu, (id) => state.units.get(id)?.unit.name ?? id).map(
       (entry) => entry.badge
     );
-  }, [cu, cu.activeConditions, cu.activeModifiers, cu.virtualElevation, cu.zeroedInStacks, state.units]);
+  }, [cu, cu.activeConditions, cu.activeModifiers, cu.virtualElevation, cu.zeroedInStacks, cu.abilityCycleIds, state.units]);
 
   const tooltips = useMemo(() => badges.map((b) => b.tooltip), [badges]);
 

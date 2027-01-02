@@ -1930,6 +1930,75 @@ describe('parseCombatLogMessage', () => {
       expect(html).toContain('Staggered 1t');
       expect(html).toContain('-1 AP');
     });
+
+    it('renders structured Tempo Surge (Initiative + Armor/Ward) and Aether Temper outcomes cleanly', () => {
+      const tempoAttack: CombatLogEntry = {
+        turnNumber: 5,
+        actorUnitId: 'wm-1',
+        faction: 'PLAYER',
+        actionId: 'strike',
+        message: 'Weapon Master triggered Tempo Surge!',
+        metadata: {
+          type: 'ATTACK',
+          actor: 'Weapon Master',
+          ability: 'Strike',
+          target: 'Guard',
+          hitOutcome: 'SOLID_HIT',
+          damageTotal: '9',
+          effects: [
+            { kind: 'INITIATIVE', direction: 'BOOST', amount: 25 },
+            {
+              kind: 'MODIFIER',
+              label: 'Tempo Surge',
+              entries: [
+                { stat: 'Armor', value: 1 },
+                { stat: 'Ward', value: 1 }
+              ],
+              durationTurns: 1
+            }
+          ]
+        }
+      };
+
+      const temperBuff: CombatLogEntry = {
+        turnNumber: 5,
+        actorUnitId: 'wm-1',
+        faction: 'PLAYER',
+        actionId: 'aether_temper',
+        message: 'Weapon Master tempered Ally.',
+        metadata: {
+          type: 'BUFF',
+          actor: 'Weapon Master',
+          ability: 'Aether Temper',
+          target: 'Ally',
+          effects: [
+            {
+              kind: 'MODIFIER',
+              label: 'Aether Temper',
+              entries: [
+                { stat: 'Damage Type', value: 'Magical' },
+                { stat: 'Target Defense', value: 'Resolve' },
+                { stat: 'Dice Step', value: 1 }
+              ],
+              note: 'Next physical attack on Ally'
+            }
+          ]
+        }
+      };
+
+      const html = renderToStaticMarkup(
+        React.createElement(CombatLogPanel, {
+          logEntries: [tempoAttack, temperBuff],
+          turnNumber: 5
+        })
+      );
+
+      expect(html).toContain('+25 Init');
+      expect(html).toContain('Tempo Surge 1t');
+      expect(html).toContain('Aether Temper');
+      expect(html).toContain('Magical');
+      expect(html).toContain('Resolve');
+    });
   });
 });
 

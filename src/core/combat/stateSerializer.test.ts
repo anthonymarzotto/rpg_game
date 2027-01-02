@@ -238,4 +238,18 @@ describe('stateSerializer', () => {
       )
     ).toThrow('Missing or malformed units payload');
   });
+
+  it('preserves CombatUnit.abilityCycleIds across JSON export and import round-trip', () => {
+    const arena = createRadialArena(2);
+    const hero = createMockUnit('hero', 'Weapon Master', 'PLAYER');
+    arena.setUnitPosition(hero.id, { q: 0, r: 0 });
+    const state = createCombatState(arena, [hero], hero.id);
+    state.units.get('hero')!.abilityCycleIds = ['bill_hook_and_cleave', 'feinting_dirk'];
+
+    const hydrated = importTrialJson(exportTrialJson(state));
+    expect(hydrated.units.get('hero')!.abilityCycleIds).toEqual([
+      'bill_hook_and_cleave',
+      'feinting_dirk'
+    ]);
+  });
 });

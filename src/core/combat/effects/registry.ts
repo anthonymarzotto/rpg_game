@@ -1,5 +1,6 @@
 import { EffectHandler, EffectContext, EffectExecutionResult } from './types';
 import { Ability, AbilityEffect } from '../../types/ability';
+import { hexDistance } from '../../grid/hex';
 import { damageHandler } from './damageHandler';
 import { knockbackHandler } from './knockbackHandler';
 import { pullHandler } from './pullHandler';
@@ -87,8 +88,31 @@ export function isDispatchableEffect(
 }
 
 /**
+ * Returns true when an effect's optional minDistance/maxDistance bounds are satisfied
+ * by the given actor-to-target hex distance (or when no distance bounds are declared).
+ */
+export function isEffectInDistanceBand(
+  effect: AbilityEffect,
+  distance: number | undefined
+): boolean {
+  if (effect.minDistance === undefined && effect.maxDistance === undefined) {
+    return true;
+  }
+  if (distance === undefined) {
+    return true;
+  }
+  if (effect.minDistance !== undefined && distance < effect.minDistance) {
+    return false;
+  }
+  if (effect.maxDistance !== undefined && distance > effect.maxDistance) {
+    return false;
+  }
+  return true;
+}
+
+/**
  * Dispatches atomic composable effects for an ability using the effect registry.
- * Respects effect targetScope and applyOn execution conditions.
+ * Respects effect targetScope, distance bounds, and applyOn execution conditions.
  */
 export function executeAbilityEffects(
   ability: Ability,
@@ -107,8 +131,17 @@ export function executeAbilityEffects(
   let wallSlamDamage: number | undefined = undefined;
   let fallDamage: number | undefined = undefined;
 
+  const actorOrigin = ctx.originCoord ?? ctx.state.arena.getUnitPosition(ctx.actorCu.unit.id);
+  const resolvedTargetCoord =
+    ctx.targetCoord ?? (ctx.targetCu ? ctx.state.arena.getUnitPosition(ctx.targetCu.unit.id) : undefined);
+  const actorToTargetDistance =
+    actorOrigin && resolvedTargetCoord ? hexDistance(actorOrigin, resolvedTargetCoord) : undefined;
+
   for (const effect of ability.effects) {
     if (filter && !filter(effect)) {
+      continue;
+    }
+    if (!isEffectInDistanceBand(effect, actorToTargetDistance)) {
       continue;
     }
     const applyOn = resolveApplyOn(effect);

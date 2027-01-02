@@ -78,27 +78,50 @@ function formatDiceProfile(
   return `${dp.count}d${dp.sides}${attr}${flat}`;
 }
 
+function formatEffectDistanceBand(effect: AbilityEffect): string | undefined {
+  if (effect.minDistance === undefined && effect.maxDistance === undefined) {
+    return undefined;
+  }
+  if (effect.minDistance !== undefined && effect.maxDistance !== undefined) {
+    return effect.minDistance === effect.maxDistance
+      ? `At Range ${effect.minDistance}`
+      : `At Range ${effect.minDistance}–${effect.maxDistance}`;
+  }
+  if (effect.maxDistance !== undefined) {
+    return effect.maxDistance === 1
+      ? 'At Range 1'
+      : `At Range 1–${effect.maxDistance}`;
+  }
+  return `At Range ${effect.minDistance}+`;
+}
+
 function getEffectTriggerLabel(
   effect: AbilityEffect,
   ability: Ability
 ): string | undefined {
-  if (effect.timing === 'POST_ACTION') return 'After Action';
-  if (effect.condition === 'FLANK_OR_REAR') return 'Flank/Rear';
-  if (effect.condition === 'TARGET_CHALLENGED') return 'Vs Challenged';
+  const distanceBand = formatEffectDistanceBand(effect);
+  let baseTrigger: string | undefined;
 
-  const applyOn = effect.applyOn ?? (
-    effect.type === 'DAMAGE' ? 'HIT_OR_CRIT' :
-    effect.targetScope === 'SELF' ? 'ALWAYS' :
-    ability.targetType === 'SELF' || ability.targetType === 'ALLY' || ability.defenseTarget === 'NONE'
-      ? 'ALWAYS'
-      : 'HIT_OR_CRIT'
-  );
+  if (effect.timing === 'POST_ACTION') baseTrigger = 'After Action';
+  else if (effect.condition === 'FLANK_OR_REAR') baseTrigger = 'Flank/Rear';
+  else if (effect.condition === 'TARGET_CHALLENGED') baseTrigger = 'Vs Challenged';
+  else {
+    const applyOn = effect.applyOn ?? (
+      effect.type === 'DAMAGE' ? 'HIT_OR_CRIT' :
+      effect.targetScope === 'SELF' ? 'ALWAYS' :
+      ability.targetType === 'SELF' || ability.targetType === 'ALLY' || ability.defenseTarget === 'NONE'
+        ? 'ALWAYS'
+        : 'HIT_OR_CRIT'
+    );
 
-  if (applyOn === 'CRIT_ONLY') return 'On Crit';
-  if (applyOn === 'HIT_ONLY') return 'On Hit';
-  if (applyOn === 'GRAZE_ONLY') return 'On Graze';
-  if (applyOn === 'HIT_OR_CRIT' && ability.defenseTarget !== 'NONE') return 'On Hit';
-  return undefined;
+    if (applyOn === 'CRIT_ONLY') baseTrigger = 'On Crit';
+    else if (applyOn === 'HIT_ONLY') baseTrigger = 'On Hit';
+    else if (applyOn === 'GRAZE_ONLY') baseTrigger = 'On Graze';
+    else if (applyOn === 'HIT_OR_CRIT' && ability.defenseTarget !== 'NONE') baseTrigger = 'On Hit';
+  }
+
+  if (distanceBand && baseTrigger) return `${distanceBand} • ${baseTrigger}`;
+  return distanceBand ?? baseTrigger;
 }
 
 function getScopeTargetPhrase(effect: AbilityEffect, ability: Ability): string {
@@ -232,7 +255,12 @@ export function formatAbilityEffectClause(
 
     case 'CLEAVE': {
       const mag = effect.magnitude ?? 1;
-      const dmgPhrase = effect.unscaled ? 'unscaled collateral damage' : 'collateral damage';
+      const diceStr = effect.damageProfile
+        ? (effect.unscaled
+            ? `${effect.damageProfile.count}d${effect.damageProfile.sides} unscaled`
+            : formatDiceProfile(effect.damageProfile, effect.flatDamage))
+        : (effect.unscaled ? 'unscaled' : '');
+      const dmgPhrase = diceStr ? `${diceStr} collateral damage` : 'collateral damage';
       return buildClause(
         `Sweeps ${mag} adjacent frontal ${mag === 1 ? 'foe' : 'foes'} for ${dmgPhrase}`,
         triggerLabel
@@ -332,6 +360,24 @@ export function formatAbilityEffectClause(
       const mod = effect.primeModifier;
       if (!mod) return null;
       const parts: string[] = [];
+      if (mod.overrides?.damageType || mod.overrides?.defenseTarget) {
+        const dmgWord =
+          mod.overrides.damageType === 'MAGICAL'
+            ? 'Magical'
+            : mod.overrides.damageType === 'PHYSICAL'
+              ? 'Physical'
+              : undefined;
+        const defWord =
+          mod.overrides.defenseTarget === 'RESOLVE'
+            ? 'vs Resolve'
+            : mod.overrides.defenseTarget === 'EVASION'
+              ? 'vs Evasion'
+              : mod.overrides.defenseTarget === 'LOWER_DEFENSE'
+                ? 'vs Lower Defense'
+                : undefined;
+        const overridePhrase = [dmgWord, defWord].filter(Boolean).join(' ');
+        if (overridePhrase) parts.push(overridePhrase);
+      }
       if (mod.effectPatches?.diceStep) {
         parts.push(`+${mod.effectPatches.diceStep} Die Step`);
       }
@@ -358,8 +404,12 @@ export function formatAbilityEffectClause(
             ? 'next physical attack'
             : 'next matching ability');
       const normalizedTarget = targetDesc.charAt(0).toLowerCase() + targetDesc.slice(1);
+      const isAllyTargeted = effect.targetScope === 'TARGET' || ability.targetType === 'ALLY';
+      const prefix = isAllyTargeted
+        ? `Primes ${scopePhrase}'s ${normalizedTarget} (or self)`
+        : `Primes ${normalizedTarget} this turn`;
       return buildClause(
-        `Primes ${normalizedTarget} this turn: ${parts.join(' and ')}`,
+        `${prefix}: ${parts.join(' and ')}`,
         undefined
       );
     }
@@ -419,7 +469,21 @@ export function formatAbilityEffectClause(
   }
 }
 
+function formatCompactDistanceSuffix(effect: AbilityEffect): string {
+  if (effect.minDistance === undefined && effect.maxDistance === undefined) return '';
+  if (effect.minDistance !== undefined && effect.maxDistance !== undefined) {
+    return effect.minDistance === effect.maxDistance
+      ? ` (R${effect.minDistance})`
+      : ` (R${effect.minDistance}–${effect.maxDistance})`;
+  }
+  if (effect.maxDistance !== undefined) {
+    return effect.maxDistance === 1 ? ' (R1)' : ` (R1–${effect.maxDistance})`;
+  }
+  return ` (R${effect.minDistance}+)`;
+}
+
 function formatCompactEffectTag(effect: AbilityEffect): string | null {
+  const distSuffix = formatCompactDistanceSuffix(effect);
   switch (effect.type) {
     case 'DAMAGE':
       if (effect.condition === 'FLANK_OR_REAR' && effect.bonusDamage) {
@@ -430,13 +494,13 @@ function formatCompactEffectTag(effect: AbilityEffect): string | null {
       }
       return null;
     case 'KNOCKBACK':
-      return `Push ${effect.magnitude ?? 1}`;
+      return `Push ${effect.magnitude ?? 1}${distSuffix}`;
     case 'PULL':
-      return `Pull ${effect.magnitude ?? 1}`;
+      return `Pull ${effect.magnitude ?? 1}${distSuffix}`;
     case 'RETREAT_STEP':
-      return `Retreat ${effect.magnitude ?? 1}`;
+      return `Retreat ${effect.magnitude ?? 1}${distSuffix}`;
     case 'PENETRATE_STEP':
-      return 'Penetrate';
+      return `Penetrate${distSuffix}`;
     case 'RUSH_CHARGE':
       return 'Charge';
     case 'AERIAL_VAULT':
@@ -447,29 +511,33 @@ function formatCompactEffectTag(effect: AbilityEffect): string | null {
       return 'Step';
     case 'POSITION_SWAP':
       return 'Swap';
-    case 'CLEAVE':
-      return `Cleave ${effect.magnitude ?? 1}`;
+    case 'CLEAVE': {
+      const diceTag = effect.damageProfile
+        ? `${effect.damageProfile.count}d${effect.damageProfile.sides}`
+        : `${effect.magnitude ?? 1}`;
+      return `Cleave ${diceTag}${distSuffix}`;
+    }
     case 'LINE_PIERCE': {
       const rawProfile = effect.damageProfile ?? { count: 1, sides: 4, modifierAttribute: 'force' as const };
       return effect.unscaled
-        ? `Pierce ${rawProfile.count}d${rawProfile.sides}`
-        : `Pierce ${formatDiceProfile(rawProfile)}`;
+        ? `Pierce ${rawProfile.count}d${rawProfile.sides}${distSuffix}`
+        : `Pierce ${formatDiceProfile(rawProfile)}${distSuffix}`;
     }
     case 'CTB_DELAY':
-      return `-${effect.magnitude ?? 15} Init`;
+      return `-${effect.magnitude ?? 15} Init${distSuffix}`;
     case 'INITIATIVE_BOOST':
-      return `+${effect.magnitude ?? 10} Init`;
+      return `+${effect.magnitude ?? 10} Init${distSuffix}`;
     case 'FORCE_FACING':
-      return 'Force Face';
+      return `Force Face${distSuffix}`;
     case 'FORCE_FACING_AWAY':
-      return 'Turn 180°';
+      return `Turn 180°${distSuffix}`;
     case 'CONDITION': {
       if (!effect.conditionType) return null;
       const condDef = getConditionDefinition(effect.conditionType);
       const condName =
         condDef?.displayName ??
         `${effect.conditionType.charAt(0)}${effect.conditionType.slice(1).toLowerCase()}`;
-      return `${condName} ${effect.durationTurns ?? 1}t`;
+      return `${condName} ${effect.durationTurns ?? 1}t${distSuffix}`;
     }
     case 'CLEANSE':
       return 'Cleanse';
@@ -496,7 +564,7 @@ function formatCompactEffectTag(effect: AbilityEffect): string | null {
       if (effect.locksMovement) {
         entries.push('Root Self');
       }
-      return entries.length > 0 ? entries.join(', ') : null;
+      return entries.length > 0 ? `${entries.join(', ')}${distSuffix}` : null;
     }
     case 'BASTION_STANCE':
       return 'Phalanx ZOC';
@@ -509,6 +577,14 @@ function formatCompactEffectTag(effect: AbilityEffect): string | null {
       const mod = effect.primeModifier;
       if (!mod) return 'Prime Next';
       const parts: string[] = [];
+      if (mod.overrides?.damageType === 'MAGICAL' && mod.overrides?.defenseTarget === 'RESOLVE') {
+        parts.push('Magical/RES');
+      } else {
+        if (mod.overrides?.damageType) parts.push(mod.overrides.damageType === 'MAGICAL' ? 'Magical' : 'Physical');
+        if (mod.overrides?.defenseTarget && mod.overrides.defenseTarget !== 'NONE') {
+          parts.push(`vs ${DEFENSE_LABELS[mod.overrides.defenseTarget] ?? mod.overrides.defenseTarget}`);
+        }
+      }
       if (mod.deltas?.range) parts.push(`${mod.deltas.range > 0 ? '+' : ''}${mod.deltas.range} Range`);
       if (mod.deltas?.aoeRadius) parts.push(`${mod.deltas.aoeRadius > 0 ? '+' : ''}${mod.deltas.aoeRadius} Blast`);
       if (mod.effectPatches?.diceStep) parts.push(`+${mod.effectPatches.diceStep} Step`);

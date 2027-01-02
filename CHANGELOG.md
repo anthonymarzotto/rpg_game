@@ -2,6 +2,16 @@
 
 All notable changes to Astral Tactics are documented in this file.
 
+## [0.46.0] - 2027-01-02
+
+### First Tri-Hybrid Class: The Weapon Master & Fluid Arsenal Cycling
+- **New Tier 5 Class — Weapon Master (3 Force, 1 Finesse, 1 Focus)**: Welcome the first Tri-Hybrid class to the Constellation and Living Pyramid! The **Weapon Master** is a versatile frontline tactician who weaves polearms, side-daggers, and astral tempering into an unbroken multi-weapon rhythm:
+  - **Bill-Hook & Cleave** (*Signature, 1 AP, Range 2*): Adapts seamlessly to distance—at **Range 1**, its sweep cleaves an adjacent frontal foe for bonus physical damage; at **Range 2**, its hooked tip reels the target **1 hex** closer on a Solid or Critical hit.
+  - **Feinting Dirk** (*Domain, 1 AP, Range 2*): Flicks a nimble Finesse-guided side-dagger that opens **Exposed** for 1 turn on Solid or Critical hits, setting up Advantage for your follow-up strikes and teammates.
+  - **Aether Temper** (*Domain, 1 AP, Range 2, once per turn*): Traces a focused astral rune along your own weapon or a nearby ally's armament, converting their next physical strike to **Magical** damage targeting **Resolve** with an upgraded damage die while keeping their martial scaling.
+  - **Fluid Arsenal** (*Innate Passive*): Landing distinct attack abilities across turns (Graze, Solid Hit, or Critical Hit) builds a 3-weapon cycle—your 2nd distinct attack gains **+1 Attack Roll and +1 damage**, and your 3rd gains **+2 Attack Roll and +2 damage** before triggering **Tempo Surge** (**+25 Initiative**, **+1 Armor**, and **+1 Ward** for 1 turn) and resetting. Repeating an already-used attack breaks the cycle, while misses and non-attacks preserve your progress.
+- **Combat HUD Arsenal Trackers & Field Guide Updates**: Active weapon-cycle progress now appears directly on unit status cards, standee status bubbles (with hover tooltips listing tracked abilities and upcoming bonuses), and the Action Bar passive tray. Target previews also highlight impending climax strikes and warn before repeating an attack that would break an active cycle, and the **Field Guide** now covers weapon-cycling passives and ally weapon tempering.
+
 ## [0.45.0] - 2026-12-30
 
 ### Tier 5 Debut: The Pugilist, Staggered Condition & Multi-Strike Combos

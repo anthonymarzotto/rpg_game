@@ -2273,6 +2273,131 @@ describe('Headless AI Decision Engine', () => {
           expect(action.target.coord).toEqual({ q: 2, r: 0 });
         }
       });
+
+      it('cycles distinct Weapon Master attacks to complete Fluid Arsenal while allowing lethal repeats', async () => {
+        const { BILL_HOOK_AND_CLEAVE, FEINTING_DIRK, AETHER_TEMPER, FLUID_ARSENAL } = await import('../../data/packages/weaponMaster');
+        const arena = createRadialArena(3);
+        const wm = createMockUnit('wm', 'Weapon Master', 'ENEMY', {
+          activeClassId: 'weapon-master',
+          maxHp: 39,
+          baseAttributes: { force: 4, finesse: 2, focus: 2 }
+        });
+        const foe = createMockUnit('foe', 'Hero', 'PLAYER', {
+          maxHp: 45,
+          armor: 1,
+          ward: 1,
+          evasion: 11,
+          resolve: 11
+        });
+
+        arena.setUnitPosition('wm', { q: 0, r: 0 });
+        arena.setUnitPosition('foe', { q: 1, r: 0 });
+
+        const state = createCombatState(arena, [wm, foe], 'wm');
+        const wmCu = state.units.get('wm')!;
+        const foeCu = state.units.get('foe')!;
+        (wmCu as { abilities: readonly any[]; passives: readonly any[] }).abilities = [
+          BILL_HOOK_AND_CLEAVE,
+          FEINTING_DIRK,
+          AETHER_TEMPER,
+          STRIKE
+        ];
+        (wmCu as { passives: readonly any[] }).passives = [FLUID_ARSENAL];
+        wmCu.currentAp = 2;
+
+        // With Bill-Hook and Feinting Dirk already in cycle, AI picks Strike to pop Tempo Surge
+        wmCu.abilityCycleIds = ['bill_hook_and_cleave', 'feinting_dirk'];
+        const climaxAction = decideNextAction(state, 'wm');
+        expect(climaxAction.type).toBe('ABILITY');
+        if (climaxAction.type === 'ABILITY') {
+          expect(climaxAction.ability.id).toBe('strike');
+          expect(climaxAction.reason).toContain('Tempo Surge');
+        }
+
+        // If the target is at lethal HP with 1 AP remaining and only a repeating strike is in range (Range 2), AI still takes the KO
+        arena.setUnitPosition('foe', { q: 2, r: 0 });
+        foeCu.currentHp = 4;
+        wmCu.currentAp = 1;
+        wmCu.abilityCycleIds = ['bill_hook_and_cleave', 'feinting_dirk'];
+        const lethalAction = decideNextAction(state, 'wm');
+        expect(lethalAction.type).toBe('ABILITY');
+        if (lethalAction.type === 'ABILITY') {
+          expect(lethalAction.ability.id).toBe('bill_hook_and_cleave');
+        }
+      });
+
+      it('casts Aether Temper on self against heavily armored low-Ward foe and skips it against high-Ward foe', async () => {
+        const { BILL_HOOK_AND_CLEAVE, FEINTING_DIRK, AETHER_TEMPER, FLUID_ARSENAL } = await import('../../data/packages/weaponMaster');
+        const arena = createRadialArena(3);
+        const wm = createMockUnit('wm', 'Weapon Master', 'ENEMY', {
+          activeClassId: 'weapon-master',
+          maxHp: 39,
+          baseAttributes: { force: 4, finesse: 2, focus: 2 }
+        });
+        const tank = createMockUnit('tank', 'Armored Bulwark', 'PLAYER', {
+          maxHp: 50,
+          armor: 5,
+          ward: 0,
+          evasion: 14,
+          resolve: 10
+        });
+
+        arena.setUnitPosition('wm', { q: 0, r: 0 });
+        arena.setUnitPosition('tank', { q: 1, r: 0 });
+
+        const state = createCombatState(arena, [wm, tank], 'wm');
+        const wmCu = state.units.get('wm')!;
+        const tankCu = state.units.get('tank')!;
+        tankCu.facing = getDirectionBetween({ q: 1, r: 0 }, { q: 0, r: 0 });
+        (wmCu as { abilities: readonly any[]; passives: readonly any[] }).abilities = [
+          BILL_HOOK_AND_CLEAVE,
+          FEINTING_DIRK,
+          AETHER_TEMPER
+        ];
+        (wmCu as { passives: readonly any[] }).passives = [FLUID_ARSENAL];
+        // After opening with Feinting Dirk (tank Exposed, 2 AP left), AI tempers own weapon before Bill-Hook & Cleave
+        wmCu.currentAp = 2;
+        wmCu.abilityCycleIds = ['feinting_dirk'];
+        tankCu.activeConditions.push({ type: 'EXPOSED', durationTurns: 1, sourceUnitId: 'wm' });
+
+        const actionVsTank = decideNextAction(state, 'wm');
+        expect(actionVsTank.type).toBe('ABILITY');
+        if (actionVsTank.type === 'ABILITY') {
+          expect(actionVsTank.ability.id).toBe('aether_temper');
+          expect(actionVsTank.target.targetUnitId).toBe('wm');
+        }
+
+        // Against a high-Ward, 0-Armor foe, Aether Temper is not generated as a positive candidate
+        const wardedArena = createRadialArena(3);
+        const wardedFoe = createMockUnit('warded', 'Warded Sage', 'PLAYER', {
+          maxHp: 50,
+          armor: 0,
+          ward: 5,
+          evasion: 10,
+          resolve: 15
+        });
+        wardedArena.setUnitPosition('wm', { q: 0, r: 0 });
+        wardedArena.setUnitPosition('warded', { q: 1, r: 0 });
+        const wardedState = createCombatState(wardedArena, [wm, wardedFoe], 'wm');
+        const wardedWm = wardedState.units.get('wm')!;
+        const wardedCu = wardedState.units.get('warded')!;
+        wardedCu.facing = getDirectionBetween({ q: 1, r: 0 }, { q: 0, r: 0 });
+        (wardedWm as { abilities: readonly any[]; passives: readonly any[] }).abilities = [
+          BILL_HOOK_AND_CLEAVE,
+          FEINTING_DIRK,
+          AETHER_TEMPER
+        ];
+        (wardedWm as { passives: readonly any[] }).passives = [FLUID_ARSENAL];
+        wardedWm.currentAp = 2;
+        wardedWm.abilityCycleIds = ['feinting_dirk'];
+        wardedCu.activeConditions.push({ type: 'EXPOSED', durationTurns: 1, sourceUnitId: 'wm' });
+
+        const wardedTrace = decideNextActionWithTrace(wardedState, 'wm').trace;
+        const wardedTemper = wardedTrace.topCandidates.find(
+          (c) => c.action.type === 'ABILITY' && c.action.ability.id === 'aether_temper'
+        );
+        expect(wardedTemper).toBeUndefined();
+      });
     });
   });
 });

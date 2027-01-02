@@ -187,7 +187,8 @@ export function applyCombatEvents(
     } else if (event.type === 'ABILITY_MODIFIER_APPLIED') {
       const cu = state.units.get(event.targetUnitId);
       if (cu && !cu.isDefeated) {
-        cu.abilityModifiers = [...(cu.abilityModifiers ?? []), { ...event.modifier }];
+        const preserved = (cu.abilityModifiers ?? []).filter((m) => m.id !== event.modifier.id);
+        cu.abilityModifiers = [...preserved, { ...event.modifier }];
       }
     }
   }

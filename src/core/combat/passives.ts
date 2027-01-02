@@ -1,4 +1,9 @@
-import { PassiveTrait, ConsecutiveHitComboEffect } from '../types/passive';
+import {
+  PassiveTrait,
+  ConsecutiveHitComboEffect,
+  AbilityCycleEligibleFilter,
+  CycleClimaxReward
+} from '../types/passive';
 import { Ability, ConditionType } from '../types/ability';
 import { ModifiableCombatStat, CombatUnit, HitOutcome } from './types';
 
@@ -33,6 +38,177 @@ export interface ConsecutiveHitRecordResult {
     readonly conditionType: ConditionType;
     readonly durationTurns: number;
   }[];
+}
+
+export interface AbilityCycleEvaluation {
+  readonly passive?: PassiveTrait;
+  readonly isEligible: boolean;
+  readonly isRepeatBreak: boolean;
+  readonly stepNumber: number;
+  readonly cycleLength: number;
+  readonly attackRollBonus: number;
+  readonly flatDamageBonus: number;
+  readonly willTriggerClimax: boolean;
+}
+
+export interface AbilityCycleUpdateResult {
+  readonly passive?: PassiveTrait;
+  readonly updated: boolean;
+  readonly brokeCycle: boolean;
+  readonly triggeredClimax: boolean;
+  readonly climax?: CycleClimaxReward;
+  readonly nextCycleIds: readonly string[];
+}
+
+/**
+ * Returns the first equipped passive trait declaring an `abilityCycle` configuration.
+ */
+export function getAbilityCyclePassive(cu: CombatUnit | undefined): PassiveTrait | undefined {
+  return cu?.passives?.find((p) => Boolean(p.abilityCycle));
+}
+
+/**
+ * Checks whether an ability participates in an `abilityCycle` passive filter.
+ */
+export function isAbilityCycleEligible(
+  ability: Ability,
+  filter: AbilityCycleEligibleFilter
+): boolean {
+  if (filter === 'ATTACK') {
+    return ability.damageType !== 'NONE' && ability.defenseTarget !== 'NONE';
+  }
+  if (filter === 'SPELL') {
+    return ability.damageType === 'MAGICAL' || ability.archetypeTag === 'MAGE';
+  }
+  return ability.id !== 'move';
+}
+
+/**
+ * Evaluates active `abilityCycle` step bonuses or repeat-break status before resolving an ability.
+ */
+export function evaluateAbilityCycleBonus(
+  actorCu: CombatUnit,
+  ability: Ability
+): AbilityCycleEvaluation {
+  const passive = getAbilityCyclePassive(actorCu);
+  const cycle = passive?.abilityCycle;
+  if (!passive || !cycle || !isAbilityCycleEligible(ability, cycle.eligibleFilter)) {
+    return {
+      isEligible: false,
+      isRepeatBreak: false,
+      stepNumber: 0,
+      cycleLength: cycle?.cycleLength ?? 0,
+      attackRollBonus: 0,
+      flatDamageBonus: 0,
+      willTriggerClimax: false
+    };
+  }
+
+  const used = actorCu.abilityCycleIds ?? [];
+  if (cycle.breakOnRepeat && used.includes(ability.id)) {
+    return {
+      passive,
+      isEligible: true,
+      isRepeatBreak: true,
+      stepNumber: 0,
+      cycleLength: cycle.cycleLength,
+      attackRollBonus: 0,
+      flatDamageBonus: 0,
+      willTriggerClimax: false
+    };
+  }
+
+  const stepIndex = Math.min(used.length, Math.max(0, cycle.cycleLength - 1));
+  const stepNumber = stepIndex + 1;
+  return {
+    passive,
+    isEligible: true,
+    isRepeatBreak: false,
+    stepNumber,
+    cycleLength: cycle.cycleLength,
+    attackRollBonus: cycle.attackRollByStep[stepIndex] ?? 0,
+    flatDamageBonus: cycle.flatDamageByStep[stepIndex] ?? 0,
+    willTriggerClimax: stepNumber >= cycle.cycleLength
+  };
+}
+
+/**
+ * Updates `actorCu.abilityCycleIds` after an ability resolves once per execution.
+ * Returns whether the cycle broke, advanced, or triggered its climax reward before resetting.
+ */
+export function applyAbilityCyclePostAction(
+  actorCu: CombatUnit,
+  ability: Ability,
+  hitOutcome: HitOutcome,
+  anyTargetConnected = false
+): AbilityCycleUpdateResult {
+  const passive = getAbilityCyclePassive(actorCu);
+  const cycle = passive?.abilityCycle;
+  const used = actorCu.abilityCycleIds ?? [];
+
+  if (!passive || !cycle || !isAbilityCycleEligible(ability, cycle.eligibleFilter)) {
+    return {
+      passive,
+      updated: false,
+      brokeCycle: false,
+      triggeredClimax: false,
+      nextCycleIds: used
+    };
+  }
+
+  const didConnect =
+    cycle.advanceOn === 'ANY'
+      ? true
+      : cycle.advanceOn === 'SOLID_OR_CRIT'
+        ? hitOutcome === 'SOLID_HIT' || hitOutcome === 'CRITICAL_HIT'
+        : hitOutcome === 'GRAZE' ||
+          hitOutcome === 'SOLID_HIT' ||
+          hitOutcome === 'CRITICAL_HIT' ||
+          anyTargetConnected;
+
+  if (cycle.breakOnRepeat && used.includes(ability.id)) {
+    const resetIds = didConnect ? [ability.id] : [];
+    actorCu.abilityCycleIds = resetIds;
+    return {
+      passive,
+      updated: true,
+      brokeCycle: true,
+      triggeredClimax: false,
+      nextCycleIds: resetIds
+    };
+  }
+
+  if (!didConnect) {
+    return {
+      passive,
+      updated: false,
+      brokeCycle: false,
+      triggeredClimax: false,
+      nextCycleIds: used
+    };
+  }
+
+  const nextIds = [...used, ability.id];
+  if (nextIds.length >= cycle.cycleLength) {
+    actorCu.abilityCycleIds = [];
+    return {
+      passive,
+      updated: true,
+      brokeCycle: false,
+      triggeredClimax: true,
+      climax: cycle.climax,
+      nextCycleIds: []
+    };
+  }
+
+  actorCu.abilityCycleIds = nextIds;
+  return {
+    passive,
+    updated: true,
+    brokeCycle: false,
+    triggeredClimax: false,
+    nextCycleIds: nextIds
+  };
 }
 
 /**
