@@ -13,6 +13,8 @@ export interface ConditionTooltipInfo {
   readonly name: string;
   readonly durationText: string;
   readonly sourceName?: string;
+  readonly detailLabel?: string;
+  readonly detailText?: string;
   readonly ruleText: string;
 }
 
@@ -221,20 +223,21 @@ export function formatAbilityCycleBadge(
   }
 
   const text = `${icon}${label} ${count}/${cycleLength}`;
-  const durationText =
-    willPop && climax
-      ? `Next distinct attack triggers ${climax.name}`
-      : `${count}/${cycleLength} distinct attacks (persists across turns)`;
-  const ruleText = `Used: ${trackedNames.join(', ')}. Next distinct attack gains ${bonusClause}${climaxClause}. Repeating a used attack breaks the cycle.`;
+  const durationText = 'Persistent';
+  const detailLabel = 'Used';
+  const detailText = trackedNames.join(', ');
+  const ruleText = `Next distinct attack gains ${bonusClause}${climaxClause}. Repeating a used attack breaks the cycle.`;
 
   const tooltip: ConditionTooltipInfo = {
     icon: icon.trim(),
     name: `${passive.name} (${count}/${cycleLength})`,
     durationText,
+    detailLabel,
+    detailText,
     ruleText
   };
 
-  const title = `${tooltip.name} (${tooltip.durationText}): ${ruleText}`;
+  const title = `${tooltip.name} (${tooltip.durationText}) • ${detailLabel}: ${detailText} — ${ruleText}`;
 
   return { text, isDebuff: false, title, tooltip };
 }

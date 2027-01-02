@@ -10,6 +10,35 @@ export interface PortalConditionTooltipProps {
   readonly align?: 'left' | 'center';
 }
 
+export function ConditionTooltipContent({
+  tooltip
+}: {
+  readonly tooltip: ConditionTooltipInfo;
+}) {
+  return (
+    <span className="condition-rich-tooltip" role="tooltip">
+      <span className="rich-tooltip-header">
+        <span className="rich-tooltip-title">
+          {tooltip.icon} {tooltip.name}
+        </span>
+        <span className="rich-tooltip-duration">{tooltip.durationText}</span>
+      </span>
+      {tooltip.sourceName && (
+        <span className="rich-tooltip-source">{tooltip.sourceName}</span>
+      )}
+      {tooltip.detailText && (
+        <span className="rich-tooltip-detail">
+          {tooltip.detailLabel && (
+            <strong className="rich-tooltip-detail-label">{tooltip.detailLabel}:</strong>
+          )}{' '}
+          <span className="rich-tooltip-detail-value">{tooltip.detailText}</span>
+        </span>
+      )}
+      <span className="rich-tooltip-rule">{tooltip.ruleText}</span>
+    </span>
+  );
+}
+
 /**
  * Renders one or more ConditionTooltipInfo cards via the shared PortalTooltip
  * so Trial status pill tooltips escape HUD and SVG stacking contexts above the Initiative Ribbon.
@@ -36,18 +65,7 @@ export const PortalConditionTooltip: React.FC<PortalConditionTooltipProps> = ({
       bareSsrChildren
     >
       {tooltips.map((tooltip, idx) => (
-        <span key={idx} className="condition-rich-tooltip" role="tooltip">
-          <span className="rich-tooltip-header">
-            <span className="rich-tooltip-title">
-              {tooltip.icon} {tooltip.name}
-            </span>
-            <span className="rich-tooltip-duration">{tooltip.durationText}</span>
-          </span>
-          {tooltip.sourceName && (
-            <span className="rich-tooltip-source">{tooltip.sourceName}</span>
-          )}
-          <span className="rich-tooltip-rule">{tooltip.ruleText}</span>
-        </span>
+        <ConditionTooltipContent key={idx} tooltip={tooltip} />
       ))}
     </PortalTooltip>
   );

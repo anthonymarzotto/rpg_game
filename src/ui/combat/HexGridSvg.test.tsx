@@ -1160,7 +1160,10 @@ describe('HexGridSvg 2.5D Elevation & Tactical Rendering', () => {
     expect(html).toContain('data-testid="standee-status-bubble-p1"');
     expect(html).toContain('⚔️');
     expect(html).toContain('Fluid Arsenal (2/3)');
-    expect(html).toContain('Next distinct attack triggers Tempo Surge');
+    expect(html).toContain('<span class="rich-tooltip-duration">Persistent</span>');
+    expect(html).toContain('class="rich-tooltip-detail"');
+    expect(html).toContain('Bill-Hook &amp; Cleave, Feinting Dirk');
+    expect(html).toContain('triggers Tempo Surge');
   });
 });
 

@@ -321,4 +321,35 @@ describe('ActionBar Augment Indicators & Attributions', () => {
     expect(html).toContain('2/3');
     expect(html).toContain('TEMPO SURGE READY');
   });
+
+  it('marks already-used cycle attacks with a top-left Used corner ribbon on ActionBar buttons', async () => {
+    const {
+      BILL_HOOK_AND_CLEAVE,
+      FEINTING_DIRK,
+      AETHER_TEMPER,
+      FLUID_ARSENAL
+    } = await import('../../data/packages/weaponMaster');
+    const activeCu = createMockCombatUnit({
+      abilities: [BILL_HOOK_AND_CLEAVE, FEINTING_DIRK, AETHER_TEMPER],
+      abilityCycleIds: ['bill_hook_and_cleave'],
+      passives: [FLUID_ARSENAL]
+    });
+
+    const html = renderToStaticMarkup(
+      <ActionBar
+        activeCu={activeCu}
+        actionMode="IDLE"
+        selectedAbility={null}
+        onSelectAction={() => {}}
+        onEndTurn={() => {}}
+      />
+    );
+
+    expect(html).toContain('data-testid="cycle-used-ribbon-bill_hook_and_cleave"');
+    expect(html).toContain('cycle-used-ribbon');
+    expect(html).toContain('cycle-used');
+    expect(html).not.toContain('data-testid="cycle-used-ribbon-feinting_dirk"');
+    expect(html).not.toContain('data-testid="cycle-used-ribbon-aether_temper"');
+    expect(html).not.toContain('action-cost-cycle-used');
+  });
 });

@@ -1,30 +1,13 @@
 import {
-  ConditionTooltipInfo,
   FormattedConditionBadge,
   FormattedModifierBadge
 } from './conditionBadges';
-import { PortalConditionTooltip } from './PortalConditionTooltip';
+import {
+  ConditionTooltipContent,
+  PortalConditionTooltip
+} from './PortalConditionTooltip';
 
-export function ConditionTooltipContent({
-  tooltip
-}: {
-  readonly tooltip: ConditionTooltipInfo;
-}) {
-  return (
-    <span className="condition-rich-tooltip" role="tooltip">
-      <span className="rich-tooltip-header">
-        <span className="rich-tooltip-title">
-          {tooltip.icon} {tooltip.name}
-        </span>
-        <span className="rich-tooltip-duration">{tooltip.durationText}</span>
-      </span>
-      {tooltip.sourceName && (
-        <span className="rich-tooltip-source">{tooltip.sourceName}</span>
-      )}
-      <span className="rich-tooltip-rule">{tooltip.ruleText}</span>
-    </span>
-  );
-}
+export { ConditionTooltipContent };
 
 export function ConditionBadgeItem({
   badge,

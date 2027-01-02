@@ -152,6 +152,22 @@ export function UnitStatusCard({
     ? Math.max(0, Math.min(100, (targetPreview!.targetCurrentHp! / targetPreview!.targetMaxHp!) * 100))
     : 0;
 
+  const hasPreviewBadges =
+    targetPreview !== null &&
+    !targetPreview.isBlockedLoS &&
+    ((activeCu.virtualElevation ?? 0) > 0 ||
+      (activeCu.zeroedInStacks ?? 0) > 0 ||
+      Boolean(targetPreview.abilityCyclePreview?.isRepeatBreak) ||
+      Boolean(
+        targetPreview.abilityCyclePreview &&
+          !targetPreview.abilityCyclePreview.isRepeatBreak &&
+          targetPreview.abilityCyclePreview.nextStep >= 2
+      ) ||
+      (targetPreview.elevationVantageRange !== undefined &&
+        targetPreview.elevationVantageRange > 0) ||
+      targetPreview.isFlankAdvantage ||
+      isMomentumAdvantage);
+
   return (
     <div className="combat-status-overlay">
       {/* 1. Active Unit Status Card (Unified Hero Card) */}
@@ -172,65 +188,7 @@ export function UnitStatusCard({
             {targetPreview.isBlockedLoS ? (
               <span className="los-badge blocked">✖ Obstructed</span>
             ) : (
-              <div className="preview-badges-row">
-                {(activeCu.virtualElevation ?? 0) > 0 && (
-                  <span
-                    className="advantage-indicator-badge"
-                    title="Coiled Apex: Virtual Height grants +2 Attack Roll and +2 Apex Strike Damage on this attack"
-                    data-testid="target-preview-coiled-apex"
-                  >
-                    🐉 Coiled Apex (+{activeCu.virtualElevation} Height, +2 Dmg)
-                  </span>
-                )}
-                {(activeCu.zeroedInStacks ?? 0) > 0 && (
-                  <span
-                    className="advantage-indicator-badge"
-                    title={`Zeroed In (${activeCu.zeroedInStacks}/3): Grants +${activeCu.zeroedInStacks} Attack Roll, +${activeCu.zeroedInStacks} Range${(activeCu.zeroedInStacks ?? 0) >= 3 ? ', and +1 AoE Radius' : ''}`}
-                    data-testid="target-preview-zeroed-in"
-                  >
-                    🔭 Zeroed In (+{activeCu.zeroedInStacks} Hit, +{activeCu.zeroedInStacks} Rng{(activeCu.zeroedInStacks ?? 0) >= 3 ? ', +1 AoE' : ''})
-                  </span>
-                )}
-                {targetPreview.abilityCyclePreview?.isRepeatBreak && (
-                  <span
-                    className="advantage-indicator-badge warning"
-                    title={targetPreview.abilityCyclePreview.breakWarning ?? `${targetPreview.abilityCyclePreview.passiveName}: Repeating this ability breaks your cycle`}
-                    data-testid="target-preview-ability-cycle-warning"
-                  >
-                    ⚠️ {targetPreview.abilityCyclePreview.breakWarning ?? `Breaks ${targetPreview.abilityCyclePreview.passiveName}`}
-                  </span>
-                )}
-                {targetPreview.abilityCyclePreview &&
-                  !targetPreview.abilityCyclePreview.isRepeatBreak &&
-                  targetPreview.abilityCyclePreview.nextStep >= 2 && (
-                    <span
-                      className="advantage-indicator-badge"
-                      title={
-                        targetPreview.abilityCyclePreview.willTriggerClimax
-                          ? `${targetPreview.abilityCyclePreview.passiveName} (${targetPreview.abilityCyclePreview.nextStep}/${targetPreview.abilityCyclePreview.cycleLength}): Completes cycle and triggers climax bonus on connect`
-                          : `${targetPreview.abilityCyclePreview.passiveName} (${targetPreview.abilityCyclePreview.nextStep}/${targetPreview.abilityCyclePreview.cycleLength}): Distinct attack advances cycle`
-                      }
-                      data-testid="target-preview-ability-cycle"
-                    >
-                      ⚔️ {targetPreview.abilityCyclePreview.passiveName} {targetPreview.abilityCyclePreview.nextStep}/{targetPreview.abilityCyclePreview.cycleLength}
-                      {targetPreview.abilityCyclePreview.willTriggerClimax ? ' (Climax!)' : ''}
-                    </span>
-                  )}
-                {targetPreview.elevationVantageRange !== undefined && targetPreview.elevationVantageRange > 0 && (
-                  <span className="advantage-indicator-badge vantage" title={`High Ground Vantage extends ability reach by +${targetPreview.elevationVantageRange} hexes`}>
-                    ✦ Vantage (+{targetPreview.elevationVantageRange} Range)
-                  </span>
-                )}
-                {targetPreview.isFlankAdvantage && (
-                  <span className="advantage-indicator-badge">
-                    ✦ {targetPreview.combatArc === 'REAR' ? 'Rear' : 'Flank'} (+1d6)
-                  </span>
-                )}
-                {isMomentumAdvantage && (
-                  <span className="advantage-indicator-badge">✦ Advantage (Momentum)</span>
-                )}
-                <span className="los-badge clear">✔ Clear LoS</span>
-              </div>
+              <span className="los-badge clear">✔ Clear LoS</span>
             )}
           </div>
           <div className="preview-target-name">{targetPreview.targetName}</div>
@@ -287,6 +245,67 @@ export function UnitStatusCard({
                     </div>
                   ))}
                 </div>
+              )}
+            </div>
+          )}
+
+          {hasPreviewBadges && (
+            <div className="preview-badges-row" data-testid="target-preview-badges">
+              {(activeCu.virtualElevation ?? 0) > 0 && (
+                <span
+                  className="advantage-indicator-badge"
+                  title="Coiled Apex: Virtual Height grants +2 Attack Roll and +2 Apex Strike Damage on this attack"
+                  data-testid="target-preview-coiled-apex"
+                >
+                  🐉 Coiled Apex (+{activeCu.virtualElevation} Height, +2 Dmg)
+                </span>
+              )}
+              {(activeCu.zeroedInStacks ?? 0) > 0 && (
+                <span
+                  className="advantage-indicator-badge"
+                  title={`Zeroed In (${activeCu.zeroedInStacks}/3): Grants +${activeCu.zeroedInStacks} Attack Roll, +${activeCu.zeroedInStacks} Range${(activeCu.zeroedInStacks ?? 0) >= 3 ? ', and +1 AoE Radius' : ''}`}
+                  data-testid="target-preview-zeroed-in"
+                >
+                  🔭 Zeroed In (+{activeCu.zeroedInStacks} Hit, +{activeCu.zeroedInStacks} Rng{(activeCu.zeroedInStacks ?? 0) >= 3 ? ', +1 AoE' : ''})
+                </span>
+              )}
+              {targetPreview.abilityCyclePreview?.isRepeatBreak && (
+                <span
+                  className="advantage-indicator-badge warning"
+                  title={targetPreview.abilityCyclePreview.breakWarning ?? `${targetPreview.abilityCyclePreview.passiveName}: Repeating this ability breaks your cycle`}
+                  data-testid="target-preview-ability-cycle-warning"
+                >
+                  ⚠️ {targetPreview.abilityCyclePreview.breakWarning ?? `Breaks ${targetPreview.abilityCyclePreview.passiveName}`}
+                </span>
+              )}
+              {targetPreview.abilityCyclePreview &&
+                !targetPreview.abilityCyclePreview.isRepeatBreak &&
+                targetPreview.abilityCyclePreview.nextStep >= 2 && (
+                  <span
+                    className="advantage-indicator-badge"
+                    title={
+                      targetPreview.abilityCyclePreview.willTriggerClimax
+                        ? `${targetPreview.abilityCyclePreview.passiveName} (${targetPreview.abilityCyclePreview.nextStep}/${targetPreview.abilityCyclePreview.cycleLength}): Completes cycle and triggers climax bonus on connect`
+                        : `${targetPreview.abilityCyclePreview.passiveName} (${targetPreview.abilityCyclePreview.nextStep}/${targetPreview.abilityCyclePreview.cycleLength}): Distinct attack advances cycle`
+                    }
+                    data-testid="target-preview-ability-cycle"
+                  >
+                    ⚔️ {targetPreview.abilityCyclePreview.passiveName} {targetPreview.abilityCyclePreview.nextStep}/{targetPreview.abilityCyclePreview.cycleLength}
+                    {targetPreview.abilityCyclePreview.willTriggerClimax ? ' (Climax!)' : ''}
+                  </span>
+                )}
+              {targetPreview.elevationVantageRange !== undefined && targetPreview.elevationVantageRange > 0 && (
+                <span className="advantage-indicator-badge vantage" title={`High Ground Vantage extends ability reach by +${targetPreview.elevationVantageRange} hexes`}>
+                  ✦ Vantage (+{targetPreview.elevationVantageRange} Range)
+                </span>
+              )}
+              {targetPreview.isFlankAdvantage && (
+                <span className="advantage-indicator-badge">
+                  ✦ {targetPreview.combatArc === 'REAR' ? 'Rear' : 'Flank'} (+1d6)
+                </span>
+              )}
+              {isMomentumAdvantage && (
+                <span className="advantage-indicator-badge">✦ Advantage (Momentum)</span>
               )}
             </div>
           )}

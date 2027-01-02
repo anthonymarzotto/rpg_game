@@ -444,7 +444,11 @@ describe('UnitStatusCard Component', () => {
       expect(climaxHtml).toContain('TEMPO SURGE READY');
       expect(climaxHtml).toContain('active-ability-cycle');
       expect(climaxHtml).toContain('⚔️ Arsenal 2/3');
+      expect(climaxHtml).toContain('<span class="rich-tooltip-duration">Persistent</span>');
+      expect(climaxHtml).toContain('class="rich-tooltip-detail"');
+      expect(climaxHtml).toContain('Used:');
       expect(climaxHtml).toContain('Bill-Hook &amp; Cleave, Feinting Dirk');
+      expect(climaxHtml).toContain('triggers Tempo Surge');
       expect(climaxHtml).toContain('target-preview-ability-cycle');
       expect(climaxHtml).toContain('Fluid Arsenal 3/3 (Climax!)');
 
@@ -462,6 +466,10 @@ describe('UnitStatusCard Component', () => {
       const breakHtml = renderToStaticMarkup(
         <UnitStatusCard activeCu={activeCu} targetPreview={breakPreview} />
       );
+      expect(breakHtml).toContain(
+        '<div class="preview-header"><span class="preview-label">Target Preview</span><span class="los-badge clear">✔ Clear LoS</span></div>'
+      );
+      expect(breakHtml).toContain('data-testid="target-preview-badges"');
       expect(breakHtml).toContain('target-preview-ability-cycle-warning');
       expect(breakHtml).toContain('Breaks Fluid Arsenal cycle (2/3)');
 

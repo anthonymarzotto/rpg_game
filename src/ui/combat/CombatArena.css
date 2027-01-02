@@ -656,6 +656,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.6rem;
   font-weight: 700;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   padding-bottom: 0.25rem;
@@ -670,6 +671,8 @@
   color: #94a3b8;
   font-size: 0.68rem;
   font-weight: 600;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .rich-tooltip-source {
@@ -678,6 +681,29 @@
   font-weight: 600;
   display: block;
   overflow-wrap: break-word;
+}
+
+.rich-tooltip-detail {
+  display: block;
+  padding: 0.25rem 0.45rem;
+  margin: 0.1rem 0 0.35rem;
+  background: rgba(56, 189, 248, 0.1);
+  border-left: 2px solid rgba(56, 189, 248, 0.7);
+  border-radius: 4px;
+  color: #f8fafc;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+.rich-tooltip-detail-label {
+  color: #7dd3fc;
+  font-weight: 700;
+}
+
+.rich-tooltip-detail-value {
+  color: #f8fafc;
+  font-weight: 600;
 }
 
 .rich-tooltip-rule {
@@ -842,6 +868,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
   margin-bottom: 0.25rem;
 }
 
@@ -850,6 +877,7 @@
   text-transform: uppercase;
   color: #cbd5e1;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .los-badge {
@@ -857,6 +885,8 @@
   font-weight: 700;
   padding: 0.1rem 0.35rem;
   border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .los-badge.clear {
@@ -924,8 +954,12 @@
 
 .preview-badges-row {
   display: flex;
-  gap: 0.4rem;
+  flex-wrap: wrap;
+  gap: 0.35rem;
   align-items: center;
+  margin-top: 0.45rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .preview-damage-row {
@@ -2952,6 +2986,27 @@
   color: #fbbf24;
   background: #78350f;
   border: 1px solid #b45309;
+  border-radius: 3px;
+  padding: 0.05rem 0.3rem;
+  letter-spacing: 0.03em;
+  pointer-events: none;
+}
+
+.ability-btn.cycle-used {
+  position: relative;
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+.cycle-used-ribbon {
+  position: absolute;
+  top: -6px;
+  left: 6px;
+  font-size: 0.55rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #fca5a5;
+  background: #7f1d1d;
+  border: 1px solid #b91c1c;
   border-radius: 3px;
   padding: 0.05rem 0.3rem;
   letter-spacing: 0.03em;

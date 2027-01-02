@@ -3,6 +3,7 @@ import { CombatState, CombatUnit } from '../../core/combat/types';
 import { ActionMode } from './useCombatSimulation';
 import { getEffectiveAbility, resolvePropertyTier } from '../../core/combat/modifiers';
 import { getAbilityCastLockoutReason } from '../../core/combat/validator';
+import { evaluateAbilityCycleBonus } from '../../core/combat/passives';
 import { getPassiveIcon, getPassiveChipState, PassiveTooltipContent } from './UnitStatusCard';
 import { AbilityHoverTooltipBody } from '../common/AbilityDescriptionBlock';
 
@@ -40,6 +41,7 @@ export function ActionBar({
       actionMode === 'ABILITY' && selectedAbility?.id === ability.id;
     const disabledReason = getAbilityCastLockoutReason(state, activeCu, ability);
     const isDisabled = Boolean(disabledReason);
+    const isCycleUsed = evaluateAbilityCycleBonus(activeCu, effectiveAbility).isRepeatBreak;
     const archetypeClass =
       effectiveAbility.archetypeTag === 'FIGHTER'
         ? 'fighter-action'
@@ -62,10 +64,15 @@ export function ActionBar({
     return (
       <div key={ability.id} className="ability-btn-wrapper">
         <button
-          className={`btn-action ability-btn ${archetypeClass} ${isWildcard ? 'wildcard-ability-btn' : ''} ${isSelected ? 'active' : ''} ${isModified ? 'augmented' : ''}`}
+          className={`btn-action ability-btn ${archetypeClass} ${isWildcard ? 'wildcard-ability-btn' : ''} ${isSelected ? 'active' : ''} ${isModified ? 'augmented' : ''} ${isCycleUsed ? 'cycle-used' : ''}`}
           disabled={isDisabled}
           onClick={() => onSelectAction(isSelected ? null : ability)}
         >
+          {isCycleUsed && (
+            <span className="cycle-used-ribbon" data-testid={`cycle-used-ribbon-${ability.id}`}>
+              Used
+            </span>
+          )}
           {isWildcard && <span className="wildcard-ribbon">Resonant</span>}
           {isModified && (
             <span className="augment-indicator" title="Active Augment" data-testid="augment-indicator">
